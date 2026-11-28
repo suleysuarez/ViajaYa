@@ -5,7 +5,7 @@ Este diagrama documenta el modelo relacional propuesto a partir del ERD entregad
 ```mermaid
 erDiagram
     USUARIO ||--o{ COMPRA : realiza
-    COMPRA ||--|{ PAGO : registra
+    COMPRA ||--o{ PAGO : registra
     COMPRA ||--|{ TIQUETE : contiene
     RUTA ||--o{ VIAJE : programa
     CONDUCTOR ||--o{ VIAJE : conduce
@@ -19,103 +19,103 @@ erDiagram
     TIQUETE ||--o| CANCELACION : puede_generar
 
     USUARIO {
-        int id_usuario PK
-        varchar nombre
-        varchar apellido
-        char tipo_documento
-        varchar num_documento UK
-        varchar correo UK
-        varchar contrasena_hash
-        varchar telefono
-        enum rol
-        timestamp fecha_registro
-        int puntos_acumulados
+        INT id_usuario PK
+        VARCHAR nombre
+        VARCHAR apellido
+        CHAR tipo_documento
+        VARCHAR num_documento UK
+        VARCHAR correo UK
+        VARCHAR contrasena_hash
+        VARCHAR telefono
+        VARCHAR rol
+        TIMESTAMP fecha_registro
+        INT puntos_acumulados
     }
     RUTA {
-        smallint id_ruta PK
-        varchar origen
-        varchar destino
-        numeric distancia_km
-        smallint duracion_estimada_min
-        numeric precio_base
-        enum estado
+        SMALLINT id_ruta PK
+        VARCHAR origen
+        VARCHAR destino
+        NUMERIC distancia_km
+        SMALLINT duracion_estimada_min
+        NUMERIC precio_base
+        VARCHAR estado
     }
     CONDUCTOR {
-        smallint id_conductor PK
-        varchar nombre
-        varchar documento UK
-        varchar licencia
-        enum estado
+        SMALLINT id_conductor PK
+        VARCHAR nombre
+        VARCHAR documento UK
+        VARCHAR licencia
+        VARCHAR estado
     }
     BUS {
-        smallint id_bus PK
-        char placa UK
-        varchar modelo
-        smallint capacidad
-        enum estado
+        SMALLINT id_bus PK
+        CHAR placa UK
+        VARCHAR modelo
+        SMALLINT capacidad
+        VARCHAR estado
     }
     VIAJE {
-        int id_viaje PK
-        smallint id_ruta FK
-        smallint id_bus FK
-        smallint id_conductor FK
-        date fecha_salida
-        time hora_salida
-        timestamp llegada_estimada
-        numeric precio
-        enum estado
+        INT id_viaje PK
+        SMALLINT id_ruta FK
+        SMALLINT id_bus FK
+        SMALLINT id_conductor FK
+        DATE fecha_salida
+        TIME hora_salida
+        TIMESTAMP llegada_estimada
+        NUMERIC precio
+        VARCHAR estado
     }
     SILLA {
-        int id_silla PK
-        smallint id_bus FK
-        smallint numero_silla
-        enum categoria
-        numeric recargo
+        INT id_silla PK
+        SMALLINT id_bus FK
+        SMALLINT numero_silla
+        VARCHAR categoria
+        NUMERIC recargo
     }
     COMPRA {
-        bigint id_compra PK
-        int id_usuario FK
-        timestamp fecha_compra
-        numeric total
-        int puntos_ganados
-        enum estado
+        BIGINT id_compra PK
+        INT id_usuario FK
+        TIMESTAMP fecha_compra
+        NUMERIC total
+        INT puntos_ganados
+        VARCHAR estado
     }
     PAGO {
-        bigint id_pago PK
-        bigint id_compra FK
-        enum metodo
-        numeric monto
-        timestamp fecha
-        varchar referencia_pasarela
-        enum estado
+        BIGINT id_pago PK
+        BIGINT id_compra FK
+        VARCHAR metodo
+        NUMERIC monto
+        TIMESTAMP fecha
+        VARCHAR referencia_pasarela
+        VARCHAR estado
     }
     RESERVA_SILLA {
-        bigint id_reserva PK
-        int id_viaje FK
-        int id_silla FK
-        bigint id_compra FK
-        timestamp fecha_inicio
-        timestamp fecha_expiracion
-        enum estado
+        BIGINT id_reserva PK
+        INT id_viaje FK
+        INT id_silla FK
+        BIGINT id_compra FK
+        TIMESTAMP fecha_inicio
+        TIMESTAMP fecha_expiracion
+        VARCHAR estado
     }
     TIQUETE {
-        bigint id_tiquete PK
-        bigint id_compra FK
-        int id_viaje FK
-        int id_silla FK
-        varchar nombre_pasajero
-        varchar documento_pasajero
-        numeric valor
-        enum estado
-        char codigo UK
+        BIGINT id_tiquete PK
+        BIGINT id_compra FK
+        INT id_viaje FK
+        INT id_silla FK
+        VARCHAR nombre_pasajero
+        VARCHAR documento_pasajero
+        NUMERIC valor
+        VARCHAR estado
+        CHAR codigo UK
     }
     CANCELACION {
-        bigint id_cancelacion PK
-        bigint id_tiquete FK_UK
-        timestamp fecha_cancelacion
-        smallint horas_anticipacion
-        smallint porcentaje_reembolso
-        numeric monto_reembolso
+        BIGINT id_cancelacion PK
+        BIGINT id_tiquete FK, UK
+        TIMESTAMP fecha_cancelacion
+        SMALLINT horas_anticipacion
+        SMALLINT porcentaje_reembolso
+        NUMERIC monto_reembolso
     }
 ```
 
