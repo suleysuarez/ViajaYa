@@ -7,6 +7,12 @@ Plataforma web para consultar rutas y horarios de transporte intermunicipal, com
 - Frontend: React, TypeScript, Vite
 - Contenedores: Docker Compose
 
+## Documentación
+- [Arquitectura](docs/architecture.md)
+- [ERD y revisión del modelo de datos](docs/erd.md)
+- [Validación inicial del modelo](docs/modelo-datos.md)
+- [Flujo Git](docs/git-workflow.md)
+
 ## Inicio local
 1. Copia `.env.example` a `.env` y configura `DATABASE_URL` de Neon.
 2. Ejecuta `docker compose up --build`.
