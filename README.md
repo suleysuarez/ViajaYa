@@ -53,5 +53,10 @@ Cada capa organiza sus módulos por área funcional. Los paquetes de routers exp
 ## Git
 Trabajar desde `develop` en ramas `tipo/numero-descripcion`. Commits convencionales en inglés. PR siempre hacia `develop`; `main` se reserva para versiones estables.
 
+## Integración y despliegue continuo
+- **CI:** en cada PR y push a `develop` o `main`, ejecuta `pytest` en backend y `lint` + `build` en frontend.
+- **CD:** al actualizar `main`, puede desplegar frontend en Vercel y backend en Render. Los despliegues permanecen desactivados hasta habilitarlos explícitamente mediante las variables de repositorio `ENABLE_VERCEL_DEPLOY=true` y `ENABLE_RENDER_DEPLOY=true` y configurar los secretos requeridos.
+- Secretos Vercel: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`. Secreto Render: `RENDER_DEPLOY_HOOK`.
+
 ## Estado
-Scaffold inicial; no contiene lógica de negocio. GitHub Actions se configurará más adelante.
+Scaffold inicial; no contiene lógica de negocio.
