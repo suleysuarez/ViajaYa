@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   ClerkProvider,
   SignIn,
@@ -6,12 +6,18 @@ import {
   UserButton,
   useAuth,
   useUser,
-} from "@clerk/react"
+} from '@clerk/react'
 import { esES } from '@clerk/localizations'
 import type { Member, Role } from '../types/travel'
 import { Notice, Title } from '../components/UI'
+import {
+  getAuthenticatedUser,
+  type AuthenticatedUser,
+} from '../services/api'
+
 const demoEnabled = import.meta.env.VITE_DEMO_MODE === 'true'
 const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+
 export type Access = {
   member: Member | null
   demo: boolean
@@ -20,25 +26,94 @@ export type Access = {
   enter?: (role: Role) => void
   exit?: () => void
 }
+
 type Render = (access: Access) => ReactNode
+
 function ClerkSession({ render }: { render: Render }) {
-  const { isLoaded, isSignedIn } = useAuth()
+  const { isLoaded, isSignedIn, getToken, sessionId } = useAuth()
   const { user } = useUser()
-  if (!isLoaded)
+
+  const [verification, setVerification] = useState<{
+    sessionId: string
+    data: AuthenticatedUser | null
+    error?: string
+  } | null>(null)
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !sessionId) {
+      setVerification(null)
+      return
+    }
+
+    const controller = new AbortController()
+
+    getAuthenticatedUser(
+      () => getToken({ skipCache: true }),
+      controller.signal,
+    )
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setVerification({ sessionId, data })
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setVerification({
+            sessionId,
+            data: null,
+            error: 'No se pudo verificar la sesión con el servidor.',
+          })
+        }
+      })
+
+    return () => controller.abort()
+  }, [isLoaded, isSignedIn, sessionId, getToken])
+
+  if (
+    !isLoaded ||
+    (
+      isSignedIn &&
+      (!user || !verification || verification.sessionId !== sessionId)
+    )
+  ) {
     return (
       <main className="wrap section" role="status">
-        Cargando sesión…
+        Verificando sesión...
       </main>
     )
-  const role = user?.publicMetadata?.rol === 'ADMIN' ? 'admin' : 'cliente'
+  }
+
+  if (
+    isSignedIn &&
+    (
+      verification?.error ||
+      verification?.data?.clerk_id !== user?.id
+    )
+  ) {
+    return (
+      <main className="wrap section">
+        <Notice>
+          No se pudo verificar la sesión con el servidor.
+        </Notice>
+
+        <button onClick={() => window.location.reload()}>
+          Reintentar
+        </button>
+
+        <UserButton />
+      </main>
+    )
+  }
+
   const member: Member | null =
-    isSignedIn && user
+    isSignedIn && user && verification?.data
       ? {
           name: user.fullName || user.firstName || 'Viajero',
           email: user.primaryEmailAddress?.emailAddress,
-          role,
+          role: verification.data.rol === 'ADMIN' ? 'admin' : 'cliente',
         }
       : null
+
   return render({
     member,
     demo: false,
@@ -46,8 +121,10 @@ function ClerkSession({ render }: { render: Render }) {
     controls: member ? <UserButton /> : null,
   })
 }
+
 export function AccessProvider({ render }: { render: Render }) {
   const [role, setRole] = useState<Role | null>(null)
+
   if (!demoEnabled && key)
     return (
       <ClerkProvider
@@ -61,16 +138,19 @@ export function AccessProvider({ render }: { render: Render }) {
             fontFamily: 'Manrope Variable, sans-serif',
           },
         }}
-        signInFallbackRedirectUrl="/#cuenta"
-        signUpFallbackRedirectUrl="/#cuenta"
+        signInFallbackRedirectUrl="/#sesion"
+        signUpFallbackRedirectUrl="/#sesion"
       >
         <ClerkSession render={render} />
       </ClerkProvider>
-    );
+    )
+
   return render({
     member: role
       ? {
-          name: role === 'admin' ? 'Administración demo' : 'Viajero demo',
+          name: role === 'admin'
+            ? 'Administración demo'
+            : 'Viajero demo',
           role,
         }
       : null,
@@ -81,6 +161,7 @@ export function AccessProvider({ render }: { render: Render }) {
     exit: () => setRole(null),
   })
 }
+
 export function AuthPage({
   access,
   register,
@@ -94,12 +175,14 @@ export function AuthPage({
         label="Mi cuenta"
         title={register ? 'Crear cuenta' : 'Iniciar sesión'}
       />
+
       {access.demo ? (
         <div className="card stack">
           <Notice>
             Entorno de demostración. Usa perfiles ficticios para recorrer la
             plataforma.
           </Notice>
+
           {(['cliente', 'admin'] as const).map((role) => (
             <button
               key={role}
@@ -115,9 +198,17 @@ export function AuthPage({
         </div>
       ) : access.configured ? (
         register ? (
-          <SignUp routing="path" path="/registro" signInUrl="/ingresar" />
+          <SignUp
+            routing="path"
+            path="/registro"
+            signInUrl="/ingresar"
+          />
         ) : (
-          <SignIn routing="path" path="/ingresar" signUpUrl="/registro" />
+          <SignIn
+            routing="path"
+            path="/ingresar"
+            signUpUrl="/registro"
+          />
         )
       ) : (
         <Notice>
