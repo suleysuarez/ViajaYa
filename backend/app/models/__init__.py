@@ -1,25 +1,14 @@
-"""
-Módulo: __init__
-Autor: [pendiente]
-Descripción: Importa todas las entidades para el registro del modelo de Alembic.
-Modificado por:
-"""
-from app.models.acceso import (
-    Usuario
-)
-
-from app.models.programacion import (
-    Ruta,
-    Viaje,
-    Bus,
-    Conductor,
-    Silla
-)
-
-from app.models.venta import (
-    Compra,
-    Tiquete,
-    ReservaSilla,
-    Pago,
-    Cancelacion
-)
+"""Registra las doce entidades para SQLAlchemy y Alembic."""
+from app.models.acceso.usuario import Usuario as Usuario
+from app.models.asistente.uso_asistente import UsoAsistente as UsoAsistente
+from app.models.base import Base as Base
+from app.models.programacion.bus import Bus as Bus
+from app.models.programacion.conductor import Conductor as Conductor
+from app.models.programacion.ruta import Ruta as Ruta
+from app.models.programacion.silla import Silla as Silla
+from app.models.programacion.viaje import Viaje as Viaje
+from app.models.venta.cancelacion import Cancelacion as Cancelacion
+from app.models.venta.compra import Compra as Compra
+from app.models.venta.pago import Pago as Pago
+from app.models.venta.reserva_silla import ReservaSilla as ReservaSilla
+from app.models.venta.tiquete import Tiquete as Tiquete

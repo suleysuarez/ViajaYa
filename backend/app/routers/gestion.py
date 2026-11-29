@@ -1,4 +1,5 @@
 """Catálogos, asignación, despachos y reportes del administrador."""
+import os
 from datetime import date,datetime,time
 from decimal import Decimal
 from typing import Literal
@@ -64,7 +65,11 @@ def guardar(db:Connection,tabla:str,datos:dict,id:int|None=None)->dict:
     else:
         sql=f"UPDATE {tabla} SET "+','.join(k+'=:'+k for k in datos)+f" WHERE id_{tabla}=:id RETURNING *"
     try:return primero(db,sql,**datos,id=id)
-    except IntegrityError as e:raise HTTPException(409,"Datos repetidos, horario cruzado o referencia inválida.") from e
+    except IntegrityError as e:
+        nombre=getattr(getattr(e.orig,"diag",None),"constraint_name","") or ""
+        if nombre.startswith("ex_viaje_"):
+            raise HTTPException(409,"Cruce de horarios de bus o conductor.") from e
+        raise HTTPException(409,"Datos repetidos o referencia inválida.") from e
 
 
 @router.get("/programacion/admin/rutas")
@@ -211,7 +216,7 @@ def indicadores(desde:date,hasta:date,db:Connection=Depends(conexion))->dict:
     ingresos=p["ingresos"]-c["reembolsos"]
     return {**c,"ingresos":ingresos,"vendidos":vendidos,"ocupacion_por_viaje":ocup,
         "ocupacion_porcentaje":100*sum(x["ocupadas"] for x in ocup)/max(1,sum(x["capacidad"] for x in ocup)),
-        "viajes_proximos":sum(x["proximo"] for x in ocup),"baja_ocupacion":sum(x["ocupadas"]/x["capacidad"]<0.3 for x in ocup),
+        "viajes_proximos":sum(x["proximo"] for x in ocup),"baja_ocupacion":sum(x["ocupadas"]/x["capacidad"]<float(os.getenv("UMBRAL_BAJA_OCUPACION","0.3")) for x in ocup),
         "porcentaje_cancelaciones":100*c["cancelaciones"]/vendidos if vendidos else 0,
         "ingreso_promedio_por_viaje":ingresos/len(ocup) if ocup else 0,"demanda":demanda}
 

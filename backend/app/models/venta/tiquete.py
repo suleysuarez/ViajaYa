@@ -1,8 +1,35 @@
-"""
-Módulo: tiquete
-Autor: [pendiente]
-Descripción: Entidad Tiquete del área venta; estructura pendiente de mapeo.
-Modificado por:
-"""
-class Tiquete:
-    """Representa tiquete dentro del dominio venta."""
+"""Modelo persistente Tiquete de ViajaYa."""
+from decimal import Decimal
+from sqlalchemy import (
+    BigInteger,
+    CHAR,
+    CheckConstraint,
+    ForeignKey,
+    Identity,
+    Integer,
+    Numeric,
+    String,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base
+
+
+class Tiquete(Base):
+    """La base aplica las restricciones estructurales. Los servicios validan las operaciones."""
+
+    __tablename__ = "tiquete"
+    __table_args__ = (
+        CheckConstraint("valor >= 0"),
+        CheckConstraint("estado IN ('PENDIENTE','ACTIVO','CANCELADO','ANULADO')"),
+    )
+
+    id_tiquete: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    id_compra: Mapped[int] = mapped_column(BigInteger, ForeignKey("compra.id_compra"))
+    id_viaje: Mapped[int] = mapped_column(Integer, ForeignKey("viaje.id_viaje"))
+    id_silla: Mapped[int] = mapped_column(Integer, ForeignKey("silla.id_silla"))
+    nombre_pasajero: Mapped[str] = mapped_column(String(100))
+    documento_pasajero: Mapped[str] = mapped_column(String(15))
+    valor: Mapped[Decimal] = mapped_column(Numeric(10,2))
+    estado: Mapped[str] = mapped_column(String(20), server_default="PENDIENTE")
+    codigo: Mapped[str] = mapped_column(CHAR(10), unique=True)
