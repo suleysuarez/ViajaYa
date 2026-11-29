@@ -33,10 +33,11 @@ export function Admin({ demo, data, catalog, setCatalog, saveTrips }: Props) {
   const period = (t: number) => day(t) >= from && day(t) <= until
   const trips = data.trips.filter((t) => period(t.departure) && !t.cancelled)
   const paid = data.orders.filter((o) => o.paidAt && period(o.paidAt))
+  const refundsInPeriod = data.orders.flatMap(o => o.cancellations || []).filter(c => period(c.time))
   const sold = paid.reduce((n, o) => n + o.passengers.length, 0),
-    cancelled = paid.reduce((n, o) => n + o.cancelled.length, 0),
+    cancelled = refundsInPeriod.length,
     gross = paid.reduce((n, o) => n + total(o.passengers), 0),
-    refunds = paid.reduce((n, o) => n + o.refunds, 0)
+    refunds = refundsInPeriod.reduce((n, c) => n + c.amount, 0)
   const occupied = (t: Trip) =>
     seatsFor(t, data.orders).filter((s) => s.state === 'Ocupada').length
   const capacity = trips.reduce((n, t) => n + t.capacity, 0)
@@ -66,12 +67,12 @@ export function Admin({ demo, data, catalog, setCatalog, saveTrips }: Props) {
       'Viajes con ocupación < 30 %',
       trips.filter((t) => occupied(t) / t.capacity < 0.3).length,
     ],
-    ['Cancelaciones de estas ventas', cancelled],
+    ['Cancelaciones del período', cancelled],
     [
       'Porcentaje cancelado',
       sold ? Math.round((cancelled / sold) * 100) + ' %' : '0 %',
     ],
-    ['Reembolsos de estas ventas', money(refunds)],
+    ['Reembolsos del período', money(refunds)],
     [
       'Ingreso medio por viaje',
       money(trips.length ? (gross - refunds) / trips.length : 0),
@@ -395,7 +396,7 @@ export function Admin({ demo, data, catalog, setCatalog, saveTrips }: Props) {
             <section className="card">
               <h2>Viajes programados</h2>
               {data.trips
-                .filter((t) => t.departure > Date.now())
+                .filter((t) => tab === 'Despachos' || t.departure > Date.now())
                 .sort((a, b) => a.departure - b.departure)
                 .map((t) => (
                   <div className="ledger" key={t.id}>
@@ -410,6 +411,12 @@ export function Admin({ demo, data, catalog, setCatalog, saveTrips }: Props) {
                     </span>
                     {t.cancelled ? (
                       'Cancelado'
+                    ) : tab === 'Despachos' ? (
+                      <span>{t.dispatch || 'Programado'}{' '}
+                        {t.dispatch !== 'Finalizado' && <button disabled={t.departure > Date.now()} onClick={() =>
+                          saveTrips(data.trips.map(v => v.id === t.id ? {...v, dispatch: t.dispatch === 'En curso' ? 'Finalizado' : 'En curso'} : v))
+                        }>{t.dispatch === 'En curso' ? 'Finalizar viaje' : 'Registrar salida'}</button>}
+                      </span>
                     ) : data.orders.some(
                         (o) =>
                           o.trip.id === t.id &&

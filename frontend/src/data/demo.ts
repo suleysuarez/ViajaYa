@@ -1,38 +1,24 @@
 import type { Purchase, Trip, Seat, Payment } from '../types/travel'
 import { day } from '../utils/format'
-export const routes = [
-  { origin: 'Pamplona', destination: 'Cúcuta', minutes: 150, price: 32000 },
-  {
-    origin: 'Bucaramanga',
-    destination: 'Pamplona',
-    minutes: 270,
-    price: 68000,
-  },
-  { origin: 'Cúcuta', destination: 'Ocaña', minutes: 300, price: 62000 },
-]
+import network from './red-nacional.json'
+
+export const routes = network.filter((_, i) => i % 2 === 0)
+export const premiumSurcharge = 6000
+
 export function sampleTrips(): Trip[] {
-  return Array.from({ length: 15 }, (_, offset) =>
-    routes.flatMap((r, index) =>
-      [false, true].map((reverse) => {
-        const date = day(Date.now() + offset * 86400000)
-        const departure = Date.parse(
-          date + 'T' + (reverse ? '16' : '07') + ':30:00-05:00',
-        )
-        return {
-          id: [date, index, Number(reverse)].join('-'),
-          origin: reverse ? r.destination : r.origin,
-          destination: reverse ? r.origin : r.destination,
-          departure,
-          arrival: departure + r.minutes * 60000,
-          price: r.price,
-          bus: 'VYA-10' + index,
-          driver: ['Lina Díaz', 'Carlos Vera', 'Luis Rojas'][index],
-          capacity: 16,
-        }
-      }),
-    ),
-  ).flat()
+  return Array.from({length: 15}, (_, offset) => {
+    const date = day(Date.now() + offset * 86400000)
+    return network.map((lane) => {
+      const departure = Date.parse(date + 'T' + String(lane.hour).padStart(2, '0') + ':00:00-05:00')
+      return {
+        id: date + '-' + lane.plate, origin: lane.origin, destination: lane.destination,
+        departure, arrival: departure + lane.minutes * 60000, price: lane.price,
+        bus: lane.plate, driver: lane.driver, capacity: 16,
+      }
+    })
+  }).flat()
 }
+
 export function seatsFor(
   trip: Trip,
   orders: Purchase[],
@@ -50,7 +36,7 @@ export function seatsFor(
     return {
       number,
       premium: i < 4,
-      surcharge: i < 4 ? 6000 : 0,
+      surcharge: i < 4 ? premiumSurcharge : 0,
       state: order
         ? order.state === 'Pagada'
           ? 'Ocupada'

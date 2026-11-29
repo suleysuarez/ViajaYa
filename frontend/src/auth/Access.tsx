@@ -10,17 +10,14 @@ import {
 import { esES } from '@clerk/localizations'
 import type { Member, Role } from '../types/travel'
 import { Notice, Title } from '../components/UI'
-import {
-  getAuthenticatedUser,
-  type AuthenticatedUser,
-} from '../services/api'
-
+import {apiRequest,type Token} from '../services/api'
 const demoEnabled = import.meta.env.VITE_DEMO_MODE === 'true'
 const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 export type Access = {
   member: Member | null
   demo: boolean
+  token?: Token
   configured: boolean
   controls: ReactNode
   enter?: (role: Role) => void
@@ -30,81 +27,27 @@ export type Access = {
 type Render = (access: Access) => ReactNode
 
 function ClerkSession({ render }: { render: Render }) {
-  const { isLoaded, isSignedIn, getToken, sessionId } = useAuth()
+  const { isLoaded, isSignedIn, getToken, userId } = useAuth()
   const { user } = useUser()
-
-  const [verification, setVerification] = useState<{
-    sessionId: string
-    data: AuthenticatedUser | null
-    error?: string
-  } | null>(null)
-
-  useEffect(() => {
-    if (!isLoaded || !isSignedIn || !sessionId) {
-      setVerification(null)
-      return
-    }
-
-    const controller = new AbortController()
-
-    getAuthenticatedUser(
-      () => getToken({ skipCache: true }),
-      controller.signal,
-    )
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setVerification({ sessionId, data })
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setVerification({
-            sessionId,
-            data: null,
-            error: 'No se pudo verificar la sesión con el servidor.',
-          })
-        }
-      })
-
-    return () => controller.abort()
-  }, [isLoaded, isSignedIn, sessionId, getToken])
-
-  if (
-    !isLoaded ||
-    (
-      isSignedIn &&
-      (!user || !verification || verification.sessionId !== sessionId)
-    )
-  ) {
+  const [identity,setIdentity]=useState<{id:string;role:Role}|null>(null)
+  const [error,setError]=useState('')
+  const [attempt,setAttempt]=useState(0)
+  useEffect(()=>{
+    let current=true
+    setError('')
+    if(userId)apiRequest<{rol:string}>('/acceso/me',getToken).then(p=>{
+      if(current)setIdentity({id:userId,role:p.rol==='ADMINISTRADOR'?'admin':'cliente'})
+    }).catch(e=>{if(current)setError(e.message)})
+    return ()=>{current=false}
+  },[userId,getToken,attempt])
+  if(userId && error)return <main className="wrap section"><Notice>{error}</Notice><button onClick={()=>setAttempt(n=>n+1)}>Reintentar</button><UserButton/></main>
+  if (!isLoaded || (isSignedIn && identity?.id!==userId))
     return (
       <main className="wrap section" role="status">
         Verificando sesión...
       </main>
     )
-  }
-
-  if (
-    isSignedIn &&
-    (
-      verification?.error ||
-      verification?.data?.clerk_id !== user?.id
-    )
-  ) {
-    return (
-      <main className="wrap section">
-        <Notice>
-          No se pudo verificar la sesión con el servidor.
-        </Notice>
-
-        <button onClick={() => window.location.reload()}>
-          Reintentar
-        </button>
-
-        <UserButton />
-      </main>
-    )
-  }
-
+  const role = identity?.role || 'cliente'
   const member: Member | null =
     isSignedIn && user && verification?.data
       ? {
@@ -118,6 +61,7 @@ function ClerkSession({ render }: { render: Render }) {
     member,
     demo: false,
     configured: true,
+    token:getToken,
     controls: member ? <UserButton /> : null,
   })
 }

@@ -9,7 +9,11 @@ from sqlalchemy import engine_from_config, pool
 
 from app import models  # noqa: F401 — registra todas las entidades en el paquete.
 
+from app.core.config import settings
+
 config = context.config
+if settings.database_url:
+    config.set_main_option('sqlalchemy.url', settings.database_url.replace('%', '%%'))
 # Las clases de dominio siguen siendo placeholders sin columnas ni mapeo ORM.
 # Al introducir DeclarativeBase, sustituir None por Base.metadata.
 target_metadata = getattr(models, "Base", None)
@@ -17,7 +21,7 @@ target_metadata = target_metadata.metadata if target_metadata is not None else N
 
 
 def run_migrations_offline() -> None:
-    url = config.get_main_option("sqlalchemy.url")
+    url = config.get_main_option("sqlalchemy.url") or "postgresql+psycopg://"
     context.configure(url=url, target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"})
     with context.begin_transaction():
         context.run_migrations()

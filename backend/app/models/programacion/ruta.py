@@ -1,8 +1,33 @@
-"""
-Módulo: ruta
-Autor: [pendiente]
-Descripción: Entidad Ruta del área programacion; estructura pendiente de mapeo.
-Modificado por:
-"""
-class Ruta:
-    """Representa ruta dentro del dominio programacion."""
+"""Modelo persistente Ruta de ViajaYa."""
+from decimal import Decimal
+from sqlalchemy import (
+    CheckConstraint,
+    Identity,
+    Numeric,
+    SmallInteger,
+    String,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base
+
+
+class Ruta(Base):
+    """La base aplica las restricciones estructurales. Los servicios validan las operaciones."""
+
+    __tablename__ = "ruta"
+    __table_args__ = (
+        CheckConstraint("destino <> origen"),
+        CheckConstraint("distancia_km > 0"),
+        CheckConstraint("duracion_estimada_min > 0"),
+        CheckConstraint("precio_base >= 0"),
+        CheckConstraint("estado IN ('ACTIVA','INACTIVA')"),
+    )
+
+    id_ruta: Mapped[int] = mapped_column(SmallInteger, Identity(), primary_key=True)
+    origen: Mapped[str] = mapped_column(String(50))
+    destino: Mapped[str] = mapped_column(String(50))
+    distancia_km: Mapped[int] = mapped_column(SmallInteger)
+    duracion_estimada_min: Mapped[int] = mapped_column(SmallInteger)
+    precio_base: Mapped[Decimal] = mapped_column(Numeric(10,2))
+    estado: Mapped[str] = mapped_column(String(20), server_default="ACTIVA")
