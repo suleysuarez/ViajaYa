@@ -9,8 +9,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@clerk/clerk-react": "^5.61.12",
     "@clerk/localizations": "^3.37.11",
+    "@clerk/react": "^6.19.7",
     "@fontsource-variable/manrope": "^5.3.0",
     "@fontsource-variable/playfair-display": "^5.3.0",
     "lucide-react": "^0.468.0",

@@ -6,7 +6,7 @@ import {
   UserButton,
   useAuth,
   useUser,
-} from '@clerk/clerk-react'
+} from "@clerk/react"
 import { esES } from '@clerk/localizations'
 import type { Member, Role } from '../types/travel'
 import { Notice, Title } from '../components/UI'
@@ -56,7 +56,7 @@ export function AccessProvider({ render }: { render: Render }) {
         appearance={{
           variables: {
             colorPrimary: '#c40024',
-            colorText: '#132e43',
+            colorForeground: '#132e43',
             borderRadius: '0.6rem',
             fontFamily: 'Manrope Variable, sans-serif',
           },
@@ -66,7 +66,7 @@ export function AccessProvider({ render }: { render: Render }) {
       >
         <ClerkSession render={render} />
       </ClerkProvider>
-    )
+    );
   return render({
     member: role
       ? {
@@ -115,9 +115,9 @@ export function AuthPage({
         </div>
       ) : access.configured ? (
         register ? (
-          <SignUp routing="virtual" signInUrl="/#ingresar" />
+          <SignUp routing="path" path="/registro" signInUrl="/ingresar" />
         ) : (
-          <SignIn routing="virtual" signUpUrl="/#registro" />
+          <SignIn routing="path" path="/ingresar" signUpUrl="/registro" />
         )
       ) : (
         <Notice>
