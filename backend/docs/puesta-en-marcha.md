@@ -1,0 +1,70 @@
+# Preparar la cartelera de ViajaYa
+
+Esta rama incorpora una migración inicial de PostgreSQL, la búsqueda pública por origen, destino y fecha y el mapa de sillas. La demo del frontend sigue seleccionándose con VITE_DEMO_MODE=true.
+
+## Configuración local
+
+Desde la raíz del repositorio, copia `.env.example` como `.env`. La responsable de la base coloca en `DATABASE_URL` la URL de Neon con el controlador `postgresql+psycopg://` y SSL. Define `CORS_ORIGINS` con el origen exacto del frontend y `VITE_API_URL` con la dirección pública del backend, o http://localhost:8000 para desarrollo.
+
+```sh
+docker compose build
+docker compose run --rm backend python -m pytest -q
+docker compose run --rm backend alembic upgrade head --sql
+```
+
+El último comando genera SQL offline para revisión. Si Neon ya contiene tablas, compara su esquema con la revisión antes de aplicarla. Cuando la responsable confirme que corresponde a esa base, puede ejecutar los siguientes comandos:
+
+```sh
+docker compose run --rm backend alembic upgrade head
+docker compose up
+```
+
+Consulta `http://localhost:8000/docs` y abre el frontend en `http://localhost:5173`. Una base recién creada devuelve listas vacías hasta que tenga rutas, buses, sillas, conductores y salidas futuras.
+
+| Operación pública | Respuesta |
+|---|---|
+| GET /health | Estado del proceso |
+| GET /programacion/viajes?origen=Pamplona&destino=Cúcuta&fecha=AAAA-MM-DD | Salidas futuras y número de sillas libres |
+| GET /programacion/viajes/{id} | Detalle de la salida |
+| GET /programacion/viajes/{id}/sillas | Sillas libres, reservadas u ocupadas y recargos |
+
+Las pruebas de contrato sustituyen la conexión por un doble. La verificación de PostgreSQL, de sus restricciones concurrentes y del despliegue corresponde a la integración con la base del equipo.
+
+## Inicio con ventas, administración y asistente
+
+Configura una instancia de Clerk de desarrollo con correo y contraseña. La sesión debe incluir el claim firmado `email` con el correo principal verificado, y opcionalmente `given_name` y `family_name`. En el backend configura CLERK_ISSUER, CLERK_JWKS_URL y los orígenes de CLERK_AUTHORIZED_PARTIES. En el frontend configura VITE_CLERK_PUBLISHABLE_KEY y VITE_DEMO_MODE=false. Los permisos se leen de usuario.rol. En una instalación real, restringe el acceso directo a la API si delegas la identificación de visitantes a un proxy.
+
+Desde la raíz, después de revisar y aplicar la migración al entorno de desarrollo:
+
+```sh
+docker compose run --rm backend python -m scripts.seed_demo
+docker compose up --build
+```
+
+Inicia sesión una vez con la cuenta que administrará ViajaYa. En otra terminal, sustituye el argumento por su correo:
+
+```sh
+docker compose exec backend python -m scripts.crear_admin correo-del-administrador
+```
+
+Recarga la sesión para leer el rol actualizado. El perfil cliente compra, reintenta pagos rechazados, resuelve pagos pendientes, abandona reservas y consulta o cancela sus propios tiquetes. La simulación admite TARJETA o PSE y nunca pide números de tarjeta. Las reservas vencen a los diez minutos por defecto. La API consulta la expiración al vender y dispone de limpieza periódica.
+
+El contrato ejecutable está en /docs y /openapi.json. Las rutas públicas consultan viajes y sillas. /asistente/cupo y /asistente/consultas admiten autenticación opcional. /acceso/me y /venta/compras, /venta/mis-compras, /venta/mis-tiquetes, pagos y cancelaciones exigen una sesión. Los catálogos administrativos, programación y /venta/admin requieren el rol ADMINISTRADOR.
+
+Variables opcionales: RESERVA_MINUTOS=10, PASARELA_MODO=simulado, PUNTOS_POR_PESOS=1000, ASISTENTE_LIMITE_PUBLICO=5 y ASISTENTE_LIMITE_REGISTRADO=30. Las cancelaciones y los reembolsos se atribuyen a la fecha de cancelación. La ocupación baja se calcula sobre viajes del período y un umbral del 30 %.
+
+Verificación con el equipo: abre dos sesiones distintas, intenta reservar la misma silla, simula un pago aprobado y recarga la cuenta. Comprueba el tiquete, el reembolso y los indicadores del período con la sesión de administración.
+
+## Red nacional y clases de pasaje
+
+El catálogo académico tiene 21 ciudades, 20 conexiones de ida y vuelta, 40 buses y 40 conductores ficticios. Cada sentido tiene su propio vehículo y conductor. React genera salidas de muestra durante 15 días. La carga manual programa los siguientes siete días y permite volver a ejecutarla. Los horarios, distancias y precios son ejemplos del proyecto.
+
+Normal ofrece la silla estándar. Premium representa una silla más amplia y reclinable. En la flota de ejemplo, las sillas 1 a 4 son Premium y suman COP 6.000 a la tarifa por pasajero. Administración puede definir otro recargo positivo en cada silla Premium. Desde la migración 0002 el tiquete conserva su clase y recargo al reservar. Los tiquetes anteriores mantienen su valor original.
+
+## Crear la instancia de Clerk del equipo
+
+1. En https://dashboard.clerk.com crea la aplicación ViajaYa. Habilita correo y contraseña con verificación del correo.
+2. En Development → API keys copia la Publishable key a VITE_CLERK_PUBLISHABLE_KEY. En el backend configura CLERK_ISSUER con la URL de la Frontend API y CLERK_JWKS_URL con esa misma URL seguida de /.well-known/jwks.json.
+3. En Sessions → Customize session token añade el claim firmado `"email": "{{user.primary_email_address}}"`. Usa el correo principal verificado.
+4. Configura CLERK_AUTHORIZED_PARTIES y CORS_ORIGINS con el origen exacto del frontend. Selecciona VITE_DEMO_MODE=false y configura la URL del backend. Reinicia o reconstruye el frontend tras cambiar las variables.
+5. Prueba registro, ingreso y recuperación con una cuenta de desarrollo. Confirma que /acceso/me retorna el perfil antes de conceder el rol de administración.

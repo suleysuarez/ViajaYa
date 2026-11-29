@@ -10,10 +10,12 @@ import {
 import { esES } from '@clerk/localizations'
 import type { Member, Role } from '../types/travel'
 import { Notice, Title } from '../components/UI'
-import {
-  getAuthenticatedUser,
-  type AuthenticatedUser,
-} from '../services/api'
+import { apiRequest, type Token } from '../services/api'
+
+type AuthenticatedUser = {
+  clerk_user_id: string
+  rol: 'ADMINISTRADOR' | 'CLIENTE'
+}
 
 const demoEnabled = import.meta.env.VITE_DEMO_MODE === 'true'
 const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
@@ -22,6 +24,7 @@ export type Access = {
   member: Member | null
   demo: boolean
   configured: boolean
+  token?: Token
   controls: ReactNode
   enter?: (role: Role) => void
   exit?: () => void
@@ -47,9 +50,9 @@ function ClerkSession({ render }: { render: Render }) {
 
     const controller = new AbortController()
 
-    getAuthenticatedUser(
+    apiRequest<AuthenticatedUser>(
+      '/acceso/me',
       () => getToken({ skipCache: true }),
-      controller.signal,
     )
       .then((data) => {
         if (!controller.signal.aborted) {
@@ -87,7 +90,7 @@ function ClerkSession({ render }: { render: Render }) {
     isSignedIn &&
     (
       verification?.error ||
-      verification?.data?.clerk_id !== user?.id
+      verification?.data?.clerk_user_id !== user?.id
     )
   ) {
     return (
@@ -110,7 +113,7 @@ function ClerkSession({ render }: { render: Render }) {
       ? {
           name: user.fullName || user.firstName || 'Viajero',
           email: user.primaryEmailAddress?.emailAddress,
-          role: verification.data.rol === 'ADMIN' ? 'admin' : 'cliente',
+          role: verification.data.rol === 'ADMINISTRADOR' ? 'admin' : 'cliente',
         }
       : null
 
@@ -118,6 +121,7 @@ function ClerkSession({ render }: { render: Render }) {
     member,
     demo: false,
     configured: true,
+    token: getToken,
     controls: member ? <UserButton /> : null,
   })
 }

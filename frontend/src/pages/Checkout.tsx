@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Armchair, Clock3 } from 'lucide-react'
 import { Notice, Title } from '../components/UI'
 import type { Trip, Purchase, Passenger, Payment } from '../types/travel'
-import { seatsFor } from '../data/demo'
+import { seatsFor, premiumSurcharge } from '../data/demo'
 import { clock, money, total, dateLabel } from '../utils/format'
 type Props = {
   trip: Trip
@@ -60,8 +60,7 @@ export function Checkout({
           <section className="card section">
             <h2>Elige tus sillas</h2>
             <p>
-              Hasta cinco pasajeros. Las primeras cuatro sillas son
-              preferenciales (+{money(6000)}).
+              Normal incluye una silla estándar por {money(trip.price)}. Premium incluye una silla más amplia y reclinable por {money(trip.price + premiumSurcharge)} (+{money(premiumSurcharge)}). Puedes combinar ambas clases en una compra.
             </p>
             <div className="seats">
               {seatList.map((s) => (
@@ -72,7 +71,7 @@ export function Checkout({
                     'Silla ' +
                     s.number +
                     ', ' +
-                    (s.premium ? 'preferencial' : 'estándar') +
+                    (s.premium ? 'Premium' : 'Normal') +
                     ', ' +
                     s.state
                   }
@@ -83,7 +82,7 @@ export function Checkout({
                   onClick={() => toggle(s.number, trip.price + s.surcharge)}
                 >
                   <Armchair size={17} />
-                  {s.number}
+                  {s.number} · {s.premium ? 'Premium' : 'Normal'}
                 </button>
               ))}
             </div>
@@ -101,7 +100,7 @@ export function Checkout({
               {rows.map((p, i) => (
                 <fieldset key={p.seat}>
                   <legend>
-                    Silla {p.seat} · {money(p.price)}
+                    Silla {p.seat} · {seatList.find(s => s.number === p.seat)?.premium ? 'Premium' : 'Normal'} · {money(p.price)}
                   </legend>
                   {review ? (
                     <p>

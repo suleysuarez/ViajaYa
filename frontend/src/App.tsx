@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 import { AccessProvider, AuthPage, type Access } from './auth/Access'
 import { Home } from './pages/Home'
+import { Gestion } from './pages/Gestion'
+import { MisCompras } from './pages/MisCompras'
+import { SeatMap } from './pages/SeatMap'
 import { initialCatalog } from './data/catalog'
 import { Admin } from './pages/Admin'
 import { Checkout } from './pages/Checkout'
@@ -203,6 +206,13 @@ function Platform({ access }: { access: Access }) {
 
         return {
           ...o,
+          cancellations: [
+            ...(o.cancellations || []),
+            {
+              time: Date.now(),
+              amount: passenger.price * refundRate(o.trip.departure),
+            },
+          ],
           cancelled: [...o.cancelled, seat],
           refunds:
             o.refunds +
@@ -251,6 +261,15 @@ function Platform({ access }: { access: Access }) {
       />
     )
 
+  else if (page === 'comprar' && trip && !access.demo)
+    content = (
+      <SeatMap
+        key={trip.id}
+        trip={trip}
+        token={member ? access.token : undefined}
+      />
+    )
+
   else if (
     ['cuenta', 'comprar', 'admin', 'sesion']
       .includes(page) &&
@@ -267,6 +286,19 @@ function Platform({ access }: { access: Access }) {
           Iniciar sesión
         </LinkButton>
       </main>
+    )
+
+  else if (
+    page === 'cuenta' &&
+    member?.role === 'cliente' &&
+    !access.demo &&
+    access.token
+  )
+    content = (
+      <MisCompras
+        token={access.token}
+        selected={Boolean(trip)}
+      />
     )
 
   else if (
@@ -326,6 +358,14 @@ function Platform({ access }: { access: Access }) {
         }
       />
     )
+
+  else if (
+    page === 'admin' &&
+    member?.role === 'admin' &&
+    !access.demo &&
+    access.token
+  )
+    content = <Gestion token={access.token} />
 
   else if (
     page === 'admin' &&
@@ -525,6 +565,7 @@ function Platform({ access }: { access: Access }) {
           <Assistant
             key={member?.role || 'publico'}
             registered={Boolean(member)}
+            token={access.token}
             demo={access.demo}
             trips={trips}
             orders={orders}
