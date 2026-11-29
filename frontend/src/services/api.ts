@@ -21,3 +21,35 @@ export const travelApi = {
   assistant: () =>
     pending<{ message: string; remaining: number }>('asistencia'),
 }
+export type AuthenticatedUser = {
+  clerk_id: string
+  rol: 'ADMIN' | 'CLIENTE'
+}
+
+export async function getAuthenticatedUser(
+  getToken: () => Promise<string | null>,
+  signal?: AbortSignal,
+): Promise<AuthenticatedUser> {
+  const token = await getToken()
+
+  if (!token) {
+    throw new Error('No hay una sesión activa')
+  }
+
+  const response = await fetch(
+    apiBase + '/acceso/auth/me',
+    {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      signal,
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error(`Error de autenticación: ${response.status}`)
+  }
+
+  return response.json()
+}

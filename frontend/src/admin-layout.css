@@ -1,0 +1,97 @@
+/* =====================================
+   VIAJAYA - PANEL ADMINISTRATIVO
+   ===================================== */
+
+.admin-shell > main.wrap.section {
+  display: flow-root;
+  min-height: 560px;
+}
+
+/* Menú lateral */
+
+.admin-shell > main > .tabs {
+  float: left;
+  width: 220px;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  gap: 5px;
+  margin: 0;
+  padding: 10px;
+
+  background: #ffffff;
+  border: 1px solid var(--line, #cdd8df);
+  border-radius: 12px;
+}
+
+/* Opciones del menú */
+
+.admin-shell > main > .tabs > button {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+
+  text-align: left;
+  justify-content: flex-start;
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+
+  color: var(--ink, #132e43);
+}
+
+/* Efecto al pasar el cursor */
+
+.admin-shell > main > .tabs > button:hover {
+  background: #e8f0f5;
+}
+
+/* Opción seleccionada */
+
+.admin-shell > main > .tabs > button[aria-pressed='true'] {
+  background: var(--ink, #132e43);
+  color: #ffffff;
+}
+
+/* Contenido principal */
+
+.admin-shell > main > .tabs ~ * {
+  margin-left: 244px;
+  min-width: 0;
+}
+
+/* =====================================
+   DISEÑO RESPONSIVO
+   ===================================== */
+
+@media (max-width: 760px) {
+
+  .admin-shell > main.wrap.section {
+    min-height: 0;
+  }
+
+  .admin-shell > main > .tabs {
+    float: none;
+    width: 100%;
+
+    flex-direction: row;
+    flex-wrap: nowrap;
+
+    overflow-x: auto;
+    margin-bottom: 20px;
+  }
+
+  .admin-shell > main > .tabs > button {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .admin-shell > main > .tabs ~ * {
+    margin-left: 0;
+  }
+}
