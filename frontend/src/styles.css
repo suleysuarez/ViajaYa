@@ -737,3 +737,73 @@ footer span:first-child {
     transition: none !important;
   }
 }
+/* =========================================
+   VIAJAYA - ANIMACIONES GLOBALES DE BOTONES
+   ========================================= */
+
+button,
+.button,
+input[type="submit"],
+input[type="button"],
+input[type="reset"] {
+  cursor: pointer;
+
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    filter 160ms ease;
+}
+
+/* Efecto al pasar el cursor */
+
+@media (hover: hover) and (pointer: fine) {
+  :is(button, .button, input[type="submit"],
+      input[type="button"], input[type="reset"])
+      :where(svg) {
+    flex-shrink: 0;
+  }
+
+  :is(button, .button, input[type="submit"],
+      input[type="button"], input[type="reset"])
+      :not(svg) {
+    /* Conserva los estilos internos */
+  }
+
+  :is(button, .button, input[type="submit"],
+      input[type="button"], input[type="reset"]):not(:disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 14px rgba(19, 46, 67, 0.16);
+  }
+}
+
+/* Efecto al presionar */
+
+#root :is(button, .button, input[type="submit"],
+    input[type="button"], input[type="reset"]):not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.95);
+  box-shadow: none;
+  filter: brightness(0.92);
+}
+
+/* Botones deshabilitados */
+
+button:disabled,
+.button[aria-disabled="true"],
+input[type="submit"]:disabled,
+input[type="button"]:disabled,
+input[type="reset"]:disabled {
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Accesibilidad */
+
+@media (prefers-reduced-motion: reduce) {
+  #root :is(button, .button, input[type="submit"],
+      input[type="button"], input[type="reset"]) {
+    transition: none !important;
+    transform: none !important;
+  }
+}

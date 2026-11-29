@@ -95,3 +95,382 @@
     margin-left: 0;
   }
 }
+/* =========================================
+   VIAJAYA - MEJORAS DEL CENTRO DE OPERACIONES
+   ========================================= */
+
+/* Navegación */
+
+.admin-shell .gestion-navigation button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.gestion-navigation button svg {
+  flex-shrink: 0;
+}
+
+/* Formularios */
+
+.gestion-card {
+  margin-bottom: 24px;
+}
+
+.gestion-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px;
+}
+
+.gestion-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.gestion-form-grid input,
+.gestion-form-grid select {
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  box-sizing: border-box;
+  border: 1px solid #c4d4df;
+  border-radius: 9px;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.gestion-form-grid input:focus,
+.gestion-form-grid select:focus {
+  border-color: #5796bd;
+  box-shadow: 0 0 0 3px rgba(156, 198, 224, 0.3);
+  outline: none;
+}
+
+/* Tabla administrativa */
+
+.gestion-table {
+  margin-top: 24px;
+  border-radius: 15px;
+}
+
+.gestion-table table {
+  width: 100%;
+}
+
+.gestion-table caption {
+  padding: 18px 10px;
+  font-weight: 700;
+  font-size: 17px;
+  color: #132e43;
+}
+
+.gestion-table th {
+  background: #eef3f7;
+  color: #354f63;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gestion-table td {
+  padding: 15px 10px;
+  vertical-align: middle;
+  font-size: 14px;
+}
+
+.gestion-table tbody tr {
+  transition: background 180ms ease;
+}
+
+.gestion-table tbody tr:hover {
+  background: #f5f9fc;
+}
+
+/* Botones de acciones */
+
+.gestion-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 125px;
+}
+
+.admin-shell .gestion-actions button,
+.admin-shell .gestion-primary,
+.admin-shell .gestion-secondary,
+.admin-shell .gestion-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+  padding: 11px 15px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.admin-shell .gestion-actions button:hover:not(:disabled),
+.admin-shell .gestion-primary:hover:not(:disabled),
+.admin-shell .gestion-secondary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(19, 46, 67, 0.12);
+}
+
+.admin-shell .gestion-actions button:active:not(:disabled),
+.admin-shell .gestion-primary:active:not(:disabled),
+.admin-shell .gestion-secondary:active:not(:disabled),
+.admin-shell .gestion-close:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Editar */
+
+.admin-shell button.gestion-edit {
+  background: #e8f1f8;
+  color: #245573;
+  border: 1px solid #c7dce9;
+}
+
+.admin-shell button.gestion-edit:hover:not(:disabled) {
+  background: #d4e7f4;
+}
+
+/* Desactivar */
+
+.admin-shell button.gestion-desactivar {
+  background: #fff0f3;
+  color: #b51c39;
+  border: 1px solid #f1ccd5;
+}
+
+.admin-shell button.gestion-desactivar:hover:not(:disabled) {
+  background: #fbdde5;
+}
+
+/* Activar */
+
+.admin-shell button.gestion-activar {
+  background: #eaf7ef;
+  color: #187641;
+  border: 1px solid #b9dfc7;
+}
+
+.admin-shell button.gestion-activar:hover:not(:disabled) {
+  background: #d6efdf;
+}
+
+/* Botones principales */
+
+.admin-shell button.gestion-primary {
+  background: #e4002b;
+  color: #ffffff;
+  border: 1px solid #e4002b;
+  min-height: 44px;
+}
+
+.admin-shell button.gestion-primary:hover:not(:disabled) {
+  background: #c90026;
+}
+
+.admin-shell button.gestion-secondary {
+  background: #eef3f7;
+  color: #132e43;
+  border: 1px solid #cddae4;
+}
+
+.admin-shell button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Estados de los registros */
+
+.gestion-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gestion-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.gestion-status-active {
+  background: #e5f5eb;
+  color: #187641;
+}
+
+.gestion-status-inactive {
+  background: #fce7ec;
+  color: #b51c39;
+}
+
+/* Ventana emergente */
+
+.admin-shell dialog.gestion-modal {
+  width: min(650px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  margin: auto;
+  padding: 28px;
+  border: 1px solid #d4dfe7;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #132e43;
+  box-shadow: 0 24px 80px rgba(19, 46, 67, 0.2);
+  animation: gestionModalIn 220ms ease;
+}
+
+.gestion-modal::backdrop {
+  background: rgba(19, 46, 67, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes gestionModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.gestion-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #e4ebf0;
+}
+
+.gestion-modal-label {
+  color: #6b8497;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gestion-modal-header h2 {
+  font-size: 28px;
+  margin: 7px 0 0;
+  line-height: 1.2;
+}
+
+.admin-shell button.gestion-close {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: #f0f4f7;
+  color: #132e43;
+  border: none;
+}
+
+.admin-shell button.gestion-close:hover:not(:disabled) {
+  background: #dce8f0;
+}
+
+.gestion-modal .gestion-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gestion-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid #e4ebf0;
+  padding-top: 20px;
+  margin-top: 20px;
+}
+
+/* Mensaje de éxito */
+
+.gestion-success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border: 1px solid #c4e6d0;
+  border-radius: 10px;
+  background: #edf9f1;
+  color: #187641;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Accesibilidad */
+
+.admin-shell button:focus-visible {
+  outline: 3px solid #5796bd;
+  outline-offset: 3px;
+}
+
+/* Adaptación a celulares */
+
+@media (max-width: 600px) {
+  .gestion-modal .gestion-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-shell dialog.gestion-modal {
+    padding: 20px;
+  }
+
+  .gestion-modal-header h2 {
+    font-size: 24px;
+  }
+
+  .gestion-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .gestion-modal-actions button {
+    width: 100%;
+  }
+
+  .gestion-actions {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell .gestion-actions button,
+  .admin-shell .gestion-primary,
+  .admin-shell .gestion-secondary,
+  .admin-shell .gestion-close,
+  .admin-shell .gestion-modal {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
