@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.config import settings
 from app.routers.acceso import router as acceso_router
 from app.routers.programacion import router as programacion_router
 from app.routers.venta import router as venta_router

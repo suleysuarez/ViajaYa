@@ -6,13 +6,14 @@ import {
   UserButton,
   useAuth,
   useUser,
-} from '@clerk/clerk-react'
+} from '@clerk/react'
 import { esES } from '@clerk/localizations'
 import type { Member, Role } from '../types/travel'
 import { Notice, Title } from '../components/UI'
 import {apiRequest,type Token} from '../services/api'
 const demoEnabled = import.meta.env.VITE_DEMO_MODE === 'true'
 const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+
 export type Access = {
   member: Member | null
   demo: boolean
@@ -22,7 +23,9 @@ export type Access = {
   enter?: (role: Role) => void
   exit?: () => void
 }
+
 type Render = (access: Access) => ReactNode
+
 function ClerkSession({ render }: { render: Render }) {
   const { isLoaded, isSignedIn, getToken, userId } = useAuth()
   const { user } = useUser()
@@ -41,18 +44,19 @@ function ClerkSession({ render }: { render: Render }) {
   if (!isLoaded || (isSignedIn && identity?.id!==userId))
     return (
       <main className="wrap section" role="status">
-        Cargando sesión…
+        Verificando sesión...
       </main>
     )
   const role = identity?.role || 'cliente'
   const member: Member | null =
-    isSignedIn && user
+    isSignedIn && user && verification?.data
       ? {
           name: user.fullName || user.firstName || 'Viajero',
           email: user.primaryEmailAddress?.emailAddress,
-          role,
+          role: verification.data.rol === 'ADMIN' ? 'admin' : 'cliente',
         }
       : null
+
   return render({
     member,
     demo: false,
@@ -61,8 +65,10 @@ function ClerkSession({ render }: { render: Render }) {
     controls: member ? <UserButton /> : null,
   })
 }
+
 export function AccessProvider({ render }: { render: Render }) {
   const [role, setRole] = useState<Role | null>(null)
+
   if (!demoEnabled && key)
     return (
       <ClerkProvider
@@ -71,21 +77,24 @@ export function AccessProvider({ render }: { render: Render }) {
         appearance={{
           variables: {
             colorPrimary: '#c40024',
-            colorText: '#132e43',
+            colorForeground: '#132e43',
             borderRadius: '0.6rem',
             fontFamily: 'Manrope Variable, sans-serif',
           },
         }}
-        signInFallbackRedirectUrl="/#cuenta"
-        signUpFallbackRedirectUrl="/#cuenta"
+        signInFallbackRedirectUrl="/#sesion"
+        signUpFallbackRedirectUrl="/#sesion"
       >
         <ClerkSession render={render} />
       </ClerkProvider>
     )
+
   return render({
     member: role
       ? {
-          name: role === 'admin' ? 'Administración demo' : 'Viajero demo',
+          name: role === 'admin'
+            ? 'Administración demo'
+            : 'Viajero demo',
           role,
         }
       : null,
@@ -96,6 +105,7 @@ export function AccessProvider({ render }: { render: Render }) {
     exit: () => setRole(null),
   })
 }
+
 export function AuthPage({
   access,
   register,
@@ -109,12 +119,14 @@ export function AuthPage({
         label="Mi cuenta"
         title={register ? 'Crear cuenta' : 'Iniciar sesión'}
       />
+
       {access.demo ? (
         <div className="card stack">
           <Notice>
             Entorno de demostración. Usa perfiles ficticios para recorrer la
             plataforma.
           </Notice>
+
           {(['cliente', 'admin'] as const).map((role) => (
             <button
               key={role}
@@ -130,9 +142,17 @@ export function AuthPage({
         </div>
       ) : access.configured ? (
         register ? (
-          <SignUp routing="virtual" signInUrl="/#ingresar" />
+          <SignUp
+            routing="path"
+            path="/registro"
+            signInUrl="/ingresar"
+          />
         ) : (
-          <SignIn routing="virtual" signUpUrl="/#registro" />
+          <SignIn
+            routing="path"
+            path="/ingresar"
+            signUpUrl="/registro"
+          />
         )
       ) : (
         <Notice>

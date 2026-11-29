@@ -1,9 +1,3 @@
-"""
-Módulo: config
-Autor: [pendiente]
-Descripción: Configuración de la aplicación desde variables de entorno.
-Modificado por:
-"""
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,7 +7,14 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    clerk_issuer: str = ""
+    clerk_jwks_url: str = ""
+    clerk_authorized_parties: list[str] = []
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore"
+    )
 
 
 settings = Settings()
