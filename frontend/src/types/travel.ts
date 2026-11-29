@@ -9,6 +9,7 @@ export type Trip = {
   price: number
   bus: string
   driver: string
+  available?: number
   capacity: number
   cancelled?: boolean
 }

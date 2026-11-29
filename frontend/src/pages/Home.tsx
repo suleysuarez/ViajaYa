@@ -201,7 +201,7 @@ export function Home({ demo, trips, orders, choose }: Props) {
             </Empty>
           ) : (
             result.map((t) => {
-              const free = seatsFor(t, orders).filter(
+              const free = t.available ?? seatsFor(t, orders).filter(
                 (s) => s.state === 'Libre',
               ).length
               return (
