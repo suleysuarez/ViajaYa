@@ -26,7 +26,13 @@ export const travelApi = {
       if(rows.length<100)return viajes
     }
   },
-  seats: () => pending<Seat[]>('sillas'),
+  async seats(id: string): Promise<Seat[]> {
+    const response = await fetch(apiBase + '/programacion/viajes/' + encodeURIComponent(id) + '/sillas')
+    if (!response.ok) throw new Error('No se pudieron cargar las sillas de este viaje.')
+    const rows: {numero_silla:number;categoria:string;recargo:string|number;estado:'LIBRE'|'RESERVADA'|'OCUPADA'}[] = await response.json()
+    const states = { LIBRE:'Libre', RESERVADA:'Reservada', OCUPADA:'Ocupada' } as const
+    return rows.map(s => ({number:s.numero_silla, premium:s.categoria==='PREFERENCIAL', surcharge:Number(s.recargo), state:states[s.estado]}))
+  },
   orders: () => pending<Purchase[]>('compras'),
   admin: () => pending<Record<string, number>>('administración'),
   assistant: () =>

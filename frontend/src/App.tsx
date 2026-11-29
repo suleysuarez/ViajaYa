@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 import { AccessProvider, AuthPage, type Access } from './auth/Access'
+import { SeatMap } from './pages/SeatMap'
 import { Home } from './pages/Home'
 import { initialCatalog } from './data/catalog'
 import { Admin } from './pages/Admin'
@@ -130,6 +131,7 @@ function Platform({ access }: { access: Access }) {
           return o
         return {
           ...o,
+          cancellations: [...(o.cancellations || []), {time: Date.now(), amount: passenger.price * refundRate(o.trip.departure)}],
           cancelled: [...o.cancelled, seat],
           refunds: o.refunds + passenger.price * refundRate(o.trip.departure),
         }
@@ -153,6 +155,7 @@ function Platform({ access }: { access: Access }) {
     ) : (
       <AuthPage access={access} register={page === 'registro'} />
     )
+  else if (page === 'comprar' && trip && !access.demo) content = <SeatMap trip={trip}/>
   else if (['cuenta', 'comprar', 'admin'].includes(page) && !member)
     content = (
       <main className="wrap narrow section">

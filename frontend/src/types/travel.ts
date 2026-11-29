@@ -9,6 +9,7 @@ export type Trip = {
   price: number
   bus: string
   driver: string
+  dispatch?: 'En curso' | 'Finalizado'
   available?: number
   capacity: number
   cancelled?: boolean
@@ -32,6 +33,7 @@ export type Purchase = {
   expires: number
   state: 'Pendiente' | 'Pagada' | 'Expirada' | 'Abandonada'
   cancelled: number[]
+  cancellations?: {time: number; amount: number}[]
   refunds: number
   paidAt?: number
 }
