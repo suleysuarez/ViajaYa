@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   ClerkProvider,
   SignIn,
@@ -10,11 +10,13 @@ import {
 import { esES } from '@clerk/localizations'
 import type { Member, Role } from '../types/travel'
 import { Notice, Title } from '../components/UI'
+import {apiRequest,type Token} from '../services/api'
 const demoEnabled = import.meta.env.VITE_DEMO_MODE === 'true'
 const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 export type Access = {
   member: Member | null
   demo: boolean
+  token?: Token
   configured: boolean
   controls: ReactNode
   enter?: (role: Role) => void
@@ -22,15 +24,27 @@ export type Access = {
 }
 type Render = (access: Access) => ReactNode
 function ClerkSession({ render }: { render: Render }) {
-  const { isLoaded, isSignedIn } = useAuth()
+  const { isLoaded, isSignedIn, getToken, userId } = useAuth()
   const { user } = useUser()
-  if (!isLoaded)
+  const [identity,setIdentity]=useState<{id:string;role:Role}|null>(null)
+  const [error,setError]=useState('')
+  const [attempt,setAttempt]=useState(0)
+  useEffect(()=>{
+    let current=true
+    setError('')
+    if(userId)apiRequest<{rol:string}>('/acceso/me',getToken).then(p=>{
+      if(current)setIdentity({id:userId,role:p.rol==='ADMINISTRADOR'?'admin':'cliente'})
+    }).catch(e=>{if(current)setError(e.message)})
+    return ()=>{current=false}
+  },[userId,getToken,attempt])
+  if(userId && error)return <main className="wrap section"><Notice>{error}</Notice><button onClick={()=>setAttempt(n=>n+1)}>Reintentar</button><UserButton/></main>
+  if (!isLoaded || (isSignedIn && identity?.id!==userId))
     return (
       <main className="wrap section" role="status">
         Cargando sesión…
       </main>
     )
-  const role = user?.publicMetadata?.rol === 'ADMIN' ? 'admin' : 'cliente'
+  const role = identity?.role || 'cliente'
   const member: Member | null =
     isSignedIn && user
       ? {
@@ -43,6 +57,7 @@ function ClerkSession({ render }: { render: Render }) {
     member,
     demo: false,
     configured: true,
+    token:getToken,
     controls: member ? <UserButton /> : null,
   })
 }

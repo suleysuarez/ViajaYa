@@ -29,3 +29,28 @@ Consulta `http://localhost:8000/docs` y abre el frontend en `http://localhost:51
 | GET /programacion/viajes/{id}/sillas | Sillas libres, reservadas u ocupadas y recargos |
 
 Las pruebas de contrato sustituyen la conexión por un doble. La verificación de PostgreSQL, de sus restricciones concurrentes y del despliegue corresponde a la integración con la base del equipo.
+
+## Inicio con ventas, administración y asistente
+
+Configura una instancia de Clerk de desarrollo con correo y contraseña. La sesión debe incluir el claim firmado `email` con el correo principal verificado, y opcionalmente `given_name` y `family_name`. En el backend configura CLERK_ISSUER, CLERK_JWKS_URL y los orígenes de CLERK_AUTHORIZED_PARTIES. En el frontend configura VITE_CLERK_PUBLISHABLE_KEY y VITE_DEMO_MODE=false. Los permisos se leen de usuario.rol. En una instalación real, restringe el acceso directo a la API si delegas la identificación de visitantes a un proxy.
+
+Desde la raíz, después de revisar y aplicar la migración al entorno de desarrollo:
+
+```sh
+docker compose run --rm backend python -m scripts.seed_demo
+docker compose up --build
+```
+
+Inicia sesión una vez con la cuenta que administrará ViajaYa. En otra terminal, sustituye el argumento por su correo:
+
+```sh
+docker compose exec backend python -m scripts.crear_admin correo-del-administrador
+```
+
+Recarga la sesión para leer el rol actualizado. El perfil cliente compra, reintenta pagos rechazados, resuelve pagos pendientes, abandona reservas y consulta o cancela sus propios tiquetes. La simulación admite TARJETA o PSE y nunca pide números de tarjeta. Las reservas vencen a los diez minutos por defecto. La API consulta la expiración al vender y dispone de limpieza periódica.
+
+El contrato ejecutable está en /docs y /openapi.json. Las rutas públicas consultan viajes y sillas. /asistente/cupo y /asistente/consultas admiten autenticación opcional. /acceso/me y /venta/compras, /venta/mis-compras, /venta/mis-tiquetes, pagos y cancelaciones exigen una sesión. Los catálogos administrativos, programación y /venta/admin requieren el rol ADMINISTRADOR.
+
+Variables opcionales: RESERVA_MINUTOS=10, PASARELA_MODO=simulado, PUNTOS_POR_PESOS=1000, ASISTENTE_LIMITE_PUBLICO=5 y ASISTENTE_LIMITE_REGISTRADO=30. Las cancelaciones y los reembolsos se atribuyen a la fecha de cancelación. La ocupación baja se calcula sobre viajes del período y un umbral del 30 %.
+
+Verificación con el equipo: abre dos sesiones distintas, intenta reservar la misma silla, simula un pago aprobado y recarga la cuenta. Comprueba el tiquete, el reembolso y los indicadores del período con la sesión de administración.

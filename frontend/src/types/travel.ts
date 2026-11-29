@@ -15,6 +15,7 @@ export type Trip = {
   cancelled?: boolean
 }
 export type Seat = {
+  id?: number
   number: number
   premium: boolean
   surcharge: number

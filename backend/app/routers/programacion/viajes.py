@@ -17,7 +17,7 @@ motor = lru_cache(maxsize=1)(get_engine)
 def conexion() -> Iterator[Connection]:
     if not settings.database_url:
         raise HTTPException(503, "Base de datos pendiente de configuración.")
-    with motor().connect() as db:
+    with motor().begin() as db:
         yield db
 
 

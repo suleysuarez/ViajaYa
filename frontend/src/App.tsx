@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 import { AccessProvider, AuthPage, type Access } from './auth/Access'
+import { Gestion } from './pages/Gestion'
+import { MisCompras } from './pages/MisCompras'
 import { SeatMap } from './pages/SeatMap'
 import { Home } from './pages/Home'
 import { initialCatalog } from './data/catalog'
@@ -155,7 +157,7 @@ function Platform({ access }: { access: Access }) {
     ) : (
       <AuthPage access={access} register={page === 'registro'} />
     )
-  else if (page === 'comprar' && trip && !access.demo) content = <SeatMap trip={trip}/>
+  else if (page === 'comprar' && trip && !access.demo) content = <SeatMap trip={trip} token={member?access.token:undefined}/>
   else if (['cuenta', 'comprar', 'admin'].includes(page) && !member)
     content = (
       <main className="wrap narrow section">
@@ -166,6 +168,7 @@ function Platform({ access }: { access: Access }) {
         <LinkButton href="ingresar">Iniciar sesión</LinkButton>
       </main>
     )
+  else if(page==='cuenta' && member && !access.demo && access.token)content=<MisCompras token={access.token} selected={Boolean(trip)}/>
   else if (page === 'cuenta' && member)
     content = (
       <>
@@ -210,6 +213,7 @@ function Platform({ access }: { access: Access }) {
         }
       />
     )
+  else if(page==='admin' && member?.role==='admin' && !access.demo && access.token)content=<Gestion token={access.token}/>
   else if (page === 'admin' && member?.role === 'admin')
     content = (
       <Admin
@@ -325,7 +329,7 @@ function Platform({ access }: { access: Access }) {
       {(page === 'inicio' || page === 'cuenta') && (
         <Assistant
           key={member?.role || 'publico'}
-          registered={Boolean(member)}
+          registered={Boolean(member)} token={access.token}
           demo={access.demo}
           trips={trips}
           orders={orders}

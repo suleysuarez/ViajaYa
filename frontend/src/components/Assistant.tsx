@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { MessageCircle, Send, X } from 'lucide-react'
-import { travelApi } from '../services/api'
+import { travelApi, type Token, type Cupo } from '../services/api'
 import type { Trip, Purchase } from '../types/travel'
 import { clock, dateLabel, money } from '../utils/format'
 import { seatsFor } from '../data/demo'
 export function Assistant({
   demo,
-  registered,
+  registered, token,
   trips,
   orders,
 }: {
   demo: boolean
+  token?: Token
   registered: boolean
   trips: Trip[]
   orders: Purchase[]
@@ -28,6 +29,11 @@ export function Assistant({
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [messages])
+  const [quota,setQuota]=useState<Cupo|null>(null)
+  useEffect(()=>{let active=true
+    if(open&&!demo)travelApi.cupo(token).then(q=>{if(active)setQuota(q)}).catch(()=>{})
+    return ()=>{active=false}
+  },[open,demo,token])
   async function ask() {
     const q = input.trim()
     if (!q) return
@@ -35,7 +41,7 @@ export function Assistant({
     setInput('')
     let a = ''
     try {
-      if (!demo) a = (await travelApi.assistant()).message
+      if (!demo) {const reply=await travelApi.assistant(q,token);a=reply.mensaje;setQuota(reply)}
       else {
         const normalize = (s: string) =>
           s
@@ -141,6 +147,7 @@ export function Assistant({
               ? 'Consulta de horarios y precios de ejemplo.'
               : 'Consulta rutas, precios y disponibilidad.'}
           </p>
+          {quota&&<p>Cupo por hora: {quota.restantes} de {quota.limite} consultas disponibles.</p>}
           <div className="chat-log" ref={log} role="log">
             {messages.map(({ q, a }, i) => (
               <div key={i}>

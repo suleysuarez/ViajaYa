@@ -12,6 +12,22 @@ export async function health(signal?: AbortSignal): Promise<boolean> {
 async function pending<T>(area: string): Promise<T> {
   throw new Error('La API de ' + area + ' está pendiente de integración.')
 }
+export type Token=()=>Promise<string|null>
+export type Cupo={restantes:number;limite:number;espera_segundos:number}
+export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:unknown):Promise<T>{
+  if(!apiBase) throw new Error('Configura la dirección del backend de ViajaYa.')
+  const jwt=await token?.()
+  const headers:Record<string,string>={}
+  if(jwt)headers.Authorization='Bearer '+jwt
+  if(body!==undefined)headers['Content-Type']='application/json'
+  const r=await fetch(apiBase+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)})
+  if(!r.ok){
+    const e=await r.json().catch(()=>({}))
+    const message=typeof e.detail==='string'?e.detail:e.mensaje||'No se pudo completar la operación.'
+    throw new Error(message+(r.status===429?' Intenta en '+Math.ceil(Number(r.headers.get('Retry-After')||3600)/60)+' min.':''))
+  }
+  return r.json()
+}
 export const travelApi = {
   async search(query: Search): Promise<Trip[]> {
     if (!apiBase) throw new Error('Configura la dirección de la API para consultar viajes.')
@@ -29,12 +45,12 @@ export const travelApi = {
   async seats(id: string): Promise<Seat[]> {
     const response = await fetch(apiBase + '/programacion/viajes/' + encodeURIComponent(id) + '/sillas')
     if (!response.ok) throw new Error('No se pudieron cargar las sillas de este viaje.')
-    const rows: {numero_silla:number;categoria:string;recargo:string|number;estado:'LIBRE'|'RESERVADA'|'OCUPADA'}[] = await response.json()
+    const rows: {id_silla:number;numero_silla:number;categoria:string;recargo:string|number;estado:'LIBRE'|'RESERVADA'|'OCUPADA'}[] = await response.json()
     const states = { LIBRE:'Libre', RESERVADA:'Reservada', OCUPADA:'Ocupada' } as const
-    return rows.map(s => ({number:s.numero_silla, premium:s.categoria==='PREFERENCIAL', surcharge:Number(s.recargo), state:states[s.estado]}))
+    return rows.map(s => ({id:s.id_silla,number:s.numero_silla, premium:s.categoria==='PREFERENCIAL', surcharge:Number(s.recargo), state:states[s.estado]}))
   },
   orders: () => pending<Purchase[]>('compras'),
   admin: () => pending<Record<string, number>>('administración'),
-  assistant: () =>
-    pending<{ message: string; remaining: number }>('asistencia'),
+  assistant:(consulta:string,token?:Token)=>apiRequest<Cupo&{mensaje:string}>('/asistente/consultas',token,'POST',{consulta}),
+  cupo:(token?:Token)=>apiRequest<Cupo>('/asistente/cupo',token),
 }
