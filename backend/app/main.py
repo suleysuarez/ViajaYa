@@ -210,4 +210,3 @@ async def error_integridad(
             "detalle": None,
         },
     )
-git add backend/app/main.py backend/requirements.txt
