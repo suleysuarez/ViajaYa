@@ -6,6 +6,7 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
+      - ./frontend/src/data/red-nacional.json:/app/scripts/red-nacional.json:ro
   frontend:
     build: ./frontend
     environment:

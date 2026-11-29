@@ -40,12 +40,14 @@ def test_precio_con_recargo_y_reserva_diez_minutos(monkeypatch) -> None:
     db = Mock()
     db.scalar.side_effect = [datetime(2027,1,3,8), 19]
     with patch.object(ops,"primero",return_value={"id_bus":1,"precio":Decimal(32000)}), \
-         patch.object(ops,"expirar"), patch.object(ops,"filas",return_value=[{"recargo":Decimal(6000)}]), \
+         patch.object(ops,"expirar"), patch.object(ops,"filas",return_value=[{"categoria":"PREFERENCIAL","recargo":Decimal(6000)}]), \
          patch.object(ops,"detalle",return_value={"id_compra":19}):
         data=ops.reservar(db,2,1,[{"id_silla":1,"documento":"DEMO","nombre":"Ana"}])
     assert data["id_compra"] == 19
     args=db.execute.call_args.args[1]
     assert args["valor"] == 38000
+    assert args["clase"] == "PREMIUM"
+    assert args["recargo"] == 6000
     assert (args["vence"]-args["n"]).total_seconds() == 600
 
 

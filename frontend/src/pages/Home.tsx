@@ -24,6 +24,7 @@ type Props = {
   choose: (t: Trip) => void
 }
 export function Home({ demo, trips, orders, choose }: Props) {
+  const [allRoutes, setAllRoutes] = useState(false)
   const [query, setQuery] = useState<Search>({
     origin: '',
     destination: '',
@@ -233,14 +234,14 @@ export function Home({ demo, trips, orders, choose }: Props) {
       )}
       <section className="section" id="destinos">
         <p className="eyebrow">
-          <Compass size={15} /> Explora la región
+          <Compass size={15} /> Explora Colombia
         </p>
         <h2>Destinos destacados</h2>
         <div className="cards">
-          {routes.map((r, i) => (
+          {routes.filter((_, i) => allRoutes || [0, 3, 4, 5, 7, 9].includes(i)).map((r, i) => (
             <button
-              key={r.origin}
-              className={'destination tone-' + i}
+              key={r.origin + '-' + r.destination}
+              className={'destination tone-' + (i % 3)}
               onClick={() => {
                 change({
                   origin: r.origin,
@@ -266,6 +267,7 @@ export function Home({ demo, trips, orders, choose }: Props) {
             </button>
           ))}
         </div>
+        <button className="secondary" aria-expanded={allRoutes} onClick={() => setAllRoutes(!allRoutes)}>{allRoutes ? "Ver destacados" : "Ver las 20 conexiones"}</button>
       </section>
       <section className="benefits">
         <div>

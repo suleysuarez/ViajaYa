@@ -54,3 +54,17 @@ El contrato ejecutable está en /docs y /openapi.json. Las rutas públicas consu
 Variables opcionales: RESERVA_MINUTOS=10, PASARELA_MODO=simulado, PUNTOS_POR_PESOS=1000, ASISTENTE_LIMITE_PUBLICO=5 y ASISTENTE_LIMITE_REGISTRADO=30. Las cancelaciones y los reembolsos se atribuyen a la fecha de cancelación. La ocupación baja se calcula sobre viajes del período y un umbral del 30 %.
 
 Verificación con el equipo: abre dos sesiones distintas, intenta reservar la misma silla, simula un pago aprobado y recarga la cuenta. Comprueba el tiquete, el reembolso y los indicadores del período con la sesión de administración.
+
+## Red nacional y clases de pasaje
+
+El catálogo académico tiene 21 ciudades, 20 conexiones de ida y vuelta, 40 buses y 40 conductores ficticios. Cada sentido tiene su propio vehículo y conductor. React genera salidas de muestra durante 15 días. La carga manual programa los siguientes siete días y permite volver a ejecutarla. Los horarios, distancias y precios son ejemplos del proyecto.
+
+Normal ofrece la silla estándar. Premium representa una silla más amplia y reclinable. En la flota de ejemplo, las sillas 1 a 4 son Premium y suman COP 6.000 a la tarifa por pasajero. Administración puede definir otro recargo positivo en cada silla Premium. Desde la migración 0002 el tiquete conserva su clase y recargo al reservar. Los tiquetes anteriores mantienen su valor original.
+
+## Crear la instancia de Clerk del equipo
+
+1. En https://dashboard.clerk.com crea la aplicación ViajaYa. Habilita correo y contraseña con verificación del correo.
+2. En Development → API keys copia la Publishable key a VITE_CLERK_PUBLISHABLE_KEY. En el backend configura CLERK_ISSUER con la URL de la Frontend API y CLERK_JWKS_URL con esa misma URL seguida de /.well-known/jwks.json.
+3. En Sessions → Customize session token añade el claim firmado `"email": "{{user.primary_email_address}}"`. Usa el correo principal verificado.
+4. Configura CLERK_AUTHORIZED_PARTIES y CORS_ORIGINS con el origen exacto del frontend. Selecciona VITE_DEMO_MODE=false y configura la URL del backend. Reinicia o reconstruye el frontend tras cambiar las variables.
+5. Prueba registro, ingreso y recuperación con una cuenta de desarrollo. Confirma que /acceso/me retorna el perfil antes de conceder el rol de administración.

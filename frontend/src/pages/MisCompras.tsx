@@ -2,7 +2,7 @@ import {useState,useEffect,useRef} from 'react'
 import {Notice,Title,LinkButton,Empty} from '../components/UI'
 import {apiRequest,type Token} from '../services/api'
 import {money,clock,dateLabel} from '../utils/format'
-type Ticket={id_tiquete:number;codigo:string;origen:string;destino:string;salida:string;nombre_pasajero:string;numero_silla:number;estado:string;valor:number}
+type Ticket={clase_pasaje?:'NORMAL'|'PREMIUM'|null;id_tiquete:number;codigo:string;origen:string;destino:string;salida:string;nombre_pasajero:string;numero_silla:number;estado:string;valor:number}
 type Order={id_compra:number;estado:string;total:number;fecha_expiracion:string;tiquetes:Ticket[];pagos:{id_pago:number;estado:string;metodo:string}[]}
 export function MisCompras({token,selected}:{token:Token;selected:boolean}){
  const [orders,setOrders]=useState<Order[]>([]),[page,setPage]=useState(1),[reload,setReload]=useState(0),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[now,setNow]=useState(Date.now)
@@ -20,7 +20,7 @@ export function MisCompras({token,selected}:{token:Token;selected:boolean}){
  <label>Método<select name="metodo" disabled={!!pending} defaultValue={pending?.metodo||'TARJETA'}><option>TARJETA</option><option>PSE</option></select></label>
  <label>Resultado simulado<select name="resultado"><option>APROBADO</option><option>RECHAZADO</option>{!pending&&<option>PENDIENTE</option>}</select></label><button disabled={busy}>{pending?'Resolver pago pendiente':'Simular pago'}</button>
  <button disabled={busy} type="button" className="secondary" onClick={()=>void action('/venta/compras/'+o.id_compra+'/abandonar')}>Abandonar reserva</button></form>}
- {o.tiquetes.map(t=><div className="ledger" key={t.id_tiquete}><span>{t.nombre_pasajero} · Silla {t.numero_silla}<small>{t.codigo} · {t.estado}</small></span>
+ {o.tiquetes.map(t=><div className="ledger" key={t.id_tiquete}><span>{t.nombre_pasajero} · Silla {t.numero_silla}{t.clase_pasaje && ' · '+(t.clase_pasaje==='PREMIUM'?'Premium':'Normal')} · {money(t.valor)}<small>{t.codigo} · {t.estado}</small></span>
  {t.estado==='ACTIVO'&&Date.parse(t.salida+'-05:00')>now&&(quote?.id===t.id_tiquete?<div><p>Reembolso del {quote.porcentaje_reembolso}% · {money(quote.monto_reembolso)}</p><button disabled={busy} onClick={()=>void action('/venta/tiquetes/'+t.id_tiquete+'/cancelar')}>Confirmar cancelación</button> <button onClick={()=>setQuote(null)}>Volver</button></div>:<button disabled={busy} onClick={async()=>{try{const q=await apiRequest<{monto_reembolso:number;porcentaje_reembolso:number}>('/venta/tiquetes/'+t.id_tiquete+'/reembolso-estimado',token);setQuote({id:t.id_tiquete,...q})}catch(e){setError((e as Error).message)}}}>Cancelar tiquete</button>)}</div>)}</article>})}
  <div className="inline"><button disabled={page===1||loading} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page}</span><button disabled={orders.length<20||loading} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div></main>
 }

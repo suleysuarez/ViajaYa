@@ -21,10 +21,10 @@ export function SeatMap({trip,token}:{trip:Trip;token?:Token}) {
       try{await apiRequest('/venta/compras',token,'POST',{id_viaje:Number(trip.id),pasajeros:selected.map(id=>({id_silla:id,nombre:values.get('nombre'+id),documento:values.get('documento'+id)}))});go('cuenta')}
       catch(ex){setError((ex as Error).message);setAttempt(n=>n+1)}
       finally{locked.current=false;setBusy(false)}
-    }}><h2>Disponibilidad</h2><p>Selecciona hasta cinco sillas para reservar durante diez minutos.</p>
+    }}><h2>Disponibilidad</h2><p>Normal incluye una silla estándar. Premium incluye una silla más amplia y reclinable con recargo. Cada silla muestra el precio final por pasajero.</p>
     <div className="seats">{seats.map(s=><button type="button" key={s.number} title={s.state} aria-pressed={selected.includes(s.id!)} disabled={!token||s.state!=='Libre'||busy||(!selected.includes(s.id!)&&selected.length>=5)} onClick={()=>setSelected(old=>old.includes(s.id!)?old.filter(i=>i!==s.id):[...old,s.id!])}>
-    {s.number} · {s.state}{s.premium?' · Preferencial':''} · {money(trip.price+s.surcharge)}</button>)}</div>
-    {token? <>{selected.map(id=><fieldset key={id}><legend>Silla {seats.find(s=>s.id===id)?.number}</legend><label>Nombre del pasajero<input name={'nombre'+id} required maxLength={100}/></label><label>Documento<input name={'documento'+id} required maxLength={15}/></label></fieldset>)}
+    {s.number} · {s.state}{s.premium?' · Premium':' · Normal'} · {money(trip.price+s.surcharge)}</button>)}</div>
+    {token? <>{selected.map(id=><fieldset key={id}><legend>Silla {seats.find(s=>s.id===id)?.number} · {seats.find(s=>s.id===id)?.premium?'Premium':'Normal'}</legend><label>Nombre del pasajero<input name={'nombre'+id} required maxLength={100}/></label><label>Documento<input name={'documento'+id} required maxLength={15}/></label></fieldset>)}
       {selected.length>0&&<strong>Total {money(seats.filter(s=>selected.includes(s.id!)).reduce((n,s)=>n+trip.price+s.surcharge,0))}</strong>}
       <button disabled={!selected.length||busy}>Confirmar reserva</button></>:<LinkButton href="ingresar">Iniciar sesión para reservar</LinkButton>}
     <button type="button" className="secondary" disabled={busy} onClick={()=>{setError('');setAttempt(n=>n+1)}}>Actualizar sillas</button></form>}

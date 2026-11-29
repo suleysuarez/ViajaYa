@@ -33,3 +33,5 @@ class Tiquete(Base):
     valor: Mapped[Decimal] = mapped_column(Numeric(10,2))
     estado: Mapped[str] = mapped_column(String(20), server_default="PENDIENTE")
     codigo: Mapped[str] = mapped_column(CHAR(10), unique=True)
+    clase_pasaje: Mapped[str | None] = mapped_column(String(10))
+    recargo_aplicado: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))

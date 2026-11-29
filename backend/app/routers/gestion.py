@@ -145,6 +145,8 @@ def sillas_bus(id:int,db:Connection=Depends(conexion))->list[dict]:
 
 @router.put("/programacion/buses/{id}/sillas/{silla}")
 def categoria_silla(id:int,silla:int,data:Categoria,db:Connection=Depends(conexion))->dict:
+    if (data.categoria=="PREFERENCIAL" and data.recargo<=0) or (data.categoria=="ESTANDAR" and data.recargo!=0):
+        raise HTTPException(422,"Normal usa tarifa base. Premium requiere un recargo mayor que cero.")
     return primero(db,"UPDATE silla SET categoria=:categoria,recargo=:recargo WHERE id_bus=:id AND id_silla=:s RETURNING *",id=id,s=silla,**data.model_dump())
 
 

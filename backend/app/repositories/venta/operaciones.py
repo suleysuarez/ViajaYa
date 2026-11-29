@@ -60,21 +60,23 @@ def reservar(db: Connection, user: int, viaje: int, pasajeros: list[dict]) -> di
         AND fecha_salida+hora_salida>timezone('America/Bogota',clock_timestamp()) FOR UPDATE""",v=viaje)
     expirar(db,viaje)
     precios=[]
+    clases=[]
     for p in pasajeros:
-        s=filas(db,"""SELECT recargo FROM silla WHERE id_bus=:b AND id_silla=:s
+        s=filas(db,"""SELECT categoria,recargo FROM silla WHERE id_bus=:b AND id_silla=:s
             AND NOT EXISTS(SELECT 1 FROM tiquete WHERE id_silla=:s AND id_viaje=:v AND estado='ACTIVO')
             AND NOT EXISTS(SELECT 1 FROM reserva_silla WHERE id_silla=:s AND id_viaje=:v AND estado='ACTIVA')""",
             b=v["id_bus"],s=p["id_silla"],v=viaje)
         if not s:raise HTTPException(409,"Silla ocupada o ajena al bus.")
         precios.append(v["precio"]+s[0]["recargo"])
+        clases.append(("PREMIUM" if s[0]["categoria"]=="PREFERENCIAL" else "NORMAL", s[0]["recargo"]))
     now=db.scalar(text("SELECT timezone('America/Bogota',clock_timestamp())"))
     id=db.scalar(text("""INSERT INTO compra(id_usuario,fecha_compra,total) VALUES(:u,:n,:t)
                          RETURNING id_compra"""),{"u":user,"n":now,"t":sum(precios)})
-    for p,valor in zip(pasajeros,precios,strict=True):
-        args={**p,"c":id,"v":viaje,"n":now,"vence":now+timedelta(minutes=int(os.getenv("RESERVA_MINUTOS","10"))),
+    for p,valor,(clase,recargo) in zip(pasajeros,precios,clases,strict=True):
+        args={**p,"clase":clase,"recargo":recargo,"c":id,"v":viaje,"n":now,"vence":now+timedelta(minutes=int(os.getenv("RESERVA_MINUTOS","10"))),
               "valor":valor,"codigo":uuid4().hex[:10].upper()}
-        db.execute(text("""INSERT INTO tiquete(id_compra,id_viaje,id_silla,nombre_pasajero,documento_pasajero,valor,codigo)
-            VALUES(:c,:v,:id_silla,:nombre,:documento,:valor,:codigo)"""),args)
+        db.execute(text("""INSERT INTO tiquete(id_compra,id_viaje,id_silla,nombre_pasajero,documento_pasajero,valor,codigo,clase_pasaje,recargo_aplicado)
+            VALUES(:c,:v,:id_silla,:nombre,:documento,:valor,:codigo,:clase,:recargo)"""),args)
         db.execute(text("""INSERT INTO reserva_silla(id_compra,id_viaje,id_silla,fecha_inicio,fecha_expiracion)
             VALUES(:c,:v,:id_silla,:n,:vence)"""),args)
     return detalle(db,id,user)
