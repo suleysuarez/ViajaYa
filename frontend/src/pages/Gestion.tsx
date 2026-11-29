@@ -24,13 +24,24 @@ import {
   Truck,
   Ban,
   Armchair,
+  Search,
+  SlidersHorizontal,
 } from 'lucide-react'
 
 import { apiRequest, type Token } from '../services/api'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
+import './gestion-filters.css'
 
 type Row = Record<string, string | number>
+
+const normalizeSearch = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .trim()
 
 const catalogos = {
   Rutas: [
@@ -135,6 +146,8 @@ type KPI = {
   [s: string]: unknown
 }
 
+/* Ventana emergente reutilizable */
+
 function Modal({
   title,
   busy,
@@ -203,8 +216,16 @@ export function Gestion({ token }: { token: Token }) {
   const [success, setSuccess] = useState('')
   const [busy, B] = useState(false)
   const [rev, V] = useState(0)
-  const [edit, X] = useState<Row | null>(null)
+
+  // Estado de edición corregido
+  const [edit, setEdit] = useState<Row | null>(null)
+
   const [page, P] = useState(1)
+
+  /* Estados de los filtros */
+
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
 
   const [bus, S] = useState<number | null>(null)
   const [seats, H] = useState<Row[]>([])
@@ -219,6 +240,41 @@ export function Gestion({ token }: { token: Token }) {
 
   const sched =
     tab === 'Programación' || tab === 'Despachos'
+
+  /* Buscadores y filtros administrativos */
+
+  const canFilter = Boolean(def || sched)
+
+  const searchTerms = normalizeSearch(search)
+    .split(/\s+/)
+    .filter(Boolean)
+
+  const statusOptions = [
+    ...new Set(
+      [
+        ...rows.map((r) => String(r.estado ?? '')),
+        statusFilter,
+      ].filter(Boolean),
+    ),
+  ].sort()
+
+  const filteredRows = canFilter
+    ? rows.filter((row) => {
+        const content = normalizeSearch(
+          Object.values(row).join(' '),
+        )
+
+        return (
+          searchTerms.every((term) =>
+            content.includes(term),
+          ) &&
+          (!statusFilter ||
+            row.estado === statusFilter)
+        )
+      })
+    : rows
+
+  /* Consultar información del backend */
 
   useEffect(() => {
     let active = true
@@ -294,6 +350,8 @@ export function Gestion({ token }: { token: Token }) {
     }
   }, [tab, def, sched, token, from, until, rev, page, bus])
 
+  /* Guardar cambios */
+
   async function save(
     path: string,
     method: string,
@@ -310,7 +368,7 @@ export function Gestion({ token }: { token: Token }) {
     try {
       await apiRequest(path, token, method, data)
 
-      X(null)
+      setEdit(null)
       setSuccess(message)
       V((n) => n + 1)
     } catch (e) {
@@ -321,12 +379,16 @@ export function Gestion({ token }: { token: Token }) {
     }
   }
 
+  /* Cambiar módulo administrativo */
+
   function changeTab(name: string) {
-    if (lock.current) return
+    if (lock.current || name === tab) return
 
     T(name)
     P(1)
-    X(null)
+    setSearch('')
+    setStatusFilter('')
+    setEdit(null)
     S(null)
     R([])
     E('')
@@ -336,14 +398,16 @@ export function Gestion({ token }: { token: Token }) {
   function openEdit(row: Row) {
     E('')
     setSuccess('')
-    X(row)
+    setEdit(row)
   }
 
   function closeEdit() {
     if (lock.current) return
-    X(null)
+    setEdit(null)
     E('')
   }
+
+  /* Activar y desactivar registros */
 
   function toggleStatus(row: Row) {
     if (!def || busy) return
@@ -383,6 +447,8 @@ export function Gestion({ token }: { token: Token }) {
       'Registro desactivado correctamente.',
     )
   }
+
+  /* Crear y editar catálogos */
 
   function saveCatalog(
     e: FormEvent<HTMLFormElement>,
@@ -467,6 +533,8 @@ export function Gestion({ token }: { token: Token }) {
     )
   }
 
+  /* Programación y reasignación de viajes */
+
   function saveTrip(
     e: FormEvent<HTMLFormElement>,
     record?: Row,
@@ -539,6 +607,8 @@ export function Gestion({ token }: { token: Token }) {
       </>
     )
   }
+
+  /* Formato visual de las tablas */
 
   function renderCell(key: string, value: string | number) {
     if (key === 'estado') {
@@ -613,6 +683,7 @@ export function Gestion({ token }: { token: Token }) {
           <div className="fields">
             <label>
               Desde
+
               <input
                 type="date"
                 value={from}
@@ -623,6 +694,7 @@ export function Gestion({ token }: { token: Token }) {
 
             <label>
               Hasta
+
               <input
                 type="date"
                 min={from}
@@ -672,6 +744,7 @@ export function Gestion({ token }: { token: Token }) {
                 {metrics.demanda.map((r) => (
                   <p key={r.origen + r.destino}>
                     {r.origen} → {r.destino}{' '}
+
                     <meter
                       min={0}
                       max={Math.max(
@@ -682,6 +755,7 @@ export function Gestion({ token }: { token: Token }) {
                       )}
                       value={r.vendidos}
                     />{' '}
+
                     {r.vendidos}
                   </p>
                 ))}
@@ -759,6 +833,7 @@ export function Gestion({ token }: { token: Token }) {
                       <option value="ESTANDAR">
                         Normal
                       </option>
+
                       <option value="PREFERENCIAL">
                         Premium
                       </option>
@@ -809,13 +884,100 @@ export function Gestion({ token }: { token: Token }) {
             </form>
           )}
 
+          {/* Buscadores y filtros */}
+
+          {canFilter && (
+            <section
+              className="card gestion-filters"
+              aria-label="Filtros de registros"
+            >
+              <div className="gestion-filters-heading">
+                <h3>
+                  <SlidersHorizontal
+                    size={18}
+                    aria-hidden="true"
+                  />
+
+                  Buscar y filtrar registros
+                </h3>
+
+                <small role="status" aria-live="polite">
+                  {busy
+                    ? 'Actualizando…'
+                    : `${filteredRows.length} de ${rows.length} registros`}
+                </small>
+              </div>
+
+              <div className="gestion-filters-fields">
+                <label>
+                  Buscar
+
+                  <span className="gestion-filter-search">
+                    <Search size={18} aria-hidden="true" />
+
+                    <input
+                      type="search"
+                      placeholder={
+                        tab === 'Rutas'
+                          ? 'Buscar origen o destino...'
+                          : tab === 'Buses'
+                            ? 'Buscar placa o modelo...'
+                            : tab === 'Conductores'
+                              ? 'Buscar nombre o documento...'
+                              : 'Buscar viaje...'
+                      }
+                      value={search}
+                      onChange={(e) =>
+                        setSearch(e.target.value)
+                      }
+                    />
+                  </span>
+                </label>
+
+                <label>
+                  Estado
+
+                  <select
+                    value={statusFilter}
+                    onChange={(e) =>
+                      setStatusFilter(e.target.value)
+                    }
+                  >
+                    <option value="">
+                      Todos los estados
+                    </option>
+
+                    {statusOptions.map((status) => (
+                      <option key={status} value={status}>
+                        {status.replace(/_/g, ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!search && !statusFilter}
+                  onClick={() => {
+                    setSearch('')
+                    setStatusFilter('')
+                  }}
+                >
+                  <X size={16} aria-hidden="true" />
+                  Limpiar filtros
+                </button>
+              </div>
+            </section>
+          )}
+
           {/* Tabla de registros */}
 
-          {rows.length > 0 ? (
+          {filteredRows.length > 0 ? (
             <div className="table-scroll gestion-table">
               <table>
                 <caption>
-                  {tab} · {rows.length} registros
+                  {tab} · {filteredRows.length} registros
                 </caption>
 
                 <thead>
@@ -829,8 +991,10 @@ export function Gestion({ token }: { token: Token }) {
                 </thead>
 
                 <tbody>
-                  {rows.map((r, i) => (
-                    <tr key={def ? r[def[1]] : r.id_viaje ?? i}>
+                  {filteredRows.map((r, i) => (
+                    <tr
+                      key={def ? r[def[1]] : r.id_viaje ?? i}
+                    >
                       {Object.keys(rows[0]).map((k) => (
                         <td key={k}>
                           {renderCell(k, r[k])}
@@ -958,11 +1122,21 @@ export function Gestion({ token }: { token: Token }) {
             </div>
           ) : (
             !busy && (
-              <Empty title="Sin registros">
-                Los movimientos aparecerán aquí.
+              <Empty
+                title={
+                  canFilter && (search || statusFilter)
+                    ? 'Sin resultados'
+                    : 'Sin registros'
+                }
+              >
+                {canFilter && (search || statusFilter)
+                  ? 'No se encontraron registros con estos filtros.'
+                  : 'Los movimientos aparecerán aquí.'}
               </Empty>
             )
           )}
+
+          {/* Paginación de compras, pagos y tiquetes */}
 
           {!def && !sched && (
             <div className="inline">
