@@ -26,12 +26,6 @@ const demoEnabled =
 
 const key =
   import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
-import { esES } from '@clerk/localizations'
-import type { Member, Role } from '../types/travel'
-import { Notice, Title } from '../components/UI'
-import {apiRequest,type Token} from '../services/api'
-const demoEnabled = import.meta.env.VITE_DEMO_MODE === 'true'
-const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 export type Access = {
   member: Member | null
@@ -61,8 +55,6 @@ function ClerkSession({
     sessionId,
   } = useAuth()
 
-function ClerkSession({ render }: { render: Render }) {
-  const { isLoaded, isSignedIn, getToken, userId } = useAuth()
   const { user } = useUser()
 
   const [verification, setVerification] =
@@ -176,8 +168,6 @@ function ClerkSession({ render }: { render: Render }) {
 
         <UserButton />
 
-      <main className="wrap section" role="status">
-        Verificando sesión...
       </main>
     )
   }
@@ -204,11 +194,6 @@ function ClerkSession({ render }: { render: Render }) {
             verification.data.rol === 'ADMINISTRADOR'
               ? 'admin'
               : 'cliente',
-    isSignedIn && user && verification?.data
-      ? {
-          name: user.fullName || user.firstName || 'Viajero',
-          email: user.primaryEmailAddress?.emailAddress,
-          role: verification.data.rol === 'ADMIN' ? 'admin' : 'cliente',
         }
 
       : null
@@ -237,10 +222,6 @@ export function AccessProvider({
 
   if (!demoEnabled && key) {
 
-export function AccessProvider({ render }: { render: Render }) {
-  const [role, setRole] = useState<Role | null>(null)
-
-  if (!demoEnabled && key)
     return (
       <ClerkProvider
         publishableKey={key}
@@ -257,12 +238,6 @@ export function AccessProvider({ render }: { render: Render }) {
           },
         }}
 
-            colorPrimary: '#c40024',
-            colorForeground: '#132e43',
-            borderRadius: '0.6rem',
-            fontFamily: 'Manrope Variable, sans-serif',
-          },
-        }}
         signInFallbackRedirectUrl="/#sesion"
         signUpFallbackRedirectUrl="/#sesion"
       >
@@ -283,9 +258,6 @@ export function AccessProvider({ render }: { render: Render }) {
               ? 'Administración demo'
               : 'Viajero demo',
 
-          name: role === 'admin'
-            ? 'Administración demo'
-            : 'Viajero demo',
           role,
         }
 
@@ -348,20 +320,6 @@ export function AuthPage({
             <div
               className="auth-brand-logo"
               aria-label="ViajaYa"
-      {access.demo ? (
-        <div className="card stack">
-          <Notice>
-            Entorno de demostración. Usa perfiles ficticios para recorrer la
-            plataforma.
-          </Notice>
-
-          {(['cliente', 'admin'] as const).map((role) => (
-            <button
-              key={role}
-              onClick={() => {
-                access.enter?.(role)
-                location.hash = role === 'admin' ? 'admin' : 'cuenta'
-              }}
             >
               Viaja<span>Ya</span>
             </div>
@@ -492,26 +450,6 @@ export function AuthPage({
 
       </div>
 
-      ) : access.configured ? (
-        register ? (
-          <SignUp
-            routing="path"
-            path="/registro"
-            signInUrl="/ingresar"
-          />
-        ) : (
-          <SignIn
-            routing="path"
-            path="/ingresar"
-            signUpUrl="/registro"
-          />
-        )
-      ) : (
-        <Notice>
-          El acceso con Clerk requiere configurar VITE_CLERK_PUBLISHABLE_KEY. La
-          consulta pública sigue disponible.
-        </Notice>
-      )}
     </main>
   )
 }
