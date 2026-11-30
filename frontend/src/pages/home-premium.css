@@ -1,0 +1,680 @@
+/* =========================================
+   VIAJAYA - PREMIUM HOME EXPERIENCE
+   ========================================= */
+
+/* FONDO GENERAL */
+
+#contenido:has(.home-shell) {
+  background:
+    radial-gradient(
+      ellipse at 95% 5%,
+      #9cc6e065,
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 0% 90%,
+      #9cc6e045,
+      transparent 40%
+    ),
+    linear-gradient(
+      135deg,
+      #f1f3f4,
+      #fafcfd 50%,
+      #e5edf3
+    );
+
+  min-width: 0;
+}
+
+/* CONTENEDOR PRINCIPAL */
+
+.home-shell {
+  width: calc(100% - 64px);
+  max-width: 1500px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+/* BARRA DE NAVEGACIÓN */
+
+#root:has(.home-shell) .site-header {
+  background: #ffffffe0;
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid #d5e1e9;
+  box-shadow: 0 4px 20px #132e4308;
+}
+
+#root:has(.home-shell) .site-header .nav {
+  width: calc(100% - 64px);
+  max-width: 1500px;
+  min-height: 70px;
+}
+
+#root:has(.home-shell) .nav nav a:not(.button) {
+  padding: 9px 13px;
+  border-radius: 9px;
+
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+
+#root:has(.home-shell) .nav nav a:not(.button):hover {
+  background: #9cc6e030;
+  color: #254d67;
+  text-decoration: none;
+}
+
+/* PRESENTACIÓN PRINCIPAL */
+
+.home-shell .hero {
+  position: relative;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.1fr)
+    minmax(0, 1fr);
+
+  align-items: center;
+
+  min-height: 310px;
+  margin-top: 22px;
+  padding: 34px 48px;
+  gap: 24px;
+
+  background:
+    radial-gradient(
+      ellipse at 85% 45%,
+      #9cc6e095,
+      transparent 60%
+    ),
+    linear-gradient(
+      125deg,
+      #ffffffd9,
+      #e7f0f6,
+      #c5dfee
+    );
+
+  border: 1px solid white;
+  border-radius: 24px;
+
+  box-shadow:
+    0 10px 30px #132e430b,
+    inset 0 1px 2px white;
+}
+
+.home-shell .hero::after {
+  inset: 0;
+
+  background:
+    repeating-radial-gradient(
+      ellipse at 110% -40%,
+      transparent 0 55px,
+      #ffffff75 56px 57px,
+      transparent 58px 90px
+    );
+
+  transform: none;
+  pointer-events: none;
+}
+
+/* TIPOGRAFÍA PRINCIPAL */
+
+.home-shell .hero h1 {
+  font-family: var(--body);
+  font-size: clamp(32px, 4vw, 58px);
+  font-weight: 850;
+
+  letter-spacing: -2px;
+  line-height: 1.12;
+
+  color: #132e43;
+  margin: 14px 0;
+}
+
+.home-shell .hero h1 em {
+  font-style: normal;
+  font-weight: 850;
+  color: #356d91;
+}
+
+.home-shell .hero .eyebrow {
+  color: #b90024;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+}
+
+.home-shell .hero > div > p:last-child {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #526a7c;
+  max-width: 460px;
+}
+
+/* IMAGEN REALISTA DEL BUS */
+
+.home-bus-showcase {
+  position: relative;
+  isolation: isolate;
+
+  display: grid;
+  place-items: center;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 230px;
+}
+
+.home-bus-glow {
+  position: absolute;
+  z-index: -1;
+
+  width: 85%;
+  height: 75%;
+
+  border-radius: 50%;
+  background: #ffffff70;
+  filter: blur(35px);
+}
+
+.home-bus-image {
+  display: block;
+
+  width: 100%;
+  max-width: 510px;
+  height: 245px;
+
+  object-fit: contain;
+
+  filter:
+    drop-shadow(0 18px 14px #132e432b);
+
+  transition: transform 350ms ease;
+}
+
+@media (hover: hover) {
+  .home-bus-showcase:hover .home-bus-image {
+    transform: translateX(-6px);
+  }
+}
+
+/* TARJETA FLOTANTE DEL BUS */
+
+.home-bus-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  justify-self: end;
+
+  padding: 9px 17px;
+  margin-top: -12px;
+
+  border: 1px solid white;
+  border-radius: 13px;
+
+  background: #ffffffa8;
+
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+
+  box-shadow: 0 6px 20px #132e4310;
+}
+
+.home-bus-label strong,
+.home-bus-label small {
+  display: block;
+}
+
+.home-bus-label strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.home-bus-label small {
+  font-size: 11px;
+}
+
+.home-bus-icon {
+  display: grid;
+  place-items: center;
+
+  width: 40px;
+  height: 40px;
+
+  border-radius: 10px;
+
+  background: #9cc6e055;
+  color: #254d67;
+}
+
+/* BUSCADOR DE VIAJES */
+
+.home-shell .finder {
+  position: relative;
+  z-index: 2;
+
+  margin: -16px 24px 0;
+  padding: 22px 26px;
+
+  background: linear-gradient(
+    135deg,
+    #fffffff5,
+    #ffffffb5
+  );
+
+  border: 1px solid white;
+  border-radius: 18px;
+
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  box-shadow:
+    0 10px 30px #132e4312,
+    inset 0 1px 2px white;
+}
+
+.home-shell .finder h2 {
+  font-family: var(--body);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.home-shell .finder h2 svg {
+  color: #356d91;
+}
+
+/* FORMULARIO DE BUSQUEDA */
+
+.home-shell .search-form {
+  grid-template-columns:
+    minmax(0, 1fr)
+    44px
+    minmax(0, 1fr)
+    minmax(0, 0.85fr)
+    auto;
+
+  gap: 12px;
+}
+
+.home-shell .search-form input {
+  min-height: 46px;
+
+  background: #ffffffc0;
+  border: 1px solid #c5d7e2;
+  border-radius: 10px;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.home-shell .search-form input:focus {
+  border-color: #5796bd;
+  outline: none;
+  box-shadow: 0 0 0 3px #9cc6e045;
+}
+
+.home-shell .search-form label {
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* BOTONES PRINCIPALES */
+
+.home-shell .search-form button:not(.swap),
+.home-shell .result button,
+#root:has(.home-shell) .nav .button {
+  background: linear-gradient(
+    135deg,
+    #f0264b,
+    #e4002b 55%,
+    #c80026
+  );
+
+  border-radius: 10px;
+  border: 1px solid #ffffff60;
+
+  box-shadow: 0 5px 13px #e4002b20;
+
+  font-weight: 750;
+}
+
+.home-shell .search-form button {
+  min-height: 46px;
+}
+
+/* BOTONES SECUNDARIOS */
+
+.home-shell .search-form .swap,
+.home-shell .secondary {
+  background: linear-gradient(
+    135deg,
+    #f6fbff,
+    #dcecf6
+  );
+
+  color: #254d67;
+
+  border: 1px solid #c3d7e4;
+  border-radius: 10px;
+}
+
+/* SECCIONES */
+
+.home-shell .section {
+  margin-block: 30px;
+}
+
+.home-shell .section h2 {
+  font-family: var(--body);
+  font-size: clamp(21px, 2.5vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.7px;
+}
+
+.home-shell .section .eyebrow {
+  font-size: 11px;
+  color: #356d91;
+}
+
+/* DESTINOS DESTACADOS */
+
+.home-shell .cards {
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.home-shell .destination {
+  position: relative;
+
+  min-width: 0;
+  padding: 20px;
+
+  background: linear-gradient(
+    140deg,
+    #fffffff5,
+    #ffffff95
+  );
+
+  border: 1px solid white;
+  border-radius: 15px;
+
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+
+  box-shadow:
+    0 5px 18px #132e430b,
+    inset 0 1px 1px white;
+}
+
+.home-shell .destination strong {
+  font-family: var(--body);
+  font-size: 20px;
+  font-weight: 800;
+
+  overflow-wrap: anywhere;
+}
+
+.home-shell .destination small {
+  font-size: 11px;
+}
+
+.home-shell .destination .place-icon {
+  flex-shrink: 0;
+
+  width: 46px;
+  height: 46px;
+
+  background: linear-gradient(
+    135deg,
+    #eff7fc,
+    #9cc6e065
+  );
+
+  border: 1px solid white;
+  color: #356d91;
+  border-radius: 12px;
+}
+
+.home-shell .destination > svg:last-child {
+  flex-shrink: 0;
+  color: #5787a5;
+}
+
+@media (hover: hover) {
+  .home-shell .destination:hover {
+    border-color: #9cc6e0;
+    background: #ffffff;
+
+    transform: translateY(-4px);
+
+    box-shadow:
+      0 10px 25px #132e4318;
+  }
+}
+
+/* RESULTADOS DE VIAJES */
+
+.home-shell .result {
+  padding: 20px 24px;
+
+  background: #ffffffb5;
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+
+  border: 1px solid white;
+  border-radius: 15px;
+
+  box-shadow: 0 5px 20px #132e430c;
+
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.home-shell .result strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.home-shell .result p {
+  font-size: 12px;
+}
+
+.home-shell .result > div > svg {
+  color: #356d91;
+  vertical-align: middle;
+}
+
+@media (hover: hover) {
+  .home-shell .result:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px #132e4315;
+  }
+}
+
+/* BENEFICIOS */
+
+.home-shell .benefits {
+  border: none;
+  gap: 14px;
+  padding: 0;
+}
+
+.home-shell .benefits > div {
+  padding: 20px;
+
+  background: #ffffff90;
+  border: 1px solid white;
+  border-radius: 15px;
+
+  box-shadow: 0 5px 18px #132e4308;
+}
+
+.home-shell .benefits > div > svg {
+  box-sizing: content-box;
+
+  padding: 10px;
+  margin-bottom: 7px;
+
+  background: #9cc6e045;
+  color: #356d91;
+  border-radius: 12px;
+}
+
+.home-shell .benefits h3 {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.home-shell .benefits p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ASISTENTE VIRTUAL */
+
+#root:has(.home-shell) .chat-toggle {
+  background: linear-gradient(
+    135deg,
+    #315e7a,
+    #132e43
+  );
+
+  border: 1px solid #ffffff50;
+  box-shadow: 0 6px 20px #132e4330;
+}
+
+#root:has(.home-shell) .chat {
+  background: #fffffff0;
+
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  border: 1px solid white;
+  border-radius: 18px;
+}
+
+/* DISEÑO RESPONSIVO - TABLETAS */
+
+@media (max-width: 1000px) {
+
+  .home-shell .search-form {
+    grid-template-columns:
+      minmax(0, 1fr)
+      44px
+      minmax(0, 1fr);
+  }
+
+  .home-shell .search-form label:last-of-type {
+    grid-column: 1 / 3;
+  }
+
+  .home-shell .search-form > button:last-child {
+    grid-column: 3;
+  }
+
+  .home-shell .hero {
+    padding: 28px;
+    gap: 16px;
+  }
+
+  .home-shell .cards {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* DISEÑO RESPONSIVO - CELULARES */
+
+@media (max-width: 700px) {
+
+  .home-shell,
+  #root:has(.home-shell) .site-header .nav {
+    width: calc(100% - 28px);
+  }
+
+  .home-shell .hero {
+    grid-template-columns: minmax(0, 1fr);
+
+    padding: 24px;
+    margin-top: 14px;
+    gap: 10px;
+
+    border-radius: 18px;
+  }
+
+  .home-shell .hero h1 {
+    font-size: clamp(28px, 8vw, 36px);
+    letter-spacing: -1.3px;
+  }
+
+  .home-bus-showcase {
+    min-height: 0;
+  }
+
+  .home-bus-image {
+    height: 185px;
+  }
+
+  .home-bus-label {
+    justify-self: center;
+    margin-top: -5px;
+  }
+
+  .home-shell .finder {
+    margin: 14px 0 0;
+    padding: 18px;
+  }
+
+  .home-shell .search-form {
+    grid-template-columns:
+      minmax(0, 1fr)
+      44px;
+  }
+
+  .home-shell .search-form label:nth-of-type(2),
+  .home-shell .search-form label:last-of-type,
+  .home-shell .search-form > button:last-child {
+    grid-column: 1 / 3;
+  }
+
+  .home-shell .cards,
+  .home-shell .benefits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-shell .result {
+    padding: 18px;
+  }
+
+  .home-shell .result > button {
+    width: 100%;
+  }
+
+  .home-shell .destination strong {
+    font-size: 17px;
+  }
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .home-shell *,
+  .home-shell *::before,
+  .home-shell *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .home-bus-image,
+  .home-shell .destination,
+  .home-shell .result {
+    transform: none !important;
+  }
+}
