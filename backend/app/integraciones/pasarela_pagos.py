@@ -4,6 +4,7 @@ Autor: [pendiente]
 Descripción: Contrato inicial para integración futura con pasarela de pagos.
 Modificado por:
 """
+
 from typing import Protocol
 
 

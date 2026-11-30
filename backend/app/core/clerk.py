@@ -16,9 +16,7 @@ def claims(
     tipo, _, token = authorization.partition(" ")
 
     if tipo.lower() != "bearer" or not token:
-        raise HTTPException(
-            401, "Sesion invalida."
-        )
+        raise HTTPException(401, "Sesion invalida.")
 
     return verify_token(token)
 
@@ -28,9 +26,7 @@ def required_claims(
 ) -> dict:
 
     if info is None:
-        raise HTTPException(
-            401, "Inicia sesion."
-        )
+        raise HTTPException(401, "Inicia sesion.")
 
     return info
 
@@ -42,23 +38,15 @@ def usuario(
 
     params = {"sub": info["sub"]}
 
-    lookup = text(
-        "SELECT * FROM usuario "
-        "WHERE clerk_user_id=:sub"
-    )
+    lookup = text("SELECT * FROM usuario WHERE clerk_user_id=:sub")
 
-    fila = (
-        db.execute(lookup, params)
-        .mappings()
-        .first()
-    )
+    fila = db.execute(lookup, params).mappings().first()
 
     if fila is None:
         if not info.get("email"):
             raise HTTPException(
                 422,
-                "Incluye el correo verificado "
-                "en el claim email de Clerk.",
+                "Incluye el correo verificado en el claim email de Clerk.",
             )
 
         db.execute(
@@ -88,11 +76,7 @@ def usuario(
             },
         )
 
-        fila = (
-            db.execute(lookup, params)
-            .mappings()
-            .one()
-        )
+        fila = db.execute(lookup, params).mappings().one()
 
     return dict(fila)
 

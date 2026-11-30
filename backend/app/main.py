@@ -25,9 +25,7 @@ def limpiar_reservas() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    scheduler = BackgroundScheduler(
-        timezone="America/Bogota"
-    )
+    scheduler = BackgroundScheduler(timezone="America/Bogota")
 
     if settings.database_url:
         scheduler.add_job(
@@ -58,15 +56,10 @@ cors_env = os.getenv("CORS_ORIGINS")
 origins = (
     cors_env.split(",")
     if cors_env
-    else settings.clerk_authorized_parties
-    or ["http://localhost:5173"]
+    else settings.clerk_authorized_parties or ["http://localhost:5173"]
 )
 
-allowed_origins = [
-    origin.strip()
-    for origin in origins
-    if origin.strip() and origin.strip() != "*"
-]
+allowed_origins = [origin.strip() for origin in origins if origin.strip() and origin.strip() != "*"]
 
 app.add_middleware(
     CORSMiddleware,
@@ -127,10 +120,7 @@ async def error_controlado(
             codigo = "CruceDeHorarios"
         elif "Silla" in str(error.detail):
             codigo = "SillaOcupada"
-        elif (
-            "tiquete" in str(error.detail)
-            or "viaje ya salió" in str(error.detail)
-        ):
+        elif "tiquete" in str(error.detail) or "viaje ya salió" in str(error.detail):
             codigo = "CancelacionNoPermitida"
 
     return JSONResponse(
@@ -160,11 +150,7 @@ async def error_validacion(
 
     codigo = (
         "LimitePasajeros"
-        if any(
-            "pasajeros" in d["campo"]
-            and d["campo"][-1] == "pasajeros"
-            for d in detalles
-        )
+        if any("pasajeros" in d["campo"] and d["campo"][-1] == "pasajeros" for d in detalles)
         else "PeticionInvalida"
     )
 
@@ -184,15 +170,19 @@ async def error_integridad(
     error: IntegrityError,
 ) -> JSONResponse:
 
-    nombre = getattr(
-        getattr(error.orig, "diag", None),
-        "constraint_name",
-        "",
-    ) or ""
+    nombre = (
+        getattr(
+            getattr(error.orig, "diag", None),
+            "constraint_name",
+            "",
+        )
+        or ""
+    )
 
     codigo = (
         "SillaOcupada"
-        if nombre in {
+        if nombre
+        in {
             "uq_tiquete_activo",
             "uq_reserva_activa",
         }
@@ -203,10 +193,7 @@ async def error_integridad(
         status_code=409,
         content={
             "codigo": codigo,
-            "mensaje": (
-                "La operación entra en conflicto "
-                "con otro registro."
-            ),
+            "mensaje": ("La operación entra en conflicto con otro registro."),
             "detalle": None,
         },
     )

@@ -1,6 +1,8 @@
 """Conserva clase y recargo pactados para compras nuevas."""
-from alembic import op
+
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0002_clase_tiquete"
 down_revision = "0001_viajaya"
@@ -12,8 +14,9 @@ def upgrade() -> None:
     # Las compras anteriores conservan su valor y su clase histórica desconocida.
     op.add_column("tiquete", sa.Column("clase_pasaje", sa.String(10), nullable=True))
     op.add_column("tiquete", sa.Column("recargo_aplicado", sa.Numeric(10, 2), nullable=True))
-    op.create_check_constraint("ck_tiquete_clase", "tiquete",
-                               "clase_pasaje IN ('NORMAL','PREMIUM')")
+    op.create_check_constraint(
+        "ck_tiquete_clase", "tiquete", "clase_pasaje IN ('NORMAL','PREMIUM')"
+    )
     op.create_check_constraint("ck_tiquete_recargo", "tiquete", "recargo_aplicado >= 0")
 
 

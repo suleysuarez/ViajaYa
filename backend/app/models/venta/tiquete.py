@@ -1,8 +1,10 @@
 """Modelo persistente Tiquete de ViajaYa."""
+
 from decimal import Decimal
+
 from sqlalchemy import (
-    BigInteger,
     CHAR,
+    BigInteger,
     CheckConstraint,
     ForeignKey,
     Identity,
@@ -30,7 +32,7 @@ class Tiquete(Base):
     id_silla: Mapped[int] = mapped_column(Integer, ForeignKey("silla.id_silla"))
     nombre_pasajero: Mapped[str] = mapped_column(String(100))
     documento_pasajero: Mapped[str] = mapped_column(String(15))
-    valor: Mapped[Decimal] = mapped_column(Numeric(10,2))
+    valor: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     estado: Mapped[str] = mapped_column(String(20), server_default="PENDIENTE")
     codigo: Mapped[str] = mapped_column(CHAR(10), unique=True)
     clase_pasaje: Mapped[str | None] = mapped_column(String(10))

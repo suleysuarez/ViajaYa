@@ -57,11 +57,6 @@ def create_token(monkeypatch):
         "https://clerk.example.com/jwks",
     )
 
-        settings, "clerk_issuer", "https://clerk.example.com"
-    )
-    monkeypatch.setattr(
-        settings, "clerk_jwks_url", "https://clerk.example.com/jwks"
-    )
     monkeypatch.setattr(
         settings,
         "clerk_authorized_parties",
@@ -72,16 +67,11 @@ def create_token(monkeypatch):
         security,
         "get_jwks_client",
         lambda: SimpleNamespace(
-            get_signing_key_from_jwt=lambda token: SimpleNamespace(
-                key=private_key.public_key()
-            )
+            get_signing_key_from_jwt=lambda token: SimpleNamespace(key=private_key.public_key())
         ),
     )
 
     def generate(role="CLIENTE", **claims):
-        now = int(
-            datetime.now(timezone.utc).timestamp()
-        )
         now = int(datetime.now(timezone.utc).timestamp())
 
         payload = {
@@ -108,9 +98,7 @@ def create_token(monkeypatch):
 
 
 def headers(token):
-    return {
-        "Authorization": f"Bearer {token}"
-    }
+    return {"Authorization": f"Bearer {token}"}
 
 
 def test_without_token(db_user):
@@ -132,43 +120,16 @@ def test_authenticated_client(create_token, db_user):
     response = client.get(
         "/acceso/auth/me",
         headers=headers(create_token()),
-def test_without_token():
-    response = client.get("/acceso/auth/me")
-    assert response.status_code == 401
-
-
-def test_invalid_token(create_token):
-    response = client.get(
-        "/acceso/auth/me",
-        headers={"Authorization": "Bearer invalid-token"},
-    )
-    assert response.status_code == 401
-
-
-def test_authenticated_client(create_token):
-    token = create_token()
-
-    response = client.get(
-        "/acceso/auth/me",
-        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 200
     assert response.json()["rol"] == "CLIENTE"
 
 
-def test_client_cannot_access_admin(
-    create_token, db_user
-):
+def test_client_cannot_access_admin(create_token, db_user):
     response = client.get(
         "/acceso/auth/admin",
         headers=headers(create_token()),
-def test_client_cannot_access_admin(create_token):
-    token = create_token()
-
-    response = client.get(
-        "/acceso/auth/admin",
-        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 403
@@ -183,10 +144,7 @@ def test_admin_access(create_token, db_user):
     )
 
     assert response.status_code == 200
-    assert (
-        response.json()["usuario"]["rol"]
-        == "ADMINISTRADOR"
-    )
+    assert response.json()["usuario"]["rol"] == "ADMINISTRADOR"
 
 
 def test_expired_token(create_token, db_user):
@@ -198,42 +156,18 @@ def test_expired_token(create_token, db_user):
     assert response.status_code == 401
 
 
-def test_unauthorized_origin(
-    create_token, db_user
-):
-    token = create_token(
-        azp="https://unauthorized.example.com"
-    )
+def test_unauthorized_origin(create_token, db_user):
+    token = create_token(azp="https://unauthorized.example.com")
 
     response = client.get(
         "/acceso/auth/me",
         headers=headers(token),
-def test_admin_access(create_token):
-    token = create_token("ADMIN")
-
-    response = client.get(
-        "/acceso/auth/admin",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-
-    assert response.status_code == 200
-    assert response.json()["usuario"]["rol"] == "ADMIN"
-
-
-def test_expired_token(create_token):
-    token = create_token(exp=1)
-
-    response = client.get(
-        "/acceso/auth/me",
-        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 401
 
 
-def test_clerk_role_cannot_grant_admin(
-    create_token, db_user
-):
+def test_clerk_role_cannot_grant_admin(create_token, db_user):
     token = create_token("ADMIN")
 
     response = client.get(
@@ -264,12 +198,3 @@ def test_user_profile(create_token, db_user):
     assert response.status_code == 200
     assert response.json()["rol"] == "CLIENTE"
     assert response.json()["clerk_user_id"] == "user_test"
-def test_unauthorized_origin(create_token):
-    token = create_token(azp="https://unauthorized.example.com")
-
-    response = client.get(
-        "/acceso/auth/me",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-
-    assert response.status_code == 401

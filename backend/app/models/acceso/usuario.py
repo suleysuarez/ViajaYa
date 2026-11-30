@@ -1,5 +1,7 @@
 """Modelo persistente Usuario de ViajaYa."""
+
 from datetime import datetime
+
 from sqlalchemy import (
     CHAR,
     CheckConstraint,
