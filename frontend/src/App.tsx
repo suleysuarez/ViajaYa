@@ -60,6 +60,22 @@ function Platform({ access }: { access: Access }) {
 
   const [trip, setTrip] = useState<Trip | null>(null)
   const [orderId, setOrderId] = useState('')
+import './admin-layout.css'
+
+function Platform({ access }: { access: Access }) {
+  const requestedPage = useNavigation(),
+    [menu, setMenu] = useState(false),
+    [error, setError] = useState('')
+
+  const [trips, setTrips] = useState<Trip[]>(() =>
+      access.demo ? sampleTrips() : [],
+    ),
+    [orders, setOrders] = useState<Purchase[]>([]),
+    [payments, setPayments] = useState<Payment[]>([]),
+    [catalog, setCatalog] = useState(initialCatalog)
+
+  const [trip, setTrip] = useState<Trip | null>(null),
+    [orderId, setOrderId] = useState('')
 
   const order = orders.find((o) => o.id === orderId)
 
@@ -71,6 +87,7 @@ function Platform({ access }: { access: Access }) {
      REDIRECCIÓN SEGÚN EL ROL
      ========================================= */
 
+  // Redirección según el rol del usuario.
   useEffect(() => {
     if (isAdmin && requestedPage !== 'admin') {
       window.location.hash = 'admin'
@@ -110,6 +127,8 @@ function Platform({ access }: { access: Access }) {
     if (!orders.some((o) => o.state === 'Pendiente')) {
       return
     }
+  useEffect(() => {
+    if (!orders.some((o) => o.state === 'Pendiente')) return
 
     const timer = setInterval(() => {
       const now = Date.now()
@@ -119,6 +138,7 @@ function Platform({ access }: { access: Access }) {
           (o) =>
             o.state === 'Pendiente' &&
             o.expires <= now,
+            o.expires <= now
         )
           ? old.map((o) =>
               o.state === 'Pendiente' &&
@@ -127,6 +147,7 @@ function Platform({ access }: { access: Access }) {
                     ...o,
                     state: 'Expirada',
                   }
+                ? { ...o, state: 'Expirada' }
                 : o,
             )
           : old,
@@ -154,6 +175,8 @@ function Platform({ access }: { access: Access }) {
     if (!access.demo || !trip || !access.member) {
       return
     }
+  function reserve(passengers: Passenger[]) {
+    if (!access.demo || !trip || !access.member) return
 
     const free = seatsFor(trip, orders)
       .filter((s) => s.state === 'Libre')
@@ -232,11 +255,13 @@ function Platform({ access }: { access: Access }) {
                   ...entry,
                   method: p.method,
                 }
+              ? { ...entry, method: p.method }
               : p,
           )
     })
 
     if (result === 'Aprobado') {
+    if (result === 'Aprobado')
       setOrders((old) =>
         old.map((o) =>
           o.id === order.id
@@ -307,6 +332,7 @@ function Platform({ access }: { access: Access }) {
      ========================================= */
 
   if (page === 'inicio') {
+  if (page === 'inicio')
     content = (
       <Home
         demo={access.demo}
@@ -325,6 +351,7 @@ function Platform({ access }: { access: Access }) {
     page === 'ingresar' ||
     page === 'registro'
   ) {
+  )
     content = member ? (
       <main className="wrap section">
         <Title
@@ -448,6 +475,7 @@ function Platform({ access }: { access: Access }) {
     access.demo &&
     member?.role === 'cliente'
   ) {
+  )
     content = (
       <Checkout
         key={trip.id}
@@ -468,6 +496,7 @@ function Platform({ access }: { access: Access }) {
                     ...o,
                     state: 'Abandonada',
                   }
+                ? { ...o, state: 'Abandonada' }
                 : o,
             ),
           )
@@ -519,6 +548,8 @@ function Platform({ access }: { access: Access }) {
      ========================================= */
 
   else {
+
+  else
     content = (
       <main className="wrap section">
         <Title
@@ -566,6 +597,9 @@ function Platform({ access }: { access: Access }) {
 
           {/* Logo de ViajaYa */}
 
+      <header className="site-header">
+        <div className="wrap nav">
+
           <a
             href={isAdmin ? '#admin' : '#inicio'}
             aria-label={
@@ -598,6 +632,7 @@ function Platform({ access }: { access: Access }) {
           >
 
             {/* Navegación según el rol */}
+            {/* Menú exclusivo del administrador */}
 
             {isAdmin ? (
               <a
@@ -608,6 +643,8 @@ function Platform({ access }: { access: Access }) {
               </a>
             ) : (
               <>
+                {/* Menú del cliente */}
+
                 <a href="#inicio">
                   Buscar viajes
                 </a>

@@ -2,29 +2,23 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.core.clerk import administrador, usuario
+from app.core.security import get_current_user, require_admin
 
 router = APIRouter(prefix="/auth")
 
 
 @router.get("/me")
 def obtener_usuario(
-    user: Annotated[dict, Depends(usuario)],
+    user: Annotated[dict, Depends(get_current_user)]
 ):
-    return {
-        "clerk_id": user["clerk_user_id"],
-        "rol": user["rol"],
-    }
+    return user
 
 
 @router.get("/admin")
 def verificar_admin(
-    user: Annotated[dict, Depends(administrador)],
+    user: Annotated[dict, Depends(require_admin)]
 ):
     return {
         "mensaje": "Acceso de administrador autorizado",
-        "usuario": {
-            "clerk_id": user["clerk_user_id"],
-            "rol": user["rol"],
-        },
+        "usuario": user
     }
