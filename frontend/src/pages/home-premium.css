@@ -633,6 +633,16 @@
   box-shadow: 0 16px 40px #132e4320;
 }
 
+#root:has(.home-shell) .chat-sugerencias button,
+#root:has(.home-shell) .chat-mensaje.ASISTENTE p {
+  background: #ffffffb8;
+  border: 1px solid #ffffff;
+}
+
+#root:has(.home-shell) .chat-mensaje.USUARIO p {
+  background: linear-gradient(135deg, #356d91, #132e43);
+}
+
 /* =========================================
    TABLETAS
    ========================================= */

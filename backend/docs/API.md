@@ -7,7 +7,9 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Público | GET /health | Estado del proceso |
 | Público | GET /programacion/rutas, /programacion/viajes | Filtrar por origen y destino. Los viajes también admiten fecha, page y size |
 | Público | GET /programacion/viajes/{id}, /programacion/viajes/{id}/sillas | Detalle, categoría, precio adicional y disponibilidad |
-| Credenciales opcionales | GET /asistente/cupo, POST /asistente/consultas | Consultar saldo o enviar {"consulta":"Pamplona a Cúcuta"} |
+| Cliente | POST /asistente/chat | Conversación con Gemini por SSE; exige sesión y aplica el cupo por hora |
+| Cliente | GET y POST /asistente/conversaciones | Listar o crear conversaciones propias |
+| Cliente | GET y DELETE /asistente/conversaciones/{id} | Recuperar los mensajes o eliminar una conversación propia |
 | Cliente | GET y PATCH /acceso/me | Perfil, puntos, rol local, documento y teléfono |
 | Cliente | POST /venta/compras | Reservar entre una y cinco sillas del viaje |
 | Cliente | GET /venta/mis-compras, /venta/compras/{id} | Historial o estado, tiquetes, reservas y pagos |
@@ -28,4 +30,27 @@ Ejemplo de creación de reserva:
 {"id_viaje":1,"pasajeros":[{"id_silla":2,"nombre":"Pasajero demo","documento":"DEMO123"}]}
 ```
 
-El servidor fija el valor del tiquete y la expiración. Al pagar usa `{"metodo":"PSE","resultado_simulado":"PENDIENTE"}`. Para resolver el pago usa `{"resultado_simulado":"APROBADO"}`. Un rechazo devuelve HTTP 402 y permite reintentar mientras la reserva sea válida. El reembolso se calcula en el servidor al confirmar. El asistente devuelve el saldo después de cada consulta y HTTP 429 con Retry-After cuando se supera el límite.
+El servidor fija el valor del tiquete y la expiración. Al pagar usa `{"metodo":"PSE","resultado_simulado":"PENDIENTE"}`. Para resolver el pago usa `{"resultado_simulado":"APROBADO"}`. Un rechazo devuelve HTTP 402 y permite reintentar mientras la reserva sea válida. El reembolso se calcula en el servidor al confirmar.
+
+## Asistente con Gemini
+
+`POST /asistente/chat` recibe `{"mensaje":"¿Qué viajes tengo?","conversacion_id":12}`. `conversacion_id` es opcional: si se omite se crea una conversación nueva. El historial siempre se lee de PostgreSQL; el cliente no envía mensajes anteriores. La respuesta es `text/event-stream`:
+
+```text
+event: inicio
+data: {"conversacion_id": 12}
+
+event: token
+data: {"texto": "Tienes un viaje..."}
+
+event: herramienta
+data: {"nombre": "get_upcoming_trips", "estado": "ok"}
+
+event: fin
+data: {"mensaje_id": 34, "texto": "Tienes un viaje..."}
+
+event: error
+data: {"codigo": "ProveedorNoDisponible", "mensaje": "..."}
+```
+
+Todas las rutas del asistente exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas son de solo lectura: `get_my_trips`, `get_upcoming_trips`, `get_trip_details`, `get_ticket_details`, `search_routes`, `get_cancellation_policy` y `get_payment_methods`. No existen herramientas para comprar, pagar, reservar, cancelar ni reembolsar. El cupo se controla con `ASISTENTE_LIMITE_REGISTRADO` y responde HTTP 429 con `Retry-After`.

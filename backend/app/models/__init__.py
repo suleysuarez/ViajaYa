@@ -1,6 +1,8 @@
-"""Registra las doce entidades para SQLAlchemy y Alembic."""
+"""Registra las entidades para SQLAlchemy y Alembic."""
 
 from app.models.acceso.usuario import Usuario as Usuario
+from app.models.asistente.conversacion import ConversacionAsistente as ConversacionAsistente
+from app.models.asistente.mensaje import MensajeAsistente as MensajeAsistente
 from app.models.asistente.uso_asistente import UsoAsistente as UsoAsistente
 from app.models.base import Base as Base
 from app.models.programacion.bus import Bus as Bus

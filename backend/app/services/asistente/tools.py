@@ -1,0 +1,132 @@
+"""Declaraciones de las únicas herramientas que Gemini puede invocar."""
+
+from google.genai import types
+
+TOOL_NAMES = frozenset(
+    {
+        "get_my_trips",
+        "get_upcoming_trips",
+        "get_trip_details",
+        "get_ticket_details",
+        "search_routes",
+        "get_cancellation_policy",
+        "get_payment_methods",
+    }
+)
+
+
+def _obj(**properties: types.Schema) -> types.Schema:
+    return types.Schema(
+        type=types.Type.OBJECT,
+        properties=properties,
+        additional_properties=False,
+    )
+
+
+FUNCTION_DECLARATIONS = [
+    types.FunctionDeclaration(
+        name="get_my_trips",
+        description=(
+            "Lista los viajes asociados a los tiquetes del usuario autenticado. "
+            "Incluye historial y viajes pasados."
+        ),
+        parameters=_obj(),
+    ),
+    types.FunctionDeclaration(
+        name="get_upcoming_trips",
+        description=(
+            "Lista los próximos viajes activos del usuario autenticado, en orden de salida."
+        ),
+        parameters=_obj(
+            limite=types.Schema(
+                type=types.Type.INTEGER,
+                description="Cantidad máxima de viajes a devolver, entre 1 y 10.",
+                minimum=1,
+                maximum=10,
+                default=5,
+            )
+        ),
+    ),
+    types.FunctionDeclaration(
+        name="get_trip_details",
+        description=(
+            "Obtiene horario, ruta, precio y bus de un viaje, solo si el usuario tiene "
+            "un tiquete asociado a ese viaje."
+        ),
+        parameters=_obj(
+            id_viaje=types.Schema(
+                type=types.Type.INTEGER,
+                description="Identificador numérico del viaje.",
+            )
+        ),
+        # El identificador es obligatorio.
+    ),
+    types.FunctionDeclaration(
+        name="get_ticket_details",
+        description=(
+            "Consulta los tiquetes propios del usuario. Si se omite el identificador, "
+            "devuelve los más recientes."
+        ),
+        parameters=_obj(
+            id_tiquete=types.Schema(
+                type=types.Type.INTEGER,
+                description="Identificador opcional de un tiquete propio.",
+            )
+        ),
+    ),
+    types.FunctionDeclaration(
+        name="search_routes",
+        description=(
+            "Busca salidas futuras disponibles entre dos ciudades, con fecha opcional. "
+            "Devuelve horarios, precios y sillas libres reales."
+        ),
+        parameters=_obj(
+            origen=types.Schema(
+                type=types.Type.STRING,
+                description="Ciudad de origen.",
+                max_length=80,
+            ),
+            destino=types.Schema(
+                type=types.Type.STRING,
+                description="Ciudad de destino.",
+                max_length=80,
+            ),
+            fecha=types.Schema(
+                type=types.Type.STRING,
+                description="Fecha opcional en formato AAAA-MM-DD.",
+                pattern=r"^\d{4}-\d{2}-\d{2}$",
+            ),
+        ),
+    ),
+    types.FunctionDeclaration(
+        name="get_cancellation_policy",
+        description=(
+            "Devuelve los porcentajes de reembolso reales y las reglas de cancelación de ViajaYa."
+        ),
+        parameters=_obj(),
+    ),
+    types.FunctionDeclaration(
+        name="get_payment_methods",
+        description="Lista los métodos de pago disponibles en la plataforma.",
+        parameters=_obj(),
+    ),
+]
+
+# Los parámetros requeridos se fijan después para mantener las declaraciones legibles.
+for _declaration, _required in zip(
+    FUNCTION_DECLARATIONS,
+    [
+        [],
+        [],
+        ["id_viaje"],
+        [],
+        ["origen", "destino"],
+        [],
+        [],
+    ],
+    strict=True,
+):
+    if _required and _declaration.parameters is not None:
+        _declaration.parameters.required = _required
+
+TOOLS = [types.Tool(function_declarations=FUNCTION_DECLARATIONS)]

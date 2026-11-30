@@ -21,12 +21,17 @@ Los metadatos de Clerk no conceden permisos administrativos.
 - PATCH /acceso/me
 - GET /acceso/auth/me
 - GET /acceso/auth/admin
+- POST /asistente/chat (SSE, sesión obligatoria)
+- GET y POST /asistente/conversaciones
+- GET y DELETE /asistente/conversaciones/{id}
+
+El asistente resuelve el usuario desde el claim `sub` y consulta únicamente sus propios viajes, tiquetes y conversaciones. Los roles siguen leyéndose de PostgreSQL.
 
 ## Estado de la integración
 
 - Conflictos entre ramas resueltos.
 - Autenticación unificada.
-- 29 pruebas automatizadas aprobadas.
+- 60 pruebas automatizadas aprobadas.
 - Compilación del frontend exitosa.
 - ESLint sin errores.
 

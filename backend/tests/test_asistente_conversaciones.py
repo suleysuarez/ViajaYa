@@ -1,0 +1,148 @@
+"""Servicio de conversaciones: propiedad, contexto y cupo."""
+
+from unittest.mock import Mock
+
+import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
+
+from app.repositories.asistente import conversacion_repo, mensaje_repo, uso_repo
+from app.schemas.asistente import ChatRequest
+from app.services.asistente import conversation_service
+
+
+def test_chat_request_limpia_y_limita_el_mensaje() -> None:
+    assert ChatRequest(mensaje="  hola  ").mensaje == "hola"
+
+    with pytest.raises(ValidationError):
+        ChatRequest(mensaje="   ")
+
+    with pytest.raises(ValidationError):
+        ChatRequest(mensaje="x" * 1001)
+
+
+def test_cupo_agotado_responde_429_con_espera(monkeypatch) -> None:
+    monkeypatch.setattr(
+        uso_repo,
+        "saldo",
+        lambda db, clave, limite: {
+            "usadas": limite,
+            "limite": limite,
+            "restantes": 0,
+            "espera_segundos": 120,
+        },
+    )
+    registrar = Mock()
+    monkeypatch.setattr(uso_repo, "registrar", registrar)
+    servicio = conversation_service.ConversationService(Mock(), 1)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.verificar_cupo("user_1", 30)
+
+    assert exc.value.status_code == 429
+    assert exc.value.headers["Retry-After"] == "120"
+    registrar.assert_not_called()
+
+
+def test_cupo_disponible_registra_consumo(monkeypatch) -> None:
+    monkeypatch.setattr(
+        uso_repo,
+        "saldo",
+        lambda db, clave, limite: {
+            "usadas": 1,
+            "limite": limite,
+            "restantes": limite - 1,
+            "espera_segundos": 0,
+        },
+    )
+    registrar = Mock()
+    monkeypatch.setattr(uso_repo, "registrar", registrar)
+    servicio = conversation_service.ConversationService(Mock(), 1)
+
+    servicio.verificar_cupo("user_1", 30)
+
+    registrar.assert_called_once()
+    assert registrar.call_args.args[1] == "u:user_1"
+
+
+def test_preparar_crea_conversacion_y_guarda_mensaje(monkeypatch) -> None:
+    crear = Mock(return_value={"id_conversacion": 10})
+    guardar = Mock()
+    actividad = Mock()
+    monkeypatch.setattr(conversacion_repo, "crear", crear)
+    monkeypatch.setattr(mensaje_repo, "guardar", guardar)
+    monkeypatch.setattr(conversacion_repo, "actualizar_actividad", actividad)
+    monkeypatch.setattr(
+        mensaje_repo,
+        "listar",
+        lambda db, id_conv, id_usuario, limite: [
+            {"rol": "USUARIO", "contenido": "hola"},
+        ],
+    )
+    servicio = conversation_service.ConversationService(Mock(), 5)
+
+    id_conversacion, historial = servicio.preparar("hola", None)
+
+    assert id_conversacion == 10
+    crear.assert_called_once()
+    guardar.assert_called_once()
+    actividad.assert_called_once()
+    assert historial == [{"role": "user", "parts": [{"text": "hola"}]}]
+
+
+def test_preparar_conversacion_ajena_no_continua(monkeypatch) -> None:
+    monkeypatch.setattr(
+        conversacion_repo,
+        "obtener",
+        Mock(side_effect=HTTPException(404, "Registro no encontrado.")),
+    )
+    guardar = Mock()
+    monkeypatch.setattr(mensaje_repo, "guardar", guardar)
+    servicio = conversation_service.ConversationService(Mock(), 5)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.preparar("hola", 99)
+
+    assert exc.value.status_code == 404
+    guardar.assert_not_called()
+
+
+def test_historial_diferencia_roles(monkeypatch) -> None:
+    monkeypatch.setattr(
+        mensaje_repo,
+        "listar",
+        lambda db, id_conv, id_usuario, limite: [
+            {"rol": "USUARIO", "contenido": "¿mis viajes?"},
+            {"rol": "ASISTENTE", "contenido": "Tienes uno."},
+        ],
+    )
+    servicio = conversation_service.ConversationService(Mock(), 5)
+
+    historial = servicio.historial(3)
+
+    assert [h["role"] for h in historial] == ["user", "model"]
+
+
+def test_eliminar_verifica_propiedad_antes_de_borrar(monkeypatch) -> None:
+    monkeypatch.setattr(
+        conversacion_repo,
+        "obtener",
+        Mock(side_effect=HTTPException(404, "Registro no encontrado.")),
+    )
+    eliminar = Mock()
+    monkeypatch.setattr(conversacion_repo, "eliminar", eliminar)
+    servicio = conversation_service.ConversationService(Mock(), 5)
+
+    with pytest.raises(HTTPException):
+        servicio.eliminar(99)
+
+    eliminar.assert_not_called()
+
+
+def test_guardar_respuesta_usa_rol_asistente(monkeypatch) -> None:
+    guardar = Mock(return_value={"id_mensaje": 20})
+    monkeypatch.setattr(mensaje_repo, "guardar", guardar)
+    servicio = conversation_service.ConversationService(Mock(), 5)
+
+    assert servicio.guardar_respuesta(3, "respuesta") == {"id_mensaje": 20}
+    assert guardar.call_args.args[3] == "ASISTENTE"

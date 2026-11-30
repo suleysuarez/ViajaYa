@@ -12,8 +12,10 @@ from app.repositories.venta import operaciones as ops
 
 
 def test_modelos_registrados() -> None:
-    assert len(Base.metadata.tables) == 12
+    assert len(Base.metadata.tables) == 14
     assert "uso_asistente" in Base.metadata.tables
+    assert "conversacion_asistente" in Base.metadata.tables
+    assert "mensaje_asistente" in Base.metadata.tables
     assert "clerk_user_id" in Base.metadata.tables["usuario"].c
 
 
