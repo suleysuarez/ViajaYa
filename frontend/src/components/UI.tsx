@@ -30,10 +30,14 @@ export function LinkButton({
   href: string
   children: ReactNode
 }) {
+  const isBack =
+    typeof children === 'string' &&
+    children.toLowerCase().startsWith('volver')
+
   return (
     <a className="button" href={'#' + href}>
       {children}
-      <ArrowRight size={17} />
+      {!isBack && <ArrowRight size={17} />}
     </a>
   )
 }

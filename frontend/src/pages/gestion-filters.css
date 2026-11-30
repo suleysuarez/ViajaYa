@@ -1,0 +1,118 @@
+/* =========================================
+   VIAJAYA - BUSCADORES Y FILTROS
+   ========================================= */
+
+.admin-shell .gestion-filters {
+  margin-top: 24px;
+  margin-bottom: 20px;
+  padding: 22px;
+}
+
+/* Encabezado */
+
+.gestion-filters-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.gestion-filters-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #132e43;
+  font-size: 17px;
+}
+
+.gestion-filters-heading small {
+  background: #eaf2f8;
+  color: #315b77;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+/* Distribución de los filtros */
+
+.gestion-filters-fields {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2fr)
+    minmax(0, 1fr)
+    auto;
+  align-items: end;
+  gap: 15px;
+}
+
+/* Buscador con icono */
+
+.gestion-filter-search {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+
+.gestion-filter-search > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #58778c;
+  pointer-events: none;
+}
+
+/* Campos de búsqueda */
+
+.gestion-filters-fields input,
+.gestion-filters-fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  border-radius: 9px;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.gestion-filter-search input {
+  padding-left: 39px;
+}
+
+.gestion-filters-fields input:focus-visible,
+.gestion-filters-fields select:focus-visible {
+  border-color: #5796bd;
+  outline: 2px solid #397eac;
+  outline-offset: 2px;
+}
+
+/* Botón de limpiar filtros */
+
+.gestion-filters-fields button {
+  min-height: 45px;
+  white-space: nowrap;
+}
+
+/* Adaptación a celulares y tablets */
+
+@media (max-width: 1000px) {
+  .gestion-filters-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .gestion-filters-fields button {
+    width: 100%;
+  }
+}
+
+/* Accesibilidad */
+
+@media (prefers-reduced-motion: reduce) {
+  .gestion-filters-fields input,
+  .gestion-filters-fields select {
+    transition: none;
+  }
+}

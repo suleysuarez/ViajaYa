@@ -1,0 +1,495 @@
+/* =========================================
+   VIAJAYA - MAPA INTERACTIVO DE SILLAS
+   ========================================= */
+
+.seatmap-page {
+  max-width: 1120px;
+}
+
+/* Información del viaje */
+
+.seatmap-trip-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: white;
+  border: 1px solid #ced9df;
+  padding: 20px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+}
+
+.seatmap-trip-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #dcecf6;
+  color: #132e43;
+}
+
+.seatmap-trip-info p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.seatmap-availability {
+  margin-left: auto;
+  padding: 8px 14px;
+  background: #e8f6ed;
+  color: #187641;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* Distribución principal */
+
+.seatmap-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.2fr)
+    minmax(0, 0.8fr);
+  align-items: start;
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.seatmap-panel,
+.seatmap-summary {
+  min-width: 0;
+}
+
+.seatmap-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.seatmap-heading h2,
+.seatmap-summary h2 {
+  font-size: 28px;
+  margin-bottom: 9px;
+}
+
+.seatmap-heading p,
+.seatmap-summary > p {
+  font-size: 13px;
+}
+
+/* Leyenda */
+
+.seatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 15px;
+  margin: 22px 0;
+}
+
+.seatmap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.seatmap-legend i {
+  width: 15px;
+  height: 15px;
+  border: 1px solid #adbfcb;
+  border-radius: 4px;
+}
+
+.legend-normal {
+  background: #fff;
+}
+
+.legend-premium {
+  background: #cce5f6;
+}
+
+.legend-reserved {
+  background: #ffebbf;
+}
+
+.legend-occupied {
+  background: #d6dce0;
+}
+
+.seatmap-legend .legend-selected {
+  background: #e4002b;
+  border-color: #e4002b;
+}
+
+/* Estructura del autobús */
+
+.seatmap-bus {
+  position: relative;
+  width: 100%;
+  max-width: 410px;
+  margin: 25px auto;
+  padding: 14px;
+  border: 3px solid #a8bdcc;
+  border-radius: 40px 40px 25px 25px;
+  background: #f4f7f9;
+  box-shadow: 0 14px 30px rgba(19, 46, 67, 0.09);
+}
+
+.seatmap-windshield {
+  height: 20px;
+  margin: 3px 8px 17px;
+  border-radius: 35px 35px 8px 8px;
+  background: linear-gradient(
+    135deg,
+    #c7e1f2,
+    #e8f4fb,
+    #afcfe3
+  );
+  border: 1px solid #b2cbdc;
+}
+
+.seatmap-cabin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px 15px;
+}
+
+.seatmap-driver,
+.seatmap-door {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: #45677e;
+}
+
+.seatmap-driver small,
+.seatmap-door small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.seatmap-driver svg {
+  color: #132e43;
+}
+
+.seatmap-divider {
+  border-top: 1px dashed #b0c5d3;
+  margin-bottom: 20px;
+}
+
+/* Distribución 2 + pasillo + 2 */
+
+.seatmap-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr))
+    22px
+    repeat(2, minmax(0, 1fr));
+  gap: 12px 7px;
+  align-items: stretch;
+}
+
+/* Diseño individual de las sillas */
+
+.seatmap-bus button.seatmap-seat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 94px;
+  padding: 7px 2px 9px;
+
+  border: 1px solid #b4c7d3;
+  border-bottom-width: 4px;
+  border-radius: 11px;
+
+  background: white;
+  color: #132e43;
+
+  transition:
+    transform 160ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.seatmap-seat strong {
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.seatmap-seat small {
+  font-size: 9px;
+  font-weight: 700;
+  color: inherit;
+}
+
+.seatmap-seat-price {
+  font-size: clamp(8px, 1vw, 11px);
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+/* Silla normal */
+
+.seatmap-bus button.seat-normal {
+  background: #ffffff;
+  color: #36596f;
+}
+
+/* Silla premium */
+
+.seatmap-bus button.seat-premium {
+  background: #cce5f6;
+  border-color: #90b9d5;
+  color: #215575;
+}
+
+/* Silla reservada */
+
+.seatmap-bus button.seat-reserved {
+  background: #ffebbf;
+  border-color: #e7cc91;
+  color: #8a621b;
+}
+
+/* Silla ocupada */
+
+.seatmap-bus button.seat-occupied {
+  background: #d6dce0;
+  border-color: #bcc6cc;
+  color: #667681;
+}
+
+/* Silla seleccionada */
+
+.seatmap-bus button.seat-selected {
+  background: #e4002b;
+  border-color: #b80023;
+  color: white;
+  box-shadow: 0 5px 14px rgba(228, 0, 43, 0.2);
+}
+
+.seatmap-bus button.seatmap-seat:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.seatmap-bus button.seat-reserved:disabled,
+.seatmap-bus button.seat-occupied:disabled {
+  opacity: 1;
+}
+
+.seatmap-bus button.seatmap-seat:focus-visible {
+  outline: 3px solid #397eac;
+  outline-offset: 3px;
+}
+
+.seatmap-rear {
+  border-top: 1px dashed #b0c5d3;
+  margin-top: 20px;
+  padding-top: 12px;
+  text-align: center;
+  color: #7a919f;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.seatmap-refresh {
+  width: 100%;
+}
+
+/* Resumen de compra */
+
+.seatmap-summary {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 10px 30px rgba(19, 46, 67, 0.05);
+}
+
+.seatmap-counter {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: #eaf3f8;
+  border-radius: 12px;
+  padding: 15px;
+  color: #315b77;
+}
+
+.seatmap-counter strong,
+.seatmap-counter small {
+  display: block;
+}
+
+.seatmap-counter strong {
+  font-size: 22px;
+  color: #132e43;
+}
+
+.seatmap-empty {
+  text-align: center;
+  border: 1px dashed #b5c9d7;
+  border-radius: 12px;
+  padding: 25px 15px;
+  color: #6d8b9e;
+}
+
+.seatmap-empty p {
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+/* Datos de pasajeros */
+
+.seatmap-passenger {
+  display: grid;
+  gap: 11px;
+  border: 1px solid #d6e1e8;
+  border-radius: 12px;
+  padding: 15px;
+  background: #fafcfd;
+}
+
+.seatmap-passenger-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.seatmap-passenger-title strong {
+  color: #132e43;
+}
+
+.seatmap-passenger-title span {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.seatmap-summary button.seatmap-remove {
+  justify-self: start;
+  min-height: 30px;
+  padding: 6px 10px;
+  background: #fce8ec;
+  border: 1px solid #f0ccd4;
+  color: #b51c39;
+  font-size: 11px;
+}
+
+/* Total */
+
+.seatmap-total {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-top: 1px solid #d8e3e9;
+  padding-top: 20px;
+}
+
+.seatmap-total > span {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.seatmap-total > strong {
+  font-size: 32px;
+  font-weight: 800;
+  color: #132e43;
+}
+
+.seatmap-confirm {
+  width: 100%;
+  min-height: 49px;
+  border-radius: 10px;
+}
+
+.seatmap-security {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #48788c;
+}
+
+.seatmap-security svg {
+  flex-shrink: 0;
+}
+
+.seatmap-security small {
+  font-size: 11px;
+}
+
+.seatmap-back {
+  margin-top: 24px;
+}
+
+/* Adaptación a tablets y celulares */
+
+@media (max-width: 900px) {
+  .seatmap-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seatmap-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 480px) {
+  .seatmap-panel {
+    padding: 14px;
+  }
+
+  .seatmap-bus {
+    padding: 10px;
+    border-width: 2px;
+  }
+
+  .seatmap-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr))
+      12px
+      repeat(2, minmax(0, 1fr));
+
+    gap: 9px 4px;
+  }
+
+  .seatmap-bus button.seatmap-seat {
+    min-height: 86px;
+  }
+
+  .seatmap-seat svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .seatmap-seat-price {
+    font-size: 9px;
+  }
+
+  .seatmap-availability {
+    margin-left: 0;
+  }
+
+  .seatmap-heading h2,
+  .seatmap-summary h2 {
+    font-size: 24px;
+  }
+}

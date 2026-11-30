@@ -1,4 +1,10 @@
 from functools import lru_cache
+
+import jwt
+from fastapi import HTTPException
+
+from app.core.config import settings
+
 from typing import Annotated
 
 import jwt
@@ -14,6 +20,17 @@ bearer_scheme = HTTPBearer(auto_error=False)
 def get_jwks_client():
     return jwt.PyJWKClient(
         settings.clerk_jwks_url,
+        timeout=5,
+    )
+
+
+def verify_token(token: str) -> dict:
+    unauthorized = HTTPException(
+        status_code=401,
+        detail="Token invalido o sesion no autenticada",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
         timeout=5
     )
 
@@ -40,6 +57,14 @@ def get_current_user(
     ):
         raise HTTPException(
             status_code=503,
+            detail="Clerk no esta configurado",
+        )
+
+    try:
+        signing_key = (
+            get_jwks_client()
+            .get_signing_key_from_jwt(token)
+        )
             detail="Clerk no esta configurado"
         )
 
@@ -55,6 +80,15 @@ def get_current_user(
             issuer=settings.clerk_issuer,
             options={
                 "require": [
+                    "exp",
+                    "iat",
+                    "nbf",
+                    "iss",
+                    "sub",
+                    "sid",
+                    "azp",
+                ]
+            },
                     "exp", "iat", "nbf",
                     "iss", "sub", "sid", "azp"
                 ]
@@ -64,6 +98,7 @@ def get_current_user(
     except jwt.exceptions.PyJWKClientConnectionError:
         raise HTTPException(
             status_code=503,
+            detail="Clerk no esta disponible",
             detail="Clerk no esta disponible"
         ) from None
 
@@ -76,6 +111,7 @@ def get_current_user(
     if payload.get("sts", "active") != "active":
         raise unauthorized
 
+    return payload
     return {
         "clerk_id": payload["sub"],
         "rol": (

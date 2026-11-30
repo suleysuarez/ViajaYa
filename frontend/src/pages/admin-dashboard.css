@@ -1,0 +1,2330 @@
+/* VIAJAYA - PREMIUM GLASS DASHBOARD */
+
+#root:has(.gestion-shell) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* FONDO GENERAL */
+
+#contenido.admin-shell:has(.gestion-shell) {
+  --admin-red: #e4002b;
+  --admin-navy: #132e43;
+  --admin-muted: #586b7a;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      #e4002b15,
+      transparent 35%
+    ),
+    radial-gradient(
+      ellipse at 0% 100%,
+      #e4002b18,
+      transparent 35%
+    ),
+    radial-gradient(
+      ellipse at 10% 140%,
+      transparent 49%,
+      #ffffff 49.3%,
+      #ffffff70 50%,
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse at 90% -80%,
+      transparent 58%,
+      #ffffff 58.5%,
+      #ffffff70 59%,
+      transparent 61%
+    ),
+    linear-gradient(
+      135deg,
+      #e1e6ed,
+      #fafbfc 45%,
+      #e5e8ee
+    );
+
+  background-attachment: fixed;
+}
+
+/* DISTRIBUCION GENERAL */
+
+.admin-shell > main.wrap.section.gestion-shell {
+  --rail: 60px;
+
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  align-items: start;
+
+  box-sizing: border-box;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 1680px;
+
+  margin: 0 auto;
+  padding: 18px 22px;
+
+  gap: 20px;
+
+  min-height: calc(100dvh - 150px);
+}
+
+.gestion-shell .gestion-workspace {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.gestion-workspace > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ENCABEZADO */
+
+.gestion-shell .gestion-heading {
+  margin: 0 0 14px;
+}
+
+.gestion-shell .gestion-heading .page-title {
+  margin: 0;
+}
+
+.gestion-shell .gestion-heading .page-title small {
+  display: block;
+
+  color: var(--admin-red);
+
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.gestion-shell .gestion-heading .page-title h1 {
+  font-family: var(--body);
+  font-size: clamp(23px, 2.5vw, 34px);
+  font-weight: 800;
+
+  line-height: 1.15;
+  letter-spacing: -1px;
+
+  color: var(--admin-navy);
+  margin: 5px 0;
+}
+
+.gestion-heading p {
+  color: var(--admin-muted);
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+/* MENU LATERAL */
+
+.gestion-rail-slot {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+
+  width: var(--rail);
+  min-width: 0;
+}
+
+.gestion-shell .gestion-rail {
+  display: flex;
+  flex-direction: column;
+
+  width: var(--rail);
+  gap: 4px;
+  padding: 7px;
+
+  border: 1px solid #ffffff60;
+  border-radius: 17px;
+
+  background: linear-gradient(
+    155deg,
+    #284b63,
+    #132e43 50%,
+    #0b2132
+  );
+
+  box-shadow:
+    0 10px 26px #132e4330,
+    inset 0 1px 2px #ffffff35;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  max-height: calc(100dvh - 24px);
+  scrollbar-width: thin;
+
+  transition: width 230ms ease;
+}
+
+.gestion-shell .gestion-rail button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+
+  width: 100%;
+  min-width: 0;
+
+  height: 37px;
+  min-height: 37px;
+
+  flex-shrink: 0;
+
+  padding: 0 11px;
+  gap: 14px;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  background: transparent;
+  color: #edf5fa;
+
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  transform: none;
+  filter: none;
+  box-shadow: none;
+
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+
+.gestion-shell .gestion-rail button svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.gestion-shell .gestion-rail button span {
+  opacity: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+
+  transition: opacity 150ms ease;
+}
+
+@media (hover: hover) {
+  .gestion-shell .gestion-rail:hover {
+    width: 218px;
+  }
+
+  .gestion-shell .gestion-rail:hover button span {
+    opacity: 1;
+  }
+}
+
+.gestion-shell .gestion-rail.is-pinned,
+.gestion-shell .gestion-rail:has(:focus-visible) {
+  width: 218px;
+}
+
+.gestion-shell .gestion-rail.is-pinned button span,
+.gestion-shell .gestion-rail:has(:focus-visible) button span {
+  opacity: 1;
+}
+
+.gestion-shell .gestion-rail button:hover {
+  background: #ffffff18;
+  color: white;
+
+  transform: none;
+  box-shadow: none;
+}
+
+.gestion-shell .gestion-rail button[aria-current="page"] {
+  background: linear-gradient(
+    135deg,
+    #f43c56,
+    #bc0024
+  );
+
+  color: white;
+  border-color: #ff9eab60;
+
+  box-shadow:
+    0 4px 12px #e4002b40,
+    inset 0 1px 2px #ffffff40;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-pin {
+  color: #bcd7e8;
+}
+
+.gestion-rail-divider {
+  border-top: 1px solid #ffffff25;
+  margin: 4px;
+  flex-shrink: 0;
+}
+
+/* EFECTO CRISTAL */
+
+.gestion-shell .gestion-workspace .card,
+.gestion-shell .gestion-workspace .table-scroll {
+  position: relative;
+
+  min-width: 0;
+  max-width: 100%;
+
+  background: linear-gradient(
+    140deg,
+    #fffffff0,
+    #ffffff85
+  );
+
+  border: 1px solid #ffffff;
+  border-radius: 15px;
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  box-shadow:
+    0 6px 18px #132e4310,
+    0 2px 4px #132e4308,
+    inset 0 1px 1px #ffffff;
+}
+
+/* PERIODO DE CONSULTA */
+
+.gestion-shell .gestion-workspace .gestion-period {
+  display: grid;
+
+  grid-template-columns:
+    minmax(140px, 1fr)
+    minmax(0, 175px)
+    minmax(0, 175px)
+    auto;
+
+  align-items: end;
+  gap: 12px;
+
+  width: 100%;
+
+  padding: 12px 15px;
+  margin-bottom: 14px;
+}
+
+.gestion-period-label {
+  display: flex;
+  align-items: center;
+
+  align-self: center;
+  min-width: 0;
+
+  gap: 10px;
+}
+
+.gestion-period-label > svg {
+  box-sizing: content-box;
+
+  width: 20px;
+  height: 20px;
+  padding: 8px;
+
+  color: var(--admin-red);
+  background: #f9e5ea;
+
+  border: 1px solid white;
+  border-radius: 10px;
+
+  flex-shrink: 0;
+}
+
+.gestion-period-label strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.gestion-period-label small {
+  display: block;
+  font-size: 10px;
+  color: var(--admin-muted);
+}
+
+.gestion-period label {
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gestion-period input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+
+  height: 36px;
+  min-height: 36px;
+
+  padding: 6px 9px;
+
+  border: 1px solid #cbd5df;
+  border-radius: 8px;
+
+  background: #ffffffb0;
+  font-size: 12px;
+}
+
+.gestion-shell .gestion-refresh {
+  height: 36px;
+  min-height: 36px;
+
+  padding: 6px 12px;
+
+  color: #c50025;
+  background: #fff3f6;
+  border: 1px solid #e4002b25;
+
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* INDICADORES */
+
+.gestion-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  width: 100%;
+  min-width: 0;
+
+  gap: 14px;
+}
+
+.gestion-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  width: 100%;
+  min-width: 0;
+
+  gap: 12px;
+}
+
+.gestion-shell .gestion-workspace .gestion-kpi {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  min-width: 0;
+  min-height: 84px;
+
+  padding: 13px;
+  gap: 10px;
+
+  overflow: hidden;
+
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.gestion-kpi::after {
+  content: "";
+
+  position: absolute;
+  right: -30px;
+  bottom: -48px;
+
+  width: 150px;
+  height: 70px;
+
+  border-radius: 50%;
+  transform: rotate(-25deg);
+
+  background: linear-gradient(
+    135deg,
+    transparent,
+    #e4002b20
+  );
+
+  border-top: 1px solid white;
+  pointer-events: none;
+}
+
+.gestion-shell .gestion-kpi:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 24px #132e4320;
+}
+
+.gestion-kpi-icon {
+  display: grid;
+  place-items: center;
+
+  width: 39px;
+  height: 39px;
+
+  flex-shrink: 0;
+
+  color: var(--admin-red);
+
+  background: linear-gradient(
+    135deg,
+    #ffffff,
+    #f3dce2
+  );
+
+  border: 1px solid white;
+  border-radius: 11px;
+}
+
+.gestion-kpi.tone-red .gestion-kpi-icon,
+.gestion-kpi.tone-neutral .gestion-kpi-icon {
+  color: #c50025;
+
+  background: linear-gradient(
+    135deg,
+    #fff5f7,
+    #f3dce2
+  );
+}
+
+.gestion-kpi-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.gestion-kpi small {
+  display: block;
+
+  color: var(--admin-muted);
+
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+
+  margin-bottom: 5px;
+}
+
+.gestion-kpi strong {
+  display: block;
+
+  color: var(--admin-navy);
+
+  font-size: clamp(17px, 1.9vw, 26px);
+  font-weight: 800;
+  line-height: 1.15;
+
+  letter-spacing: -0.7px;
+  overflow-wrap: anywhere;
+}
+
+/* INDICADORES SECUNDARIOS */
+
+.gestion-kpi-secondary {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.gestion-shell .gestion-workspace
+.gestion-kpi-secondary .gestion-kpi {
+  min-height: 70px;
+  gap: 8px;
+  padding: 10px;
+}
+
+.gestion-kpi-secondary .gestion-kpi-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.gestion-kpi-secondary .gestion-kpi-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.gestion-kpi-secondary .gestion-kpi strong {
+  font-size: clamp(15px, 1.4vw, 20px);
+}
+
+.gestion-kpi-secondary .gestion-kpi small {
+  font-size: 10px;
+}
+
+/* GRAFICOS */
+
+.gestion-chart-grid {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.2fr)
+    minmax(0, 1fr);
+
+  gap: 14px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+.gestion-shell .gestion-workspace .gestion-chart {
+  min-width: 0;
+  min-height: 205px;
+
+  padding: 16px;
+  overflow: hidden;
+}
+
+.gestion-chart-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.gestion-chart-heading h2 {
+  font: 800 16px/1.3 var(--body);
+
+  color: var(--admin-navy);
+  margin: 0 0 4px;
+}
+
+.gestion-chart-heading p {
+  color: var(--admin-muted);
+  font-size: 11px;
+
+  margin: 0;
+}
+
+.gestion-chart-heading > svg {
+  box-sizing: content-box;
+
+  width: 20px;
+  height: 20px;
+
+  padding: 7px;
+
+  color: var(--admin-red);
+  background: #f9e6eb;
+
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+/* DEMANDA POR RUTA */
+
+.gestion-route-list {
+  display: grid;
+
+  gap: 12px;
+  max-height: 155px;
+
+  padding-right: 5px;
+  overflow-y: auto;
+
+  scrollbar-width: thin;
+}
+
+.gestion-route-row {
+  min-width: 0;
+}
+
+.gestion-route-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+
+  gap: 8px;
+  margin-bottom: 5px;
+
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.gestion-route-label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gestion-route-label small {
+  color: #84929d;
+
+  font-size: 10px;
+  margin-right: 8px;
+}
+
+.gestion-route-track {
+  height: 10px;
+
+  background: #e1e5eb;
+
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.gestion-route-track > div {
+  height: 100%;
+  border-radius: inherit;
+
+  background: linear-gradient(
+    90deg,
+    #a80020,
+    #e4002b,
+    #ef4b63
+  );
+
+  animation: routeBarIn 500ms ease;
+
+  transform-origin: left;
+  transition: width 350ms ease;
+}
+
+@keyframes routeBarIn {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.gestion-chart-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+
+  min-height: 110px;
+
+  color: var(--admin-muted);
+  text-align: center;
+
+  font-size: 12px;
+}
+
+.gestion-chart-empty svg {
+  color: #c98190;
+}
+
+/* OCUPACION DE BUSES */
+
+.gestion-occupancy {
+  display: grid;
+
+  grid-template-columns:
+    105px
+    minmax(0, 1fr);
+
+  align-items: center;
+  gap: 16px;
+
+  padding: 3px 0;
+}
+
+.gestion-ring {
+  display: grid;
+  place-items: center;
+
+  width: 105px;
+  aspect-ratio: 1;
+
+  border: 2px solid white;
+  border-radius: 50%;
+
+  box-shadow: 0 4px 10px #132e4310;
+}
+
+.gestion-ring > div {
+  display: grid;
+  place-content: center;
+
+  width: 76%;
+  aspect-ratio: 1;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    145deg,
+    #ffffff,
+    #edf0f4
+  );
+
+  text-align: center;
+}
+
+.gestion-ring strong {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.gestion-ring small {
+  font-size: 9px;
+  color: var(--admin-muted);
+}
+
+.gestion-ring-legend {
+  display: grid;
+
+  width: 100%;
+  min-width: 0;
+
+  gap: 9px;
+
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+
+.gestion-ring-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gestion-ring-legend strong {
+  margin-left: auto;
+  color: var(--admin-navy);
+  white-space: nowrap;
+}
+
+.gestion-dot {
+  display: inline-block;
+  flex: 0 0 9px;
+
+  height: 9px;
+
+  border-radius: 3px;
+  background: #dce3eb;
+}
+
+.gestion-dot.occupied {
+  background: var(--admin-red);
+}
+
+.gestion-capacity {
+  padding-top: 8px;
+  border-top: 1px solid #dce3eb;
+}
+
+/* ILUSTRACION DEL BUS */
+
+.gestion-chart-grid > .gestion-chart:last-child
+.gestion-chart-heading::after {
+  content: "";
+
+  display: block;
+
+  width: 90px;
+  height: 44px;
+
+  flex: 0 0 90px;
+
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 75'%3E%3Cg fill='none' stroke='%23c60026' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23fbe5eb' d='M10 51V24Q11 14 25 12L118 9Q141 10 148 27L151 51Q151 58 142 58H18Q10 58 10 51Z'/%3E%3Cpath fill='%23ffffff' d='M16 26Q16 19 25 18L115 15Q134 16 140 29L142 36H16Z'/%3E%3Cpath d='M35 17V36M59 16V36M83 16V36M107 15V36M118 16L124 36M16 43H142M118 43V56M17 49H23M138 48H146'/%3E%3Ccircle cx='37' cy='57' r='10' fill='%23ffffff'/%3E%3Ccircle cx='37' cy='57' r='4'/%3E%3Ccircle cx='124' cy='57' r='10' fill='%23ffffff'/%3E%3Ccircle cx='124' cy='57' r='4'/%3E%3Cpath d='M3 68Q81 64 157 69'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.gestion-chart-grid > .gestion-chart:last-child
+.gestion-chart-heading > svg {
+  display: none;
+}
+
+.gestion-chart-note,
+.gestion-dashboard-note {
+  color: var(--admin-muted);
+
+  font-size: 10px;
+  line-height: 1.5;
+
+  margin: 0;
+}
+
+.gestion-chart-note {
+  margin-top: 10px;
+}
+
+/* FORMULARIOS */
+
+.gestion-shell .gestion-workspace .gestion-card {
+  padding: 18px;
+  margin-bottom: 14px;
+}
+
+.gestion-shell .gestion-card h2,
+.gestion-shell .gestion-card h3 {
+  font-family: var(--body);
+  font-size: 18px;
+  font-weight: 800;
+
+  margin: 0 0 8px;
+}
+
+.gestion-shell .gestion-form-grid {
+  gap: 12px;
+}
+
+.gestion-shell .gestion-form-grid label {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.gestion-shell .gestion-form-grid input,
+.gestion-shell .gestion-form-grid select {
+  width: 100%;
+  min-width: 0;
+
+  min-height: 38px;
+
+  background: #ffffffb0;
+  font-size: 12px;
+}
+
+.gestion-shell button.gestion-primary {
+  background: linear-gradient(
+    135deg,
+    #e4002b,
+    #ba0023
+  );
+
+  min-height: 40px;
+}
+
+/* BUSCADORES Y FILTROS */
+
+.gestion-shell .gestion-workspace .gestion-filters {
+  padding: 15px;
+  margin: 14px 0;
+}
+
+.gestion-shell .gestion-filters-heading {
+  margin-bottom: 12px;
+}
+
+.gestion-shell .gestion-filters-heading h3 {
+  font-size: 14px;
+  margin: 0;
+}
+
+.gestion-shell .gestion-filters-heading svg {
+  color: var(--admin-red);
+}
+
+.gestion-shell .gestion-filters-fields {
+  gap: 10px;
+}
+
+.gestion-shell .gestion-filters-fields input,
+.gestion-shell .gestion-filters-fields select,
+.gestion-shell .gestion-filters-fields button {
+  min-height: 38px;
+  font-size: 12px;
+}
+
+/* TABLAS */
+
+.gestion-shell .gestion-workspace .gestion-table {
+  box-sizing: border-box;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+
+  padding: 12px;
+
+  overflow-x: auto;
+}
+
+.gestion-shell .gestion-table table {
+  width: 100%;
+  font-size: 12px;
+}
+
+.gestion-shell .gestion-table th {
+  background: #e7edf3;
+  color: var(--admin-navy);
+
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.gestion-shell .gestion-table td {
+  font-size: 12px;
+}
+
+.gestion-shell .gestion-table tbody tr:hover {
+  background: #e4002b06;
+}
+
+.gestion-shell .gestion-actions {
+  gap: 6px;
+}
+
+.gestion-shell .gestion-actions button {
+  min-height: 33px;
+  padding: 6px 9px;
+
+  font-size: 11px;
+}
+
+/* PANTALLAS MEDIANAS */
+
+@media (max-width: 1150px) {
+  .admin-shell > main.wrap.section.gestion-shell {
+    padding: 15px;
+    gap: 14px;
+  }
+
+  .gestion-shell .gestion-workspace .gestion-period {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      auto;
+  }
+
+  .gestion-period-label {
+    grid-column: 1 / -1;
+  }
+
+  .gestion-shell .gestion-workspace .gestion-kpi {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .gestion-kpi-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .gestion-kpi-secondary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* TABLETS */
+
+@media (max-width: 900px) {
+  .gestion-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gestion-kpi-secondary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .gestion-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* CELULARES */
+
+@media (max-width: 760px) {
+  .admin-shell > main.wrap.section.gestion-shell {
+    grid-template-columns: minmax(0, 1fr);
+
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .gestion-rail-slot {
+    position: static;
+    width: 100%;
+  }
+
+  .gestion-shell .gestion-rail,
+  .gestion-shell .gestion-rail:hover,
+  .gestion-shell .gestion-rail.is-pinned,
+  .gestion-shell .gestion-rail:has(:focus-visible) {
+    width: 100%;
+    flex-direction: row;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    padding: 6px;
+    border-radius: 12px;
+  }
+
+  .gestion-shell .gestion-rail button {
+    width: auto;
+    min-height: 44px;
+
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .gestion-shell .gestion-rail button span {
+    opacity: 1;
+  }
+
+  .gestion-shell .gestion-rail .gestion-rail-pin,
+  .gestion-rail-divider {
+    display: none;
+  }
+
+  .gestion-kpi-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gestion-shell .gestion-workspace .gestion-period {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gestion-refresh {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 400px) {
+  .gestion-shell .gestion-workspace .gestion-kpi {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .gestion-occupancy {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .gestion-chart-grid > .gestion-chart:last-child
+  .gestion-chart-heading::after {
+    width: 60px;
+    flex-basis: 60px;
+  }
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+  .gestion-shell .gestion-rail,
+  .gestion-shell .gestion-rail button,
+  .gestion-shell .gestion-rail button span,
+  .gestion-shell .gestion-kpi,
+  .gestion-route-track > div {
+    transition: none;
+    animation: none;
+  }
+
+  .gestion-shell .gestion-kpi:hover {
+    transform: none;
+  }
+}
+/* =========================================
+   PALETA OFICIAL VIAJAYA
+   ========================================= */
+
+#root:has(.gestion-shell) {
+  --platinum: #f1f3f4ff;
+  --baby-blue: #9cc6e0ff;
+  --primary-scarlet: #e4002bff;
+  --admin-navy: #132e43;
+}
+
+/* Fondo con efecto cristal */
+
+#contenido.admin-shell:has(.gestion-shell) {
+  background:
+    radial-gradient(
+      ellipse at top right,
+      #9cc6e080,
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at bottom left,
+      #9cc6e055,
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 10% 140%,
+      transparent 49%,
+      #ffffff 49.4%,
+      #ffffff60 50%,
+      transparent 52%
+    ),
+    linear-gradient(
+      135deg,
+      var(--platinum),
+      #ffffff,
+      var(--platinum)
+    );
+
+  background-attachment: fixed;
+}
+
+/* Menú lateral azul claro */
+
+.gestion-shell .gestion-rail {
+  background: linear-gradient(
+    150deg,
+    #cce5f3,
+    var(--baby-blue),
+    #83b4d3
+  );
+
+  border: 1px solid #ffffffb0;
+
+  box-shadow:
+    0 10px 25px #132e4320,
+    inset 0 1px 3px #ffffff90;
+}
+
+.gestion-shell .gestion-rail button {
+  color: var(--admin-navy);
+}
+
+.gestion-shell .gestion-rail button:hover {
+  background: #ffffff65;
+  color: var(--admin-navy);
+}
+
+.gestion-shell .gestion-rail
+button[aria-current="page"] {
+  background: linear-gradient(
+    135deg,
+    #ef3e58,
+    var(--primary-scarlet)
+  );
+
+  color: white;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-pin {
+  color: var(--admin-navy);
+}
+
+.gestion-rail-divider {
+  border-color: #132e4325;
+}
+
+/* Tarjetas translúcidas */
+
+.gestion-shell .gestion-workspace .card,
+.gestion-shell .gestion-workspace .table-scroll {
+  background: linear-gradient(
+    135deg,
+    #ffffffed,
+    #f1f3f4b0
+  );
+
+  border: 1px solid #ffffff;
+
+  box-shadow:
+    0 6px 18px #132e4310,
+    inset 0 1px 2px #ffffff;
+}
+
+/* Iconos de los indicadores */
+
+.gestion-shell .gestion-kpi-icon,
+.gestion-shell .gestion-kpi.tone-neutral
+.gestion-kpi-icon {
+  color: var(--admin-navy);
+
+  background: linear-gradient(
+    135deg,
+    #e4f1f9,
+    var(--baby-blue)
+  );
+}
+
+/* Rojo reservado para cancelaciones */
+
+.gestion-shell .gestion-kpi.tone-red
+.gestion-kpi-icon {
+  color: var(--primary-scarlet);
+
+  background: linear-gradient(
+    135deg,
+    #ffffff,
+    #f9dce2
+  );
+}
+
+/* Detalles de cristal */
+
+.gestion-kpi::after {
+  background: linear-gradient(
+    135deg,
+    transparent,
+    #9cc6e055
+  );
+}
+
+/* Iconos de gráficos */
+
+.gestion-chart-heading > svg,
+.gestion-period-label > svg {
+  color: var(--admin-navy);
+
+  background: linear-gradient(
+    135deg,
+    #e7f3fa,
+    var(--baby-blue)
+  );
+}
+
+/* Barras de demanda */
+
+.gestion-route-track {
+  background: #dfe7ed;
+}
+
+.gestion-route-track > div {
+  background: linear-gradient(
+    90deg,
+    #4d8eb5,
+    var(--baby-blue)
+  );
+}
+
+/* Gráfico de ocupación */
+
+.gestion-dot.occupied {
+  background: #4d8eb5;
+  border-color: #4d8eb5;
+}
+
+/* Encabezado administrativo */
+
+.gestion-shell .gestion-heading .page-title small {
+  color: var(--primary-scarlet);
+}
+
+/* Botón actualizar */
+
+.gestion-shell .gestion-refresh {
+  background: #d9ebf6;
+  color: var(--admin-navy);
+  border-color: var(--baby-blue);
+}
+
+.gestion-shell .gestion-refresh:hover:not(:disabled) {
+  background: var(--baby-blue);
+}
+
+/* Tablas */
+
+.gestion-shell .gestion-table th {
+  background: #9cc6e065;
+  color: var(--admin-navy);
+}
+
+.gestion-shell .gestion-table tbody tr:hover {
+  background: #9cc6e025;
+}
+
+/* Campana de notificaciones */
+
+.admin-notifications .notification-bell {
+  background: #9cc6e040;
+  color: var(--admin-navy);
+  border-color: var(--baby-blue);
+}
+
+.admin-notifications .notification-bell:hover,
+.admin-notifications .notification-bell.is-open {
+  background: var(--baby-blue);
+  color: var(--admin-navy);
+}
+
+.notification-panel {
+  background: linear-gradient(
+    145deg,
+    #fffffffa,
+    #e1edf6f5
+  );
+}
+
+.notification-counter,
+.notification-unread-dot {
+  background: var(--primary-scarlet);
+}
+/* =========================================
+   VIAJAYA - BOTONES ADMINISTRATIVOS PREMIUM
+   ========================================= */
+
+/* Estilo general de botones de gestión */
+
+.gestion-shell .gestion-workspace button {
+  border-radius: 10px;
+
+  font-weight: 750;
+
+  transition:
+    background 200ms ease,
+    transform 180ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+
+/* Crear registros y programar viajes */
+
+.gestion-shell button.gestion-primary {
+  width: fit-content;
+  min-width: 155px;
+
+  min-height: 40px;
+  padding: 10px 22px;
+
+  color: #132e43;
+
+  background: linear-gradient(
+    135deg,
+    #cce4f3,
+    #9cc6e0
+  );
+
+  border: 1px solid #8bb8d5;
+  border-radius: 10px;
+
+  font-size: 12px;
+
+  box-shadow:
+    0 4px 10px #132e4310,
+    inset 0 1px 2px #ffffff80;
+}
+
+/* Alinear los botones de creación a la derecha */
+
+.gestion-shell form.gestion-card > button.gestion-primary {
+  width: fit-content;
+  justify-self: end;
+  align-self: end;
+
+  margin-top: 4px;
+}
+
+/* Efecto al acercar el cursor */
+
+.gestion-shell button.gestion-primary:hover:not(:disabled) {
+  background: linear-gradient(
+    135deg,
+    #b6d7eb,
+    #8bbbd8
+  );
+
+  border-color: #75a6c5;
+
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 6px 16px #132e4320,
+    inset 0 1px 2px #ffffff80;
+
+  filter: none;
+}
+
+/* Botones secundarios */
+
+.gestion-shell button.gestion-secondary,
+.gestion-shell .gestion-workspace button.secondary {
+  color: #132e43;
+
+  background: linear-gradient(
+    135deg,
+    #ffffff,
+    #e3eef5
+  );
+
+  border: 1px solid #bed5e4;
+  border-radius: 9px;
+
+  min-height: 36px;
+
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
+.gestion-shell button.gestion-secondary:hover:not(:disabled),
+.gestion-shell .gestion-workspace button.secondary:hover:not(:disabled) {
+  background: #cce4f3;
+  border-color: #9cc6e0;
+}
+
+/* Editar, reasignar y configurar sillas */
+
+.gestion-shell button.gestion-edit {
+  color: #132e43;
+
+  background: linear-gradient(
+    135deg,
+    #edf5fa,
+    #d3e7f3
+  );
+
+  border: 1px solid #b7d3e5;
+  border-radius: 8px;
+
+  padding: 7px 12px;
+
+  min-height: 34px;
+  font-size: 11px;
+}
+
+.gestion-shell button.gestion-edit:hover:not(:disabled) {
+  background: #9cc6e0;
+  border-color: #8bbbd8;
+}
+
+/* Cancelar y desactivar */
+
+.gestion-shell button.gestion-desactivar {
+  color: #c50025;
+
+  background: linear-gradient(
+    135deg,
+    #fff8f9,
+    #fbe2e8
+  );
+
+  border: 1px solid #edb8c4;
+  border-radius: 8px;
+
+  min-height: 34px;
+  padding: 7px 12px;
+
+  font-size: 11px;
+}
+
+.gestion-shell button.gestion-desactivar:hover:not(:disabled) {
+  background: #e4002b;
+  color: #ffffff;
+
+  border-color: #e4002b;
+}
+
+/* Activar registros */
+
+.gestion-shell button.gestion-activar {
+  color: #187641;
+  background: #e6f4eb;
+
+  border: 1px solid #b8ddc6;
+  border-radius: 8px;
+
+  min-height: 34px;
+  padding: 7px 12px;
+
+  font-size: 11px;
+}
+
+.gestion-shell button.gestion-activar:hover:not(:disabled) {
+  color: #ffffff;
+  background: #187641;
+  border-color: #187641;
+}
+
+/* Guardar configuración de sillas */
+
+.gestion-shell .gestion-card .fields > button {
+  color: #132e43;
+
+  background: linear-gradient(
+    135deg,
+    #cce4f3,
+    #9cc6e0
+  );
+
+  border: 1px solid #8bb8d5;
+  border-radius: 9px;
+
+  min-height: 38px;
+
+  padding: 8px 15px;
+  font-size: 12px;
+}
+
+/* Separación entre acciones */
+
+.gestion-shell .gestion-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+/* Botones de paginación */
+
+.gestion-shell .gestion-workspace > .inline {
+  justify-content: flex-end;
+
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.gestion-shell .gestion-workspace > .inline > button {
+  color: #132e43;
+  background: #e0edf5;
+
+  border: 1px solid #b7d3e5;
+  border-radius: 9px;
+
+  min-height: 35px;
+  padding: 7px 15px;
+
+  font-size: 12px;
+}
+
+.gestion-shell .gestion-workspace > .inline > span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Animación al presionar */
+
+#root .gestion-shell .gestion-workspace
+button:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+/* Botones deshabilitados */
+
+.gestion-shell .gestion-workspace button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+
+  box-shadow: none;
+  transform: none;
+}
+
+/* Ventanas emergentes de edición */
+
+.gestion-shell .gestion-modal-actions button {
+  min-width: 125px;
+}
+
+.gestion-shell .gestion-modal-actions .gestion-primary {
+  background: linear-gradient(
+    135deg,
+    #cce4f3,
+    #9cc6e0
+  );
+
+  color: #132e43;
+  border-color: #8bb8d5;
+}
+
+/* Adaptación para celulares */
+
+@media (max-width: 600px) {
+  .gestion-shell form.gestion-card > button.gestion-primary {
+    width: 100%;
+    justify-self: stretch;
+    align-self: stretch;
+  }
+
+  .gestion-shell .gestion-modal-actions button {
+    width: 100%;
+  }
+
+  .gestion-shell .gestion-actions {
+    gap: 6px;
+  }
+}
+
+/* Accesibilidad */
+
+@media (prefers-reduced-motion: reduce) {
+  #root .gestion-shell .gestion-workspace button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+/* VIAJAYA - BUS REALISTA */
+
+.gestion-chart-grid > .gestion-chart:last-child
+.gestion-chart-heading::after {
+  content: "";
+
+  width: 155px;
+  height: 72px;
+  flex: 0 0 155px;
+
+  background-image: url('/admin-bus.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  filter: drop-shadow(0 5px 8px #132e4320);
+  transition: transform 250ms ease;
+}
+
+.gestion-chart-grid > .gestion-chart:last-child:hover
+.gestion-chart-heading::after {
+  transform: translateX(-4px);
+}
+
+@media (max-width: 600px) {
+  .gestion-chart-grid > .gestion-chart:last-child
+  .gestion-chart-heading::after {
+    width: 95px;
+    height: 50px;
+    flex-basis: 95px;
+  }
+}
+/* =========================================
+   VIAJAYA - ADMINISTRACION FULL SIDEBAR
+   ========================================= */
+
+@media (min-width: 761px) {
+
+  #root:has(.gestion-shell) {
+    --gestion-header-height: 77px;
+  }
+
+  #root:has(.gestion-shell) .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+  }
+
+  .admin-shell > main.wrap.section.gestion-shell {
+    --rail: 66px;
+
+    display: grid;
+    grid-template-columns:
+      var(--rail)
+      minmax(0, 1fr);
+
+    align-items: start;
+
+    width: 100%;
+    max-width: none;
+
+    min-height:
+      calc(100dvh - var(--gestion-header-height));
+
+    margin: 0;
+    padding: 0;
+    gap: 0;
+  }
+
+  /* CONTENEDOR LATERAL */
+
+  .gestion-shell .gestion-rail-slot {
+    position: sticky;
+
+    top: var(--gestion-header-height);
+    left: 0;
+
+    width: var(--rail);
+
+    height:
+      calc(100dvh - var(--gestion-header-height));
+
+    z-index: 40;
+  }
+
+  /* MENU CONTRAIDO */
+
+  .gestion-shell .gestion-rail {
+    display: flex;
+    flex-direction: column;
+
+    box-sizing: border-box;
+
+    width: var(--rail);
+    height: 100%;
+    max-height: none;
+
+    padding: 12px 9px;
+    gap: 7px;
+    margin: 0;
+
+    background: linear-gradient(
+      165deg,
+      #d9ebf6,
+      #9cc6e0 55%,
+      #83b4d3
+    );
+
+    border: 0;
+    border-right: 1.5px solid #ffffffb5;
+
+    border-radius: 0 18px 18px 0;
+
+    box-shadow:
+      5px 0 24px #132e4310,
+      inset -1px 0 2px #ffffff80;
+
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    scrollbar-width: thin;
+
+    transition: width 240ms ease;
+  }
+
+  /* MENU DESPLEGADO */
+
+  .gestion-shell .gestion-rail.is-pinned,
+  .gestion-shell .gestion-rail:has(:focus-visible) {
+    width: 235px;
+
+    box-shadow:
+      12px 0 40px #132e4320;
+  }
+
+  @media (hover: hover) {
+
+    .gestion-shell .gestion-rail:hover {
+      width: 235px;
+
+      box-shadow:
+        12px 0 40px #132e4320;
+    }
+
+    .gestion-shell .gestion-rail:hover button span {
+      opacity: 1;
+    }
+  }
+
+  /* ICONOS Y BOTONES */
+
+  .gestion-shell .gestion-rail button {
+    display: flex;
+
+    justify-content: flex-start;
+    align-items: center;
+
+    flex-shrink: 0;
+
+    width: 100%;
+    min-height: 40px;
+    height: 40px;
+
+    padding: 0 12px;
+    gap: 15px;
+
+    border-radius: 10px;
+
+    color: #132e43;
+
+    font-size: 13px;
+    font-weight: 750;
+  }
+
+  .gestion-shell .gestion-rail button svg {
+    width: 21px;
+    height: 21px;
+
+    flex: 0 0 21px;
+  }
+
+  .gestion-shell .gestion-rail button:hover {
+    background: #ffffff80;
+    color: #132e43;
+  }
+
+  /* OPCION ACTIVA */
+
+  .gestion-shell .gestion-rail
+  button[aria-current="page"] {
+
+    background: linear-gradient(
+      150deg,
+      #ff365a,
+      #e4002b,
+      #bd0024
+    );
+
+    color: white;
+
+    box-shadow:
+      0 5px 14px #e4002b35,
+      inset 0 1px 3px #ffffff50;
+  }
+
+  /* AREA DE TRABAJO */
+
+  .gestion-shell .gestion-workspace {
+    box-sizing: border-box;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 18px 22px;
+  }
+}
+
+/* =========================================
+   SELECTOR MODERNO DE PERIODOS
+   ========================================= */
+
+.gestion-shell .gestion-workspace
+.gestion-period.gestion-period-modern {
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(160px, 1fr)
+    auto
+    auto;
+
+  align-items: center;
+
+  gap: 10px 14px;
+
+  padding: 12px 16px;
+
+  border-radius: 16px;
+}
+
+.gestion-period-modern .gestion-period-label {
+  grid-column: auto;
+}
+
+/* CONTENEDOR DEL SELECTOR */
+
+.gestion-period-switch {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  width: 300px;
+  max-width: 100%;
+
+  padding: 3px;
+
+  background: linear-gradient(
+    145deg,
+    #ffffffd0,
+    #dbeaf450
+  );
+
+  border: 1px solid #c2d6e4;
+  border-radius: 30px;
+
+  box-shadow:
+    inset 0 1px 3px #132e4308;
+}
+
+/* OPCIONES DE FILTRADO */
+
+.gestion-shell .gestion-workspace
+.gestion-period-switch button {
+
+  position: relative;
+
+  min-width: 0;
+  width: 100%;
+
+  min-height: 33px;
+  padding: 6px 12px;
+
+  background: transparent;
+
+  color: #254d67;
+
+  border: none;
+  border-radius: 24px;
+
+  box-shadow: none;
+
+  font-size: 12px;
+  font-weight: 750;
+
+  white-space: nowrap;
+
+  transition:
+    color 180ms ease,
+    background 180ms ease;
+}
+
+.gestion-shell .gestion-workspace
+.gestion-period-switch button:hover {
+
+  background: #9cc6e025;
+
+  transform: none;
+  box-shadow: none;
+}
+
+/* PERIODO ACTIVO */
+
+.gestion-shell .gestion-workspace
+.gestion-period-switch
+button[aria-pressed="true"] {
+
+  background: #ffffff85;
+
+  color: #e4002b;
+
+  font-weight: 850;
+}
+
+/* LINEA INFERIOR ROJA */
+
+.gestion-period-switch
+button[aria-pressed="true"]::after {
+
+  content: "";
+
+  position: absolute;
+
+  bottom: 0;
+  left: 10%;
+  right: 10%;
+
+  height: 2px;
+
+  background: #e4002b;
+
+  border-radius: 10px;
+
+  box-shadow: 0 0 7px #e4002b30;
+}
+
+/* BOTON ACTUALIZAR */
+
+.gestion-shell .gestion-workspace
+.gestion-period-modern .gestion-refresh {
+
+  grid-column: auto;
+
+  width: 38px;
+  height: 38px;
+
+  min-height: 38px;
+
+  padding: 8px;
+
+  border-radius: 50%;
+
+  color: #254d67;
+
+  background: #9cc6e025;
+
+  border: 1px solid #b5d2e5;
+}
+
+/* =========================================
+   FECHAS PERSONALIZADAS
+   ========================================= */
+
+.gestion-custom-period {
+  grid-column: 1 / -1;
+
+  justify-self: end;
+
+  width: fit-content;
+  max-width: 100%;
+
+  color: #526a7c;
+
+  font-size: 11px;
+}
+
+.gestion-custom-period summary {
+  cursor: pointer;
+
+  font-weight: 700;
+
+  user-select: none;
+}
+
+.gestion-custom-period summary:hover {
+  color: #356d91;
+}
+
+.gestion-custom-fields {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 12px;
+
+  margin-top: 10px;
+}
+
+/* ANIMACION DE CARGA */
+
+.gestion-spinning {
+  animation: gestion-spin 1s linear infinite;
+}
+
+@keyframes gestion-spin {
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================
+   DISEÑO RESPONSIVO
+   ========================================= */
+
+@media (max-width: 760px) {
+
+  .gestion-shell .gestion-workspace
+  .gestion-period.gestion-period-modern {
+
+    grid-template-columns:
+      minmax(0, 1fr)
+      38px;
+
+    gap: 12px;
+  }
+
+  .gestion-period-modern .gestion-period-label {
+    grid-column: 1 / -1;
+  }
+
+  .gestion-period-switch {
+    width: 100%;
+  }
+
+  .gestion-shell .gestion-workspace
+  .gestion-period-switch button {
+
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+
+  .gestion-custom-period {
+    justify-self: stretch;
+  }
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .gestion-spinning {
+    animation: none;
+  }
+
+  .gestion-shell .gestion-rail,
+  .gestion-period-switch button {
+    transition: none !important;
+  }
+}
+/* =========================================
+   VIAJAYA - SIDEBAR INTEGRADO Y LOGO DINAMICO
+   ========================================= */
+
+@media (min-width: 761px) {
+
+  /* DIMENSIONES DEL MENU */
+
+  #root:has(.gestion-shell) {
+    --admin-rail-width: 66px;
+    --admin-header-height: 77px;
+
+    --admin-logo-left:
+      max(82px, calc((100% - 1184px) / 2));
+  }
+
+  /* MENU EXPANDIDO */
+
+  #root:has(.gestion-rail.is-pinned),
+  #root:has(.gestion-rail :focus-visible) {
+    --admin-rail-width: 235px;
+    --admin-logo-left: 24px;
+  }
+
+  @media (hover: hover) {
+
+    #root:has(.gestion-rail:hover) {
+      --admin-rail-width: 235px;
+      --admin-logo-left: 24px;
+    }
+  }
+
+  /* =========================================
+     ENCABEZADO INTEGRADO
+     ========================================= */
+
+  #root:has(.gestion-shell) .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+
+    isolation: isolate;
+
+    background: #ffffff;
+  }
+
+  /* CONTINUIDAD DEL MENU EN EL ENCABEZADO */
+
+  #root:has(.gestion-shell) .site-header::before {
+    content: "";
+
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+
+    width: var(--admin-rail-width);
+
+    background: #d9ebf6;
+
+    border-right: 1px solid #ffffff80;
+
+    transition: width 280ms ease;
+
+    pointer-events: none;
+  }
+
+  /* MOVIMIENTO DEL LOGO */
+
+  #root:has(.gestion-shell) .site-header .nav {
+    box-sizing: border-box;
+
+    width: 100%;
+    max-width: none;
+
+    margin: 0;
+
+    padding-left: var(--admin-logo-left);
+
+    padding-right:
+      max(24px, calc((100% - 1184px) / 2));
+
+    transition: padding-left 280ms ease;
+  }
+
+  #root:has(.gestion-shell) .site-header .logo {
+    width: 139px;
+    height: auto;
+
+    mix-blend-mode: multiply;
+  }
+
+  /* =========================================
+     DISTRIBUCION DEL ADMINISTRADOR
+     ========================================= */
+
+  .admin-shell > main.wrap.section.gestion-shell {
+    --rail: var(--admin-rail-width);
+
+    display: grid;
+
+    grid-template-columns:
+      var(--admin-rail-width)
+      minmax(0, 1fr);
+
+    width: 100%;
+    max-width: none;
+
+    min-height:
+      calc(100dvh - var(--admin-header-height));
+
+    margin: 0;
+    padding: 0;
+    gap: 0;
+
+    transition: grid-template-columns 280ms ease;
+  }
+
+  /* MENU LATERAL COMPLETO */
+
+  .gestion-shell .gestion-rail-slot {
+    position: sticky;
+
+    top: var(--admin-header-height);
+    left: 0;
+
+    width: 100%;
+
+    height:
+      calc(100dvh - var(--admin-header-height));
+
+    z-index: 40;
+  }
+
+  .gestion-shell .gestion-rail,
+  .gestion-shell .gestion-rail:hover,
+  .gestion-shell .gestion-rail.is-pinned,
+  .gestion-shell .gestion-rail:has(:focus-visible) {
+
+    width: 100%;
+    height: 100%;
+
+    max-height: none;
+
+    margin: 0;
+    padding: 12px 9px;
+
+    border: none;
+    border-right: 1px solid #ffffff80;
+
+    /* SIN ESQUINAS REDONDEADAS */
+
+    border-radius: 0;
+
+    background: linear-gradient(
+      180deg,
+      #d9ebf6,
+      #9cc6e0 55%,
+      #83b4d3
+    );
+
+    box-shadow: 5px 0 20px #132e4310;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    transition: none;
+  }
+
+  /* ICONOS Y NOMBRES */
+
+  .gestion-shell .gestion-rail button {
+    flex-shrink: 0;
+
+    min-height: 40px;
+
+    gap: 15px;
+  }
+
+  .gestion-shell .gestion-rail button span {
+    opacity: 0;
+
+    transition: opacity 180ms ease;
+  }
+
+  .gestion-shell .gestion-rail.is-pinned button span,
+  .gestion-shell .gestion-rail:has(:focus-visible) button span {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+
+    .gestion-shell .gestion-rail:hover button span {
+      opacity: 1;
+    }
+  }
+
+  /* CONTENIDO PRINCIPAL */
+
+  .gestion-shell .gestion-workspace {
+    box-sizing: border-box;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 18px 22px;
+  }
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+
+  #root:has(.gestion-shell) .site-header::before,
+  #root:has(.gestion-shell) .site-header .nav,
+  .admin-shell > main.wrap.section.gestion-shell,
+  .gestion-shell .gestion-rail button span {
+    transition: none !important;
+  }
+}
