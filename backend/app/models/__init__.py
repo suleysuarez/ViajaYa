@@ -1,4 +1,5 @@
 """Registra las doce entidades para SQLAlchemy y Alembic."""
+
 from app.models.acceso.usuario import Usuario as Usuario
 from app.models.asistente.uso_asistente import UsoAsistente as UsoAsistente
 from app.models.base import Base as Base

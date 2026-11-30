@@ -1,8 +1,8 @@
 """Modelo persistente Viaje de ViajaYa."""
-from datetime import date
-from datetime import datetime
-from datetime import time
+
+from datetime import date, datetime, time
 from decimal import Decimal
+
 from sqlalchemy import (
     CheckConstraint,
     Date,
@@ -37,5 +37,5 @@ class Viaje(Base):
     fecha_salida: Mapped[date] = mapped_column(Date)
     hora_salida: Mapped[time] = mapped_column(Time)
     fecha_llegada_estimada: Mapped[datetime] = mapped_column(DateTime)
-    precio: Mapped[Decimal] = mapped_column(Numeric(10,2))
+    precio: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     estado: Mapped[str] = mapped_column(String(20), server_default="PROGRAMADO")

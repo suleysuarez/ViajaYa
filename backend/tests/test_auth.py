@@ -67,16 +67,12 @@ def create_token(monkeypatch):
         security,
         "get_jwks_client",
         lambda: SimpleNamespace(
-            get_signing_key_from_jwt=lambda token: SimpleNamespace(
-                key=private_key.public_key()
-            )
+            get_signing_key_from_jwt=lambda token: SimpleNamespace(key=private_key.public_key())
         ),
     )
 
     def generate(role="CLIENTE", **claims):
-        now = int(
-            datetime.now(timezone.utc).timestamp()
-        )
+        now = int(datetime.now(timezone.utc).timestamp())
 
         payload = {
             "sub": "user_test",
@@ -102,9 +98,7 @@ def create_token(monkeypatch):
 
 
 def headers(token):
-    return {
-        "Authorization": f"Bearer {token}"
-    }
+    return {"Authorization": f"Bearer {token}"}
 
 
 def test_without_token(db_user):
@@ -132,9 +126,7 @@ def test_authenticated_client(create_token, db_user):
     assert response.json()["rol"] == "CLIENTE"
 
 
-def test_client_cannot_access_admin(
-    create_token, db_user
-):
+def test_client_cannot_access_admin(create_token, db_user):
     response = client.get(
         "/acceso/auth/admin",
         headers=headers(create_token()),
@@ -152,10 +144,7 @@ def test_admin_access(create_token, db_user):
     )
 
     assert response.status_code == 200
-    assert (
-        response.json()["usuario"]["rol"]
-        == "ADMINISTRADOR"
-    )
+    assert response.json()["usuario"]["rol"] == "ADMINISTRADOR"
 
 
 def test_expired_token(create_token, db_user):
@@ -167,12 +156,8 @@ def test_expired_token(create_token, db_user):
     assert response.status_code == 401
 
 
-def test_unauthorized_origin(
-    create_token, db_user
-):
-    token = create_token(
-        azp="https://unauthorized.example.com"
-    )
+def test_unauthorized_origin(create_token, db_user):
+    token = create_token(azp="https://unauthorized.example.com")
 
     response = client.get(
         "/acceso/auth/me",
@@ -182,9 +167,7 @@ def test_unauthorized_origin(
     assert response.status_code == 401
 
 
-def test_clerk_role_cannot_grant_admin(
-    create_token, db_user
-):
+def test_clerk_role_cannot_grant_admin(create_token, db_user):
     token = create_token("ADMIN")
 
     response = client.get(

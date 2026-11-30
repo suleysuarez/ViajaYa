@@ -1,4 +1,5 @@
 """Consulta pública de viajes programados y sillas."""
+
 from collections.abc import Iterator
 from datetime import date
 from functools import lru_cache
@@ -22,9 +23,14 @@ def conexion() -> Iterator[Connection]:
 
 
 @router.get("/viajes")
-def viajes(origen: str | None = None, destino: str | None = None, fecha: date | None = None,
-           page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=100),
-           db: Connection = Depends(conexion)) -> list[dict]:
+def viajes(
+    origen: str | None = None,
+    destino: str | None = None,
+    fecha: date | None = None,
+    page: int = Query(1, ge=1),
+    size: int = Query(50, ge=1, le=100),
+    db: Connection = Depends(conexion),
+) -> list[dict]:
     return consultar(db, origen, destino, fecha, page, size)
 
 

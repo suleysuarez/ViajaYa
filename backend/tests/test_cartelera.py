@@ -1,4 +1,5 @@
 """Contrato HTTP de la cartelera sin ejecutar comandos contra una base de datos."""
+
 from datetime import date
 from unittest.mock import patch
 
@@ -13,8 +14,10 @@ def test_busqueda_filtra_por_ciudades_y_fecha():
     app.dependency_overrides[conexion] = lambda: db
     try:
         with patch("app.routers.programacion.viajes.consultar", return_value=[]) as consultar:
-            respuesta = TestClient(app).get("/programacion/viajes", params={
-                "origen": "Pamplona", "destino": "Cúcuta", "fecha": "2027-01-03"})
+            respuesta = TestClient(app).get(
+                "/programacion/viajes",
+                params={"origen": "Pamplona", "destino": "Cúcuta", "fecha": "2027-01-03"},
+            )
             assert respuesta.status_code == 200
             assert respuesta.json() == []
             consultar.assert_called_once_with(db, "Pamplona", "Cúcuta", date(2027, 1, 3), 1, 50)

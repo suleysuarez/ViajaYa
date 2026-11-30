@@ -1,4 +1,5 @@
 """Consultas públicas de programación y disponibilidad en hora colombiana."""
+
 from datetime import date
 
 from sqlalchemy import text
@@ -13,11 +14,21 @@ AND NOT EXISTS (SELECT 1 FROM reserva_silla rs WHERE rs.id_viaje=v.id_viaje
 """
 
 
-def consultar(db: Connection, origen: str | None, destino: str | None, fecha: date | None,
-              page: int, size: int, id_viaje: int | None = None) -> list[dict]:
+def consultar(
+    db: Connection,
+    origen: str | None,
+    destino: str | None,
+    fecha: date | None,
+    page: int,
+    size: int,
+    id_viaje: int | None = None,
+) -> list[dict]:
     """Devuelve solo salidas futuras a la venta con el número real de sillas libres."""
-    filtros = ["r.estado='ACTIVA'", "v.estado='PROGRAMADO'",
-               "v.fecha_salida + v.hora_salida > timezone('America/Bogota', now())"]
+    filtros = [
+        "r.estado='ACTIVA'",
+        "v.estado='PROGRAMADO'",
+        "v.fecha_salida + v.hora_salida > timezone('America/Bogota', now())",
+    ]
     params = {"limite": size, "offset": (page - 1) * size}
     for valor, nombre, condicion in (
         (origen, "origen", "lower(r.origen)=lower(:origen)"),
@@ -33,7 +44,7 @@ def consultar(db: Connection, origen: str | None, destino: str | None, fecha: da
         b.placa,b.capacidad,v.estado,
         (SELECT count(*) FROM silla s WHERE s.id_bus=b.id_bus AND {LIBRE}) AS sillas_disponibles
         FROM viaje v JOIN ruta r USING(id_ruta) JOIN bus b USING(id_bus)
-        WHERE {' AND '.join(filtros)}
+        WHERE {" AND ".join(filtros)}
         ORDER BY v.fecha_salida,v.hora_salida,v.id_viaje LIMIT :limite OFFSET :offset"""
     return [dict(row) for row in db.execute(text(sql), params).mappings()]
 

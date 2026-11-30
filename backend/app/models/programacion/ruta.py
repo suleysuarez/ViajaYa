@@ -1,5 +1,7 @@
 """Modelo persistente Ruta de ViajaYa."""
+
 from decimal import Decimal
+
 from sqlalchemy import (
     CheckConstraint,
     Identity,
@@ -29,5 +31,5 @@ class Ruta(Base):
     destino: Mapped[str] = mapped_column(String(50))
     distancia_km: Mapped[int] = mapped_column(SmallInteger)
     duracion_estimada_min: Mapped[int] = mapped_column(SmallInteger)
-    precio_base: Mapped[Decimal] = mapped_column(Numeric(10,2))
+    precio_base: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     estado: Mapped[str] = mapped_column(String(20), server_default="ACTIVA")

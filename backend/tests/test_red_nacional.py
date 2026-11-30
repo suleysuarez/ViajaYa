@@ -1,4 +1,5 @@
 """Consistencia de los datos que comparten la demo de React y la carga manual."""
+
 from scripts.seed_demo import catalogo
 
 

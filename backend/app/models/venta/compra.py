@@ -1,6 +1,8 @@
 """Modelo persistente Compra de ViajaYa."""
+
 from datetime import datetime
 from decimal import Decimal
+
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
@@ -28,6 +30,6 @@ class Compra(Base):
     id_compra: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     id_usuario: Mapped[int] = mapped_column(Integer, ForeignKey("usuario.id_usuario"))
     fecha_compra: Mapped[datetime] = mapped_column(DateTime)
-    total: Mapped[Decimal] = mapped_column(Numeric(12,2))
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     puntos_ganados: Mapped[int] = mapped_column(Integer, server_default="0")
     estado: Mapped[str] = mapped_column(String(20), server_default="PENDIENTE")

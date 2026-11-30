@@ -4,6 +4,7 @@ Autor: [pendiente]
 Descripción: Creación diferida del engine SQLAlchemy; no conecta al importar.
 Modificado por:
 """
+
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 

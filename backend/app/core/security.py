@@ -22,9 +22,7 @@ def verify_token(token: str) -> dict:
     )
 
     if not (
-        settings.clerk_issuer
-        and settings.clerk_jwks_url
-        and settings.clerk_authorized_parties
+        settings.clerk_issuer and settings.clerk_jwks_url and settings.clerk_authorized_parties
     ):
         raise HTTPException(
             status_code=503,
@@ -32,10 +30,7 @@ def verify_token(token: str) -> dict:
         )
 
     try:
-        signing_key = (
-            get_jwks_client()
-            .get_signing_key_from_jwt(token)
-        )
+        signing_key = get_jwks_client().get_signing_key_from_jwt(token)
 
         payload = jwt.decode(
             token,

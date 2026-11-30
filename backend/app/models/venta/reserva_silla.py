@@ -1,5 +1,7 @@
 """Modelo persistente ReservaSilla de ViajaYa."""
+
 from datetime import datetime
+
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,

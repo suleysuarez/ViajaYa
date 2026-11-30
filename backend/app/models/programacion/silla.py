@@ -1,5 +1,7 @@
 """Modelo persistente Silla de ViajaYa."""
+
 from decimal import Decimal
+
 from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
@@ -30,4 +32,4 @@ class Silla(Base):
     id_bus: Mapped[int] = mapped_column(SmallInteger, ForeignKey("bus.id_bus"))
     numero_silla: Mapped[int] = mapped_column(SmallInteger)
     categoria: Mapped[str] = mapped_column(String(20), server_default="ESTANDAR")
-    recargo: Mapped[Decimal] = mapped_column(Numeric(10,2), server_default="0")
+    recargo: Mapped[Decimal] = mapped_column(Numeric(10, 2), server_default="0")

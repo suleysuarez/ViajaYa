@@ -4,6 +4,7 @@ Autor: [pendiente]
 Descripción: Prueba básica del endpoint de salud.
 Modificado por:
 """
+
 from fastapi.testclient import TestClient
 
 from app.main import app

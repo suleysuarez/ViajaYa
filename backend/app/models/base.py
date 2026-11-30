@@ -1,4 +1,5 @@
 """Base declarativa compartida por los modelos de ViajaYa."""
+
 from sqlalchemy.orm import DeclarativeBase
 
 
