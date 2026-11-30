@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.config import settings
 from app.repositories.venta.operaciones import expirar
 from app.routers.acceso import router as acceso_router
-from app.routers.asistente_publico import router as asistente_router
+from app.routers.asistente import router as asistente_router
 from app.routers.gestion import router as gestion_router
 from app.routers.programacion import router as programacion_router
 from app.routers.programacion.viajes import motor
