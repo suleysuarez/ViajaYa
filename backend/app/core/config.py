@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.5-flash"
     gemini_timeout_seconds: float = 20.0
     asistente_contexto_mensajes: int = 10
+    asistente_limite_registrado: int = 30
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

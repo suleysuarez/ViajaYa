@@ -16,8 +16,6 @@ from app.services.asistente.gemini_service import GeminiError, GeminiService
 
 router = APIRouter(prefix="/asistente", tags=["asistente"])
 
-LIMITE_REGISTRADO = 30
-
 CABECERAS_SSE = {
     "Cache-Control": "no-cache, no-transform",
     "Connection": "keep-alive",
@@ -45,7 +43,7 @@ async def chat(
         raise HTTPException(503, "El asistente de IA no está configurado.")
 
     conversacion = servicio(db, user)
-    conversacion.verificar_cupo(info["sub"], LIMITE_REGISTRADO)
+    conversacion.verificar_cupo(info["sub"], settings.asistente_limite_registrado)
     id_conversacion, historial = conversacion.preparar(data.mensaje, data.conversacion_id)
 
     try:

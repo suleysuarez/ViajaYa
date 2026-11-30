@@ -164,7 +164,7 @@ def test_chat_transmite_eventos_sse(cliente) -> None:
     ]
     assert secuencia[0][1]["conversacion_id"] == 5
     assert secuencia[-1][1]["mensaje_id"] == 99
-    assert ConversacionFalsa.cupo == ("user_test", 30)
+    assert ConversacionFalsa.cupo == ("user_test", router_mod.settings.asistente_limite_registrado)
     assert ConversacionFalsa.ultimo is not None
     assert ConversacionFalsa.ultimo[0] == 5
     assert ConversacionFalsa.ultimo[1] == "Tienes un viaje."
