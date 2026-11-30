@@ -1,0 +1,149 @@
+"""Ejecución restringida de herramientas contra repositorios existentes."""
+
+from datetime import date
+from typing import Any
+
+from fastapi import HTTPException
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy.engine import Connection
+
+from app.repositories.programacion.cartelera import consultar
+from app.repositories.venta.operaciones import filas, porcentaje, primero
+from app.services.asistente.tools import TOOL_NAMES
+
+
+def _entero(valor: Any, campo: str) -> int:
+    try:
+        return int(valor)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{campo} debe ser un número entero.") from exc
+
+
+def _texto(valor: Any, campo: str, maximo: int = 80) -> str:
+    if not isinstance(valor, str) or not valor.strip():
+        raise ValueError(f"{campo} es obligatorio.")
+    texto = valor.strip()
+    if len(texto) > maximo:
+        raise ValueError(f"{campo} es demasiado largo.")
+    return texto
+
+
+def _mis_viajes(db: Connection, id_usuario: int, proximos: bool, limite: int) -> list[dict]:
+    sql = """SELECT t.id_tiquete,t.codigo,t.estado AS estado_tiquete,
+        v.id_viaje,r.origen,r.destino,v.fecha_salida+v.hora_salida AS salida,
+        v.estado AS estado_viaje
+        FROM tiquete t JOIN compra c USING(id_compra)
+        JOIN viaje v ON v.id_viaje=t.id_viaje JOIN ruta r USING(id_ruta)
+        WHERE c.id_usuario=:u"""
+    if proximos:
+        sql += (
+            " AND t.estado='ACTIVO' AND v.fecha_salida+v.hora_salida > "
+            "timezone('America/Bogota',now())"
+        )
+    sql += " ORDER BY salida DESC LIMIT :l"
+    return filas(db, sql, u=id_usuario, l=limite)
+
+
+def _detalle_viaje(db: Connection, id_usuario: int, id_viaje: int) -> dict:
+    return primero(
+        db,
+        """SELECT v.id_viaje,r.origen,r.destino,v.fecha_salida+v.hora_salida AS salida,
+        v.fecha_llegada_estimada,v.precio,b.placa,v.estado
+        FROM viaje v JOIN ruta r USING(id_ruta) JOIN bus b USING(id_bus)
+        WHERE v.id_viaje=:id AND EXISTS (
+            SELECT 1 FROM tiquete t JOIN compra c USING(id_compra)
+            WHERE t.id_viaje=v.id_viaje AND c.id_usuario=:u)""",
+        id=id_viaje,
+        u=id_usuario,
+    )
+
+
+def _tiquetes(db: Connection, id_usuario: int, id_tiquete: Any) -> list[dict]:
+    sql = """SELECT t.id_tiquete,t.codigo,t.estado,t.valor,
+        r.origen,r.destino,v.fecha_salida+v.hora_salida AS salida
+        FROM tiquete t JOIN compra c USING(id_compra)
+        JOIN viaje v ON v.id_viaje=t.id_viaje JOIN ruta r USING(id_ruta)
+        WHERE c.id_usuario=:u"""
+    params: dict[str, Any] = {"u": id_usuario, "l": 20}
+    if id_tiquete is not None:
+        sql += " AND t.id_tiquete=:id"
+        params["id"] = _entero(id_tiquete, "id_tiquete")
+    sql += " ORDER BY t.id_tiquete DESC LIMIT :l"
+    return filas(db, sql, **params)
+
+
+def _buscar_rutas(db: Connection, args: dict) -> dict:
+    origen = _texto(args.get("origen"), "origen")
+    destino = _texto(args.get("destino"), "destino")
+    fecha = None
+    if args.get("fecha"):
+        try:
+            fecha = date.fromisoformat(str(args["fecha"]))
+        except ValueError as exc:
+            raise ValueError("La fecha debe tener formato AAAA-MM-DD.") from exc
+    viajes = consultar(db, origen, destino, fecha, 1, 5)
+    return {"origen": origen, "destino": destino, "viajes": viajes, "cantidad": len(viajes)}
+
+
+def _politica() -> dict:
+    return {
+        "reglas": [
+            {
+                "anticipacion": "más de 24 horas antes de la salida",
+                "porcentaje_reembolso": porcentaje(86401),
+            },
+            {
+                "anticipacion": "entre 2 y 24 horas antes de la salida",
+                "porcentaje_reembolso": porcentaje(7200),
+            },
+            {
+                "anticipacion": "menos de 2 horas antes de la salida",
+                "porcentaje_reembolso": porcentaje(3600),
+            },
+        ],
+        "nota": (
+            "Si el viaje ya salió no se puede cancelar. El servidor calcula el valor exacto "
+            "al confirmar la cancelación en la sección Mis viajes."
+        ),
+    }
+
+
+def _metodos_pago() -> dict:
+    return {
+        "metodos": ["TARJETA", "PSE"],
+        "nota": (
+            "El pago es simulado. ViajaYa nunca solicita datos de tarjeta en el chat; "
+            "para pagar usa la sección de compras."
+        ),
+    }
+
+
+def execute(name: str, args: dict, db: Connection, id_usuario: int) -> dict:
+    """Devuelve siempre una respuesta estructurada y sin datos internos sensibles."""
+    if name not in TOOL_NAMES:
+        return {"ok": False, "error": "Herramienta no disponible."}
+    try:
+        if name == "get_my_trips":
+            datos = _mis_viajes(db, id_usuario, False, 20)
+        elif name == "get_upcoming_trips":
+            limite = min(max(_entero(args.get("limite", 5), "limite"), 1), 10)
+            datos = _mis_viajes(db, id_usuario, True, limite)
+        elif name == "get_trip_details":
+            datos = _detalle_viaje(db, id_usuario, _entero(args.get("id_viaje"), "id_viaje"))
+        elif name == "get_ticket_details":
+            datos = _tiquetes(db, id_usuario, args.get("id_tiquete"))
+        elif name == "search_routes":
+            datos = _buscar_rutas(db, args)
+        elif name == "get_cancellation_policy":
+            datos = _politica()
+        else:
+            datos = _metodos_pago()
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            return {"ok": False, "error": "No encontré información para ese recurso propio."}
+        return {"ok": False, "error": "No se pudo completar la consulta."}
+    except Exception:
+        return {"ok": False, "error": "No se pudo consultar la información."}
+    return {"ok": True, "datos": jsonable_encoder(datos)}
