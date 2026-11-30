@@ -1,46 +1,79 @@
 /* =========================================
-   VIAJAYA - PREMIUM HOME EXPERIENCE
+   VIAJAYA - CINEMATIC HOME EXPERIENCE
    ========================================= */
 
-/* FONDO GENERAL */
+/* FONDO GENERAL Y PALETA OFICIAL */
 
 #contenido:has(.home-shell) {
-  background:
-    radial-gradient(
-      ellipse at 95% 5%,
-      #9cc6e065,
-      transparent 40%
-    ),
-    radial-gradient(
-      ellipse at 0% 90%,
-      #9cc6e045,
-      transparent 40%
-    ),
-    linear-gradient(
-      135deg,
-      #f1f3f4,
-      #fafcfd 50%,
-      #e5edf3
-    );
+  --home-platinum: #f1f3f4;
+  --home-blue: #9cc6e0;
+  --home-red: #e4002b;
+  --home-navy: #132e43;
 
+  --home-hero-height: clamp(430px, 38vw, 600px);
+
+  position: relative;
+  isolation: isolate;
   min-width: 0;
+
+  background: linear-gradient(
+    135deg,
+    #f1f3f4,
+    #e7f0f6,
+    #f1f3f4
+  );
+}
+
+/* =========================================
+   MISMO PAISAJE HD DEL LOGIN
+   ========================================= */
+
+#contenido:has(.home-shell)::before {
+  content: "";
+
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+
+  height: var(--home-hero-height);
+
+  background:
+    linear-gradient(
+      115deg,
+      #f1f3f435,
+      transparent 48%
+    ),
+    url('/auth-background-hd.png');
+
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+
+  pointer-events: none;
 }
 
 /* CONTENEDOR PRINCIPAL */
 
-.home-shell {
+.home-shell.wrap {
   width: calc(100% - 64px);
   max-width: 1500px;
   min-width: 0;
+
   margin-inline: auto;
 }
 
-/* BARRA DE NAVEGACIÓN */
+/* =========================================
+   BARRA DE NAVEGACION
+   ========================================= */
 
 #root:has(.home-shell) .site-header {
-  background: #ffffffe0;
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid #d5e1e9;
+  background: #fffffff0;
+
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+
+  border-bottom: 1px solid #ffffff;
+
   box-shadow: 0 4px 20px #132e4308;
 }
 
@@ -50,235 +83,204 @@
   min-height: 70px;
 }
 
-#root:has(.home-shell) .nav nav a:not(.button) {
+#root:has(.home-shell)
+.nav nav a:not(.button) {
   padding: 9px 13px;
-  border-radius: 9px;
+  border-radius: 10px;
 
   transition:
     background 180ms ease,
     color 180ms ease;
 }
 
-#root:has(.home-shell) .nav nav a:not(.button):hover {
-  background: #9cc6e030;
+#root:has(.home-shell)
+.nav nav a:not(.button):hover {
+  background: #9cc6e035;
   color: #254d67;
   text-decoration: none;
 }
 
-/* PRESENTACIÓN PRINCIPAL */
+/* =========================================
+   PRESENTACION PRINCIPAL
+   ========================================= */
 
 .home-shell .hero {
   position: relative;
 
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 
-  grid-template-columns:
-    minmax(0, 1.1fr)
-    minmax(0, 1fr);
+  align-items: start;
 
-  align-items: center;
+  min-height: var(--home-hero-height);
 
-  min-height: 310px;
-  margin-top: 22px;
-  padding: 34px 48px;
-  gap: 24px;
+  margin: 0;
+  padding: 30px 40px;
 
-  background:
-    radial-gradient(
-      ellipse at 85% 45%,
-      #9cc6e095,
-      transparent 60%
-    ),
-    linear-gradient(
-      125deg,
-      #ffffffd9,
-      #e7f0f6,
-      #c5dfee
-    );
+  background: transparent;
 
-  border: 1px solid white;
-  border-radius: 24px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 
-  box-shadow:
-    0 10px 30px #132e430b,
-    inset 0 1px 2px white;
+  overflow: visible;
 }
+
+/* ELIMINAR DECORACIONES ANTERIORES */
 
 .home-shell .hero::after {
-  inset: 0;
-
-  background:
-    repeating-radial-gradient(
-      ellipse at 110% -40%,
-      transparent 0 55px,
-      #ffffff75 56px 57px,
-      transparent 58px 90px
-    );
-
-  transform: none;
-  pointer-events: none;
+  display: none;
 }
 
-/* TIPOGRAFÍA PRINCIPAL */
-
-.home-shell .hero h1 {
-  font-family: var(--body);
-  font-size: clamp(32px, 4vw, 58px);
-  font-weight: 850;
-
-  letter-spacing: -2px;
-  line-height: 1.12;
-
-  color: #132e43;
-  margin: 14px 0;
-}
-
-.home-shell .hero h1 em {
-  font-style: normal;
-  font-weight: 850;
-  color: #356d91;
-}
-
-.home-shell .hero .eyebrow {
-  color: #b90024;
-  font-size: 11px;
-  letter-spacing: 1.6px;
-}
-
-.home-shell .hero > div > p:last-child {
-  font-size: 15px;
-  line-height: 1.7;
-  color: #526a7c;
-  max-width: 460px;
-}
-
-/* IMAGEN REALISTA DEL BUS */
-
-.home-bus-showcase {
+.home-shell .hero > div:first-child {
   position: relative;
   isolation: isolate;
 
-  display: grid;
-  place-items: center;
-
-  width: 100%;
-  min-width: 0;
-  min-height: 230px;
+  max-width: 650px;
 }
 
-.home-bus-glow {
+/* ILUMINACION PARA MEJORAR CONTRASTE */
+
+.home-shell .hero > div:first-child::before {
+  content: "";
+
   position: absolute;
   z-index: -1;
 
-  width: 85%;
-  height: 75%;
+  inset: -25px -30px -20px;
 
-  border-radius: 50%;
-  background: #ffffff70;
-  filter: blur(35px);
+  background: radial-gradient(
+    ellipse at 20% 30%,
+    #f1f3f480,
+    #f1f3f430 45%,
+    transparent 75%
+  );
+
+  pointer-events: none;
 }
 
-.home-bus-image {
-  display: block;
+/* =========================================
+   TIPOGRAFIA
+   ========================================= */
 
-  width: 100%;
-  max-width: 510px;
-  height: 245px;
+.home-shell .hero .eyebrow {
+  color: #b90024;
 
-  object-fit: contain;
-
-  filter:
-    drop-shadow(0 18px 14px #132e432b);
-
-  transition: transform 350ms ease;
-}
-
-@media (hover: hover) {
-  .home-bus-showcase:hover .home-bus-image {
-    transform: translateX(-6px);
-  }
-}
-
-/* TARJETA FLOTANTE DEL BUS */
-
-.home-bus-label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-
-  justify-self: end;
-
-  padding: 9px 17px;
-  margin-top: -12px;
-
-  border: 1px solid white;
-  border-radius: 13px;
-
-  background: #ffffffa8;
-
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
-
-  box-shadow: 0 6px 20px #132e4310;
-}
-
-.home-bus-label strong,
-.home-bus-label small {
-  display: block;
-}
-
-.home-bus-label strong {
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.home-bus-label small {
   font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 1.6px;
+
+  margin-bottom: 12px;
 }
 
-.home-bus-icon {
-  display: grid;
-  place-items: center;
-
+.home-shell .hero .eyebrow > span {
   width: 40px;
-  height: 40px;
+  height: 3px;
 
-  border-radius: 10px;
-
-  background: #9cc6e055;
-  color: #254d67;
+  background: #e4002b;
+  border-radius: 20px;
 }
 
-/* BUSCADOR DE VIAJES */
+.home-shell .hero h1 {
+  font-family: var(--body);
+
+  font-size: clamp(32px, 3.8vw, 54px);
+  font-weight: 850;
+
+  color: #07345c;
+
+  letter-spacing: -1.8px;
+  line-height: 1.12;
+
+  margin: 12px 0;
+
+  text-shadow:
+    0 2px 10px #ffffff90;
+}
+
+.home-shell .hero h1 em {
+  color: #07345c;
+
+  font-style: normal;
+  font-weight: 850;
+}
+
+.home-shell .hero > div > p:last-child {
+  max-width: 460px;
+
+  color: #132e43;
+
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.6;
+
+  text-shadow:
+    0 1px 6px #ffffff,
+    0 0 12px #ffffff80;
+}
+
+/* OCULTAR EL BUS ANTERIOR
+   El nuevo bus esta integrado en el paisaje */
+
+.home-shell .home-bus-showcase,
+.home-shell .route-art {
+  display: none;
+}
+
+/* =========================================
+   BUSCADOR DE CRISTAL
+   ========================================= */
 
 .home-shell .finder {
   position: relative;
   z-index: 2;
 
-  margin: -16px 24px 0;
+  margin: -22px 20px 0;
   padding: 22px 26px;
 
-  background: linear-gradient(
-    135deg,
-    #fffffff5,
-    #ffffffb5
-  );
+  background: rgba(255, 255, 255, 0.25);
 
-  border: 1px solid white;
-  border-radius: 18px;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  border: 1.5px solid #ffffffb5;
+  border-radius: 32px;
 
   box-shadow:
-    0 10px 30px #132e4312,
-    inset 0 1px 2px white;
+    0 16px 40px #132e4320,
+    inset 0 1px 4px #ffffffd0,
+    inset 0 -1px 3px #ffffff50;
+}
+
+/* BRILLO SUPERIOR */
+
+.home-shell .finder::before {
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+  left: 15%;
+  right: 15%;
+
+  height: 2px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    white,
+    transparent
+  );
+
+  pointer-events: none;
 }
 
 .home-shell .finder h2 {
   font-family: var(--body);
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 850;
+
+  color: #132e43;
   letter-spacing: -0.5px;
 }
 
@@ -286,9 +288,13 @@
   color: #356d91;
 }
 
-/* FORMULARIO DE BUSQUEDA */
+/* =========================================
+   FORMULARIO DE BUSQUEDA
+   ========================================= */
 
 .home-shell .search-form {
+  display: grid;
+
   grid-template-columns:
     minmax(0, 1fr)
     44px
@@ -296,91 +302,136 @@
     minmax(0, 0.85fr)
     auto;
 
+  align-items: end;
   gap: 12px;
 }
 
+.home-shell .search-form label {
+  font-size: 12px;
+  font-weight: 800;
+
+  color: #132e43;
+}
+
 .home-shell .search-form input {
+  width: 100%;
+  min-width: 0;
   min-height: 46px;
 
-  background: #ffffffc0;
-  border: 1px solid #c5d7e2;
-  border-radius: 10px;
+  padding: 10px 16px;
+
+  background: #ffffffb5;
+
+  border: 1px solid #ffffffd0;
+  border-radius: 24px;
+
+  color: #132e43;
+  font-size: 14px;
+
+  box-shadow: inset 0 1px 3px #132e4308;
 
   transition:
+    background 180ms ease,
     border-color 180ms ease,
     box-shadow 180ms ease;
 }
 
 .home-shell .search-form input:focus {
-  border-color: #5796bd;
-  outline: none;
+  background: #ffffffe5;
+
+  border-color: #9cc6e0;
+
+  outline: 2px solid #356d91;
+  outline-offset: 2px;
+
   box-shadow: 0 0 0 3px #9cc6e045;
 }
 
-.home-shell .search-form label {
-  font-size: 12px;
-  font-weight: 750;
+.home-shell .search-form input::placeholder {
+  color: #526a7c;
 }
 
-/* BOTONES PRINCIPALES */
+/* =========================================
+   BOTONES ESCARLATA
+   ========================================= */
 
 .home-shell .search-form button:not(.swap),
 .home-shell .result button,
 #root:has(.home-shell) .nav .button {
+  min-height: 46px;
+
   background: linear-gradient(
-    135deg,
-    #f0264b,
-    #e4002b 55%,
-    #c80026
+    175deg,
+    #ff365a,
+    #e4002b 45%,
+    #bd0024
   );
 
-  border-radius: 10px;
+  color: white;
+
   border: 1px solid #ffffff60;
+  border-radius: 24px;
 
-  box-shadow: 0 5px 13px #e4002b20;
+  font-weight: 800;
 
-  font-weight: 750;
-}
+  box-shadow:
+    0 6px 18px #e4002b25,
+    inset 0 2px 3px #ffffff40;
 
-.home-shell .search-form button {
-  min-height: 46px;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
 }
 
 /* BOTONES SECUNDARIOS */
 
 .home-shell .search-form .swap,
 .home-shell .secondary {
+  min-height: 46px;
+
   background: linear-gradient(
     135deg,
-    #f6fbff,
-    #dcecf6
+    #ffffffb5,
+    #9cc6e065
   );
 
   color: #254d67;
 
-  border: 1px solid #c3d7e4;
-  border-radius: 10px;
+  border: 1px solid #ffffff;
+  border-radius: 15px;
+
+  box-shadow:
+    0 4px 12px #132e430a,
+    inset 0 1px 3px white;
 }
 
-/* SECCIONES */
+/* =========================================
+   SECCIONES GENERALES
+   ========================================= */
 
 .home-shell .section {
-  margin-block: 30px;
+  margin-block: 32px;
 }
 
 .home-shell .section h2 {
   font-family: var(--body);
   font-size: clamp(21px, 2.5vw, 28px);
-  font-weight: 800;
+  font-weight: 850;
+
+  color: #132e43;
+
   letter-spacing: -0.7px;
 }
 
 .home-shell .section .eyebrow {
-  font-size: 11px;
   color: #356d91;
+  font-size: 11px;
 }
 
-/* DESTINOS DESTACADOS */
+/* =========================================
+   DESTINOS DESTACADOS
+   ========================================= */
 
 .home-shell .cards {
   gap: 14px;
@@ -395,19 +446,24 @@
 
   background: linear-gradient(
     140deg,
-    #fffffff5,
-    #ffffff95
+    #ffffffb5,
+    #ffffff45
   );
 
-  border: 1px solid white;
-  border-radius: 15px;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
+  border: 1.5px solid #ffffffb5;
+  border-radius: 20px;
 
   box-shadow:
-    0 5px 18px #132e430b,
-    inset 0 1px 1px white;
+    0 8px 20px #132e430c,
+    inset 0 1px 3px #ffffff;
+
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
 }
 
 .home-shell .destination strong {
@@ -419,24 +475,25 @@
 }
 
 .home-shell .destination small {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .home-shell .destination .place-icon {
-  flex-shrink: 0;
-
   width: 46px;
   height: 46px;
 
+  flex-shrink: 0;
+
   background: linear-gradient(
     135deg,
-    #eff7fc,
+    #ffffff,
     #9cc6e065
   );
 
-  border: 1px solid white;
+  border: 1px solid #ffffff;
+  border-radius: 14px;
+
   color: #356d91;
-  border-radius: 12px;
 }
 
 .home-shell .destination > svg:last-child {
@@ -444,32 +501,22 @@
   color: #5787a5;
 }
 
-@media (hover: hover) {
-  .home-shell .destination:hover {
-    border-color: #9cc6e0;
-    background: #ffffff;
-
-    transform: translateY(-4px);
-
-    box-shadow:
-      0 10px 25px #132e4318;
-  }
-}
-
-/* RESULTADOS DE VIAJES */
+/* =========================================
+   RESULTADOS DE BUSQUEDA
+   ========================================= */
 
 .home-shell .result {
   padding: 20px 24px;
 
-  background: #ffffffb5;
+  background: rgba(255, 255, 255, 0.55);
 
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 
-  border: 1px solid white;
-  border-radius: 15px;
+  border: 1.5px solid #ffffff;
+  border-radius: 20px;
 
-  box-shadow: 0 5px 20px #132e430c;
+  box-shadow: 0 6px 20px #132e430c;
 
   transition:
     transform 200ms ease,
@@ -478,7 +525,8 @@
 
 .home-shell .result strong {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 850;
+  color: #132e43;
 }
 
 .home-shell .result p {
@@ -490,14 +538,9 @@
   vertical-align: middle;
 }
 
-@media (hover: hover) {
-  .home-shell .result:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px #132e4315;
-  }
-}
-
-/* BENEFICIOS */
+/* =========================================
+   BENEFICIOS
+   ========================================= */
 
 .home-shell .benefits {
   border: none;
@@ -508,11 +551,17 @@
 .home-shell .benefits > div {
   padding: 20px;
 
-  background: #ffffff90;
-  border: 1px solid white;
-  border-radius: 15px;
+  background: #ffffff65;
 
-  box-shadow: 0 5px 18px #132e4308;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+
+  border: 1.5px solid #ffffffb5;
+  border-radius: 20px;
+
+  box-shadow:
+    0 6px 18px #132e4308,
+    inset 0 1px 2px white;
 }
 
 .home-shell .benefits > div > svg {
@@ -521,14 +570,15 @@
   padding: 10px;
   margin-bottom: 7px;
 
-  background: #9cc6e045;
+  background: #9cc6e050;
   color: #356d91;
+
   border-radius: 12px;
 }
 
 .home-shell .benefits h3 {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 850;
 }
 
 .home-shell .benefits p {
@@ -536,32 +586,66 @@
   line-height: 1.6;
 }
 
-/* ASISTENTE VIRTUAL */
+/* =========================================
+   ANIMACIONES
+   ========================================= */
+
+@media (hover: hover) {
+
+  .home-shell .destination:hover,
+  .home-shell .result:hover {
+    transform: translateY(-4px);
+
+    border-color: #9cc6e0;
+
+    box-shadow: 0 12px 28px #132e4318;
+  }
+}
+
+/* =========================================
+   ASISTENTE VIRTUAL
+   ========================================= */
 
 #root:has(.home-shell) .chat-toggle {
   background: linear-gradient(
     135deg,
-    #315e7a,
+    #356d91,
     #132e43
   );
 
-  border: 1px solid #ffffff50;
+  color: white;
+
+  border: 1px solid #ffffff80;
+  border-radius: 28px;
+
   box-shadow: 0 6px 20px #132e4330;
 }
 
 #root:has(.home-shell) .chat {
-  background: #fffffff0;
+  background: #ffffffd5;
 
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 
-  border: 1px solid white;
-  border-radius: 18px;
+  border: 1.5px solid white;
+  border-radius: 24px;
+
+  box-shadow: 0 16px 40px #132e4320;
 }
 
-/* DISEÑO RESPONSIVO - TABLETAS */
+/* =========================================
+   TABLETAS
+   ========================================= */
 
 @media (max-width: 1000px) {
+
+  #contenido:has(.home-shell) {
+    --home-hero-height: 440px;
+  }
+
+  .home-shell .hero {
+    padding: 24px;
+  }
 
   .home-shell .search-form {
     grid-template-columns:
@@ -578,57 +662,81 @@
     grid-column: 3;
   }
 
-  .home-shell .hero {
-    padding: 28px;
-    gap: 16px;
-  }
-
   .home-shell .cards {
     grid-template-columns:
       repeat(2, minmax(0, 1fr));
   }
 }
 
-/* DISEÑO RESPONSIVO - CELULARES */
+/* =========================================
+   PANTALLAS DE POCA ALTURA
+   ========================================= */
+
+@media (max-height: 760px) and (min-width: 1001px) {
+
+  #contenido:has(.home-shell) {
+    --home-hero-height: 430px;
+  }
+
+  .home-shell .hero {
+    padding-top: 18px;
+  }
+
+  .home-shell .hero h1 {
+    font-size: clamp(32px, 3vw, 44px);
+  }
+
+  .home-shell .hero > div > p:last-child {
+    font-size: 13px;
+  }
+
+  .home-shell .finder {
+    padding: 18px 22px;
+  }
+}
+
+/* =========================================
+   CELULARES
+   ========================================= */
 
 @media (max-width: 700px) {
 
-  .home-shell,
+  #contenido:has(.home-shell) {
+    --home-hero-height: 420px;
+  }
+
+  #contenido:has(.home-shell)::before {
+    background-position: 15% bottom;
+  }
+
+  .home-shell.wrap,
   #root:has(.home-shell) .site-header .nav {
     width: calc(100% - 28px);
   }
 
   .home-shell .hero {
-    grid-template-columns: minmax(0, 1fr);
-
-    padding: 24px;
-    margin-top: 14px;
-    gap: 10px;
-
-    border-radius: 18px;
+    padding: 20px 10px;
   }
 
   .home-shell .hero h1 {
-    font-size: clamp(28px, 8vw, 36px);
-    letter-spacing: -1.3px;
+    font-size: clamp(30px, 7vw, 38px);
+    letter-spacing: -1px;
   }
 
-  .home-bus-showcase {
-    min-height: 0;
+  .home-shell .hero > div > p:last-child {
+    font-size: 12px;
+    max-width: 300px;
   }
 
-  .home-bus-image {
-    height: 185px;
-  }
-
-  .home-bus-label {
-    justify-self: center;
-    margin-top: -5px;
+  .home-shell .hero .eyebrow {
+    font-size: 10px;
   }
 
   .home-shell .finder {
-    margin: 14px 0 0;
+    margin: -12px 0 0;
     padding: 18px;
+
+    border-radius: 24px;
   }
 
   .home-shell .search-form {
@@ -655,26 +763,95 @@
   .home-shell .result > button {
     width: 100%;
   }
-
-  .home-shell .destination strong {
-    font-size: 17px;
-  }
 }
 
-/* ACCESIBILIDAD */
+/* =========================================
+   ACCESIBILIDAD
+   ========================================= */
 
 @media (prefers-reduced-motion: reduce) {
 
   .home-shell *,
   .home-shell *::before,
   .home-shell *::after {
-    transition: none !important;
     animation: none !important;
+    transition: none !important;
   }
 
-  .home-bus-image,
   .home-shell .destination,
   .home-shell .result {
     transform: none !important;
+  }
+}/* VIAJAYA - POSICION Y CONTRASTE DEL TEXTO */
+
+.home-shell .hero {
+  padding-top: 16px;
+}
+
+/* TRANSPORTE INTERMUNICIPAL */
+
+.home-shell .hero .eyebrow {
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+
+/* TITULO PRINCIPAL */
+
+.home-shell .hero h1 {
+  font-size: clamp(30px, 3vw, 44px);
+  line-height: 1.08;
+
+  margin: 8px 0;
+
+  letter-spacing: -1.5px;
+  color: #07345c;
+}
+
+/* DESCRIPCION */
+
+.home-shell .hero > div > p:last-child {
+  max-width: 370px;
+
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  margin-top: 8px;
+
+  color: #132e43;
+
+  text-shadow:
+    0 1px 5px #ffffff,
+    0 0 12px #ffffffd0;
+}
+
+/* ILUMINACION DETRAS DEL TEXTO */
+
+.home-shell .hero > div:first-child::before {
+  inset: -20px -35px -15px;
+
+  background: radial-gradient(
+    ellipse at 25% 25%,
+    #f1f3f4b5,
+    #f1f3f460 45%,
+    transparent 80%
+  );
+}
+
+/* CELULARES */
+
+@media (max-width: 700px) {
+
+  .home-shell .hero {
+    padding-top: 14px;
+  }
+
+  .home-shell .hero h1 {
+    font-size: clamp(27px, 6vw, 34px);
+  }
+
+  .home-shell .hero > div > p:last-child {
+    max-width: 290px;
+    font-size: 12px;
   }
 }

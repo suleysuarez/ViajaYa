@@ -1,622 +1,1335 @@
-:root {
-  --platinum: #f1f3f4ff;
-  --baby-blue: #9cc6e0ff;
-  --primary-scarlet: #e4002bff;
-  --navy-deep: #17324a;
-  --navy-soft: #47657b;
-  --white-glass: rgba(255, 255, 255, 0.72);
-  --line-soft: rgba(23, 50, 74, 0.1);
-  --shadow-soft: 0 22px 60px rgba(23, 50, 74, 0.12);
-}
+/* =========================================
+   VIAJAYA - CINEMATIC GLASS AUTHENTICATION
+   ========================================= */
 
 .auth-premium-page {
-  min-height: calc(100vh - 76px);
-  padding: 28px 36px 40px;
-  background:
-    radial-gradient(circle at top left, rgba(156, 198, 224, 0.35), transparent 30%),
-    radial-gradient(circle at bottom right, rgba(228, 0, 43, 0.08), transparent 28%),
-    linear-gradient(135deg, #f8fbfd 0%, #eef5f8 45%, #f1f3f4 100%);
+  --auth-platinum: #f1f3f4;
+  --auth-blue: #9cc6e0;
+  --auth-red: #e4002b;
+  --auth-navy: #132e43;
+
+  position: relative;
+  isolation: isolate;
+
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  min-height: calc(100dvh - 70px);
+
+  padding: 36px clamp(24px, 5vw, 90px);
+
+  overflow: hidden;
+
+  background: linear-gradient(
+    145deg,
+    #f1f3f4,
+    #b7dcf4 38%,
+    #75b7e4 75%,
+    #9cc6e0
+  );
 }
 
+/* =========================================
+   FONDO PANORAMICO
+   ========================================= */
+
+.auth-landscape {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+
+  background-image: url('/auth-background.jpg');
+
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+
+  pointer-events: none;
+}
+
+.auth-landscape::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  background: linear-gradient(
+    to bottom,
+    #c5e2f620,
+    transparent 45%,
+    transparent 75%,
+    #132e4320
+  );
+}
+
+/* ILUMINACION AMBIENTAL */
+
+.auth-premium-page::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  background: radial-gradient(
+    ellipse at 0% 0%,
+    #ffffff80,
+    transparent 48%
+  );
+
+  pointer-events: none;
+}
+
+/* =========================================
+   DISTRIBUCION PRINCIPAL
+   ========================================= */
+
 .auth-premium-wrap {
-  width: min(1400px, 100%);
-  margin: 0 auto;
+  width: 100%;
+  max-width: 1600px;
+
+  margin-inline: auto;
 }
 
 .auth-premium-grid {
   display: grid;
-  grid-template-columns: minmax(340px, 1fr) minmax(420px, 520px);
+
+  grid-template-columns:
+    minmax(0, 1.25fr)
+    minmax(0, 0.85fr);
+
   align-items: center;
-  gap: 48px;
-  min-height: calc(100vh - 160px);
+
+  gap: clamp(30px, 6vw, 100px);
 }
 
-.auth-premium-visual {
-  position: relative;
-  min-height: 620px;
-  border-radius: 34px;
-  overflow: hidden;
-  padding: 38px 34px;
-  background:
-    linear-gradient(160deg, rgba(255,255,255,0.78), rgba(255,255,255,0.52)),
-    linear-gradient(135deg, rgba(156,198,224,0.2), rgba(228,0,43,0.06));
-  border: 1px solid rgba(255,255,255,0.8);
-  backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-soft);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
+/* =========================================
+   MARCA VIAJAYA
+   ========================================= */
 
-.auth-premium-visual::before {
-  content: '';
-  position: absolute;
-  inset: -20% auto auto -10%;
-  width: 360px;
-  height: 360px;
-  background: radial-gradient(circle, rgba(156,198,224,0.3), transparent 70%);
-  pointer-events: none;
-}
+.auth-brand {
+  align-self: start;
 
-.auth-premium-visual::after {
-  content: '';
-  position: absolute;
-  right: -80px;
-  bottom: -100px;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(228,0,43,0.11), transparent 68%);
-  pointer-events: none;
+  min-width: 0;
+
+  padding-top: 25px;
+  padding-bottom: 260px;
 }
 
 .auth-premium-eyebrow {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  color: var(--primary-scarlet);
-  font-size: 0.86rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
+
+  gap: 12px;
+  margin-bottom: 12px;
+
+  color: #bd0024;
+
+  font-size: 13px;
+  font-weight: 850;
+  letter-spacing: 1.4px;
   text-transform: uppercase;
 }
 
 .auth-premium-eyebrow::before {
-  content: '';
-  width: 34px;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--primary-scarlet);
+  content: "";
+
+  width: 42px;
+  height: 3px;
+
+  background: var(--auth-red);
+  border-radius: 10px;
 }
 
-.auth-premium-visual-title {
-  margin: 0;
-  color: var(--navy-deep);
-  font-size: clamp(2.3rem, 4vw, 4.3rem);
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+/* LOGOTIPO */
+
+.auth-brand-logo {
+  color: #07345c;
+
+  font-family: var(--body);
+  font-size: clamp(65px, 8vw, 125px);
+  font-weight: 800;
+  font-style: italic;
+
+  letter-spacing: -7px;
+  line-height: 1.1;
+
+  text-shadow: 0 2px 15px #ffffff35;
 }
 
-.auth-premium-visual-subtitle {
-  max-width: 540px;
-  margin: 18px 0 0;
-  color: var(--navy-soft);
-  font-size: 1.05rem;
-  line-height: 1.7;
+.auth-brand-logo span {
+  color: var(--auth-red);
 }
 
-.auth-premium-bus-stage {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 290px;
-  margin-top: 22px;
+/* ESLOGAN */
+
+.auth-brand-title {
+  margin-top: 14px;
+
+  font-family: var(--body);
+  font-size: clamp(24px, 3vw, 42px);
+  font-weight: 500;
+
+  letter-spacing: -1.2px;
+  line-height: 1.13;
+
+  color: #103d63;
 }
 
-.auth-premium-bus-glow {
-  position: absolute;
-  width: 420px;
-  height: 180px;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgba(156,198,224,0.42), rgba(156,198,224,0.08) 55%, transparent 78%);
-  filter: blur(6px);
-}
-
-.auth-premium-bus-ring {
-  position: absolute;
-  width: 480px;
-  height: 480px;
-  border-radius: 50%;
-  border: 1px dashed rgba(71, 101, 123, 0.2);
-  opacity: 0.8;
-}
-
-.auth-premium-bus-image {
-  position: relative;
-  z-index: 2;
-  width: min(100%, 560px);
-  object-fit: contain;
-  filter: drop-shadow(0 22px 26px rgba(23, 50, 74, 0.18));
-  transform: translateX(18px);
-  transition: transform 0.35s ease, filter 0.35s ease;
-}
-
-.auth-premium-visual:hover .auth-premium-bus-image {
-  transform: translateX(28px) translateY(-4px);
-  filter: drop-shadow(0 28px 30px rgba(23, 50, 74, 0.22));
-}
-
-.auth-premium-floating-card {
-  position: absolute;
-  left: 18px;
-  bottom: 12px;
-  z-index: 3;
-  min-width: 230px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  background: rgba(255,255,255,0.76);
-  border: 1px solid rgba(255,255,255,0.7);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 14px 28px rgba(23, 50, 74, 0.12);
-}
-
-.auth-premium-floating-card strong {
+.auth-brand-title strong {
   display: block;
-  margin-bottom: 6px;
-  color: var(--navy-deep);
-  font-size: 1rem;
+
+  font-size: clamp(42px, 5vw, 75px);
+  font-weight: 850;
+
+  letter-spacing: -2px;
 }
 
-.auth-premium-floating-card p {
-  margin: 0;
-  color: var(--navy-soft);
-  font-size: 0.92rem;
-  line-height: 1.55;
+.auth-brand-description {
+  max-width: 440px;
+
+  margin-top: 16px;
+
+  color: #173d5c;
+
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.65;
 }
 
-.auth-premium-features {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+.auth-brand-line {
+  width: 150px;
+  height: 4px;
+
   margin-top: 22px;
+
+  background: linear-gradient(
+    90deg,
+    #e4002b,
+    #e4002b00
+  );
+
+  border-radius: 20px;
 }
 
-.auth-premium-feature {
-  padding: 16px 14px;
-  border-radius: 18px;
-  background: rgba(255,255,255,0.58);
-  border: 1px solid rgba(255,255,255,0.68);
-  backdrop-filter: blur(10px);
-}
-
-.auth-premium-feature strong {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--navy-deep);
-  font-size: 0.96rem;
-}
-
-.auth-premium-feature span {
-  color: var(--navy-soft);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
+/* =========================================
+   PANEL DERECHO
+   ========================================= */
 
 .auth-premium-panel {
-  justify-self: end;
   width: 100%;
-  max-width: 520px;
+  max-width: 510px;
+  min-width: 0;
+
+  justify-self: end;
 }
 
-.auth-premium-panel .auth-premium-title {
-  margin: 0 0 18px;
-  color: var(--navy-deep);
-  font-size: clamp(2.9rem, 5vw, 4.8rem);
-  line-height: 0.95;
-  letter-spacing: -0.05em;
-}
+/* =========================================
+   TARJETA DE CRISTAL PREMIUM
+   ========================================= */
 
 .auth-premium-card {
   position: relative;
-  border-radius: 28px;
-  background: rgba(255,255,255,0.72);
-  border: 1px solid rgba(255,255,255,0.82);
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(16px);
-  padding: 10px;
+
+  width: 100%;
+  min-width: 0;
+
+  padding: 24px;
+
+  /* Fondo blanco translúcido del 25% */
+
+  background: rgba(255, 255, 255, 0.25);
+
+  /* Desenfoque real del paisaje */
+
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+
+  /* Borde blanco semitransparente */
+
+  border: 1.5px solid rgba(
+    255, 255, 255, 0.65
+  );
+
+  /* Esquinas redondeadas */
+
+  border-radius: 32px;
+
+  /* Sombra exterior suave y brillo interior */
+
+  box-shadow:
+    0 24px 65px rgba(19, 46, 67, 0.18),
+    0 4px 16px rgba(19, 46, 67, 0.08),
+    inset 0 1px 4px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 3px rgba(255, 255, 255, 0.25);
+
+  animation: auth-appear 500ms ease both;
 }
 
-/* Clerk */
+/* REFLEJO SUPERIOR DEL CRISTAL */
+
+.auth-premium-card::before {
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+  left: 15%;
+  right: 15%;
+
+  height: 2px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffffff,
+    transparent
+  );
+
+  box-shadow: 0 0 15px #ffffffa0;
+
+  pointer-events: none;
+}
+
+/* REFLEJO INFERIOR */
+
+.auth-premium-card::after {
+  content: "";
+
+  position: absolute;
+
+  bottom: 0;
+  left: 25%;
+  right: 25%;
+
+  height: 1px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffffffa0,
+    transparent
+  );
+
+  pointer-events: none;
+}
+
+/* ANIMACION DE ENTRADA */
+
+@keyframes auth-appear {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   LOGO DEL FORMULARIO
+   ========================================= */
+
+.auth-card-brand {
+  display: flex;
+  justify-content: center;
+
+  margin-bottom: 4px;
+}
+
+.auth-card-brand img {
+  display: block;
+
+  width: 150px;
+  max-width: 65%;
+  height: auto;
+
+  mix-blend-mode: multiply;
+}
+
+/* =========================================
+   ELIMINAR FONDOS SOLIDOS DE CLERK
+   ========================================= */
+
 .auth-premium-card .cl-rootBox,
 .auth-premium-card .cl-cardBox,
-.auth-premium-card .cl-card {
+.auth-premium-card .cl-card,
+.auth-premium-card .cl-footer,
+.auth-premium-card .cl-footerAction {
   width: 100%;
   max-width: 100%;
-  box-shadow: none;
-  background: transparent;
-  border: 0;
+  min-width: 0;
+
+  background: transparent !important;
+
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .auth-premium-card .cl-card {
-  padding: 26px 28px 22px;
-  border-radius: 22px;
+  padding: 12px 14px;
 }
 
+/* =========================================
+   TITULOS DE CLERK
+   ========================================= */
+
 .auth-premium-card .cl-headerTitle {
-  color: var(--navy-deep);
-  font-size: 1.95rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  color: #07345c;
+
+  font-family: var(--body);
+  font-size: 28px;
+  font-weight: 850;
+
+  letter-spacing: -0.8px;
+
+  text-shadow: 0 1px 5px #ffffff80;
 }
 
 .auth-premium-card .cl-headerSubtitle {
-  color: var(--navy-soft);
+  color: #284b67;
+
+  font-weight: 650;
 }
+
+/* =========================================
+   BOTON CONTINUAR CON GOOGLE
+   ========================================= */
 
 .auth-premium-card .cl-socialButtonsBlockButton {
-  height: 48px;
-  border-radius: 14px;
-  border: 1px solid rgba(23, 50, 74, 0.12);
-  background: rgba(255,255,255,0.9);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  min-height: 48px;
+
+  color: #07345c;
+
+  background: #ffffffb5 !important;
+
+  border: 1px solid #ffffffc0;
+  border-radius: 25px;
+
+  box-shadow:
+    inset 0 1px 2px #ffffff90;
+
+  transition:
+    transform 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease;
 }
 
-.auth-premium-card .cl-socialButtonsBlockButton:hover {
-  transform: translateY(-1px);
-  border-color: rgba(156, 198, 224, 0.9);
-  box-shadow: 0 10px 20px rgba(23, 50, 74, 0.08);
+.auth-premium-card
+.cl-socialButtonsBlockButton:hover:not(:disabled) {
+  background: #ffffffe5 !important;
+
+  transform: translateY(-2px);
+
+  box-shadow: 0 6px 15px #132e4315;
 }
+
+.auth-premium-card
+.cl-socialButtonsBlockButtonText {
+  color: #07345c;
+
+  font-weight: 750;
+}
+
+/* SEPARADOR */
 
 .auth-premium-card .cl-dividerLine {
-  background: rgba(23, 50, 74, 0.12);
+  background: #ffffff90;
 }
 
 .auth-premium-card .cl-dividerText {
-  color: var(--navy-soft);
-  font-weight: 600;
+  color: #132e43;
+
+  font-weight: 750;
 }
 
+/* =========================================
+   CAMPOS DEL FORMULARIO
+   ========================================= */
+
 .auth-premium-card .cl-formFieldLabel {
-  color: var(--navy-deep);
-  font-weight: 700;
+  color: #132e43;
+
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .auth-premium-card .cl-formFieldInput {
-  height: 48px;
-  border-radius: 14px;
-  border: 1px solid rgba(23, 50, 74, 0.12);
-  background: rgba(255,255,255,0.92);
-  color: var(--navy-deep);
+  min-height: 48px;
+
+  color: #132e43;
+
+  background: rgba(
+    255, 255, 255, 0.55
+  ) !important;
+
+  border: 1px solid #ffffffb0;
+  border-radius: 24px;
+
+  padding-inline: 18px;
+
+  box-shadow: none;
+
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.auth-premium-card
+.cl-formFieldInput::placeholder {
+  color: #526a7c;
+}
+
+.auth-premium-card
+.cl-formFieldInput:focus {
+  background: #ffffffd0 !important;
+
+  border-color: #ffffff;
+
+  outline: 2px solid #356d91;
+  outline-offset: 2px;
+
+  box-shadow:
+    0 0 0 3px #9cc6e080;
+}
+
+/* ICONO MOSTRAR CONTRASEÑA */
+
+.auth-premium-card
+.cl-formFieldInputShowPasswordButton {
+  color: #132e43;
+
+  background: transparent;
+
   box-shadow: none;
 }
 
-.auth-premium-card .cl-formFieldInput:focus {
-  border-color: rgba(156, 198, 224, 1);
-  box-shadow: 0 0 0 4px rgba(156, 198, 224, 0.22);
-}
+/* =========================================
+   BOTON PRINCIPAL ESCARLATA
+   ========================================= */
 
 .auth-premium-card .cl-formButtonPrimary {
-  height: 48px;
-  border-radius: 14px;
-  border: 0;
-  background: linear-gradient(135deg, #ff1d4a 0%, var(--primary-scarlet) 65%, #bf0024 100%);
-  box-shadow: 0 16px 28px rgba(228, 0, 43, 0.22);
+  min-height: 49px;
+
+  color: white;
+
+  background: linear-gradient(
+    175deg,
+    #ff365a,
+    #e4002b 45%,
+    #bd0024
+  ) !important;
+
+  border: 1px solid #ffffff40;
+
+  border-radius: 28px;
+
+  font-size: 15px;
   font-weight: 800;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+
+  box-shadow:
+    0 8px 24px #e4002b35,
+    inset 0 2px 3px #ffffff40;
+
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 
-.auth-premium-card .cl-formButtonPrimary:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.03);
-  box-shadow: 0 20px 32px rgba(228, 0, 43, 0.28);
+.auth-premium-card
+.cl-formButtonPrimary:hover:not(:disabled) {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 12px 28px #e4002b45,
+    inset 0 2px 3px #ffffff60;
 }
 
-.auth-premium-card .cl-formButtonPrimary:active {
-  transform: translateY(1px) scale(0.995);
+.auth-premium-card
+.cl-formButtonPrimary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
-.auth-premium-card .cl-footerActionText,
-.auth-premium-card .cl-formResendCodeLink,
-.auth-premium-card .cl-footerActionLink {
-  color: var(--navy-soft);
+/* =========================================
+   ENLACES Y TEXTOS SECUNDARIOS
+   ========================================= */
+
+.auth-premium-card .cl-footerActionText {
+  color: #132e43;
+
+  font-weight: 700;
 }
 
 .auth-premium-card .cl-footerActionLink,
-.auth-premium-card .cl-formResendCodeLink {
-  color: var(--primary-scarlet);
+.auth-premium-card .cl-formResendCodeLink,
+.auth-premium-card .cl-formFieldAction {
+  color: #a90020;
+
   font-weight: 800;
 }
 
 .auth-premium-card .cl-footerActionLink:hover,
-.auth-premium-card .cl-formResendCodeLink:hover {
-  color: #bf0024;
+.auth-premium-card .cl-formFieldAction:hover {
+  text-decoration: underline;
 }
 
-@media (max-width: 1100px) {
-  .auth-premium-grid {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
-
-  .auth-premium-visual {
-    min-height: 540px;
-  }
-
-  .auth-premium-panel {
-    justify-self: center;
-    max-width: 600px;
-  }
-}
-
-@media (max-width: 760px) {
-  .auth-premium-page {
-    padding: 18px 16px 28px;
-  }
-
-  .auth-premium-visual {
-    min-height: auto;
-    padding: 24px 20px;
-  }
-
-  .auth-premium-features {
-    grid-template-columns: 1fr;
-  }
-
-  .auth-premium-bus-stage {
-    min-height: 210px;
-  }
-
-  .auth-premium-bus-ring {
-    width: 280px;
-    height: 280px;
-  }
-
-  .auth-premium-bus-glow {
-    width: 280px;
-    height: 130px;
-  }
-
-  .auth-premium-bus-image {
-    transform: none;
-  }
-
-  .auth-premium-floating-card {
-    position: static;
-    margin-top: 10px;
-  }
-
-  .auth-premium-panel .auth-premium-title {
-    font-size: clamp(2.4rem, 10vw, 3.6rem);
-  }
-
-  .auth-premium-card .cl-card {
-    padding: 20px 18px;
-  }
-}
 /* =========================================
-   VIAJAYA - AJUSTES FINALES DE AUTENTICACION
+   BARRA DE NAVEGACION
    ========================================= */
 
-.auth-premium-page {
-  background:
-    radial-gradient(
-      ellipse at 10% 30%,
-      #9cc6e065,
-      transparent 45%
-    ),
-    radial-gradient(
-      ellipse at 90% 90%,
-      #9cc6e035,
-      transparent 45%
-    ),
-    linear-gradient(
-      135deg,
-      #f1f3f4,
-      #fafcfd,
-      #e5edf3
-    );
+#root:has(.auth-premium-page) .site-header {
+  background: #fffffff0;
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  border-bottom: 1px solid #ffffff;
+
+  box-shadow: 0 4px 20px #132e4308;
 }
 
-.auth-premium-grid {
-  grid-template-columns:
-    minmax(0, 1.2fr)
-    minmax(0, 0.85fr);
-
-  gap: clamp(24px, 4vw, 64px);
-
-  align-items: center;
+#root:has(.auth-premium-page)
+.site-header .nav {
+  min-height: 70px;
 }
 
-.auth-premium-visual {
-  min-width: 0;
-  min-height: 0;
+/* OCULTAR PIE DE PAGINA EN AUTENTICACION */
 
-  padding: 32px;
-
-  background: linear-gradient(
-    145deg,
-    #ffffffe0,
-    #9cc6e045
-  );
-
-  border-radius: 24px;
-
-  box-shadow:
-    0 10px 35px #132e4310,
-    inset 0 1px 2px white;
+#root:has(.auth-premium-page) > footer {
+  display: none;
 }
 
-/* TIPOGRAFIA MODERNA */
+/* =========================================
+   DISEÑO RESPONSIVO - TABLETAS
+   ========================================= */
 
-.auth-premium-visual-title,
-.auth-premium-panel .auth-premium-title {
-  font-family: var(--body);
+@media (max-width: 1000px) {
 
-  font-weight: 850;
-  letter-spacing: -1.8px;
-
-  line-height: 1.12;
-}
-
-.auth-premium-visual-title {
-  font-size: clamp(30px, 3.5vw, 48px);
-}
-
-.auth-premium-panel .auth-premium-title {
-  font-size: clamp(28px, 3vw, 42px);
-}
-
-.auth-premium-visual-subtitle {
-  font-size: 14px;
-}
-
-/* BUS */
-
-.auth-premium-bus-stage {
-  min-height: 260px;
-}
-
-.auth-premium-bus-image {
-  width: 100%;
-  max-width: 580px;
-  height: 290px;
-
-  object-fit: contain;
-}
-
-.auth-premium-bus-ring {
-  width: 85%;
-  max-width: 440px;
-  height: auto;
-  aspect-ratio: 1;
-
-  border-color: #ffffffd0;
-}
-
-.auth-premium-floating-card {
-  min-width: 0;
-  max-width: 230px;
-
-  padding: 13px 16px;
-  border-radius: 13px;
-}
-
-.auth-premium-floating-card p {
-  font-size: 11px;
-}
-
-/* BENEFICIOS */
-
-.auth-premium-features {
-  gap: 10px;
-}
-
-.auth-premium-feature {
-  min-width: 0;
-  padding: 14px 12px;
-
-  border-radius: 12px;
-}
-
-.auth-premium-feature svg {
-  margin-bottom: 8px;
-}
-
-.auth-premium-feature strong {
-  font-size: 12px;
-}
-
-.auth-premium-feature span {
-  font-size: 11px;
-}
-
-/* FORMULARIO */
-
-.auth-premium-panel {
-  width: 100%;
-  min-width: 0;
-  max-width: 460px;
-
-  justify-self: center;
-}
-
-.auth-premium-card {
-  padding: 8px;
-
-  border-radius: 20px;
-
-  background: #ffffffd5;
-
-  box-shadow:
-    0 12px 35px #132e4314,
-    inset 0 1px 2px white;
-}
-
-.auth-premium-card .cl-headerTitle {
-  font-size: 20px;
-}
-
-.auth-premium-card .cl-rootBox,
-.auth-premium-card .cl-cardBox {
-  width: 100%;
-  min-width: 0;
-}
-
-/* CELULARES Y TABLETAS */
-
-@media (max-width: 950px) {
+  .auth-premium-page {
+    padding: 30px;
+  }
 
   .auth-premium-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr);
+
     gap: 24px;
   }
 
-  .auth-premium-panel {
-    grid-row: 1;
-  }
-
-  .auth-premium-visual {
-    padding: 24px;
-  }
-
-  .auth-premium-bus-image {
-    height: 230px;
-  }
-}
-
-@media (max-width: 600px) {
-
-  .auth-premium-visual {
-    display: none;
-  }
-
-  .auth-premium-page {
-    padding: 24px 14px;
+  .auth-brand-logo {
+    font-size: 70px;
+    letter-spacing: -4px;
   }
 
   .auth-premium-card {
-    padding: 4px;
+    padding: 16px;
   }
 
-  .auth-premium-panel .auth-premium-title {
-    font-size: 29px;
+  .auth-brand {
+    padding-bottom: 170px;
   }
 }
 
-/* ACCESIBILIDAD */
+/* =========================================
+   DISEÑO RESPONSIVO - CELULARES
+   ========================================= */
+
+@media (max-width: 760px) {
+
+  .auth-premium-page {
+    padding: 24px 16px 36px;
+  }
+
+  .auth-premium-grid {
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: 20px;
+  }
+
+  .auth-brand {
+    padding: 0;
+
+    text-align: center;
+  }
+
+  .auth-premium-eyebrow {
+    justify-content: center;
+
+    font-size: 10px;
+  }
+
+  .auth-brand-logo {
+    font-size: clamp(45px, 12vw, 62px);
+
+    letter-spacing: -4px;
+  }
+
+  .auth-brand-title {
+    font-size: 23px;
+  }
+
+  .auth-brand-title strong {
+    display: inline;
+
+    font-size: 25px;
+    margin-left: 5px;
+  }
+
+  .auth-brand-description,
+  .auth-brand-line {
+    display: none;
+  }
+
+  .auth-premium-panel {
+    max-width: 440px;
+
+    justify-self: center;
+  }
+
+  .auth-premium-card {
+    padding: 15px;
+
+    border-radius: 26px;
+  }
+
+  .auth-landscape {
+    background-size: cover;
+    background-position: 35% center;
+  }
+
+  .auth-premium-card .cl-card {
+    padding: 12px 5px;
+  }
+
+  .auth-premium-card .cl-headerTitle {
+    font-size: 24px;
+  }
+}
+
+/* =========================================
+   ACCESIBILIDAD
+   ========================================= */
 
 @media (prefers-reduced-motion: reduce) {
 
   .auth-premium-page *,
   .auth-premium-page *::before,
   .auth-premium-page *::after {
-    transition: none !important;
     animation: none !important;
+    transition: none !important;
   }
 
-  .auth-premium-bus-image {
+  #root .auth-premium-page button {
     transform: none !important;
+  }
+}
+/* =========================================
+   VIAJAYA - AJUSTES DE CALIDAD VISUAL
+   ========================================= */
+
+/* FONDO PANORAMICO HD */
+
+.auth-landscape {
+  background-image: url('/auth-background-hd.png');
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+.auth-landscape::after {
+  background: linear-gradient(
+    115deg,
+    #f1f3f425,
+    transparent 50%
+  );
+}
+
+/* DISTRIBUCION MAS COMPACTA */
+
+.auth-premium-page {
+  min-height: calc(100dvh - 70px);
+  padding: 24px clamp(24px, 6vw, 100px);
+}
+
+.auth-premium-grid {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 390px);
+
+  gap: clamp(24px, 5vw, 80px);
+
+  align-items: center;
+}
+
+/* MARCA SOBRE EL CIELO */
+
+.auth-brand {
+  align-self: start;
+
+  padding-top: 20px;
+  padding-bottom: 0;
+
+  max-width: 580px;
+}
+
+.auth-brand-logo {
+  font-family: var(--body);
+
+  font-size: clamp(60px, 7vw, 100px);
+  font-style: italic;
+  font-weight: 850;
+
+  letter-spacing: -5px;
+  color: #07345c;
+
+  text-shadow:
+    0 2px 4px #ffffff80,
+    0 4px 20px #ffffff90;
+}
+
+.auth-brand-logo span {
+  color: #e4002b;
+}
+
+.auth-premium-eyebrow {
+  font-size: 12px;
+  color: #b90024;
+
+  text-shadow: 0 1px 8px #ffffff90;
+}
+
+/* ESLOGAN */
+
+.auth-brand-title {
+  font-size: clamp(24px, 2.8vw, 36px);
+
+  color: #07345c;
+
+  margin-top: 12px;
+
+  text-shadow: 0 2px 10px #ffffff80;
+}
+
+.auth-brand-title strong {
+  font-size: clamp(40px, 4vw, 60px);
+  font-weight: 850;
+
+  line-height: 1.08;
+}
+
+.auth-brand-description {
+  max-width: 390px;
+
+  font-size: 14px;
+  font-weight: 650;
+
+  color: #132e43;
+
+  text-shadow: 0 1px 10px #ffffff;
+}
+
+.auth-brand-line {
+  width: 120px;
+  margin-top: 16px;
+}
+
+/* =========================================
+   FORMULARIO MAS PEQUEÑO
+   ========================================= */
+
+.auth-premium-panel {
+  width: 100%;
+  max-width: 390px;
+  min-width: 0;
+
+  justify-self: end;
+}
+
+.auth-premium-card {
+  padding: 16px 18px;
+
+  /* CRISTAL TRANSLUCIDO DEL 25% */
+
+  background: rgba(255, 255, 255, 0.25);
+
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+
+  border: 1.5px solid #ffffffb5;
+  border-radius: 32px;
+
+  box-shadow:
+    0 18px 50px #132e4326,
+    inset 0 1px 4px #ffffffd0,
+    inset 0 -1px 3px #ffffff50;
+}
+
+/* LOGO SUPERIOR MAS PEQUEÑO */
+
+.auth-card-brand {
+  margin-bottom: 2px;
+  mix-blend-mode: multiply;
+}
+
+.auth-card-brand img {
+  width: 110px;
+  height: auto;
+}
+
+/* ESPACIOS INTERNOS DE CLERK */
+
+.auth-premium-card .cl-card {
+  padding: 8px 10px !important;
+}
+
+.auth-premium-card .cl-main {
+  gap: 16px;
+}
+
+.auth-premium-card .cl-header {
+  gap: 5px;
+}
+
+.auth-premium-card .cl-form {
+  gap: 15px;
+}
+
+.auth-premium-card .cl-headerTitle {
+  font-size: 23px;
+  font-weight: 850;
+
+  color: #07345c;
+}
+
+.auth-premium-card .cl-headerSubtitle {
+  font-size: 12px;
+  color: #132e43;
+}
+
+/* CAMPOS COMPACTOS */
+
+.auth-premium-card .cl-formFieldInput {
+  min-height: 43px;
+
+  font-size: 13px;
+  padding-inline: 15px;
+
+  background: #ffffffa5 !important;
+  border-radius: 22px;
+}
+
+.auth-premium-card .cl-formFieldLabel {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* BOTON GOOGLE */
+
+.auth-premium-card .cl-socialButtonsBlockButton {
+  min-height: 43px;
+
+  border-radius: 24px;
+  font-size: 13px;
+}
+
+/* BOTON CONTINUAR */
+
+.auth-premium-card .cl-formButtonPrimary {
+  min-height: 44px;
+
+  font-size: 14px;
+  border-radius: 24px;
+}
+
+/* PIE DEL FORMULARIO */
+
+.auth-premium-card .cl-footerAction {
+  padding-block: 12px;
+}
+
+.auth-premium-card .cl-footerActionText,
+.auth-premium-card .cl-footerActionLink {
+  font-size: 12px;
+}
+
+/* =========================================
+   DISEÑO RESPONSIVO - TABLETAS
+   ========================================= */
+
+@media (max-width: 950px) {
+
+  .auth-premium-grid {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 360px);
+
+    gap: 24px;
+  }
+
+  .auth-brand-logo {
+    font-size: clamp(44px, 7vw, 68px);
+  }
+}
+
+/* =========================================
+   DISEÑO RESPONSIVO - CELULARES
+   ========================================= */
+
+@media (max-width: 760px) {
+
+  .auth-premium-page {
+    padding: 22px 16px;
+  }
+
+  .auth-premium-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .auth-brand {
+    padding: 0;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .auth-brand-logo {
+    font-size: 58px;
+    letter-spacing: -3px;
+  }
+
+  .auth-brand-title {
+    font-size: 23px;
+  }
+
+  .auth-brand-title strong {
+    font-size: 27px;
+  }
+
+  .auth-premium-panel {
+    justify-self: center;
+    max-width: 390px;
+  }
+
+  .auth-premium-card {
+    padding: 14px;
+  }
+
+  .auth-landscape {
+    background-position: 28% bottom;
+  }
+}
+/* =========================================
+   VIAJAYA - FORMULARIO COMPACTO
+   ========================================= */
+
+.auth-premium-page {
+  min-height: calc(100dvh - 70px);
+  padding: 18px clamp(24px, 6vw, 100px);
+}
+
+.auth-premium-grid {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 355px);
+
+  align-items: center;
+}
+
+/* PANEL DE CRISTAL */
+
+.auth-premium-panel {
+  width: 100%;
+  max-width: 355px;
+  justify-self: end;
+}
+
+.auth-premium-card {
+  padding: 16px;
+
+  background: rgba(255, 255, 255, 0.25);
+
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+
+  border: 1.5px solid #ffffffb5;
+  border-radius: 32px;
+
+  box-shadow:
+    0 18px 50px #132e4326,
+    inset 0 1px 4px #ffffffd0,
+    inset 0 -1px 3px #ffffff50;
+}
+
+/* ESPACIOS INTERNOS */
+
+.auth-premium-card .cl-card {
+  padding: 5px 8px !important;
+  gap: 12px !important;
+}
+
+.auth-premium-card .cl-main {
+  gap: 12px !important;
+}
+
+.auth-premium-card .cl-header {
+  gap: 4px !important;
+  margin-bottom: 4px;
+}
+
+.auth-premium-card .cl-form {
+  gap: 12px !important;
+}
+
+.auth-premium-card .cl-formFieldRow {
+  gap: 6px;
+}
+
+/* TITULOS */
+
+.auth-premium-card .cl-headerTitle {
+  font-size: 23px;
+  font-weight: 850;
+  line-height: 1.2;
+}
+
+.auth-premium-card .cl-headerSubtitle {
+  font-size: 12px;
+}
+
+/* BOTON GOOGLE */
+
+.auth-premium-card .cl-socialButtonsBlockButton {
+  min-height: 40px;
+  padding-block: 8px;
+  font-size: 12px;
+}
+
+/* SEPARADOR */
+
+.auth-premium-card .cl-dividerRow {
+  margin-block: 0;
+  gap: 10px;
+}
+
+/* CAMPOS DEL FORMULARIO */
+
+.auth-premium-card .cl-formFieldInput {
+  min-height: 40px;
+  padding-block: 8px;
+  padding-inline: 14px;
+  font-size: 13px;
+}
+
+.auth-premium-card .cl-formFieldLabel {
+  font-size: 12px;
+}
+
+/* BOTON PRINCIPAL */
+
+.auth-premium-card .cl-formButtonPrimary {
+  min-height: 42px;
+  font-size: 13px;
+  padding-block: 8px;
+}
+
+/* PIE DEL FORMULARIO */
+
+.auth-premium-card .cl-footer {
+  padding-block: 4px !important;
+}
+
+.auth-premium-card .cl-footerAction {
+  padding-block: 8px !important;
+}
+
+.auth-premium-card .cl-footerActionText,
+.auth-premium-card .cl-footerActionLink {
+  font-size: 12px;
+}
+
+/* PANTALLAS DE POCA ALTURA */
+
+@media (max-height: 760px) and (min-width: 761px) {
+
+  .auth-premium-page {
+    padding-block: 14px;
+  }
+
+  .auth-premium-card {
+    padding: 12px 14px;
+  }
+
+  .auth-premium-card .cl-main,
+  .auth-premium-card .cl-form {
+    gap: 9px !important;
+  }
+
+  .auth-brand {
+    padding-top: 8px;
+  }
+}
+
+/* CELULARES */
+
+@media (max-width: 760px) {
+
+  .auth-premium-page {
+    padding: 20px 14px;
+  }
+
+  .auth-premium-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .auth-premium-panel {
+    max-width: 355px;
+    justify-self: center;
+  }
+}
+/* =========================================
+   VIAJAYA - CONTRASTE Y POSICION DE MARCA
+   ========================================= */
+
+.auth-brand {
+  position: relative;
+  isolation: isolate;
+
+  align-self: start;
+  padding-top: 0;
+  padding-bottom: 0;
+
+  max-width: 550px;
+}
+
+/* ILUMINACION SUAVE DETRAS DEL TEXTO */
+
+.auth-brand::before {
+  content: "";
+
+  position: absolute;
+  z-index: -1;
+
+  inset: -30px -50px -15px -35px;
+
+  background: radial-gradient(
+    ellipse at 25% 30%,
+    rgba(241, 243, 244, 0.65),
+    rgba(241, 243, 244, 0.25) 45%,
+    transparent 75%
+  );
+
+  pointer-events: none;
+}
+
+/* TRANSPORTE INTERMUNICIPAL */
+
+.auth-premium-eyebrow {
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+
+/* MARCA VIAJAYA */
+
+.auth-brand-logo {
+  font-size: clamp(55px, 6vw, 85px);
+  font-weight: 850;
+  line-height: 1.05;
+
+  letter-spacing: -4px;
+  color: #07345c;
+
+  text-shadow: 0 2px 12px #ffffff80;
+}
+
+.auth-brand-logo span {
+  color: #e4002b;
+}
+
+/* ESLOGAN */
+
+.auth-brand-title {
+  margin-top: 8px;
+
+  font-size: clamp(22px, 2.5vw, 32px);
+  line-height: 1.1;
+
+  color: #07345c;
+}
+
+.auth-brand-title strong {
+  font-size: clamp(35px, 3.8vw, 52px);
+  line-height: 1.1;
+}
+
+/* DESCRIPCION */
+
+.auth-brand-description {
+  max-width: 370px;
+
+  margin-top: 10px;
+
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+
+  color: #132e43;
+
+  text-shadow:
+    0 1px 5px #ffffff,
+    0 0 12px #ffffffb0;
+}
+
+/* LINEA DECORATIVA */
+
+.auth-brand-line {
+  width: 110px;
+  height: 3px;
+  margin-top: 12px;
+}
+
+/* PANTALLAS DE POCA ALTURA */
+
+@media (max-height: 760px) and (min-width: 761px) {
+
+  .auth-brand-logo {
+    font-size: 70px;
+  }
+
+  .auth-brand-title {
+    font-size: 25px;
+  }
+
+  .auth-brand-title strong {
+    font-size: 44px;
+  }
+
+  .auth-brand-description {
+    font-size: 12px;
+  }
+}
+
+/* CELULARES */
+
+@media (max-width: 760px) {
+
+  .auth-brand-logo {
+    font-size: 58px;
+  }
+
+  .auth-brand-title {
+    font-size: 23px;
+  }
+
+  .auth-brand-title strong {
+    font-size: 27px;
+  }
+
+  .auth-brand::before {
+    inset: -15px;
   }
 }

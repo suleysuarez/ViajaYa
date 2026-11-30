@@ -9,13 +9,6 @@ import {
   useUser,
 } from '@clerk/react'
 
-import {
-  BusFront,
-  Ticket,
-  ShieldCheck,
-  MapPin,
-} from 'lucide-react'
-
 import { esES } from '@clerk/localizations'
 import type { Member, Role } from '../types/travel'
 import { Notice } from '../components/UI'
@@ -55,7 +48,6 @@ function ClerkSession({
 }: {
   render: Render
 }) {
-
   const {
     isLoaded,
     isSignedIn,
@@ -90,7 +82,6 @@ function ClerkSession({
       '/acceso/me',
       () => getToken({ skipCache: true }),
     )
-
       .then((data) => {
 
         if (!controller.signal.aborted) {
@@ -101,7 +92,6 @@ function ClerkSession({
         }
 
       })
-
       .catch(() => {
 
         if (!controller.signal.aborted) {
@@ -124,7 +114,9 @@ function ClerkSession({
     getToken,
   ])
 
-  /* VERIFICANDO SESION */
+  /* =========================================
+     VERIFICANDO SESION
+     ========================================= */
 
   if (
     !isLoaded ||
@@ -147,7 +139,9 @@ function ClerkSession({
     )
   }
 
-  /* ERROR DE AUTENTICACION */
+  /* =========================================
+     ERROR DE AUTENTICACION
+     ========================================= */
 
   if (
     isSignedIn &&
@@ -157,7 +151,6 @@ function ClerkSession({
     )
   ) {
     return (
-
       <main className="wrap section">
 
         <Notice>
@@ -176,11 +169,12 @@ function ClerkSession({
         <UserButton />
 
       </main>
-
     )
   }
 
-  /* VALIDACION DEL ROL DESDE EL BACKEND */
+  /* =========================================
+     VALIDACION DEL ROL DESDE EL BACKEND
+     ========================================= */
 
   const member: Member | null =
     isSignedIn &&
@@ -229,7 +223,6 @@ export function AccessProvider({
   if (!demoEnabled && key) {
 
     return (
-
       <ClerkProvider
         publishableKey={key}
         localization={esES}
@@ -239,6 +232,7 @@ export function AccessProvider({
             colorPrimary: '#e4002b',
             colorForeground: '#132e43',
             borderRadius: '0.85rem',
+
             fontFamily:
               'Manrope Variable, sans-serif',
           },
@@ -251,7 +245,6 @@ export function AccessProvider({
         <ClerkSession render={render} />
 
       </ClerkProvider>
-
     )
   }
 
@@ -287,7 +280,7 @@ export function AccessProvider({
 }
 
 /* =========================================
-   PAGINA DE REGISTRO E INICIO DE SESION
+   VIAJAYA - AUTENTICACION CINEMATOGRAFICA
    ========================================= */
 
 export function AuthPage({
@@ -299,180 +292,72 @@ export function AuthPage({
 }) {
 
   return (
-
     <main className="auth-premium-page">
+
+      {/* FONDO PANORAMICO HD */}
+
+      <div
+        className="auth-landscape"
+        aria-hidden="true"
+      />
 
       <div className="auth-premium-wrap">
 
         <div className="auth-premium-grid">
 
           {/* =====================================
-              PRESENTACION VISUAL IZQUIERDA
+              IDENTIDAD VISUAL IZQUIERDA
               ===================================== */}
 
-          <section className="auth-premium-visual">
+          <section className="auth-brand">
 
-            <div>
+            <p className="auth-premium-eyebrow">
+              Transporte intermunicipal
+            </p>
 
-              <p className="auth-premium-eyebrow">
-                Transporte intermunicipal
-              </p>
+            {/* MARCA VIAJAYA */}
 
-              <h2 className="auth-premium-visual-title">
-
-                {register
-                  ? 'Comienza una nueva aventura.'
-                  : 'Tu próximo destino te espera.'}
-
-              </h2>
-
-              <p className="auth-premium-visual-subtitle">
-
-                {register
-
-                  ? 'Crea tu cuenta y descubre una manera más sencilla de viajar por Colombia.'
-
-                  : 'Accede a tus reservas, consulta tus tiquetes y prepara tu próximo viaje con ViajaYa.'}
-
-              </p>
-
+            <div
+              className="auth-brand-logo"
+              aria-label="ViajaYa"
+            >
+              Viaja<span>Ya</span>
             </div>
 
-            {/* BUS REALISTA */}
+            {/* ESLOGAN */}
 
-            <div className="auth-premium-bus-stage">
+            <h2 className="auth-brand-title">
+              Comienza una nueva
 
-              <div
-                className="auth-premium-bus-glow"
-                aria-hidden="true"
-              />
+              <strong>
+                aventura.
+              </strong>
+            </h2>
 
-              <div
-                className="auth-premium-bus-ring"
-                aria-hidden="true"
-              />
+            <p className="auth-brand-description">
+              Descubre Colombia, elige tu destino
+              y disfruta cada kilómetro con ViajaYa.
+            </p>
 
-              <img
-                src="/admin-bus.png"
-                alt="Bus intermunicipal ViajaYa"
-                className="auth-premium-bus-image"
-                fetchPriority="high"
-              />
-
-              {/* TARJETA FLOTANTE */}
-
-              <div className="auth-premium-floating-card">
-
-                <BusFront
-                  size={24}
-                  color="#356d91"
-                />
-
-                <strong>
-                  Viaja a tu manera
-                </strong>
-
-                <p>
-                  Tu destino comienza con
-                  una buena elección.
-                </p>
-
-              </div>
-
-            </div>
-
-            {/* BENEFICIOS */}
-
-            <div className="auth-premium-features">
-
-              <div className="auth-premium-feature">
-
-                <MapPin
-                  size={23}
-                  color="#356d91"
-                />
-
-                <strong>
-                  Explora Colombia
-                </strong>
-
-                <span>
-                  Consulta rutas y destinos.
-                </span>
-
-              </div>
-
-              <div className="auth-premium-feature">
-
-                <Ticket
-                  size={23}
-                  color="#356d91"
-                />
-
-                <strong>
-                  Elige tu asiento
-                </strong>
-
-                <span>
-                  Reserva tu ubicación preferida.
-                </span>
-
-              </div>
-
-              <div className="auth-premium-feature">
-
-                <ShieldCheck
-                  size={23}
-                  color="#356d91"
-                />
-
-                <strong>
-                  Gestiona tus viajes
-                </strong>
-
-                <span>
-                  Consulta compras y cancelaciones.
-                </span>
-
-              </div>
-
-            </div>
+            <div
+              className="auth-brand-line"
+              aria-hidden="true"
+            />
 
           </section>
 
           {/* =====================================
-              FORMULARIO DERECHO
+              FORMULARIO DE CRISTAL COMPACTO
               ===================================== */}
 
-          <section className="auth-premium-panel">
-
-            <p className="auth-premium-eyebrow">
-              Mi cuenta · ViajaYa
-            </p>
-
-            <h1 className="auth-premium-title">
-
-              {register
+          <section
+            className="auth-premium-panel"
+            aria-label={
+              register
                 ? 'Crear cuenta'
-                : 'Bienvenido de nuevo'}
-
-            </h1>
-
-            <p
-              style={{
-                marginBottom: 20,
-                color: '#526a7c',
-                fontSize: 14,
-              }}
-            >
-
-              {register
-
-                ? 'Regístrate para comenzar a disfrutar de ViajaYa.'
-
-                : 'Inicia sesión para continuar con tus viajes.'}
-
-            </p>
+                : 'Iniciar sesión'
+            }
+          >
 
             <div className="auth-premium-card">
 
@@ -494,6 +379,7 @@ export function AuthPage({
 
                     <button
                       key={role}
+                      type="button"
                       onClick={() => {
 
                         access.enter?.(role)
@@ -502,7 +388,6 @@ export function AuthPage({
                           role === 'admin'
                             ? 'admin'
                             : 'cuenta'
-
                       }}
                     >
 
@@ -534,7 +419,7 @@ export function AuthPage({
 
                 ) : (
 
-                  /* INICIO DE SESION REAL CON CLERK */
+                  /* LOGIN REAL CON CLERK */
 
                   <SignIn
                     routing="path"
@@ -546,13 +431,13 @@ export function AuthPage({
 
               ) : (
 
-                <Notice>
+                /* CLERK SIN CONFIGURAR */
 
+                <Notice>
                   El acceso con Clerk requiere
                   configurar VITE_CLERK_PUBLISHABLE_KEY.
 
                   La consulta pública sigue disponible.
-
                 </Notice>
 
               )}
@@ -566,6 +451,5 @@ export function AuthPage({
       </div>
 
     </main>
-
   )
 }

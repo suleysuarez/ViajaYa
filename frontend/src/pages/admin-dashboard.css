@@ -1667,3 +1667,664 @@ button:not(:disabled):active {
     flex-basis: 95px;
   }
 }
+/* =========================================
+   VIAJAYA - ADMINISTRACION FULL SIDEBAR
+   ========================================= */
+
+@media (min-width: 761px) {
+
+  #root:has(.gestion-shell) {
+    --gestion-header-height: 77px;
+  }
+
+  #root:has(.gestion-shell) .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+  }
+
+  .admin-shell > main.wrap.section.gestion-shell {
+    --rail: 66px;
+
+    display: grid;
+    grid-template-columns:
+      var(--rail)
+      minmax(0, 1fr);
+
+    align-items: start;
+
+    width: 100%;
+    max-width: none;
+
+    min-height:
+      calc(100dvh - var(--gestion-header-height));
+
+    margin: 0;
+    padding: 0;
+    gap: 0;
+  }
+
+  /* CONTENEDOR LATERAL */
+
+  .gestion-shell .gestion-rail-slot {
+    position: sticky;
+
+    top: var(--gestion-header-height);
+    left: 0;
+
+    width: var(--rail);
+
+    height:
+      calc(100dvh - var(--gestion-header-height));
+
+    z-index: 40;
+  }
+
+  /* MENU CONTRAIDO */
+
+  .gestion-shell .gestion-rail {
+    display: flex;
+    flex-direction: column;
+
+    box-sizing: border-box;
+
+    width: var(--rail);
+    height: 100%;
+    max-height: none;
+
+    padding: 12px 9px;
+    gap: 7px;
+    margin: 0;
+
+    background: linear-gradient(
+      165deg,
+      #d9ebf6,
+      #9cc6e0 55%,
+      #83b4d3
+    );
+
+    border: 0;
+    border-right: 1.5px solid #ffffffb5;
+
+    border-radius: 0 18px 18px 0;
+
+    box-shadow:
+      5px 0 24px #132e4310,
+      inset -1px 0 2px #ffffff80;
+
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    scrollbar-width: thin;
+
+    transition: width 240ms ease;
+  }
+
+  /* MENU DESPLEGADO */
+
+  .gestion-shell .gestion-rail.is-pinned,
+  .gestion-shell .gestion-rail:has(:focus-visible) {
+    width: 235px;
+
+    box-shadow:
+      12px 0 40px #132e4320;
+  }
+
+  @media (hover: hover) {
+
+    .gestion-shell .gestion-rail:hover {
+      width: 235px;
+
+      box-shadow:
+        12px 0 40px #132e4320;
+    }
+
+    .gestion-shell .gestion-rail:hover button span {
+      opacity: 1;
+    }
+  }
+
+  /* ICONOS Y BOTONES */
+
+  .gestion-shell .gestion-rail button {
+    display: flex;
+
+    justify-content: flex-start;
+    align-items: center;
+
+    flex-shrink: 0;
+
+    width: 100%;
+    min-height: 40px;
+    height: 40px;
+
+    padding: 0 12px;
+    gap: 15px;
+
+    border-radius: 10px;
+
+    color: #132e43;
+
+    font-size: 13px;
+    font-weight: 750;
+  }
+
+  .gestion-shell .gestion-rail button svg {
+    width: 21px;
+    height: 21px;
+
+    flex: 0 0 21px;
+  }
+
+  .gestion-shell .gestion-rail button:hover {
+    background: #ffffff80;
+    color: #132e43;
+  }
+
+  /* OPCION ACTIVA */
+
+  .gestion-shell .gestion-rail
+  button[aria-current="page"] {
+
+    background: linear-gradient(
+      150deg,
+      #ff365a,
+      #e4002b,
+      #bd0024
+    );
+
+    color: white;
+
+    box-shadow:
+      0 5px 14px #e4002b35,
+      inset 0 1px 3px #ffffff50;
+  }
+
+  /* AREA DE TRABAJO */
+
+  .gestion-shell .gestion-workspace {
+    box-sizing: border-box;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 18px 22px;
+  }
+}
+
+/* =========================================
+   SELECTOR MODERNO DE PERIODOS
+   ========================================= */
+
+.gestion-shell .gestion-workspace
+.gestion-period.gestion-period-modern {
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(160px, 1fr)
+    auto
+    auto;
+
+  align-items: center;
+
+  gap: 10px 14px;
+
+  padding: 12px 16px;
+
+  border-radius: 16px;
+}
+
+.gestion-period-modern .gestion-period-label {
+  grid-column: auto;
+}
+
+/* CONTENEDOR DEL SELECTOR */
+
+.gestion-period-switch {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  width: 300px;
+  max-width: 100%;
+
+  padding: 3px;
+
+  background: linear-gradient(
+    145deg,
+    #ffffffd0,
+    #dbeaf450
+  );
+
+  border: 1px solid #c2d6e4;
+  border-radius: 30px;
+
+  box-shadow:
+    inset 0 1px 3px #132e4308;
+}
+
+/* OPCIONES DE FILTRADO */
+
+.gestion-shell .gestion-workspace
+.gestion-period-switch button {
+
+  position: relative;
+
+  min-width: 0;
+  width: 100%;
+
+  min-height: 33px;
+  padding: 6px 12px;
+
+  background: transparent;
+
+  color: #254d67;
+
+  border: none;
+  border-radius: 24px;
+
+  box-shadow: none;
+
+  font-size: 12px;
+  font-weight: 750;
+
+  white-space: nowrap;
+
+  transition:
+    color 180ms ease,
+    background 180ms ease;
+}
+
+.gestion-shell .gestion-workspace
+.gestion-period-switch button:hover {
+
+  background: #9cc6e025;
+
+  transform: none;
+  box-shadow: none;
+}
+
+/* PERIODO ACTIVO */
+
+.gestion-shell .gestion-workspace
+.gestion-period-switch
+button[aria-pressed="true"] {
+
+  background: #ffffff85;
+
+  color: #e4002b;
+
+  font-weight: 850;
+}
+
+/* LINEA INFERIOR ROJA */
+
+.gestion-period-switch
+button[aria-pressed="true"]::after {
+
+  content: "";
+
+  position: absolute;
+
+  bottom: 0;
+  left: 10%;
+  right: 10%;
+
+  height: 2px;
+
+  background: #e4002b;
+
+  border-radius: 10px;
+
+  box-shadow: 0 0 7px #e4002b30;
+}
+
+/* BOTON ACTUALIZAR */
+
+.gestion-shell .gestion-workspace
+.gestion-period-modern .gestion-refresh {
+
+  grid-column: auto;
+
+  width: 38px;
+  height: 38px;
+
+  min-height: 38px;
+
+  padding: 8px;
+
+  border-radius: 50%;
+
+  color: #254d67;
+
+  background: #9cc6e025;
+
+  border: 1px solid #b5d2e5;
+}
+
+/* =========================================
+   FECHAS PERSONALIZADAS
+   ========================================= */
+
+.gestion-custom-period {
+  grid-column: 1 / -1;
+
+  justify-self: end;
+
+  width: fit-content;
+  max-width: 100%;
+
+  color: #526a7c;
+
+  font-size: 11px;
+}
+
+.gestion-custom-period summary {
+  cursor: pointer;
+
+  font-weight: 700;
+
+  user-select: none;
+}
+
+.gestion-custom-period summary:hover {
+  color: #356d91;
+}
+
+.gestion-custom-fields {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 12px;
+
+  margin-top: 10px;
+}
+
+/* ANIMACION DE CARGA */
+
+.gestion-spinning {
+  animation: gestion-spin 1s linear infinite;
+}
+
+@keyframes gestion-spin {
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================
+   DISEÑO RESPONSIVO
+   ========================================= */
+
+@media (max-width: 760px) {
+
+  .gestion-shell .gestion-workspace
+  .gestion-period.gestion-period-modern {
+
+    grid-template-columns:
+      minmax(0, 1fr)
+      38px;
+
+    gap: 12px;
+  }
+
+  .gestion-period-modern .gestion-period-label {
+    grid-column: 1 / -1;
+  }
+
+  .gestion-period-switch {
+    width: 100%;
+  }
+
+  .gestion-shell .gestion-workspace
+  .gestion-period-switch button {
+
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+
+  .gestion-custom-period {
+    justify-self: stretch;
+  }
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .gestion-spinning {
+    animation: none;
+  }
+
+  .gestion-shell .gestion-rail,
+  .gestion-period-switch button {
+    transition: none !important;
+  }
+}
+/* =========================================
+   VIAJAYA - SIDEBAR INTEGRADO Y LOGO DINAMICO
+   ========================================= */
+
+@media (min-width: 761px) {
+
+  /* DIMENSIONES DEL MENU */
+
+  #root:has(.gestion-shell) {
+    --admin-rail-width: 66px;
+    --admin-header-height: 77px;
+
+    --admin-logo-left:
+      max(82px, calc((100% - 1184px) / 2));
+  }
+
+  /* MENU EXPANDIDO */
+
+  #root:has(.gestion-rail.is-pinned),
+  #root:has(.gestion-rail :focus-visible) {
+    --admin-rail-width: 235px;
+    --admin-logo-left: 24px;
+  }
+
+  @media (hover: hover) {
+
+    #root:has(.gestion-rail:hover) {
+      --admin-rail-width: 235px;
+      --admin-logo-left: 24px;
+    }
+  }
+
+  /* =========================================
+     ENCABEZADO INTEGRADO
+     ========================================= */
+
+  #root:has(.gestion-shell) .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+
+    isolation: isolate;
+
+    background: #ffffff;
+  }
+
+  /* CONTINUIDAD DEL MENU EN EL ENCABEZADO */
+
+  #root:has(.gestion-shell) .site-header::before {
+    content: "";
+
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+
+    width: var(--admin-rail-width);
+
+    background: #d9ebf6;
+
+    border-right: 1px solid #ffffff80;
+
+    transition: width 280ms ease;
+
+    pointer-events: none;
+  }
+
+  /* MOVIMIENTO DEL LOGO */
+
+  #root:has(.gestion-shell) .site-header .nav {
+    box-sizing: border-box;
+
+    width: 100%;
+    max-width: none;
+
+    margin: 0;
+
+    padding-left: var(--admin-logo-left);
+
+    padding-right:
+      max(24px, calc((100% - 1184px) / 2));
+
+    transition: padding-left 280ms ease;
+  }
+
+  #root:has(.gestion-shell) .site-header .logo {
+    width: 139px;
+    height: auto;
+
+    mix-blend-mode: multiply;
+  }
+
+  /* =========================================
+     DISTRIBUCION DEL ADMINISTRADOR
+     ========================================= */
+
+  .admin-shell > main.wrap.section.gestion-shell {
+    --rail: var(--admin-rail-width);
+
+    display: grid;
+
+    grid-template-columns:
+      var(--admin-rail-width)
+      minmax(0, 1fr);
+
+    width: 100%;
+    max-width: none;
+
+    min-height:
+      calc(100dvh - var(--admin-header-height));
+
+    margin: 0;
+    padding: 0;
+    gap: 0;
+
+    transition: grid-template-columns 280ms ease;
+  }
+
+  /* MENU LATERAL COMPLETO */
+
+  .gestion-shell .gestion-rail-slot {
+    position: sticky;
+
+    top: var(--admin-header-height);
+    left: 0;
+
+    width: 100%;
+
+    height:
+      calc(100dvh - var(--admin-header-height));
+
+    z-index: 40;
+  }
+
+  .gestion-shell .gestion-rail,
+  .gestion-shell .gestion-rail:hover,
+  .gestion-shell .gestion-rail.is-pinned,
+  .gestion-shell .gestion-rail:has(:focus-visible) {
+
+    width: 100%;
+    height: 100%;
+
+    max-height: none;
+
+    margin: 0;
+    padding: 12px 9px;
+
+    border: none;
+    border-right: 1px solid #ffffff80;
+
+    /* SIN ESQUINAS REDONDEADAS */
+
+    border-radius: 0;
+
+    background: linear-gradient(
+      180deg,
+      #d9ebf6,
+      #9cc6e0 55%,
+      #83b4d3
+    );
+
+    box-shadow: 5px 0 20px #132e4310;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    transition: none;
+  }
+
+  /* ICONOS Y NOMBRES */
+
+  .gestion-shell .gestion-rail button {
+    flex-shrink: 0;
+
+    min-height: 40px;
+
+    gap: 15px;
+  }
+
+  .gestion-shell .gestion-rail button span {
+    opacity: 0;
+
+    transition: opacity 180ms ease;
+  }
+
+  .gestion-shell .gestion-rail.is-pinned button span,
+  .gestion-shell .gestion-rail:has(:focus-visible) button span {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+
+    .gestion-shell .gestion-rail:hover button span {
+      opacity: 1;
+    }
+  }
+
+  /* CONTENIDO PRINCIPAL */
+
+  .gestion-shell .gestion-workspace {
+    box-sizing: border-box;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 18px 22px;
+  }
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+
+  #root:has(.gestion-shell) .site-header::before,
+  #root:has(.gestion-shell) .site-header .nav,
+  .admin-shell > main.wrap.section.gestion-shell,
+  .gestion-shell .gestion-rail button span {
+    transition: none !important;
+  }
+}
