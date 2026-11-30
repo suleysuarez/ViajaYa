@@ -3,7 +3,7 @@
 import json
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.engine import Connection
 
@@ -36,7 +36,6 @@ def servicio(db: Connection, user: dict) -> ConversationService:
 @router.post("/chat")
 async def chat(
     data: ChatRequest,
-    request: Request,
     info: dict = Depends(required_claims),
     user: dict = Depends(usuario),
     db: Connection = Depends(conexion),
@@ -60,8 +59,6 @@ async def chat(
         yield evento("inicio", {"conversacion_id": id_conversacion})
         try:
             async for parte in gemini.stream(historial, db, user["id_usuario"]):
-                if await request.is_disconnected():
-                    return
                 tipo = parte["tipo"]
                 if tipo == "token":
                     texto.append(parte["texto"])
