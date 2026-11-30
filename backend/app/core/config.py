@@ -11,6 +11,11 @@ class Settings(BaseSettings):
     clerk_jwks_url: str = ""
     clerk_authorized_parties: list[str] = []
 
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_timeout_seconds: float = 20.0
+    asistente_contexto_mensajes: int = 10
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
