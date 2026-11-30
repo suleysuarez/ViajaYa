@@ -746,8 +746,6 @@ function Platform({ access }: { access: Access }) {
             registered={Boolean(member)}
             token={access.token}
             demo={access.demo}
-            trips={trips}
-            orders={orders}
           />
         )}
     </>

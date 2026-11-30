@@ -595,6 +595,106 @@ footer span:first-child {
 .chat form {
   gap: 6px;
 }
+.chat-estado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.chat-estado .punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9aa8b0;
+}
+.chat-estado .punto.conectado {
+  background: #2e9e6b;
+}
+.chat-estado .punto.conectando {
+  background: #e0a519;
+}
+.chat-estado .punto.error {
+  background: #c4473a;
+}
+.chat-aviso {
+  padding: 8px;
+  border: 1px solid #f0d6a8;
+  border-radius: 8px;
+  background: #fff5e6;
+}
+.chat-historial {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+}
+.chat-historial label {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.chat-historial select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid #cbd9e1;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+}
+.chat-sugerencias {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0;
+}
+.chat-sugerencias p {
+  margin: 0;
+  color: var(--muted);
+}
+.chat-sugerencias button {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #edf4f8;
+  text-align: left;
+  font-size: 0.8rem;
+}
+.chat-mensaje {
+  margin: 6px 0;
+}
+.chat-mensaje p {
+  padding: 8px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-mensaje.USUARIO p {
+  background: #173c52;
+  color: #fff;
+}
+.chat-mensaje.ASISTENTE p {
+  background: #edf4f8;
+}
+.chat-mensaje.error p {
+  border: 1px solid #d98b83;
+}
+.chat-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #9b3229;
+  font-size: 0.8rem;
+}
+.chat-error button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  font-size: 0.78rem;
+}
 .section .eyebrow {
   margin-bottom: 8px;
 }
@@ -714,6 +814,13 @@ footer span:first-child {
   .assistant {
     bottom: 10px;
     right: 10px;
+  }
+  .chat {
+    width: min(350px, calc(100vw - 20px));
+    padding: 12px;
+  }
+  .chat-log {
+    max-height: 28vh;
   }
   .result > button {
     width: 100%;

@@ -76,7 +76,10 @@ async def chat(
                         respuesta,
                         {"herramientas": herramientas, "modelo": settings.gemini_model},
                     )
-                    yield evento("fin", {"mensaje_id": mensaje["id_mensaje"]})
+                    yield evento(
+                        "fin",
+                        {"mensaje_id": mensaje["id_mensaje"], "texto": respuesta},
+                    )
         except GeminiError as exc:
             yield evento(
                 "error",

@@ -13,7 +13,6 @@ async function pending<T>(area: string): Promise<T> {
   throw new Error('La API de ' + area + ' está pendiente de integración.')
 }
 export type Token=()=>Promise<string|null>
-export type Cupo={restantes:number;limite:number;espera_segundos:number}
 export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:unknown):Promise<T>{
   if(!apiBase) throw new Error('Configura la dirección del backend de ViajaYa.')
   const jwt=await token?.()
@@ -51,8 +50,94 @@ export const travelApi = {
   },
   orders: () => pending<Purchase[]>('compras'),
   admin: () => pending<Record<string, number>>('administración'),
-  assistant:(consulta:string,token?:Token)=>apiRequest<Cupo&{mensaje:string}>('/asistente/consultas',token,'POST',{consulta}),
-  cupo:(token?:Token)=>apiRequest<Cupo>('/asistente/cupo',token),
+}
+
+export type Conversacion = {
+  id_conversacion: number
+  titulo: string | null
+  creado_en: string
+  actualizado_en: string
+}
+
+export type Mensaje = {
+  id_mensaje: number
+  rol: 'USUARIO' | 'ASISTENTE'
+  contenido: string
+  creado_en: string
+  metadatos: Record<string, unknown>
+}
+
+export type EventoAsistente =
+  | { tipo: 'inicio'; conversacion_id: number }
+  | { tipo: 'token'; texto: string }
+  | { tipo: 'herramienta'; nombre: string; estado: string }
+  | { tipo: 'fin'; mensaje_id: number; texto?: string }
+  | { tipo: 'error'; codigo: string; mensaje: string }
+
+export const asistenteApi = {
+  conversaciones: (token: Token) =>
+    apiRequest<Conversacion[]>('/asistente/conversaciones', token),
+  crearConversacion: (token: Token) =>
+    apiRequest<Conversacion>('/asistente/conversaciones', token, 'POST'),
+  mensajes: (id: number, token: Token) =>
+    apiRequest<Mensaje[]>(`/asistente/conversaciones/${id}`, token),
+  eliminarConversacion: (id: number, token: Token) =>
+    apiRequest<void>('/asistente/conversaciones/' + id, token, 'DELETE'),
+
+  /**
+   * Envía un mensaje y entrega los eventos SSE al componente. Se usa fetch en lugar
+   * de EventSource porque el token Clerk viaja en la cabecera Authorization.
+   */
+  async enviar(
+    mensaje: string,
+    token: Token,
+    conversacionId: number | null,
+    onEvento: (evento: EventoAsistente) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (!apiBase) throw new Error('Configura la dirección del backend de ViajaYa.')
+    const jwt = await token()
+    if (!jwt) throw new Error('Inicia sesión para usar el asistente.')
+    const response = await fetch(apiBase + '/asistente/chat', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + jwt,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ mensaje, conversacion_id: conversacionId }),
+      signal,
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      const detalle = typeof error.detail === 'string' ? error.detail : error.mensaje
+      const espera = Number(response.headers.get('Retry-After') || 0)
+      throw new Error(
+        (detalle || 'No se pudo iniciar la conversación.') +
+          (response.status === 429 && espera
+            ? ' Intenta en ' + Math.ceil(espera / 60) + ' min.'
+            : ''),
+      )
+    }
+    if (!response.body) throw new Error('El servidor no devolvió una transmisión.')
+
+    const lector = response.body.getReader()
+    const decodificar = new TextDecoder()
+    let pendiente = ''
+    while (true) {
+      const { done, value } = await lector.read()
+      if (done) break
+      pendiente += decodificar.decode(value, { stream: true })
+      const bloques = pendiente.split('\n\n')
+      pendiente = bloques.pop() ?? ''
+      for (const bloque of bloques) {
+        const nombre = /^event:\s*(.+)$/m.exec(bloque)?.[1]
+        const datos = /^data:\s*(.+)$/m.exec(bloque)?.[1]
+        if (nombre && datos) {
+          onEvento(JSON.parse(datos) as EventoAsistente)
+        }
+      }
+    }
+  },
 }
 export type AuthenticatedUser = {
   clerk_id: string
