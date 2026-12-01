@@ -1,28 +1,22 @@
 """Consulta pública de viajes programados y sillas."""
 
-from collections.abc import Iterator
 from datetime import date
-from functools import lru_cache
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.engine import Connection
 
-from app.core.config import settings
-from app.core.database import get_engine
+from app.core.database import conexion, motor
 from app.repositories.programacion.cartelera import consultar, mapa
+from app.schemas.programacion.silla import SillaMapaOut
+from app.schemas.programacion.viaje import ViajeOut
+from app.services.programacion import viaje_service
+
+__all__ = ["conexion", "motor", "router"]
 
 router = APIRouter()
-motor = lru_cache(maxsize=1)(get_engine)
 
 
-def conexion() -> Iterator[Connection]:
-    if not settings.database_url:
-        raise HTTPException(503, "Base de datos pendiente de configuración.")
-    with motor().begin() as db:
-        yield db
-
-
-@router.get("/viajes")
+@router.get("/viajes", response_model=list[ViajeOut])
 def viajes(
     origen: str | None = None,
     destino: str | None = None,
@@ -31,18 +25,14 @@ def viajes(
     size: int = Query(50, ge=1, le=100),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
-    return consultar(db, origen, destino, fecha, page, size)
+    return viaje_service.listar_viajes(db, origen, destino, fecha, page, size, consultar)
 
 
-@router.get("/viajes/{id}")
+@router.get("/viajes/{id}", response_model=ViajeOut)
 def viaje(id: int, db: Connection = Depends(conexion)) -> dict:
-    resultados = consultar(db, None, None, None, 1, 1, id)
-    if not resultados:
-        raise HTTPException(404, "Viaje no disponible.")
-    return resultados[0]
+    return viaje_service.obtener_viaje(db, id, consultar)
 
 
-@router.get("/viajes/{id}/sillas")
+@router.get("/viajes/{id}/sillas", response_model=list[SillaMapaOut])
 def sillas(id: int, db: Connection = Depends(conexion)) -> list[dict]:
-    viaje(id, db)
-    return mapa(db, id)
+    return viaje_service.mapa_sillas(db, id, consultar, mapa)

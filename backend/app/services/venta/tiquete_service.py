@@ -1,6 +1,28 @@
-"""
-Módulo: tiquete_service
-Autor: [pendiente]
-Descripción: Punto de organización para el servicio tiquete; sin lógica de negocio.
-Modificado por:
-"""
+"""Consultas de tiquetes del cliente autenticado."""
+
+from sqlalchemy.engine import Connection
+
+
+def listar_tiquetes(db: Connection, user: int, page: int, size: int) -> list[dict]:
+    from app.repositories.venta import operaciones as ops
+
+    return ops.filas(
+        db,
+        "SELECT t.* FROM tiquete t JOIN compra c USING(id_compra) "
+        "WHERE id_usuario=:u ORDER BY id_tiquete DESC LIMIT :s OFFSET :o",
+        u=user,
+        s=size,
+        o=(page - 1) * size,
+    )
+
+
+def obtener_tiquete(db: Connection, user: int, id: int) -> dict:
+    from app.repositories.venta import operaciones as ops
+
+    return ops.primero(
+        db,
+        "SELECT t.* FROM tiquete t JOIN compra c USING(id_compra) "
+        "WHERE id_usuario=:u AND id_tiquete=:id",
+        u=user,
+        id=id,
+    )

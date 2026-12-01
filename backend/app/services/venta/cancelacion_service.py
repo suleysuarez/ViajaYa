@@ -1,6 +1,52 @@
-"""
-Módulo: cancelacion_service
-Autor: [pendiente]
-Descripción: Punto de organización para el servicio cancelacion; sin lógica de negocio.
-Modificado por:
-"""
+"""Reglas de negocio para cancelaciones y reembolsos."""
+
+from decimal import Decimal
+
+from fastapi import HTTPException
+from sqlalchemy import text
+from sqlalchemy.engine import Connection
+
+from app.core.config import settings
+
+
+def porcentaje(segundos: float) -> int:
+    if segundos <= 0:
+        raise HTTPException(409, "El viaje ya salió.")
+    if segundos > 86400:
+        return 90
+    return 50 if segundos >= 7200 else 0
+
+
+def reembolso(db: Connection, id: int, user: int, confirmar: bool) -> dict:
+    from app.repositories.venta import operaciones as ops
+
+    t = ops.primero(
+        db,
+        """SELECT t.*,v.fecha_salida+v.hora_salida AS salida FROM tiquete t
+        JOIN compra c USING(id_compra) JOIN viaje v USING(id_viaje)
+        WHERE t.id_tiquete=:id AND c.id_usuario=:u FOR UPDATE OF c,t""",
+        id=id,
+        u=user,
+    )
+    if t["estado"] != "ACTIVO":
+        raise HTTPException(409, "El tiquete debe estar activo.")
+
+    now = db.scalar(text("SELECT timezone('America/Bogota',clock_timestamp())"))
+    segundos = (t["salida"] - now).total_seconds()
+    tasa = porcentaje(segundos)
+    monto = (t["valor"] * tasa / 100).quantize(Decimal(".01"))
+
+    if confirmar:
+        ops.registrar_cancelacion(db, id, now, int(segundos // 3600), tasa, monto)
+        ops.cambiar_estado_tiquete(db, id, "CANCELADO")
+
+        cid = t["id_compra"]
+        ops.sumar_reembolso(db, cid, monto)
+
+        restante = ops.suma_activa(db, cid)
+        puntos = int(restante // settings.puntos_por_pesos)
+        anteriores = ops.compra(db, cid, user)["puntos_ganados"]
+        ops.asignar_puntos(db, cid, puntos)
+        ops.restar_puntos_usuario(db, user, anteriores - puntos)
+
+    return {"monto_reembolso": monto, "porcentaje_reembolso": tasa}

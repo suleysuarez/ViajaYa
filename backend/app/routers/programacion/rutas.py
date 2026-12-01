@@ -1,16 +1,16 @@
 """Consulta pública del catálogo de rutas activas."""
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
 from sqlalchemy.engine import Connection
 
-from app.models.programacion.ruta import Ruta
-from app.routers.programacion.viajes import conexion
+from app.core.database import conexion
+from app.schemas.programacion.ruta import RutaOut
+from app.services.programacion import ruta_service
 
 router = APIRouter()
 
 
-@router.get("/rutas")
+@router.get("/rutas", response_model=list[RutaOut])
 def rutas(
     origen: str | None = None,
     destino: str | None = None,
@@ -18,12 +18,4 @@ def rutas(
     size: int = Query(50, ge=1, le=100),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
-    stmt = select(Ruta.__table__).where(Ruta.estado == "ACTIVA")
-    if origen:
-        stmt = stmt.where(func.lower(Ruta.origen) == origen.strip().lower())
-    if destino:
-        stmt = stmt.where(func.lower(Ruta.destino) == destino.strip().lower())
-    stmt = (
-        stmt.order_by(Ruta.origen, Ruta.destino, Ruta.id_ruta).limit(size).offset((page - 1) * size)
-    )
-    return [dict(row) for row in db.execute(stmt).mappings()]
+    return ruta_service.listar_rutas(db, origen, destino, page, size)

@@ -3,13 +3,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     database_url: str | None = None
-    secret_key: str = "change-me"
-    algorithm: str = "HS256"
-    access_token_expire_minutes: int = 30
 
     clerk_issuer: str = ""
     clerk_jwks_url: str = ""
     clerk_authorized_parties: list[str] = []
+    cors_origins: str | None = None
+
+    reserva_minutos: int = 10
+    pasarela_modo: str = "simulado"
+    puntos_por_pesos: int = 1000
 
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
@@ -18,6 +20,16 @@ class Settings(BaseSettings):
     asistente_limite_registrado: int = 30
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        origen = self.cors_origins
+        valores = (
+            origen.split(",")
+            if origen
+            else self.clerk_authorized_parties or ["http://localhost:5173"]
+        )
+        return [valor.strip() for valor in valores if valor.strip() and valor.strip() != "*"]
 
 
 settings = Settings()

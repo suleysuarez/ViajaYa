@@ -1,6 +1,14 @@
-"""
-Módulo: silla
-Autor: [pendiente]
-Descripción: Esquemas de transferencia para Silla.
-Modificado por:
-"""
+"""Esquemas de transferencia para Silla."""
+
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel
+
+
+class SillaMapaOut(BaseModel):
+    id_silla: int
+    numero_silla: int
+    categoria: str
+    recargo: Decimal
+    estado: Literal["OCUPADA", "RESERVADA", "LIBRE"]
