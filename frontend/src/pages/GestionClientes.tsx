@@ -612,15 +612,19 @@ useEffect(() => {
               </div>
             )}
 
-            {(data.total_paginas > 1 || page > 1) && (
-              <Paginacion
-                page={page}
-                total={data.total_paginas}
-                hasNext={page < data.total_paginas}
-                busy={busy}
-                change={setPage}
-              />
-            )}
+            <p className="clientes-loading">
+              {data.total > 0
+                ? `Mostrando ${(page - 1) * PAGE_SIZE + 1}-${Math.min(page * PAGE_SIZE, data.total)} de ${data.total} registros`
+                : '0 registros'}
+            </p>
+
+            <Paginacion
+              page={page}
+              total={data.total_paginas}
+              hasNext={page < data.total_paginas}
+              busy={busy}
+              change={setPage}
+            />
           </>
         )}
       </div>
