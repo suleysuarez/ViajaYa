@@ -46,3 +46,39 @@ class Salida(Asignar):
 class Categoria(BaseModel):
     categoria: Literal["ESTANDAR", "PREFERENCIAL"]
     recargo: Decimal = Field(ge=0)
+
+
+# Esquemas para la gestión administrativa de clientes.
+
+
+class ClienteResumen(BaseModel):
+    id_usuario: int
+    nombre: str
+    apellido: str
+    correo: str
+    tipo_documento: str | None
+    num_documento: str | None
+    telefono: str | None
+    fecha_registro: datetime
+    puntos_acumulados: int
+
+
+class ClienteDetalle(ClienteResumen):
+    pass
+
+
+class CompraCliente(BaseModel):
+    id_compra: int
+    id_usuario: int
+    fecha_compra: datetime
+    total: Decimal
+    puntos_ganados: int
+    estado: str
+
+
+class ClientesPaginados(BaseModel):
+    clientes: list[ClienteResumen]
+    total: int
+    page: int
+    size: int
+    total_paginas: int

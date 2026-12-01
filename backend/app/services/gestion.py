@@ -166,3 +166,57 @@ def indicadores(db: Connection, desde: date, hasta: date) -> dict:
 
 def ventas(db: Connection, recurso: str, page: int, size: int) -> list[dict]:
     return repo.ventas(db, recurso, size, (page - 1) * size)
+
+
+# Servicios administrativos de clientes.
+
+
+def listar_clientes(
+    db: Connection,
+    buscar: str | None,
+    page: int,
+    size: int,
+) -> dict:
+    texto = buscar.strip() if buscar else None
+
+    clientes = repo.listar_clientes(
+        db,
+        texto,
+        size,
+        (page - 1) * size,
+    )
+
+    total = repo.contar_clientes(db, texto)
+
+    total_paginas = (total + size - 1) // size
+
+    return {
+        "clientes": clientes,
+        "total": total,
+        "page": page,
+        "size": size,
+        "total_paginas": total_paginas,
+    }
+
+
+def detalle_cliente(
+    db: Connection,
+    id_cliente: int,
+) -> dict:
+    return repo.detalle_cliente(db, id_cliente)
+
+
+def compras_cliente(
+    db: Connection,
+    id_cliente: int,
+    page: int,
+    size: int,
+) -> list[dict]:
+    repo.detalle_cliente(db, id_cliente)
+
+    return repo.compras_cliente(
+        db,
+        id_cliente,
+        size,
+        (page - 1) * size,
+    )
