@@ -44,6 +44,8 @@ import './admin-dashboard.css'
 
 type Row = Record<string, string | number>
 
+const PAGE_SIZE = 20
+
 const normalizeSearch = (value: string) =>
   value
     .normalize('NFD')
@@ -246,6 +248,7 @@ export function Gestion({ token }: { token: Token }) {
   const [edit, setEdit] = useState<Row | null>(null)
 
   const [page, P] = useState(1)
+  const [hasNextRemote, setHasNextRemote] = useState(false)
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -300,6 +303,26 @@ export function Gestion({ token }: { token: Token }) {
       })
     : rows
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRows.length / PAGE_SIZE),
+  )
+
+  const currentPage = canFilter
+    ? Math.min(page, totalPages)
+    : page
+
+  const remotePage = canFilter ? 1 : page
+  const offset = (currentPage - 1) * PAGE_SIZE
+
+  const visibleRows = canFilter
+    ? filteredRows.slice(offset, offset + PAGE_SIZE)
+    : filteredRows
+
+  const hasNext = canFilter
+    ? currentPage < totalPages
+    : hasNextRemote
+
   /* =========================================
      CONEXIÓN CON EL BACKEND
      ========================================= */
@@ -334,8 +357,8 @@ export function Gestion({ token }: { token: Token }) {
             ? '/programacion/admin/viajes'
             : '/venta/admin/' +
               tab.toLowerCase() +
-              '?size=30&page=' +
-              page
+              '?size=' + PAGE_SIZE +
+              '&page=' + remotePage
 
         const [items, options, s] = await Promise.all([
           apiRequest<Row[]>(path, token),
@@ -363,10 +386,22 @@ export function Gestion({ token }: { token: Token }) {
             : Promise.resolve([]),
         ])
 
+        const nextAvailable =
+          !canFilter &&
+          items.length === PAGE_SIZE &&
+          (await apiRequest<Row[]>(
+            '/venta/admin/' +
+              tab.toLowerCase() +
+              '?size=' + PAGE_SIZE +
+              '&page=' + (remotePage + 1),
+            token,
+          )).length > 0
+
         if (active) {
           R(items)
           C(options)
           H(s)
+          setHasNextRemote(nextAvailable)
         }
       }
     }
@@ -382,7 +417,7 @@ export function Gestion({ token }: { token: Token }) {
     return () => {
       active = false
     }
-  }, [tab, def, sched, token, from, until, rev, page, bus])
+  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter])
 
   /* =========================================
      GUARDAR CAMBIOS
@@ -925,9 +960,10 @@ export function Gestion({ token }: { token: Token }) {
                                 : 'Buscar viaje...'
                         }
                         value={search}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setSearch(e.target.value)
-                        }
+                          P(1)
+                        }}
                       />
                     </span>
                   </label>
@@ -937,9 +973,10 @@ export function Gestion({ token }: { token: Token }) {
 
                     <select
                       value={statusFilter}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setStatusFilter(e.target.value)
-                      }
+                        P(1)
+                      }}
                     >
                       <option value="">
                         Todos los estados
@@ -960,6 +997,7 @@ export function Gestion({ token }: { token: Token }) {
                     onClick={() => {
                       setSearch('')
                       setStatusFilter('')
+                      P(1)
                     }}
                   >
                     <X size={16} aria-hidden="true" />
@@ -993,7 +1031,7 @@ export function Gestion({ token }: { token: Token }) {
                   </thead>
 
                   <tbody>
-                    {filteredRows.map((r, i) => (
+                    {visibleRows.map((r, i) => (
                       <tr
                         key={def ? r[def[1]] : r.id_viaje ?? i}
                       >
@@ -1142,24 +1180,38 @@ export function Gestion({ token }: { token: Token }) {
 
             {/* Paginación */}
 
-            {!def && !sched && (
-              <div className="inline">
+            {(visibleRows.length > 0 || currentPage > 1) && (
+              <nav
+                className="clientes-pagination"
+                aria-label="Paginacion de registros"
+              >
                 <button
-                  disabled={page === 1 || busy}
-                  onClick={() => P((n) => n - 1)}
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={currentPage <= 1 || busy}
+                  onClick={() => P(currentPage - 1)}
                 >
                   Anterior
                 </button>
 
-                <span>Página {page}</span>
+                <span aria-live="polite">
+                  {visibleRows.length > 0
+                    ? `Mostrando ${offset + 1}-${offset + visibleRows.length}`
+                    : 'Sin registros'}
+                  {canFilter && ` de ${filteredRows.length}`}
+                  {' | Página '}{currentPage}
+                  {canFilter && ` de ${totalPages}`}
+                </span>
 
                 <button
-                  disabled={rows.length < 30 || busy}
-                  onClick={() => P((n) => n + 1)}
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={!hasNext || busy}
+                  onClick={() => P(currentPage + 1)}
                 >
                   Siguiente
                 </button>
-              </div>
+              </nav>
             )}
           </>
         )}
