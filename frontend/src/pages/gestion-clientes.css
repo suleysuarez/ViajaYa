@@ -1,0 +1,388 @@
+
+/* =========================================
+   VIAJAYA - GESTIÓN DE CLIENTES
+   ========================================= */
+
+.clientes-module {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  color: #132e43;
+}
+
+.clientes-module .clientes-overview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid #d8e5ee;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff, #edf5fa);
+}
+
+.clientes-overview-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: #dcecf7;
+  color: #245c84;
+}
+
+.clientes-overview small {
+  display: block;
+  color: #58778c;
+  font-weight: 700;
+}
+
+.clientes-overview strong {
+  display: block;
+  font-size: 34px;
+  line-height: 1.25;
+  color: #132e43;
+}
+
+.clientes-refresh {
+  margin-left: auto;
+}
+
+.clientes-module .clientes-list {
+  min-width: 0;
+  padding: 24px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #dce5ed;
+}
+
+.clientes-list-heading h3 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  color: #132e43;
+}
+
+.clientes-list-heading p {
+  margin: 0;
+  color: #617b8d;
+  font-size: 14px;
+}
+
+/* Buscador */
+
+.clientes-search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  margin: 24px 0;
+}
+
+.clientes-search {
+  position: relative;
+  min-width: 0;
+}
+
+.clientes-search > svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #58778c;
+  pointer-events: none;
+}
+
+.clientes-search input {
+  width: 100%;
+  min-height: 46px;
+  padding-left: 42px;
+  border: 1px solid #cfdee8;
+  border-radius: 10px;
+}
+
+.clientes-search-form button {
+  min-height: 46px;
+  white-space: nowrap;
+}
+
+/* Tabla */
+
+.clientes-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e0e8ee;
+  border-radius: 12px;
+}
+
+.clientes-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.clientes-table th {
+  padding: 15px;
+  text-align: left;
+  white-space: nowrap;
+  color: #315b77;
+  background: #edf4f8;
+}
+
+.clientes-table td {
+  padding: 16px 15px;
+  border-bottom: 1px solid #e7edf2;
+  vertical-align: middle;
+  color: #314c60;
+}
+
+.clientes-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.clientes-table tbody tr {
+  transition: background 180ms ease;
+}
+
+.clientes-table tbody tr:hover {
+  background: #f3f8fc;
+}
+
+.clientes-person {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 180px;
+}
+
+.clientes-person strong,
+.clientes-person small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.clientes-person strong {
+  color: #132e43;
+}
+
+.clientes-person small {
+  margin-top: 4px;
+  color: #698192;
+}
+
+.clientes-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #e1eff8;
+  color: #245c84;
+  font-weight: 800;
+}
+
+.clientes-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 20px;
+  padding: 6px 10px;
+  background: #fff6dd;
+  color: #896010;
+  font-weight: 700;
+}
+
+.admin-shell .clientes-view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  white-space: nowrap;
+  background: #e7f1f8;
+  color: #245c84;
+  border: 1px solid #cbdfea;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-shell .clientes-view-button:hover {
+  background: #d5e8f5;
+}
+
+/* Paginación */
+
+.clientes-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.clientes-pagination span {
+  color: #617b8d;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.clientes-loading {
+  padding: 24px;
+  text-align: center;
+  color: #617b8d;
+}
+
+/* Ventana emergente */
+
+dialog.clientes-modal {
+  box-sizing: border-box;
+  width: min(900px, calc(100% - 32px));
+  max-width: 900px;
+  max-height: 88vh;
+  overflow-y: auto;
+  color: #132e43;
+}
+
+.clientes-profile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 0;
+  overflow-wrap: anywhere;
+}
+
+.clientes-avatar.large {
+  width: 72px;
+  height: 72px;
+  font-size: 25px;
+}
+
+.clientes-profile h2 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.clientes-profile p {
+  color: #58778c;
+  margin: 4px 0;
+}
+
+.clientes-profile small {
+  color: #698192;
+}
+
+.clientes-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.clientes-detail-grid > div {
+  background: #f3f7fa;
+  border: 1px solid #dce8f0;
+  border-radius: 10px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.clientes-detail-grid small,
+.clientes-detail-grid strong {
+  display: block;
+}
+
+.clientes-detail-grid small {
+  margin-bottom: 7px;
+  color: #698192;
+}
+
+.clientes-points-panel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0 28px;
+  padding: 18px;
+  border: 1px solid #ecdbac;
+  border-radius: 12px;
+  background: #fff8e7;
+  color: #896010;
+}
+
+.clientes-points-panel small,
+.clientes-points-panel strong {
+  display: block;
+}
+
+.clientes-points-panel strong {
+  font-size: 29px;
+}
+
+.clientes-history-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 15px;
+}
+
+.clientes-history-title h3 {
+  margin: 0;
+}
+
+.clientes-order-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #edf2f6;
+  color: #315b77;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.clientes-order-status[data-status="PAGADA"] {
+  background: #e2f3e9;
+  color: #24734a;
+}
+
+.clientes-order-status[data-status="CANCELADA"],
+.clientes-order-status[data-status="EXPIRADA"],
+.clientes-order-status[data-status="RECHAZADA"] {
+  background: #fde9e9;
+  color: #a63838;
+}
+
+.clientes-order-status[data-status="PENDIENTE"] {
+  background: #fff4d8;
+  color: #896010;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+  .clientes-search-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .clientes-search {
+    grid-column: 1 / -1;
+  }
+
+  .clientes-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .clientes-module .clientes-list {
+    padding: 15px;
+  }
+
+  .clientes-refresh {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clientes-table tbody tr {
+    transition: none;
+  }
+}

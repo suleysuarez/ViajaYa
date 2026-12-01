@@ -37,6 +37,8 @@ import {
   AdminNavigation,
 } from './AdminDashboard'
 
+import { GestionClientes } from './GestionClientes'
+
 import './gestion-filters.css'
 import './admin-dashboard.css'
 
@@ -83,6 +85,7 @@ const tabs = [
   { name: 'Rutas', icon: Route },
   { name: 'Buses', icon: Bus },
   { name: 'Conductores', icon: Users },
+  { name: 'Clientes', icon: Users },
   { name: 'Programación', icon: CalendarDays },
   { name: 'Despachos', icon: Truck },
   { name: 'Compras', icon: ShoppingCart },
@@ -302,6 +305,12 @@ export function Gestion({ token }: { token: Token }) {
      ========================================= */
 
   useEffect(() => {
+    if (tab === 'Clientes') {
+      B(false)
+      E('')
+      return
+    }
+
     let active = true
 
     B(true)
@@ -717,7 +726,9 @@ export function Gestion({ token }: { token: Token }) {
           <p>
             {tab === 'Indicadores'
               ? 'Resumen de ventas y actividad operativa.'
-              : 'Gestiona los registros y operaciones de ViajaYa.'}
+              : tab === 'Clientes'
+                ? 'Consulta los clientes registrados, sus compras y puntos.'
+                : 'Gestiona los registros y operaciones de ViajaYa.'}
           </p>
         </div>
 
@@ -736,7 +747,9 @@ export function Gestion({ token }: { token: Token }) {
 
         {/* Nuevo dashboard con gráficos reales */}
 
-        {tab === 'Indicadores' ? (
+        {tab === 'Clientes' ? (
+          <GestionClientes token={token} />
+        ) : tab === 'Indicadores' ? (
           <AdminDashboard
             metrics={metrics}
             from={from}
