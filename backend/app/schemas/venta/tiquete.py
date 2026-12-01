@@ -1,6 +1,19 @@
-"""
-Módulo: tiquete
-Autor: [pendiente]
-Descripción: Esquemas de transferencia para Tiquete.
-Modificado por:
-"""
+"""Esquemas de salida para tiquetes."""
+
+from decimal import Decimal
+
+from pydantic import BaseModel
+
+
+class TiqueteOut(BaseModel):
+    id_tiquete: int
+    id_compra: int
+    id_viaje: int
+    id_silla: int
+    nombre_pasajero: str
+    documento_pasajero: str
+    valor: Decimal
+    estado: str
+    codigo: str
+    clase_pasaje: str | None = None
+    recargo_aplicado: Decimal | None = None

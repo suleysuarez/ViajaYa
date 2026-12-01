@@ -1,9 +1,9 @@
 from fastapi import Depends, Header, HTTPException
-from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from app.core.database import conexion
 from app.core.security import verify_token
-from app.routers.programacion.viajes import conexion
+from app.services.acceso import auth_service
 
 
 def claims(
@@ -36,49 +36,7 @@ def usuario(
     db: Connection = Depends(conexion),
 ) -> dict:
 
-    params = {"sub": info["sub"]}
-
-    lookup = text("SELECT * FROM usuario WHERE clerk_user_id=:sub")
-
-    fila = db.execute(lookup, params).mappings().first()
-
-    if fila is None:
-        if not info.get("email"):
-            raise HTTPException(
-                422,
-                "Incluye el correo verificado en el claim email de Clerk.",
-            )
-
-        db.execute(
-            text("""
-                INSERT INTO usuario(
-                    clerk_user_id,
-                    correo,
-                    nombre,
-                    apellido,
-                    fecha_registro
-                )
-                VALUES (
-                    :sub,
-                    :correo,
-                    :nombre,
-                    :apellido,
-                    timezone('America/Bogota', now())
-                )
-                ON CONFLICT (clerk_user_id)
-                DO NOTHING
-            """),
-            {
-                **params,
-                "correo": info["email"],
-                "nombre": info.get("given_name") or "",
-                "apellido": info.get("family_name") or "",
-            },
-        )
-
-        fila = db.execute(lookup, params).mappings().one()
-
-    return dict(fila)
+    return auth_service.obtener_o_crear_usuario(db, info)
 
 
 def administrador(

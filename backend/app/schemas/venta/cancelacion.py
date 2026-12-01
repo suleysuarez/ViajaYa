@@ -1,6 +1,10 @@
-"""
-Módulo: cancelacion
-Autor: [pendiente]
-Descripción: Esquemas de transferencia para Cancelacion.
-Modificado por:
-"""
+"""Esquemas de salida para cancelaciones y reembolsos."""
+
+from decimal import Decimal
+
+from pydantic import BaseModel
+
+
+class ReembolsoEstimadoOut(BaseModel):
+    monto_reembolso: Decimal
+    porcentaje_reembolso: int
