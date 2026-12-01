@@ -1,4 +1,5 @@
 import type { Search, Trip, Seat, Purchase } from '../types/travel'
+import { colombiaTime } from '../utils/format' // NUEVO
 // Las fechas del servicio corresponden a la hora local de Colombia.
 export const apiBase = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '').replace(
   /\/$/,
@@ -37,7 +38,7 @@ export const travelApi = {
       const response=await fetch(apiBase+'/programacion/viajes?'+params)
       if(!response.ok) throw new Error('No se pudo consultar la programación. Intenta más tarde.')
       const rows: {id_viaje:number;origen:string;destino:string;salida:string;fecha_llegada_estimada:string;precio:number|string;placa:string;capacidad:number;sillas_disponibles:number}[]=await response.json()
-      viajes.push(...rows.map(v=>({id:String(v.id_viaje),origin:v.origen,destination:v.destino,departure:Date.parse(v.salida+'-05:00'),arrival:Date.parse(v.fecha_llegada_estimada+'-05:00'),price:Number(v.precio),bus:v.placa,driver:'',capacity:v.capacidad,available:v.sillas_disponibles})))
+      viajes.push(...rows.map(v=>({id:String(v.id_viaje),origin:v.origen,destination:v.destino,departure:colombiaTime(v.salida),arrival:colombiaTime(v.fecha_llegada_estimada),price:Number(v.precio),bus:v.placa,driver:'',capacity:v.capacidad,available:v.sillas_disponibles}))) // NUEVO: colombiaTime
       if(rows.length<100)return viajes
     }
   },
@@ -46,7 +47,20 @@ export const travelApi = {
     if (!response.ok) throw new Error('No se pudieron cargar las sillas de este viaje.')
     const rows: {id_silla:number;numero_silla:number;categoria:string;recargo:string|number;estado:'LIBRE'|'RESERVADA'|'OCUPADA'}[] = await response.json()
     const states = { LIBRE:'Libre', RESERVADA:'Reservada', OCUPADA:'Ocupada' } as const
-    return rows.map(s => ({id:s.id_silla,number:s.numero_silla, premium:s.categoria==='PREFERENCIAL', surcharge:Number(s.recargo), state:states[s.estado]}))
+    return rows.map(s => ({id:s.id_silla,number:s.numero_silla,category:s.categoria, premium:s.categoria==='PREFERENCIAL', surcharge:Number(s.recargo), state:states[s.estado]})) // NUEVO: category
+  },
+  // NUEVO: ciudades de la red de rutas, tomadas del backend
+  async cities(signal?: AbortSignal): Promise<string[]> {
+    if (!apiBase) throw new Error('Configura la dirección de la API para consultar las ciudades.')
+    const found = new Set<string>()
+    for (let page = 1; ; page++) {
+      const response = await fetch(apiBase + '/programacion/rutas?size=100&page=' + page, { signal })
+      if (!response.ok) throw new Error('No se pudieron cargar las ciudades.')
+      const rows: { origen: string; destino: string }[] = await response.json()
+      rows.forEach(r => { if (r.origen) found.add(r.origen); if (r.destino) found.add(r.destino) })
+      if (rows.length < 100) break
+    }
+    return [...found].sort((a, b) => a.localeCompare(b, 'es'))
   },
   orders: () => pending<Purchase[]>('compras'),
   admin: () => pending<Record<string, number>>('administración'),

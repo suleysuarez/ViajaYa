@@ -31,6 +31,7 @@ import {
 import { apiRequest, type Token } from '../services/api'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
+import { PAGE_SIZE, paginateRows, previousPageIfEmpty } from '../utils/pagination'
 
 import {
   AdminDashboard,
@@ -44,7 +45,7 @@ import './admin-dashboard.css'
 
 type Row = Record<string, string | number>
 
-const PAGE_SIZE = 20
+//const PAGE_SIZE = 20
 
 const normalizeSearch = (value: string) =>
   value
@@ -303,21 +304,15 @@ export function Gestion({ token }: { token: Token }) {
       })
     : rows
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredRows.length / PAGE_SIZE),
-  )
-
-  const currentPage = canFilter
-    ? Math.min(page, totalPages)
-    : page
+  // Listas filtradas en el cliente: la página siempre cae dentro del rango válido
+  const paged = paginateRows(filteredRows, page, PAGE_SIZE)
+  const totalPages = paged.pages
+  const currentPage = canFilter ? paged.page : page
 
   const remotePage = canFilter ? 1 : page
   const offset = (currentPage - 1) * PAGE_SIZE
 
-  const visibleRows = canFilter
-    ? filteredRows.slice(offset, offset + PAGE_SIZE)
-    : filteredRows
+  const visibleRows = canFilter ? paged.rows : filteredRows
 
   const hasNext = canFilter
     ? currentPage < totalPages

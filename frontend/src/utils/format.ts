@@ -33,3 +33,5 @@ export const duration = (start: number, end: number) => {
 export const go = (page: string) => {
   window.location.hash = page
 }
+/** Las fechas del backend vienen en hora local de Colombia (UTC-5, sin zona en el texto). */
+export const colombiaTime = (value: string) => Date.parse(value + '-05:00')

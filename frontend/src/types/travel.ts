@@ -17,6 +17,7 @@ export type Trip = {
 export type Seat = {
   id?: number
   number: number
+  category?: string
   premium: boolean
   surcharge: number
   state: 'Libre' | 'Reservada' | 'Ocupada'
