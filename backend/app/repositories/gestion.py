@@ -209,3 +209,117 @@ def ventas(db: Connection, recurso: str, limite: int, desplazamiento: int) -> li
         s=limite,
         o=desplazamiento,
     )
+
+
+# Gestion administrativa de clientes.
+
+
+def listar_clientes(
+    db: Connection,
+    buscar: str | None,
+    limite: int,
+    desplazamiento: int,
+) -> list[dict]:
+    return filas(
+        db,
+        """
+        SELECT
+            id_usuario,
+            nombre,
+            apellido,
+            correo,
+            tipo_documento,
+            num_documento,
+            telefono,
+            fecha_registro,
+            puntos_acumulados
+        FROM usuario
+        WHERE rol = 'CLIENTE'
+        AND (
+            CAST(:buscar AS TEXT) IS NULL
+            OR concat_ws(' ', nombre, apellido) ILIKE :buscar
+            OR correo ILIKE :buscar
+            OR num_documento ILIKE :buscar
+        )
+        ORDER BY id_usuario DESC
+        LIMIT :limite OFFSET :desplazamiento
+        """,
+        buscar=f"%{buscar}%" if buscar else None,
+        limite=limite,
+        desplazamiento=desplazamiento,
+    )
+
+
+def detalle_cliente(
+    db: Connection,
+    id_cliente: int,
+) -> dict:
+    return primero(
+        db,
+        """
+        SELECT
+            id_usuario,
+            nombre,
+            apellido,
+            correo,
+            tipo_documento,
+            num_documento,
+            telefono,
+            fecha_registro,
+            puntos_acumulados
+        FROM usuario
+        WHERE id_usuario = :id
+        AND rol = 'CLIENTE'
+        """,
+        id=id_cliente,
+    )
+
+
+def compras_cliente(
+    db: Connection,
+    id_cliente: int,
+    limite: int,
+    desplazamiento: int,
+) -> list[dict]:
+    return filas(
+        db,
+        """
+        SELECT
+            id_compra,
+            id_usuario,
+            fecha_compra,
+            total,
+            puntos_ganados,
+            estado
+        FROM compra
+        WHERE id_usuario = :id
+        ORDER BY fecha_compra DESC, id_compra DESC
+        LIMIT :limite OFFSET :desplazamiento
+        """,
+        id=id_cliente,
+        limite=limite,
+        desplazamiento=desplazamiento,
+    )
+
+
+def contar_clientes(
+    db: Connection,
+    buscar: str | None,
+) -> int:
+    resultado = primero(
+        db,
+        """
+        SELECT COUNT(*) AS total
+        FROM usuario
+        WHERE rol = 'CLIENTE'
+        AND (
+            CAST(:buscar AS TEXT) IS NULL
+            OR concat_ws(' ', nombre, apellido) ILIKE :buscar
+            OR correo ILIKE :buscar
+            OR num_documento ILIKE :buscar
+        )
+        """,
+        buscar=f"%{buscar}%" if buscar else None,
+    )
+
+    return int(resultado["total"])

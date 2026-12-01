@@ -8,7 +8,17 @@ from sqlalchemy.engine import Connection
 
 from app.core.clerk import administrador
 from app.routers.programacion.viajes import conexion
-from app.schemas.gestion import Asignar, Bus, Categoria, Conductor, Ruta, Salida
+from app.schemas.gestion import (
+    Asignar,
+    Bus,
+    Categoria,
+    ClienteDetalle,
+    ClientesPaginados,
+    CompraCliente,
+    Conductor,
+    Ruta,
+    Salida,
+)
 from app.services import gestion as service
 
 router = APIRouter(dependencies=[Depends(administrador)], tags=["administración"])
@@ -126,3 +136,46 @@ def ventas(
     db: Connection = Depends(conexion),
 ) -> list[dict]:
     return service.ventas(db, recurso, page, size)
+
+
+# Endpoints administrativos de clientes.
+
+
+@router.get(
+    "/acceso/admin/clientes",
+    response_model=ClientesPaginados,
+    summary="Listar y buscar clientes",
+)
+def listar_clientes(
+    buscar: str | None = Query(None, max_length=100),
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    db: Connection = Depends(conexion),
+):
+    return service.listar_clientes(db, buscar, page, size)
+
+
+@router.get(
+    "/acceso/admin/clientes/{id}",
+    response_model=ClienteDetalle,
+    summary="Consultar detalle y puntos del cliente",
+)
+def detalle_cliente(
+    id: int,
+    db: Connection = Depends(conexion),
+):
+    return service.detalle_cliente(db, id)
+
+
+@router.get(
+    "/acceso/admin/clientes/{id}/compras",
+    response_model=list[CompraCliente],
+    summary="Consultar historial de compras del cliente",
+)
+def compras_cliente(
+    id: int,
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    db: Connection = Depends(conexion),
+):
+    return service.compras_cliente(db, id, page, size)

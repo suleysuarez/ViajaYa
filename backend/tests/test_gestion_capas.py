@@ -18,7 +18,7 @@ from app.schemas.gestion import Asignar, Bus, Categoria, Ruta, Salida
 from app.services import gestion as service
 
 
-def test_router_conserva_21_endpoints():
+def test_router_conserva_24_endpoints():
     expected = {
         ("GET", "/programacion/admin/rutas"),
         ("POST", "/programacion/rutas"),
@@ -41,6 +41,9 @@ def test_router_conserva_21_endpoints():
         ("PATCH", "/programacion/viajes/{id}/despacho"),
         ("GET", "/venta/admin/kpis"),
         ("GET", "/venta/admin/{recurso}"),
+        ("GET", "/acceso/admin/clientes"),
+        ("GET", "/acceso/admin/clientes/{id}"),
+        ("GET", "/acceso/admin/clientes/{id}/compras"),
     }
     actual = {(m, route.path) for route in router.routes for m in route.methods}
     assert actual == expected
