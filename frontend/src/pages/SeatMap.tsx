@@ -453,12 +453,21 @@ export function SeatMap({
                 Documento
 
                 <input
-                  name={'documento' + s.id}
-                  placeholder="Número de documento"
-                  required
-                  maxLength={15}
-                  disabled={busy}
-                />
+  type="text"
+  name={'documento' + s.id}
+  placeholder="Número de documento"
+  inputMode="numeric"
+  pattern="[0-9]{1,10}"
+  title="Ingresa únicamente números, máximo 10 dígitos"
+  required
+  maxLength={10}
+  disabled={busy}
+  onChange={(e) => {
+    e.target.value = e.target.value
+      .replace(/[^0-9]/g, '')
+      .slice(0, 10)
+  }}
+/>
               </label>
 
               <button
