@@ -423,6 +423,18 @@ export function GestionClientes({ token }: { token: Token }) {
       active = false
     }
   }, [token, search, page, revision])
+useEffect(() => {
+  const texto = input.trim()
+
+  if (texto === search) return
+
+  const timer = window.setTimeout(() => {
+    setPage(1)
+    setSearch(texto)
+  }, 300)
+
+  return () => window.clearTimeout(timer)
+}, [input, search])
 
   function buscar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
