@@ -14,6 +14,7 @@ from app.routers.acceso import router as acceso_router
 from app.routers.asistente import router as asistente_router
 from app.routers.gestion import router as gestion_router
 from app.routers.programacion import router as programacion_router
+from app.routers.reportes import router as reportes_router
 from app.routers.venta import router as venta_router
 
 
@@ -72,6 +73,7 @@ app.add_middleware(
 # Registro de los módulos de la aplicación.
 
 app.include_router(gestion_router)
+app.include_router(reportes_router)
 app.include_router(asistente_router)
 app.include_router(acceso_router)
 app.include_router(programacion_router)

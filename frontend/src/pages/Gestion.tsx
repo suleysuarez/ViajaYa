@@ -1,5 +1,6 @@
 import {
   useState,
+  forwardRef,
   useEffect,
   useRef,
   type FormEvent,
@@ -26,6 +27,8 @@ import {
   Armchair,
   Search,
   SlidersHorizontal,
+  type LucideProps,
+  FileText,
 } from 'lucide-react'
 
 import { apiRequest, type Token } from '../services/api'
@@ -39,6 +42,7 @@ import {
 } from './AdminDashboard'
 
 import { GestionClientes } from './GestionClientes'
+import { GestionReportes } from './GestionReportes'
 
 import './gestion-filters.css'
 import './admin-dashboard.css'
@@ -83,11 +87,36 @@ const catalogos = {
   ],
 }
 
+const ConductorIcon = forwardRef<SVGSVGElement, LucideProps>(
+  ({ size = 24, ...props }, ref) => (
+    <svg
+      ref={ref}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <circle cx="8" cy="5" r="3" />
+      <path d="M2 21v-4a6 6 0 0 1 9-5" />
+      <circle cx="16" cy="16" r="6" />
+      <circle cx="16" cy="16" r="1.4" />
+      <path d="m11 13 4 2m6-2-4 2m-1 2v5" />
+    </svg>
+  ),
+)
+
+ConductorIcon.displayName = 'ConductorIcon'
+
 const tabs = [
   { name: 'Indicadores', icon: LayoutDashboard },
   { name: 'Rutas', icon: Route },
   { name: 'Buses', icon: Bus },
-  { name: 'Conductores', icon: Users },
+  { name: 'Conductores', icon: ConductorIcon },
   { name: 'Clientes', icon: Users },
   { name: 'Programación', icon: CalendarDays },
   { name: 'Despachos', icon: Truck },
@@ -95,6 +124,7 @@ const tabs = [
   { name: 'Pagos', icon: CreditCard },
   { name: 'Tiquetes', icon: Ticket },
   { name: 'Cancelaciones', icon: Ban },
+  { name: 'Reportes', icon: FileText },
 ]
 
 const nombres: Record<string, string> = {
@@ -323,7 +353,7 @@ export function Gestion({ token }: { token: Token }) {
      ========================================= */
 
   useEffect(() => {
-    if (tab === 'Clientes') {
+    if (tab === 'Clientes' || tab === 'Reportes') {
       B(false)
       E('')
       return
@@ -489,6 +519,38 @@ export function Gestion({ token }: { token: Token }) {
 
     const path =
       '/programacion/' + def[0] + '/' + row[def[1]]
+
+    if (tab === 'Buses' && row.estado === 'EN_MANTENIMIENTO') {
+      void save(
+        path,
+        'PUT',
+        {
+          placa: row.placa,
+          modelo: row.modelo,
+          capacidad: row.capacidad,
+          estado: 'DISPONIBLE',
+        },
+        'Bus activado correctamente.',
+      )
+
+      return
+    }
+
+    if (tab === 'Conductores' && row.estado === 'INACTIVO') {
+      void save(
+        path,
+        'PUT',
+        {
+          nombre: row.nombre,
+          documento: row.documento,
+          licencia: row.licencia,
+          estado: 'ACTIVO',
+        },
+        'Conductor activado correctamente.',
+      )
+
+      return
+    }
 
     if (tab === 'Rutas' && row.estado === 'INACTIVA') {
       void save(
@@ -758,7 +820,9 @@ export function Gestion({ token }: { token: Token }) {
               ? 'Resumen de ventas y actividad operativa.'
               : tab === 'Clientes'
                 ? 'Consulta los clientes registrados, sus compras y puntos.'
-                : 'Gestiona los registros y operaciones de ViajaYa.'}
+                : tab === 'Reportes'
+                  ? 'Genera informes y exporta los datos de ViajaYa.'
+                  : 'Gestiona los registros y operaciones de ViajaYa.'}
           </p>
         </div>
 
@@ -779,6 +843,8 @@ export function Gestion({ token }: { token: Token }) {
 
         {tab === 'Clientes' ? (
           <GestionClientes token={token} />
+        ) : tab === 'Reportes' ? (
+          <GestionReportes token={token} />
         ) : tab === 'Indicadores' ? (
           <AdminDashboard
             metrics={metrics}
@@ -1054,8 +1120,9 @@ export function Gestion({ token }: { token: Token }) {
                                 type="button"
                                 disabled={busy}
                                 className={
-                                  tab === 'Rutas' &&
-                                  r.estado === 'INACTIVA'
+                                  ((tab === 'Rutas' && r.estado === 'INACTIVA') ||
+                                  (tab === 'Conductores' && r.estado === 'INACTIVO') ||
+                                  (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
                                     ? 'gestion-activar'
                                     : 'gestion-desactivar'
                                 }
@@ -1063,8 +1130,9 @@ export function Gestion({ token }: { token: Token }) {
                               >
                                 <Power size={15} />
 
-                                {tab === 'Rutas' &&
-                                r.estado === 'INACTIVA'
+                                {((tab === 'Rutas' && r.estado === 'INACTIVA') ||
+                                  (tab === 'Conductores' && r.estado === 'INACTIVO') ||
+                                  (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
                                   ? 'Activar'
                                   : 'Desactivar'}
                               </button>

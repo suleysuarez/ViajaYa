@@ -1,0 +1,18 @@
+.reportes-module { display: grid; gap: 20px; }
+.reportes-filter, .reportes-card { padding: 24px; }
+.reportes-heading { display: flex; align-items: center; gap: 12px; color: #173b5b; margin-bottom: 18px; }
+.reportes-heading h2, .reportes-card h3 { margin: 0 0 6px; color: #173b5b; }
+.reportes-heading p, .reportes-card p, .reportes-note { margin: 0; color: #617b8d; font-size: 14px; line-height: 1.55; }
+.reportes-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 14px; }
+.reportes-fields label { display: grid; gap: 7px; font-weight: 700; color: #173b5b; min-width: 0; }
+.reportes-fields input, .reportes-fields select { width: 100%; min-width: 0; box-sizing: border-box; }
+.reportes-filter .reportes-note { margin-top: 16px; }
+.reportes-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)); gap: 18px; }
+.reportes-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.reportes-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #e1eff8; color: #173b5b; }
+.reportes-card p { flex: 1; }
+.reportes-buttons { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; margin-top: 8px; }
+.admin-shell .reportes-buttons button { flex: 1; justify-content: center; }
+.admin-shell .reportes-pdf { color: #af173b; }
+.admin-shell .reportes-excel { color: #176b46; }
+@media (max-width: 600px) { .reportes-filter, .reportes-card { padding: 16px; } }
