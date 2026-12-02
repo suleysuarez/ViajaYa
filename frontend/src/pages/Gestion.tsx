@@ -31,7 +31,7 @@ import {
 import { apiRequest, type Token } from '../services/api'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
-import { PAGE_SIZE, paginateRows, previousPageIfEmpty } from '../utils/pagination'
+import { PAGE_SIZE, paginateRows } from '../utils/pagination'
 
 import {
   AdminDashboard,
