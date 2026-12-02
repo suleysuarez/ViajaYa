@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useCities } from '../hooks/useCities'
 
 import {
   ArrowDownUp,
@@ -58,6 +59,12 @@ export function Home({
     destination: '',
     date: day(),
   })
+    // Ciudades sugeridas: del backend; solo el modo demostración usa las de ejemplo
+  const demoCities = [
+    ...new Set(routes.flatMap((r) => [r.origin, r.destination])),
+  ]
+  const apiCities = useCities([], !demo)
+  const cities = demo ? demoCities : apiCities
 
   const [result, setResult] = useState<Trip[] | null>(null)
   const [error, setError] = useState('')
@@ -277,14 +284,7 @@ export function Home({
 
           <datalist id="ciudades">
 
-            {[
-              ...new Set(
-                routes.flatMap((r) => [
-                  r.origin,
-                  r.destination,
-                ]),
-              ),
-            ].map((c) => (
+            {cities.map((c) => (
               <option key={c}>{c}</option>
             ))}
 

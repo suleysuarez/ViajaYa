@@ -1,75 +1,36 @@
 /* =============================================================================
    MIS COMPRAS (área del cliente)
    -----------------------------------------------------------------------------
-   Esta pantalla tiene dos partes:
+   1. <PurchaseFlow />  Proceso único de compra (components/PurchaseFlow.tsx),
+                        el mismo que usa la ruta "comprar".
+   2. Historial         Compras del cliente: pago, cancelación y paginación.
 
-   1. <EligeViaje />   Buscar salidas, elegir sillas y reservar (API real).
-   2. Historial        Compras del cliente: pago, cancelación y paginación.
-
-   Estilos: ./mis-compras.css
-   - Prefijo .ev-  →  parte "Elige tu viaje y tu asiento".
-   - Prefijo .mc-  →  historial de compras.
+   Estilos: ./MisCompras.css (prefijo .mc-) y ../components/PurchaseFlow.css.
    ============================================================================= */
 
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import {
-  Accessibility,
   ArrowLeft,
-  ArrowRight,
-  Armchair,
-  CalendarDays,
-  Check,
   ChevronLeft,
   ChevronRight,
-  ChevronsUp,
   CircleAlert,
   CreditCard,
-  Info,
-  MapPin,
   Search,
-  Star,
   Ticket as TicketIcon,
   XCircle,
 } from 'lucide-react'
 
-import { apiRequest, travelApi, type Token } from '../services/api'
-import type { Seat, Trip } from '../types/travel'
-import { clock, dateLabel, day, duration, go, money } from '../utils/format'
+import { PurchaseFlow } from '../components/PurchaseFlow'
+import { apiRequest, type Token } from '../services/api'
+import { PAGE_SIZE, previousPageIfEmpty } from '../utils/pagination'
+import { clock, colombiaTime, dateLabel, go, money } from '../utils/format'
 
 import './MisCompras.css'
 
 /* =============================================================================
    CONSTANTES Y TIPOS
    ============================================================================= */
-
-/** Máximo de sillas por compra. */
-const MAX_SEATS = 5
-
-/** Compras por página en el historial. */
-const PAGE_SIZE = 20
-
-/** Ciudades sugeridas en el buscador. */
-const CITIES = [
-  'Cúcuta',
-  'Pamplona',
-  'Ocaña',
-  'Tibú',
-  'Villa del Rosario',
-  'Los Patios',
-  'Chinácota',
-  'Ábrego',
-  'Sardinata',
-  'Convención',
-]
-
-type SeatKind = 'acc' | 'vip' | 'std'
-
-const KIND_LABEL: Record<SeatKind, string> = {
-  acc: 'Discapacitados',
-  vip: 'VIP',
-  std: 'Normal',
-}
 
 type Ticket = {
   clase_pasaje?: 'NORMAL' | 'PREMIUM' | null
@@ -103,26 +64,9 @@ type RefundQuote = {
   porcentaje_reembolso: number
 }
 
-type SearchQuery = {
-  origin: string
-  destination: string
-  date: string
-}
-
 /* =============================================================================
    UTILIDADES
    ============================================================================= */
-
-/** Normaliza un texto para comparar ciudades (sin tildes ni mayúsculas). */
-const normalize = (value: string) =>
-  value
-    .trim()
-    .toLocaleLowerCase('es')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-
-/** Las fechas del backend vienen en hora local de Colombia. */
-const toTimestamp = (value: string) => Date.parse(value + '-05:00')
 
 /** Clase CSS de la etiqueta según el estado de la compra o del tiquete. */
 function badgeClass(state: string) {
@@ -152,873 +96,8 @@ function orderTone(state: string) {
   return ''
 }
 
-/** Fila 1: discapacidad · Fila 2: VIP (o silla premium) · resto: normal. */
-function seatKind(rowIndex: number, seat: Seat): SeatKind {
-  if (rowIndex === 0) return 'acc'
-  if (rowIndex === 1 || seat.premium) return 'vip'
-  return 'std'
-}
-
-/** Agrupa las sillas en filas de 4 (2 + pasillo + 2). */
-function groupInRows(seats: Seat[]) {
-  const rows: Seat[][] = []
-
-  for (let i = 0; i < seats.length; i += 4) {
-    rows.push(seats.slice(i, i + 4))
-  }
-
-  return rows
-}
-
 /* =============================================================================
-   PARTE 1 · ELIGE TU VIAJE Y TU ASIENTO
-   ============================================================================= */
-
-/* ---------- Encabezado ---------- */
-
-function Hero() {
-  return (
-    <section className="ev-hero" aria-label="Encabezado">
-      <div className="ev-herotxt ev-up ev-d1">
-        <div className="ev-eyebrow">
-          <i />
-          Transporte intermunicipal
-        </div>
-
-        <h1>
-          <span>Comienza una nueva</span>
-          <strong>
-            aventura<b>.</b>
-          </strong>
-        </h1>
-
-        <svg className="ev-swoosh" viewBox="0 0 300 18" aria-hidden="true">
-          <path d="M4 14C70 2 190 2 296 9" />
-        </svg>
-
-        <span className="ev-region">
-          <MapPin size={18} aria-hidden="true" />
-          Norte de Santander
-        </span>
-      </div>
-    </section>
-  )
-}
-
-/* ---------- Buscador de ruta ---------- */
-
-function RouteSearch({
-  form,
-  onChange,
-  onSubmit,
-  loading,
-  error,
-}: {
-  form: SearchQuery
-  onChange: (form: SearchQuery) => void
-  onSubmit: (e: FormEvent) => void
-  loading: boolean
-  error: string
-}) {
-  return (
-    <form className="ev-glass ev-search ev-up ev-d2" onSubmit={onSubmit}>
-      <label className="ev-field">
-        <MapPin size={22} aria-hidden="true" />
-        <span>
-          Origen
-          <input
-            list="ev-ciudades"
-            value={form.origin}
-            placeholder="Ciudad de salida"
-            onChange={(e) => onChange({ ...form, origin: e.target.value })}
-            required
-          />
-        </span>
-      </label>
-
-      <label className="ev-field">
-        <MapPin size={22} aria-hidden="true" />
-        <span>
-          Destino
-          <input
-            list="ev-ciudades"
-            value={form.destination}
-            placeholder="Ciudad de llegada"
-            onChange={(e) => onChange({ ...form, destination: e.target.value })}
-            required
-          />
-        </span>
-      </label>
-
-      <label className="ev-field">
-        <CalendarDays size={22} aria-hidden="true" />
-        <span>
-          Fecha de salida
-          <input
-            type="date"
-            value={form.date}
-            min={day()}
-            onChange={(e) => onChange({ ...form, date: e.target.value })}
-            required
-          />
-        </span>
-      </label>
-
-      <button type="submit" className="ev-btn-red ev-searchbtn" disabled={loading}>
-        <Search size={20} aria-hidden="true" />
-        {loading ? 'Buscando…' : 'Buscar viajes'}
-      </button>
-
-      <datalist id="ev-ciudades">
-        {CITIES.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
-
-      {error && (
-        <p className="ev-msg ev-msg--bad" role="alert">
-          {error}
-        </p>
-      )}
-    </form>
-  )
-}
-
-/* ---------- Pasos de la compra ---------- */
-
-function Stepper({ stage }: { stage: 1 | 2 | 3 }) {
-  const items = ['Selecciona tu viaje', 'Elige tu silla', 'Confirma y paga']
-
-  return (
-    <ol className="ev-stepper" aria-label="Pasos de la compra">
-      {items.map((label, i) => {
-        const n = i + 1
-        const state = n < stage ? 'ev-done' : n === stage ? 'ev-on' : ''
-
-        return (
-          <li
-            key={label}
-            className={state}
-            aria-current={n === stage ? 'step' : undefined}
-          >
-            <b>{n < stage ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : n}</b>
-            {label}
-            {n < 3 && <span className="ev-line" aria-hidden="true" />}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
-/* ---------- Selector de salidas ---------- */
-
-function TripPicker({
-  trips,
-  query,
-  tripId,
-  loading,
-  onSelect,
-}: {
-  trips: Trip[]
-  query: SearchQuery
-  tripId: string
-  loading: boolean
-  onSelect: (id: string) => void
-}) {
-  const cheapest = trips.length ? Math.min(...trips.map((t) => t.price)) : 0
-  const dateText = dateLabel(Date.parse(query.date + 'T12:00:00-05:00'))
-
-  return (
-    <section className="ev-deps" aria-labelledby="ev-t-salidas">
-      <h2 id="ev-t-salidas">
-        {query.origin} → {query.destination}
-        <small>
-          {trips.length} {trips.length === 1 ? 'salida' : 'salidas'} el {dateText}
-        </small>
-      </h2>
-
-      {loading ? (
-        <p className="ev-empty" role="status">
-          Buscando salidas…
-        </p>
-      ) : !trips.length ? (
-        <p className="ev-empty">
-          No hay salidas para esa ruta y fecha. Prueba con otra.
-        </p>
-      ) : (
-        <div className="ev-deplist" role="radiogroup" aria-label="Salidas disponibles">
-          {trips.map((t) => (
-            <label
-              key={t.id}
-              className={'ev-dep' + (t.id === tripId ? ' ev-is-sel' : '')}
-            >
-              <input
-                type="radio"
-                name="ev-trip"
-                value={t.id}
-                checked={t.id === tripId}
-                aria-label={'Elegir salida de las ' + clock(t.departure)}
-                onChange={() => onSelect(t.id)}
-              />
-              <span className="ev-dep__time">
-                {clock(t.departure)} <s>→</s> {clock(t.arrival)}
-              </span>
-              <span className="ev-dep__meta">
-                Bus {t.bus} · {duration(t.departure, t.arrival)}
-              </span>
-              <span className="ev-dep__foot">
-                <strong>{money(t.price)}</strong>
-                <em>{t.available ?? 0} libres</em>
-              </span>
-              {t.price === cheapest && trips.length > 1 && (
-                <span className="ev-dep__tag">Más económico</span>
-              )}
-            </label>
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
-
-/* ---------- Tarjeta del viaje (izquierda) ---------- */
-
-function TripCard({
-  trip,
-  query,
-  selectedSeats,
-  total,
-}: {
-  trip?: Trip
-  query: SearchQuery
-  selectedSeats: Seat[]
-  total: number
-}) {
-  return (
-    <aside className="ev-card ev-up ev-d1" aria-label="Resumen de tu viaje">
-      <div className="ev-photo" aria-hidden="true">
-        <img src="/auth-background-hd.png" alt="" />
-      </div>
-
-      <h2>
-        {trip?.origin ?? query.origin}
-        <ArrowRight size={22} aria-hidden="true" />
-        {trip?.destination ?? query.destination}
-      </h2>
-
-      <p className="ev-when">
-        <CalendarDays size={18} aria-hidden="true" />
-        {trip ? dateLabel(trip.departure) : '—'}
-        <i aria-hidden="true">·</i>
-        {trip ? clock(trip.departure) : '—'}
-      </p>
-
-      <div className="ev-picked" aria-live="polite">
-        <small>Sillas elegidas</small>
-        {selectedSeats.length ? (
-          <span>
-            {selectedSeats.map((s) => (
-              <b key={s.id}>{s.number}</b>
-            ))}
-          </span>
-        ) : (
-          <em>Aún no has elegido una silla.</em>
-        )}
-      </div>
-
-      <div className="ev-total">
-        <small>Total a pagar</small>
-        <strong key={total}>
-          {money(total)} <span>COP</span>
-        </strong>
-      </div>
-    </aside>
-  )
-}
-
-/* ---------- Mapa de sillas (centro) ---------- */
-
-function SeatMap({
-  trip,
-  seats,
-  selected,
-  loading,
-  onToggle,
-}: {
-  trip?: Trip
-  seats: Seat[]
-  selected: number[]
-  loading: boolean
-  onToggle: (seat: Seat) => void
-}) {
-  const rows = groupInRows(seats)
-
-  const renderSeat = (s: Seat, rowIndex: number) => {
-    const isSelected = s.id !== undefined && selected.includes(s.id)
-    const unavailable = s.state !== 'Libre'
-    const kind = seatKind(rowIndex, s)
-
-    const className =
-      `ev-seat ev-${kind}` +
-      (unavailable ? ' ev-occ' : '') +
-      (isSelected ? ' ev-sel' : '')
-
-    const label =
-      `Silla ${s.number}, ${KIND_LABEL[kind]}, ` +
-      (unavailable
-        ? s.state.toLowerCase()
-        : isSelected
-          ? 'seleccionada'
-          : 'libre') +
-      (trip ? ', ' + money(trip.price + s.surcharge) : '')
-
-    return (
-      <button
-        key={s.id ?? s.number}
-        type="button"
-        className={className}
-        disabled={unavailable}
-        aria-pressed={isSelected}
-        aria-label={label}
-        onClick={() => onToggle(s)}
-      >
-        {kind === 'acc' && <Accessibility size={22} aria-hidden="true" />}
-        {kind === 'vip' && <Star size={20} fill="currentColor" aria-hidden="true" />}
-        <span>{s.number}</span>
-      </button>
-    )
-  }
-
-  const pickedAccessible = rows.some((row, i) =>
-    row.some((s) => i === 0 && s.id !== undefined && selected.includes(s.id)),
-  )
-
-  return (
-    <section className="ev-map ev-up ev-d2" aria-label="Mapa de sillas">
-      <ul className="ev-legend">
-        <li><Accessibility size={18} aria-hidden="true" /> Discapacitados</li>
-        <li><i className="ev-dot ev-dot--vip"><Star size={11} fill="currentColor" aria-hidden="true" /></i> VIP</li>
-        <li><i className="ev-dot" /> Normal</li>
-        <li><i className="ev-dot ev-dot--sel" /> Tu silla</li>
-        <li><i className="ev-dot ev-dot--occ" /> No disponible</li>
-      </ul>
-
-      <div className="ev-deck">
-        {!trip ? (
-          <p className="ev-empty">Elige una salida para ver las sillas.</p>
-        ) : loading && !seats.length ? (
-          <p className="ev-empty" role="status">
-            Consultando disponibilidad…
-          </p>
-        ) : (
-          rows.map((row, i) => (
-            <div className="ev-row" key={i}>
-              <span className="ev-rn" aria-hidden="true">
-                {i + 1}
-              </span>
-
-              {row.slice(0, 2).map((s) => renderSeat(s, i))}
-
-              <span className="ev-aisle" aria-hidden="true">
-                {i === 2 && <ChevronsUp size={26} />}
-              </span>
-
-              {row.slice(2).map((s) => renderSeat(s, i))}
-            </div>
-          ))
-        )}
-      </div>
-
-      {pickedAccessible && (
-        <p className="ev-msg ev-msg--info" role="status">
-          La fila 1 es de uso exclusivo para personas con discapacidad.
-        </p>
-      )}
-    </section>
-  )
-}
-
-/* ---------- Información y acciones (derecha) ---------- */
-
-function InfoPanel({
-  selectedCount,
-  busy,
-  onContinue,
-  onCancel,
-}: {
-  selectedCount: number
-  busy: boolean
-  onContinue: () => void
-  onCancel: () => void
-}) {
-  return (
-    <aside className="ev-side ev-up ev-d3">
-      <div className="ev-info">
-        <h2>
-          <Info size={22} aria-hidden="true" />
-          Información importante
-        </h2>
-
-        <ul>
-          <li>
-            <Accessibility size={22} aria-hidden="true" />
-            <span>
-              <b>Fila 1:</b> personas con discapacidad
-            </span>
-          </li>
-          <li className="ev-vip-i">
-            <Star size={20} fill="currentColor" aria-hidden="true" />
-            <span>
-              <b>Fila 2:</b> servicio VIP
-            </span>
-          </li>
-          <li>
-            <Armchair size={22} aria-hidden="true" />
-            <span>
-              <b>Resto de filas:</b> servicio normal
-            </span>
-          </li>
-        </ul>
-
-        <p>
-          Hasta {MAX_SEATS} sillas por compra. Tu reserva se mantiene 10 minutos
-          mientras pagas.
-        </p>
-      </div>
-
-      <button
-        type="button"
-        className="ev-btn-red ev-cta"
-        disabled={!selectedCount || busy}
-        onClick={onContinue}
-      >
-        {selectedCount ? 'Continuar' : 'Elige una silla'}
-        <ArrowRight size={22} aria-hidden="true" />
-      </button>
-
-      <button
-        type="button"
-        className="ev-cancel"
-        disabled={!selectedCount || busy}
-        onClick={onCancel}
-      >
-        Cancelar reserva
-      </button>
-    </aside>
-  )
-}
-
-/* ---------- Ventana: datos de los pasajeros ---------- */
-
-function PassengerDialog({
-  dialogRef,
-  trip,
-  seats,
-  total,
-  busy,
-  error,
-  onSubmit,
-  onClose,
-}: {
-  dialogRef: RefObject<HTMLDialogElement>
-  trip?: Trip
-  seats: Seat[]
-  total: number
-  busy: boolean
-  error: string
-  onSubmit: (e: FormEvent<HTMLFormElement>) => void
-  onClose: () => void
-}) {
-  return (
-    <dialog ref={dialogRef} aria-labelledby="ev-dlgT" onCancel={onClose}>
-      <form onSubmit={onSubmit}>
-        <h3 id="ev-dlgT">Datos de los pasajeros</h3>
-
-        {trip && (
-          <p style={{ fontSize: 14, color: 'var(--muted)' }}>
-            {trip.origin} → {trip.destination} · {dateLabel(trip.departure)} ·{' '}
-            {clock(trip.departure)}
-          </p>
-        )}
-
-        <div className="ev-pax">
-          {seats.map((s) => (
-            <fieldset key={s.id}>
-              <legend>
-                Silla {s.number}
-                {s.premium ? ' · Premium' : ''}
-              </legend>
-
-              <label>
-                Nombre completo
-                <input
-                  name={'nombre' + s.id}
-                  required
-                  minLength={3}
-                  autoComplete="off"
-                />
-              </label>
-
-              <label>
-                Documento
-                <input
-                  name={'documento' + s.id}
-                  required
-                  minLength={5}
-                  inputMode="numeric"
-                  autoComplete="off"
-                />
-              </label>
-            </fieldset>
-          ))}
-        </div>
-
-        <p className="ev-dlgtotal">
-          Total: <strong>{money(total)} COP</strong>
-        </p>
-
-        {error && (
-          <p className="ev-msg ev-msg--bad" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div className="ev-acts">
-          <button
-            type="button"
-            className="ev-btn-ghost"
-            disabled={busy}
-            onClick={onClose}
-          >
-            Cambiar sillas
-          </button>
-
-          <button type="submit" className="ev-btn-red" disabled={busy}>
-            {busy ? 'Reservando…' : 'Reservar'}
-          </button>
-        </div>
-      </form>
-    </dialog>
-  )
-}
-
-/* ---------- Pantalla completa (estado y llamadas a la API) ---------- */
-
-function EligeViaje({
-  token,
-  onPurchased,
-}: {
-  token: Token
-  onPurchased: () => void
-}) {
-  /* Búsqueda */
-  const [form, setForm] = useState<SearchQuery>({
-    origin: 'Cúcuta',
-    destination: 'Pamplona',
-    date: day(),
-  })
-  const [query, setQuery] = useState<SearchQuery>(form)
-
-  /* Datos del backend */
-  const [trips, setTrips] = useState<Trip[]>([])
-  const [tripId, setTripId] = useState('')
-  const [seats, setSeats] = useState<Seat[]>([])
-  const [selected, setSelected] = useState<number[]>([])
-
-  /* Estado de la interfaz */
-  const [loadingTrips, setLoadingTrips] = useState(true)
-  const [loadingSeats, setLoadingSeats] = useState(false)
-  const [error, setError] = useState('')
-  const [formError, setFormError] = useState('')
-  const [done, setDone] = useState('')
-  const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [attempt, setAttempt] = useState(0)
-  const [busy, setBusy] = useState(false)
-
-  const dialog = useRef<HTMLDialogElement>(null)
-  const lock = useRef(false)
-
-  /* ----- Consultar las salidas de la ruta y la fecha ----- */
-  useEffect(() => {
-    let active = true
-
-    setLoadingTrips(true)
-    setError('')
-
-    travelApi
-      .search(query)
-      .then((list) => {
-        if (!active) return
-
-        const sorted = [...list].sort((a, b) => a.departure - b.departure)
-
-        setTrips(sorted)
-        setTripId(sorted[0]?.id ?? '')
-        setSelected([])
-      })
-      .catch((e) => {
-        if (!active) return
-
-        setTrips([])
-        setTripId('')
-        setError((e as Error).message)
-      })
-      .finally(() => {
-        if (active) setLoadingTrips(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [query])
-
-  /* ----- Consultar las sillas del viaje elegido ----- */
-  useEffect(() => {
-    if (!tripId) {
-      setSeats([])
-      return
-    }
-
-    let active = true
-
-    setLoadingSeats(true)
-
-    travelApi
-      .seats(tripId)
-      .then((list) => {
-        if (!active) return
-
-        const sorted = [...list].sort((a, b) => a.number - b.number)
-
-        setSeats(sorted)
-
-        // Quita las sillas elegidas que ya no estén libres
-        setSelected((old) =>
-          old.filter((id) =>
-            sorted.some((s) => s.id === id && s.state === 'Libre'),
-          ),
-        )
-      })
-      .catch((e) => {
-        if (active) setError((e as Error).message)
-      })
-      .finally(() => {
-        if (active) setLoadingSeats(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [tripId, attempt])
-
-  /* ----- Valores derivados ----- */
-  const trip = trips.find((t) => t.id === tripId)
-
-  const selectedSeats = seats.filter(
-    (s) => s.id !== undefined && selected.includes(s.id),
-  )
-
-  const total = trip
-    ? selectedSeats.reduce((sum, s) => sum + trip.price + s.surcharge, 0)
-    : 0
-
-  /* ----- Acciones ----- */
-
-  function handleSearch(e: FormEvent) {
-    e.preventDefault()
-
-    if (normalize(form.origin) === normalize(form.destination)) {
-      setFormError('El origen y el destino deben ser diferentes.')
-      return
-    }
-
-    setFormError('')
-    setDone('')
-    setStep(1)
-    setQuery({ ...form })
-  }
-
-  function handleSelectTrip(id: string) {
-    setTripId(id)
-    setSelected([])
-    setDone('')
-    setStep(1)
-  }
-
-  function handleToggleSeat(seat: Seat) {
-    const id = seat.id
-
-    if (id === undefined || seat.state !== 'Libre' || busy) return
-
-    setDone('')
-    setStep(1)
-
-    setSelected((old) => {
-      if (old.includes(id)) return old.filter((x) => x !== id)
-      if (old.length < MAX_SEATS) return [...old, id]
-      return old
-    })
-  }
-
-  function handleCancelSelection() {
-    setSelected([])
-    setDone('')
-    setStep(1)
-  }
-
-  function openDialog() {
-    if (!selectedSeats.length) return
-
-    setFormError('')
-    setStep(2)
-
-    const d = dialog.current
-    if (!d) return
-
-    if (typeof d.showModal === 'function') d.showModal()
-    else d.setAttribute('open', '')
-  }
-
-  function closeDialog() {
-    dialog.current?.close()
-    setStep(1)
-  }
-
-  /** Crea la compra (reserva) en el backend. */
-  async function handleReserve(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-
-    if (lock.current || !trip || !selectedSeats.length) return
-
-    lock.current = true
-    setBusy(true)
-    setFormError('')
-
-    const values = new FormData(e.currentTarget)
-
-    try {
-      await apiRequest('/venta/compras', token, 'POST', {
-        id_viaje: Number(trip.id),
-        pasajeros: selectedSeats.map((s) => ({
-          id_silla: s.id,
-          nombre: values.get('nombre' + s.id),
-          documento: values.get('documento' + s.id),
-        })),
-      })
-
-      dialog.current?.close()
-      setSelected([])
-      setStep(3)
-      setDone(
-        'Reserva creada. Tienes 10 minutos para pagarla en tu historial, más abajo.',
-      )
-      setAttempt((n) => n + 1)
-      onPurchased()
-
-      // Lleva al cliente al historial para que pague
-      window.setTimeout(() => {
-        document
-          .getElementById('mc-historial')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 400)
-    } catch (ex) {
-      setFormError((ex as Error).message)
-      setAttempt((n) => n + 1)
-    } finally {
-      lock.current = false
-      setBusy(false)
-    }
-  }
-
-  /* ----- Pantalla ----- */
-  const stage: 1 | 2 | 3 = !trip ? 1 : step === 1 ? 2 : 3
-
-  return (
-    <div className="ev">
-      <div className="ev-page">
-        <div className="ev-bg" aria-hidden="true">
-          <img src="/auth-background-hd.png" alt="" />
-        </div>
-        <div className="ev-bgveil" aria-hidden="true" />
-
-        <div className="ev-wrap">
-          <Hero />
-
-          <RouteSearch
-            form={form}
-            onChange={setForm}
-            onSubmit={handleSearch}
-            loading={loadingTrips}
-            error={formError}
-          />
-
-          <section className="ev-glass ev-board ev-up ev-d3">
-            <Stepper stage={stage} />
-
-            {done && (
-              <p className="ev-msg ev-msg--ok" role="status">
-                {done}
-              </p>
-            )}
-
-            {error && (
-              <p className="ev-msg ev-msg--bad" role="alert">
-                {error}
-              </p>
-            )}
-
-            <TripPicker
-              trips={trips}
-              query={query}
-              tripId={tripId}
-              loading={loadingTrips}
-              onSelect={handleSelectTrip}
-            />
-
-            <div className="ev-cols">
-              <TripCard
-                trip={trip}
-                query={query}
-                selectedSeats={selectedSeats}
-                total={total}
-              />
-
-              <SeatMap
-                trip={trip}
-                seats={seats}
-                selected={selected}
-                loading={loadingSeats}
-                onToggle={handleToggleSeat}
-              />
-
-              <InfoPanel
-                selectedCount={selectedSeats.length}
-                busy={busy}
-                onContinue={openDialog}
-                onCancel={handleCancelSelection}
-              />
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <PassengerDialog
-        dialogRef={dialog}
-        trip={trip}
-        seats={selectedSeats}
-        total={total}
-        busy={busy}
-        error={formError}
-        onSubmit={handleReserve}
-        onClose={closeDialog}
-      />
-    </div>
-  )
-}
-
-/* =============================================================================
-   PARTE 2 · HISTORIAL DE COMPRAS
+   HISTORIAL DE COMPRAS
    ============================================================================= */
 
 /* ---------- Pago de una reserva pendiente ---------- */
@@ -1131,7 +210,7 @@ function TicketRow({
   onCloseQuote: () => void
 }) {
   const canCancel =
-    ticket.estado === 'ACTIVO' && toTimestamp(ticket.salida) > now
+    ticket.estado === 'ACTIVO' && colombiaTime(ticket.salida) > now
 
   const isQuoting = quote?.id === ticket.id_tiquete
 
@@ -1223,7 +302,7 @@ function OrderCard({
 
   const remaining = Math.max(
     0,
-    Math.ceil((toTimestamp(order.fecha_expiracion) - now) / 1000),
+    Math.ceil((colombiaTime(order.fecha_expiracion) - now) / 1000),
   )
 
   const state =
@@ -1246,9 +325,9 @@ function OrderCard({
             {first && (
               <>
                 {' · '}
-                {dateLabel(toTimestamp(first.salida))}
+                {dateLabel(colombiaTime(first.salida))}
                 {' · '}
-                {clock(toTimestamp(first.salida))}
+                {clock(colombiaTime(first.salida))}
               </>
             )}
           </p>
@@ -1294,17 +373,20 @@ function OrderCard({
 function Pagination({
   page,
   count,
+  isLast,
   disabled,
   onPrevious,
   onNext,
 }: {
   page: number
   count: number
+  isLast: boolean
   disabled: boolean
   onPrevious: () => void
   onNext: () => void
 }) {
   if (page === 1 && count < PAGE_SIZE) return null
+  if (count === 0) return null
 
   return (
     <div className="mc__pager">
@@ -1323,7 +405,7 @@ function Pagination({
       <button
         type="button"
         className="mc-btn mc-btn--ghost"
-        disabled={count < PAGE_SIZE || disabled}
+        disabled={count < PAGE_SIZE || isLast || disabled}
         onClick={onNext}
       >
         Siguiente
@@ -1346,6 +428,7 @@ export function MisCompras({
 }) {
   const [orders, setOrders] = useState<Order[]>([])
   const [page, setPage] = useState(1)
+  const [lastPage, setLastPage] = useState<number | null>(null)
   const [reload, setReload] = useState(0)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -1367,6 +450,15 @@ export function MisCompras({
     )
       .then((list) => {
         if (!active) return
+
+        // Página vacía (por ejemplo, la última tenía justo 20): vuelve a la anterior
+        const back = previousPageIfEmpty(page, list.length)
+
+        if (back !== null) {
+          setLastPage(back)
+          setPage(back)
+          return
+        }
 
         setOrders(list)
         setNow(Date.now())
@@ -1408,6 +500,7 @@ export function MisCompras({
     } catch (e) {
       setError((e as Error).message)
     } finally {
+      setLastPage(null)
       setReload((n) => n + 1)
       setBusy(false)
       lock.current = false
@@ -1440,10 +533,11 @@ export function MisCompras({
   return (
     <main className="mc">
       {/* Parte 1: elegir viaje y sillas */}
-      <EligeViaje
+      <PurchaseFlow
         token={token}
         onPurchased={() => {
           setPage(1)
+          setLastPage(null)
           setReload((n) => n + 1)
         }}
       />
@@ -1524,6 +618,7 @@ export function MisCompras({
 
           <Pagination
             page={page}
+            isLast={page === lastPage}
             count={orders.length}
             disabled={loading || busy}
             onPrevious={() => changePage(-1)}

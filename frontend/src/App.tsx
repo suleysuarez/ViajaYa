@@ -10,7 +10,8 @@ import {
 import { Home } from './pages/Home'
 import { Gestion } from './pages/Gestion'
 import { MisCompras } from './pages/MisCompras'
-import { SeatMap } from './pages/SeatMap'
+//import { SeatMap } from './pages/SeatMap'
+import { PurchaseFlow } from './components/PurchaseFlow'
 import { initialCatalog } from './data/catalog'
 import { Admin } from './pages/Admin'
 import { Checkout } from './pages/Checkout'
@@ -356,10 +357,11 @@ function Platform({ access }: { access: Access }) {
     !access.demo
   ) {
     content = (
-      <SeatMap
+        <PurchaseFlow
         key={trip.id}
-        trip={trip}
+        initialTrip={trip}
         token={member ? access.token : undefined}
+        onPurchased={() => go('cuenta')}
       />
     )
   }
