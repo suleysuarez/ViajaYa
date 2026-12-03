@@ -41,6 +41,7 @@ def reembolso(db: Connection, id: int, user: int, confirmar: bool) -> dict:
         ops.cambiar_estado_tiquete(db, id, "CANCELADO")
 
         cid = t["id_compra"]
+        ops.liberar_reserva_confirmada(db, cid, t["id_viaje"], t["id_silla"])
         ops.sumar_reembolso(db, cid, monto)
 
         restante = ops.suma_activa(db, cid)
@@ -50,3 +51,10 @@ def reembolso(db: Connection, id: int, user: int, confirmar: bool) -> dict:
         ops.restar_puntos_usuario(db, user, anteriores - puntos)
 
     return {"monto_reembolso": monto, "porcentaje_reembolso": tasa}
+
+
+def verificar_consistencia_reservas(db: Connection) -> list[dict]:
+    """Retorna tiquetes cancelados cuya reserva asociada siga en CONFIRMADA."""
+    from app.repositories.venta import operaciones as ops
+
+    return ops.inconsistencias_reserva_cancelacion(db)

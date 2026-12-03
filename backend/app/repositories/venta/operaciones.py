@@ -10,7 +10,11 @@ from app.repositories.venta import compra as compra_repo
 from app.repositories.venta import pago as pago_repo
 from app.repositories.venta import reserva_silla as reserva_repo
 from app.repositories.venta import tiquete as tiquete_repo
-from app.services.venta.cancelacion_service import porcentaje, reembolso
+from app.services.venta.cancelacion_service import (
+    porcentaje,
+    reembolso,
+    verificar_consistencia_reservas,
+)
 from app.services.venta.compra_service import abandonar, detalle, historial
 from app.services.venta.pago_service import pagar
 from app.services.venta.reserva_service import reservar
@@ -38,9 +42,11 @@ rechazar_pendientes = pago_repo.rechazar_pendientes
 reservas_por_compra = reserva_repo.listar_por_compra
 crear_reserva = reserva_repo.crear
 liberar = reserva_repo.liberar
+liberar_reserva_confirmada = reserva_repo.liberar_confirmada
 expirar = reserva_repo.expirar
 confirmar_reservas = reserva_repo.confirmar
 compra_vencida = reserva_repo.vencida
+inconsistencias_reserva_cancelacion = reserva_repo.inconsistencias_cancelacion
 
 tiquetes_por_compra = tiquete_repo.listar_por_compra
 tiquetes_de_usuario = tiquete_repo.listar_por_usuario
@@ -75,7 +81,9 @@ __all__ = [
     "filas",
     "historial",
     "ids_compra_usuario",
+    "inconsistencias_reserva_cancelacion",
     "liberar",
+    "liberar_reserva_confirmada",
     "listar_tiquetes",
     "obtener_tiquete",
     "pagar",
@@ -96,4 +104,5 @@ __all__ = [
     "tiquete_de_usuario",
     "tiquetes_de_usuario",
     "tiquetes_por_compra",
+    "verificar_consistencia_reservas",
 ]
