@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     Numeric,
     SmallInteger,
@@ -28,6 +29,7 @@ class Viaje(Base):
         CheckConstraint("fecha_llegada_estimada > fecha_salida + hora_salida"),
         CheckConstraint("precio >= 0"),
         CheckConstraint("estado IN ('PROGRAMADO','EN_CURSO','FINALIZADO','CANCELADO')"),
+        Index("ix_viaje_fecha", "fecha_salida", "id_ruta"),
     )
 
     id_viaje: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)

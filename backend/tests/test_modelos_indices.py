@@ -1,0 +1,87 @@
+"""Verifica que los modelos SQLAlchemy declaren los índices de las migraciones."""
+
+from sqlalchemy.dialects import postgresql
+
+from app.models import Base
+
+INDICES_ESPERADOS = {
+    ("tiquete", "uq_tiquete_activo"): {
+        "columnas": ["id_viaje", "id_silla"],
+        "unique": True,
+        "where": "estado = 'ACTIVO'",
+    },
+    ("reserva_silla", "uq_reserva_activa"): {
+        "columnas": ["id_viaje", "id_silla"],
+        "unique": True,
+        "where": "estado = 'ACTIVA'",
+    },
+    ("uso_asistente", "ix_asistente"): {
+        "columnas": ["clave", "fecha_hora"],
+        "unique": False,
+        "where": None,
+    },
+    ("viaje", "ix_viaje_fecha"): {
+        "columnas": ["fecha_salida", "id_ruta"],
+        "unique": False,
+        "where": None,
+    },
+    ("ruta", "ix_ruta_busqueda"): {
+        "columnas": ["origen", "destino"],
+        "unique": False,
+        "where": None,
+    },
+    ("compra", "ix_compra_usuario"): {
+        "columnas": ["id_usuario"],
+        "unique": False,
+        "where": None,
+    },
+    ("tiquete", "ix_tiquete_compra"): {
+        "columnas": ["id_compra"],
+        "unique": False,
+        "where": None,
+    },
+    ("pago", "ix_pago_compra"): {
+        "columnas": ["id_compra"],
+        "unique": False,
+        "where": None,
+    },
+    ("reserva_silla", "ix_reserva_vence"): {
+        "columnas": ["fecha_expiracion"],
+        "unique": False,
+        "where": "estado = 'ACTIVA'",
+    },
+    ("conversacion_asistente", "ix_conversacion_usuario"): {
+        "columnas": ["id_usuario", "actualizado_en"],
+        "unique": False,
+        "where": None,
+    },
+    ("mensaje_asistente", "ix_mensaje_conversacion"): {
+        "columnas": ["id_conversacion", "id_mensaje"],
+        "unique": False,
+        "where": None,
+    },
+}
+
+
+def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
+    """Los 11 índices definidos en 0001 y 0003 existen en Base.metadata."""
+    dialecto_pg = postgresql.dialect()
+    indices_actuales = {
+        (tabla.name, indice.name): indice
+        for tabla in Base.metadata.tables.values()
+        for indice in tabla.indexes
+    }
+
+    assert set(indices_actuales) == set(INDICES_ESPERADOS)
+
+    for clave, esperado in INDICES_ESPERADOS.items():
+        indice = indices_actuales[clave]
+        assert [col.name for col in indice.columns] == esperado["columnas"]
+        assert bool(indice.unique) is esperado["unique"]
+
+        clausula_where = indice.dialect_options["postgresql"].get("where")
+        if esperado["where"] is None:
+            assert clausula_where is None
+        else:
+            assert clausula_where is not None
+            assert str(clausula_where.compile(dialect=dialecto_pg)) == esperado["where"]

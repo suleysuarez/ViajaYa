@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     String,
 )
@@ -19,6 +20,7 @@ class ConversacionAsistente(Base):
     """Cada conversación pertenece exclusivamente al usuario autenticado."""
 
     __tablename__ = "conversacion_asistente"
+    __table_args__ = (Index("ix_conversacion_usuario", "id_usuario", "actualizado_en"),)
 
     id_conversacion: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     id_usuario: Mapped[int] = mapped_column(Integer, ForeignKey("usuario.id_usuario"))

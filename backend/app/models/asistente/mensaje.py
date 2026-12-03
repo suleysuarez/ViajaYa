@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -20,7 +21,10 @@ class MensajeAsistente(Base):
     """Solo se almacenan mensajes del usuario y respuestas del asistente."""
 
     __tablename__ = "mensaje_asistente"
-    __table_args__ = (CheckConstraint("rol IN ('USUARIO','ASISTENTE')"),)
+    __table_args__ = (
+        CheckConstraint("rol IN ('USUARIO','ASISTENTE')"),
+        Index("ix_mensaje_conversacion", "id_conversacion", "id_mensaje"),
+    )
 
     id_mensaje: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     id_conversacion: Mapped[int] = mapped_column(
