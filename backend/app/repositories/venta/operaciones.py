@@ -20,6 +20,8 @@ filas = base.filas
 primero = base.primero
 
 compra = compra_repo.obtener
+bloquear_usuario = compra_repo.bloquear_usuario
+pendientes_usuario = compra_repo.pendientes_usuario
 crear_compra = compra_repo.crear
 ids_compra_usuario = compra_repo.ids_por_usuario
 cambiar_estado = compra_repo.cambiar_estado
@@ -61,6 +63,7 @@ __all__ = [
     "actualizar_pago",
     "anular_pendientes",
     "asignar_puntos",
+    "bloquear_usuario",
     "cambiar_estado",
     "cambiar_estado_tiquete",
     "compra",
@@ -82,6 +85,7 @@ __all__ = [
     "pago_de_usuario",
     "pagos_pendientes",
     "pagos_por_compra",
+    "pendientes_usuario",
     "porcentaje",
     "primero",
     "rechazar_pendientes",
