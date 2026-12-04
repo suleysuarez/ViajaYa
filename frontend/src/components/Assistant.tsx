@@ -3,9 +3,15 @@ import { MessageCircle, Plus, RotateCcw, Send, Square, Trash2, X } from 'lucide-
 import {
   asistenteApi,
   type Conversacion,
+  type Cupo,
   type EventoAsistente,
   type Token,
 } from '../services/api'
+import {
+  exhaustedWindow,
+  quotaExhaustedText,
+  quotaText,
+} from '../utils/assistant'
 
 type Item = {
   id: string
@@ -41,11 +47,13 @@ export function Assistant({
   const [estado, setEstado] = useState<Estado>('desconectado')
   const [error, setError] = useState<string | null>(null)
   const [ultima, setUltima] = useState<string | null>(null)
+  const [cupo, setCupo] = useState<Cupo | null>(null)
   const field = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const abort = useRef<AbortController | null>(null)
   const disponible = registered && !demo && Boolean(token)
+  const agotado = cupo ? exhaustedWindow(cupo) !== null : false
 
   const recargar = useCallback(async () => {
     if (!token || !registered || demo) return
@@ -58,9 +66,22 @@ export function Assistant({
     }
   }, [token, registered, demo])
 
+  const cargarCupo = useCallback(async () => {
+    if (!token || !registered || demo) return
+    try {
+      setCupo(await asistenteApi.cupo(token))
+    } catch {
+      /* si falla, el chat sigue funcionando sin mostrar el cupo */
+    }
+  }, [token, registered, demo])
+
   useEffect(() => {
     if (open) void recargar()
   }, [open, recargar])
+
+  useEffect(() => {
+    if (open) void cargarCupo()
+  }, [open, cargarCupo])
 
   useEffect(() => {
     if (open) field.current?.focus()
@@ -123,8 +144,10 @@ export function Assistant({
       try {
         await asistenteApi.enviar(texto, token, conversacionId, manejar, control.signal)
         await recargar()
+        await cargarCupo()
       } catch (e) {
         if (!control.signal.aborted) {
+          void cargarCupo()
           const mensaje = (e as Error).message
           setError(mensaje)
           setMensajes((actuales) =>
@@ -140,7 +163,7 @@ export function Assistant({
         setBusy(false)
       }
     },
-    [token, disponible, conversacionId, recargar],
+    [token, disponible, conversacionId, recargar, cargarCupo],
   )
 
   const seleccionar = async (id: number) => {
@@ -162,23 +185,19 @@ export function Assistant({
     }
   }
 
-  const nueva = async () => {
+  /** La conversación se crea en el servidor con el primer mensaje, no antes. */
+  const nueva = () => {
     if (busy) abort.current?.abort()
     setConversacionId(null)
     setMensajes([])
     setError(null)
-    if (!token || !disponible) return
-    try {
-      const creada = await asistenteApi.crearConversacion(token)
-      setConversacionId(creada.id_conversacion)
-      await recargar()
-    } catch (e) {
-      setError((e as Error).message)
-    }
   }
 
   const borrar = async (id: number) => {
     if (!token || !disponible || busy) return
+    if (!window.confirm('¿Eliminar esta conversación? Esta acción no se puede deshacer.')) {
+      return
+    }
     try {
       await asistenteApi.eliminarConversacion(id, token)
       if (id === conversacionId) {
@@ -224,6 +243,18 @@ export function Assistant({
                   : 'Asistente disponible para clientes'}
           </div>
 
+          <p className="chat-aviso chat-aviso--info">
+            El asistente solo responde sobre viajes, rutas y políticas de ViajaYa. Las
+            predicciones son estimaciones basadas en datos históricos. Desde el chat no se
+            puede comprar ni cancelar: hazlo en «Mis viajes».
+          </p>
+
+          {disponible && cupo && (
+            <p className={'chat-cupo' + (agotado ? ' chat-cupo--agotado' : '')} role="status">
+              {agotado ? quotaExhaustedText(cupo) : quotaText(cupo)}
+            </p>
+          )}
+
           {demo && (
             <p className="chat-aviso">
               Modo demo: el asistente inteligente requiere una sesión real de ViajaYa.
@@ -240,7 +271,9 @@ export function Assistant({
                 <select
                   id="chat-conversacion"
                   value={conversacionId ?? ''}
-                  onChange={(e) => void seleccionar(Number(e.target.value))}
+                  onChange={(e) =>
+                    e.target.value === '' ? nueva() : void seleccionar(Number(e.target.value))
+                  }
                   disabled={busy}
                 >
                   <option value="">Nueva conversación</option>
@@ -254,7 +287,7 @@ export function Assistant({
                   className="icon"
                   aria-label="Nueva conversación"
                   title="Nueva conversación"
-                  onClick={() => void nueva()}
+                  onClick={nueva}
                   disabled={busy}
                 >
                   <Plus size={16} />
@@ -276,7 +309,7 @@ export function Assistant({
                 <div className="chat-sugerencias">
                   <p>¿En qué puedo ayudarte hoy?</p>
                   {SUGERENCIAS.map((s) => (
-                    <button key={s} onClick={() => void enviar(s)} disabled={busy}>
+                    <button key={s} onClick={() => void enviar(s)} disabled={busy || agotado}>
                       {s}
                     </button>
                   ))}
@@ -318,9 +351,15 @@ export function Assistant({
             <input
               ref={field}
               aria-label="Consulta al asistente"
-              placeholder={disponible ? 'Pregunta sobre tus viajes o rutas…' : 'Inicia sesión para consultar'}
+              placeholder={
+                agotado
+                  ? 'Cupo agotado por ahora'
+                  : disponible
+                    ? 'Pregunta sobre tus viajes o rutas…'
+                    : 'Inicia sesión para consultar'
+              }
               required
-              disabled={!disponible || busy}
+              disabled={!disponible || busy || agotado}
               value={input}
               maxLength={1000}
               onChange={(e) => setInput(e.target.value)}
@@ -330,7 +369,7 @@ export function Assistant({
                 <Square size={16} />
               </button>
             ) : (
-              <button aria-label="Enviar consulta" disabled={!disponible}>
+              <button aria-label="Enviar consulta" disabled={!disponible || agotado}>
                 <Send size={16} />
               </button>
             )}

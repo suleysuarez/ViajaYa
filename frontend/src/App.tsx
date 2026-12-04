@@ -10,6 +10,7 @@ import {
 import { Home } from './pages/Home'
 import { Gestion } from './pages/Gestion'
 import { MisCompras } from './pages/MisCompras'
+import { Perfil } from './pages/Perfil'
 //import { SeatMap } from './pages/SeatMap'
 import { PurchaseFlow } from './components/PurchaseFlow'
 import { Checkout } from './pages/Checkout'
@@ -92,6 +93,7 @@ function Platform({ access }: { access: Access }) {
       ({
         inicio: 'Busca tu viaje',
         cuenta: 'Mis viajes',
+        perfil: 'Mi perfil',
         admin: 'Administración',
         comprar: 'Compra de tiquetes',
         registro: 'Crear cuenta',
@@ -368,7 +370,7 @@ function Platform({ access }: { access: Access }) {
      ========================================= */
 
   else if (
-    ['cuenta', 'comprar', 'admin', 'sesion']
+    ['cuenta', 'perfil', 'comprar', 'admin', 'sesion']
       .includes(page) &&
     !member
   ) {
@@ -402,6 +404,18 @@ function Platform({ access }: { access: Access }) {
         selected={Boolean(trip)}
       />
     )
+  }
+    /* =========================================
+     PERFIL REAL DEL CLIENTE
+     ========================================= */
+
+  else if (
+    page === 'perfil' &&
+    member?.role === 'cliente' &&
+    !access.demo &&
+    access.token
+  ) {
+    content = <Perfil token={access.token} />
   }
 
   /* =========================================
@@ -612,6 +626,13 @@ function Platform({ access }: { access: Access }) {
                     Mis viajes
                   </a>
                 )}
+                
+                {member?.role === 'cliente' &&
+                  !access.demo && (
+                    <a href="#perfil">
+                      Mi perfil
+                    </a>
+                  )}
               </>
             )}
 
