@@ -1,0 +1,35 @@
+
+# Environment files and credentials
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+
+# Virtual environments
+.venv/
+venv/
+
+# Python cache
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Version control and editors
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+*.log
+.DS_Store
