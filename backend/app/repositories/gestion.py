@@ -323,3 +323,88 @@ def contar_clientes(
     )
 
     return int(resultado["total"])
+
+
+
+# M13: consultas administrativas paginadas.
+
+_LISTADOS_ADMIN = {
+    "rutas": (
+        "SELECT * FROM ruta",
+        "id_ruta",
+    ),
+    "buses": (
+        "SELECT * FROM bus",
+        "id_bus",
+    ),
+    "conductores": (
+        "SELECT * FROM conductor",
+        "id_conductor",
+    ),
+    "viajes": (
+        "SELECT v.*, r.origen, r.destino FROM viaje v "
+        "JOIN ruta r USING(id_ruta)",
+        "fecha_salida, hora_salida, id_viaje",
+    ),
+}
+
+
+def listar_paginado(
+    db: Connection,
+    recurso: str,
+    buscar: str | None,
+    estado: str | None,
+    limite: int,
+    desplazamiento: int,
+) -> dict:
+    consulta, orden = _LISTADOS_ADMIN[recurso]
+
+    condiciones = []
+    params = {}
+
+    for i, termino in enumerate((buscar or "").split()):
+        clave = f"buscar_{i}"
+        condiciones.append(
+            f"strpos(translate(lower(CAST(registro AS TEXT)), "
+            f"'???????_', 'aeiouun '), "
+            f"translate(lower(CAST(:{clave} AS TEXT)), "
+            f"'???????_', 'aeiouun ')) > 0"
+        )
+        params[clave] = termino
+
+    if estado:
+        condiciones.append("CAST(registro.estado AS TEXT) = :estado")
+        params["estado"] = estado
+
+    origen = f"FROM ({consulta}) AS registro"
+
+    where = (
+        " WHERE " + " AND ".join(condiciones)
+        if condiciones
+        else ""
+    )
+
+    total = db.scalar(
+        text(f"SELECT COUNT(*) {origen}{where}"),
+        params,
+    )
+
+    estados = filas(
+        db,
+        f"SELECT DISTINCT estado {origen} ORDER BY estado",
+    )
+
+    registros = filas(
+        db,
+        f"SELECT registro.* {origen}{where} "
+        f"ORDER BY {orden} LIMIT :limite OFFSET :desplazamiento",
+        **params,
+        limite=limite,
+        desplazamiento=desplazamiento,
+    )
+
+    return {
+        "registros": registros,
+        "total": int(total or 0),
+        "estados": [item["estado"] for item in estados],
+    }

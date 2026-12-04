@@ -18,9 +18,10 @@ from app.schemas.gestion import Asignar, Bus, Categoria, Ruta, Salida
 from app.services import gestion as service
 
 
-def test_router_conserva_24_endpoints():
+def test_router_conserva_25_endpoints():
     expected = {
         ("GET", "/programacion/admin/rutas"),
+        ("GET", "/programacion/admin/listados/{recurso}"),
         ("POST", "/programacion/rutas"),
         ("PUT", "/programacion/rutas/{id}"),
         ("DELETE", "/programacion/rutas/{id}"),

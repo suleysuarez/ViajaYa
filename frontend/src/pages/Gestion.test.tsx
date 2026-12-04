@@ -58,16 +58,22 @@ describe('Panel administrativo', () => {
         }
       }
 
-      if (path === '/programacion/admin/rutas') {
-        return [{
+      if (path.startsWith('/programacion/admin/listados/rutas?')) {
+        return { registros: [{
           id_ruta: 1,
           origen: 'Pamplona',
           destino: 'Cúcuta',
           distancia_km: 75,
           duracion_estimada_min: 120,
           precio_base: 25000,
-          estado: 'ACTIVO',
-        }]
+          estado: 'ACTIVA',
+        }],
+          total: 1,
+          estados: ['ACTIVA'],
+          page: 1,
+          size: 20,
+          total_paginas: 1,
+        }
       }
 
       return []
@@ -88,7 +94,7 @@ describe('Panel administrativo', () => {
     ).toBeInTheDocument()
 
     expect(mocks.apiRequest).toHaveBeenCalledWith(
-      '/programacion/admin/rutas',
+      expect.stringContaining('/programacion/admin/listados/rutas?'),
       token
     )
   })

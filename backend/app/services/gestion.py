@@ -220,3 +220,31 @@ def compras_cliente(
         size,
         (page - 1) * size,
     )
+
+
+
+# M13: servicio de listados administrativos.
+
+def listar_paginado(
+    db: Connection,
+    recurso: str,
+    buscar: str | None,
+    estado: str | None,
+    page: int,
+    size: int,
+) -> dict:
+    resultado = repo.listar_paginado(
+        db,
+        recurso,
+        buscar.strip() if buscar else None,
+        estado,
+        size,
+        (page - 1) * size,
+    )
+
+    return {
+        **resultado,
+        "page": page,
+        "size": size,
+        "total_paginas": (resultado["total"] + size - 1) // size,
+    }

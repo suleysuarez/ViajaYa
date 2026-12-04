@@ -34,7 +34,7 @@ import {
 import { apiRequest, type Token } from '../services/api'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
-import { PAGE_SIZE, paginateRows } from '../utils/pagination'
+import { PAGE_SIZE } from '../utils/pagination'
 
 import {
   AdminDashboard,
@@ -49,15 +49,16 @@ import './admin-dashboard.css'
 
 type Row = Record<string, string | number>
 
-//const PAGE_SIZE = 20
+type PaginatedRows = {
+  registros: Row[]
+  total: number
+  estados: string[]
+  page: number
+  size: number
+  total_paginas: number
+}
 
-const normalizeSearch = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .trim()
+//const PAGE_SIZE = 20
 
 const catalogos = {
   Rutas: [
@@ -281,6 +282,9 @@ export function Gestion({ token }: { token: Token }) {
   const [page, P] = useState(1)
   const [hasNextRemote, setHasNextRemote] = useState(false)
 
+  const [totalRecords, setTotalRecords] = useState(0)
+  const [remoteStates, setRemoteStates] = useState<string[]>([])
+
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
 
@@ -305,44 +309,13 @@ export function Gestion({ token }: { token: Token }) {
 
   const canFilter = Boolean(def || sched)
 
-  const searchTerms = normalizeSearch(search)
-    .split(/\s+/)
-    .filter(Boolean)
-
-  const statusOptions = [
-    ...new Set(
-      [
-        ...rows.map((r) => String(r.estado ?? '')),
-        statusFilter,
-      ].filter(Boolean),
-    ),
-  ].sort()
-
-  const filteredRows = canFilter
-    ? rows.filter((row) => {
-        const content = normalizeSearch(
-          Object.values(row).join(' '),
-        )
-
-        return (
-          searchTerms.every((term) =>
-            content.includes(term),
-          ) &&
-          (!statusFilter ||
-            row.estado === statusFilter)
-        )
-      })
-    : rows
-
-  // Listas filtradas en el cliente: la página siempre cae dentro del rango válido
-  const paged = paginateRows(filteredRows, page, PAGE_SIZE)
-  const totalPages = paged.pages
-  const currentPage = canFilter ? paged.page : page
-
-  const remotePage = canFilter ? 1 : page
+  const statusOptions = remoteStates
+  const filteredRows = rows
+  const totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE))
+  const currentPage = page
+  const remotePage = page
   const offset = (currentPage - 1) * PAGE_SIZE
-
-  const visibleRows = canFilter ? paged.rows : filteredRows
+  const visibleRows = rows
 
   const hasNext = canFilter
     ? currentPage < totalPages
@@ -376,17 +349,26 @@ export function Gestion({ token }: { token: Token }) {
 
         if (active) K(k)
       } else {
-        const path = def
-          ? '/programacion/admin/' + def[0]
-          : sched
-            ? '/programacion/admin/viajes'
-            : '/venta/admin/' +
-              tab.toLowerCase() +
-              '?size=' + PAGE_SIZE +
-              '&page=' + remotePage
+        const params = new URLSearchParams({
+          page: String(remotePage),
+          size: String(PAGE_SIZE),
+          buscar: search.trim(),
+          estado: statusFilter,
+        })
 
-        const [items, options, s] = await Promise.all([
-          apiRequest<Row[]>(path, token),
+        const path = canFilter
+          ? '/programacion/admin/listados/' +
+            (def ? def[0] : 'viajes') +
+            '?' + params.toString()
+          : '/venta/admin/' +
+            tab.toLowerCase() +
+            '?size=' + PAGE_SIZE +
+            '&page=' + remotePage
+
+        const [response, options, s] = await Promise.all([
+          canFilter
+            ? apiRequest<PaginatedRows>(path, token)
+            : apiRequest<Row[]>(path, token),
 
           sched
             ? Promise.all(
@@ -411,6 +393,11 @@ export function Gestion({ token }: { token: Token }) {
             : Promise.resolve([]),
         ])
 
+        const paginated = Array.isArray(response) ? null : response
+        const items = Array.isArray(response)
+          ? response
+          : response.registros
+
         const nextAvailable =
           !canFilter &&
           items.length === PAGE_SIZE &&
@@ -423,6 +410,18 @@ export function Gestion({ token }: { token: Token }) {
           )).length > 0
 
         if (active) {
+          if (paginated) {
+            setTotalRecords(paginated.total)
+            setRemoteStates(paginated.estados)
+
+            const lastPage = Math.max(1, paginated.total_paginas)
+
+            if (remotePage > lastPage) {
+              P(lastPage)
+              return
+            }
+          }
+
           R(items)
           C(options)
           H(s)
@@ -442,7 +441,7 @@ export function Gestion({ token }: { token: Token }) {
     return () => {
       active = false
     }
-  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter])
+  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, search, statusFilter])
 
   /* =========================================
      GUARDAR CAMBIOS
@@ -492,6 +491,9 @@ export function Gestion({ token }: { token: Token }) {
 
     S(null)
     R([])
+    setTotalRecords(0)
+    setRemoteStates([])
+    setHasNextRemote(false)
     E('')
 
     setSuccess('')
@@ -998,7 +1000,7 @@ export function Gestion({ token }: { token: Token }) {
                   <small role="status" aria-live="polite">
                     {busy
                       ? 'Actualizando…'
-                      : `${filteredRows.length} de ${rows.length} registros`}
+                      : `${rows.length} de ${totalRecords} registros`}
                   </small>
                 </div>
 
@@ -1011,6 +1013,7 @@ export function Gestion({ token }: { token: Token }) {
 
                       <input
                         type="search"
+                        maxLength={100}
                         placeholder={
                           tab === 'Rutas'
                             ? 'Buscar origen o destino...'
@@ -1261,7 +1264,7 @@ export function Gestion({ token }: { token: Token }) {
                   {visibleRows.length > 0
                     ? `Mostrando ${offset + 1}-${offset + visibleRows.length}`
                     : 'Sin registros'}
-                  {canFilter && ` de ${filteredRows.length}`}
+                  {canFilter && ` de ${totalRecords}`}
                   {' | Página '}{currentPage}
                   {canFilter && ` de ${totalPages}`}
                 </span>
