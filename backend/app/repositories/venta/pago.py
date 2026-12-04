@@ -16,11 +16,46 @@ def pendientes(db: Connection, id_compra: int) -> list[dict]:
     )
 
 
+def pendiente(db: Connection, id_compra: int) -> dict | None:
+    """Primer pago pendiente de la compra, con su referencia de pasarela."""
+    rows = filas(
+        db,
+        "SELECT * FROM pago WHERE id_compra=:id AND estado='PENDIENTE' ORDER BY id_pago LIMIT 1",
+        id=id_compra,
+    )
+    return rows[0] if rows else None
+
+
+def por_idempotencia(db: Connection, clave: str) -> dict | None:
+    """Pago ya registrado con la misma clave de idempotencia, si existe."""
+    rows = filas(db, "SELECT * FROM pago WHERE idempotency_key=:k", k=clave)
+    return rows[0] if rows else None
+
+
+def aprobado_de_compra(db: Connection, id_compra: int) -> dict | None:
+    """Pago aprobado de la compra, bloqueado para operar el reembolso."""
+    rows = filas(
+        db,
+        "SELECT * FROM pago WHERE id_compra=:id AND estado='APROBADO' FOR UPDATE",
+        id=id_compra,
+    )
+    return rows[0] if rows else None
+
+
+def aprobado(db: Connection, id_compra: int) -> bool:
+    """Indica si la compra ya tiene un pago aprobado (regla de C1)."""
+    return bool(
+        db.scalar(
+            text("SELECT 1 FROM pago WHERE id_compra=:id AND estado='APROBADO' LIMIT 1"),
+            {"id": id_compra},
+        )
+    )
+
+
 def obtener_de_usuario(db: Connection, id_pago: int, user: int) -> dict:
     return primero(
         db,
-        "SELECT p.* FROM pago p JOIN compra c USING(id_compra) "
-        "WHERE id_pago=:id AND id_usuario=:u",
+        "SELECT p.* FROM pago p JOIN compra c USING(id_compra) WHERE id_pago=:id AND id_usuario=:u",
         id=id_pago,
         u=user,
     )
@@ -33,17 +68,20 @@ def crear(
     monto,
     referencia: str,
     estado: str,
+    idempotency_key: str,
 ) -> int:
     return db.scalar(
-        text("""INSERT INTO pago(id_compra,metodo,monto,fecha,referencia_pasarela,estado)
+        text("""INSERT INTO pago(
+            id_compra,metodo,monto,fecha,referencia_pasarela,estado,idempotency_key)
         VALUES(:id,:metodo,:monto,timezone('America/Bogota',clock_timestamp()),
-            :ref,:estado) RETURNING id_pago"""),
+            :ref,:estado,:clave) RETURNING id_pago"""),
         {
             "id": id_compra,
             "metodo": metodo,
             "monto": monto,
             "ref": referencia,
             "estado": estado,
+            "clave": idempotency_key,
         },
     )
 
@@ -61,8 +99,7 @@ def actualizar_estado(db: Connection, id_pago: int, estado: str) -> None:
 def sumar_reembolso(db: Connection, id_compra: int, monto) -> None:
     db.execute(
         text(
-            "UPDATE pago SET reembolsado=reembolsado+:m "
-            "WHERE id_compra=:id AND estado='APROBADO'"
+            "UPDATE pago SET reembolsado=reembolsado+:m WHERE id_compra=:id AND estado='APROBADO'"
         ),
         {"m": monto, "id": id_compra},
     )

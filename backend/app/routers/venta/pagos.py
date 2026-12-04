@@ -1,13 +1,13 @@
-"""Pago simulado y resolución de pagos del cliente autenticado."""
+"""Cobro simulado y resolución de pagos del cliente autenticado."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy.engine import Connection
 
 from app.core.clerk import usuario
 from app.core.database import conexion
-from app.schemas.venta.pago import Pago, PagoOut, Resolucion
+from app.schemas.venta.pago import Pago, PagoOut
 from app.services.venta import pago_service
 
 router = APIRouter()
@@ -30,20 +30,17 @@ def respuesta(p: dict) -> JSONResponse:
 
 @router.post("/compras/{id}/pagos", response_model=PagoOut)
 def pagar(
-    id: int, data: Pago, u: dict = Depends(usuario), db: Connection = Depends(conexion)
+    id: int,
+    data: Pago,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=64),
+    u: dict = Depends(usuario),
+    db: Connection = Depends(conexion),
 ) -> JSONResponse:
-    return respuesta(
-        pago_service.pagar(db, id, u["id_usuario"], data.metodo, data.resultado_simulado)
-    )
+    return respuesta(pago_service.pagar(db, id, u["id_usuario"], data.metodo, idempotency_key))
 
 
 @router.post("/pagos/{id}/simular-resultado", response_model=PagoOut)
 def resolver(
-    id: int, data: Resolucion, u: dict = Depends(usuario), db: Connection = Depends(conexion)
+    id: int, u: dict = Depends(usuario), db: Connection = Depends(conexion)
 ) -> JSONResponse:
-    p = pago_service.obtener_de_usuario(db, id, u["id_usuario"])
-    return respuesta(
-        pago_service.pagar(
-            db, p["id_compra"], u["id_usuario"], p["metodo"], data.resultado_simulado, id
-        )
-    )
+    return respuesta(pago_service.resolver(db, id, u["id_usuario"]))

@@ -421,3 +421,22 @@
     transition: none !important;
   }
 }
+
+/* Texto de ayuda bajo el estado de la compra */
+.mc-order__hint {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: #4a5d73;
+}
+
+/* Botón dentro del aviso (p. ej. «Volver a buscar el viaje») */
+.mc__notice-action {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Aviso de éxito (p. ej. reembolso de una cancelación) */
+.mc__notice--ok {
+  background: #e3f6ea;
+  color: #11693a;
+}

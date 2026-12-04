@@ -3,7 +3,7 @@
 from alembic import op
 
 revision = "0006_indices_fk"
-down_revision = "0003_asistente_conversaciones"
+down_revision = "0005_pagos_restricciones"
 branch_labels = None
 depends_on = None
 

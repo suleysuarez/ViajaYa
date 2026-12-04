@@ -4,7 +4,7 @@ Backend por capas: routers → services → repositories → models. Los schemas
 
 Dominios: `acceso`, `programacion`, `venta`. Venta puede consumir servicios de acceso y programación; esos dominios no dependen de venta.
 
-La integración con la pasarela de pagos inicia como contrato, sin lógica de cobro.
+La pasarela de pagos es una simulación en el servidor: implementa el contrato `PasarelaPagos` (`cobrar`, `reembolsar`, `consultar`), decide el resultado de cada cobro y nunca recibe datos de tarjeta. El modo `PASARELA_MODO=simulado` es el único admitido.
 
 ## Modelo de datos
 

@@ -19,10 +19,24 @@ import {
   Search,
   Ticket as TicketIcon,
   XCircle,
+  CheckCircle,
 } from 'lucide-react'
 
+
 import { PurchaseFlow } from '../components/PurchaseFlow'
-import { apiRequest, type Token } from '../services/api'
+import { ApiError, apiRequest, type Token } from '../services/api'
+import {
+  type CancellationResult,
+  abandonNotice,
+  actionKind,
+  canCancelTicket,
+  cancellationNotice,
+  canPayOrder,
+  describeActionError,
+  effectiveOrderState,
+  orderHint,
+  stateTone,
+} from '../utils/orders'
 import { PAGE_SIZE, previousPageIfEmpty } from '../utils/pagination'
 import { clock, colombiaTime, dateLabel, go, money } from '../utils/format'
 
@@ -68,22 +82,10 @@ type RefundQuote = {
    UTILIDADES
    ============================================================================= */
 
-/** Clase CSS de la etiqueta según el estado de la compra o del tiquete. */
-function badgeClass(state: string) {
-  if (state === 'PAGADA' || state === 'ACTIVO') return 'mc-badge mc-badge--ok'
-  if (state === 'PENDIENTE') return 'mc-badge mc-badge--wait'
+/** Clase CSS de la etiqueta según el estado de la compra, el tiquete o el pago. */
+const badgeClass = (state: string) =>
+  stateTone(state) === 'neutral' ? 'mc-badge' : 'mc-badge mc-badge--' + stateTone(state)
 
-  if (
-    state === 'EXPIRADA' ||
-    state === 'CANCELADO' ||
-    state === 'CANCELADA' ||
-    state === 'ABANDONADA'
-  ) {
-    return 'mc-badge mc-badge--bad'
-  }
-
-  return 'mc-badge'
-}
 
 /** Color lateral de la tarjeta según el estado de la compra. */
 function orderTone(state: string) {
@@ -126,10 +128,7 @@ function PendingPayment({
       pending
         ? '/venta/pagos/' + pending.id_pago + '/simular-resultado'
         : '/venta/compras/' + order.id_compra + '/pagos',
-      {
-        ...(!pending && { metodo: values.get('metodo') }),
-        resultado_simulado: values.get('resultado'),
-      },
+      pending ? undefined : { metodo: values.get('metodo') },
     )
   }
 
@@ -157,14 +156,10 @@ function PendingPayment({
         </select>
       </label>
 
-      <label>
-        Resultado simulado
-        <select name="resultado" disabled={busy}>
-          <option>APROBADO</option>
-          <option>RECHAZADO</option>
-          {!pending && <option>PENDIENTE</option>}
-        </select>
-      </label>
+      <p>
+        El resultado lo decide la pasarela simulada del servidor: no se procesan
+        cobros reales ni se almacenan datos de tarjeta.
+      </p>
 
       <div className="mc-pay__row">
         <button type="submit" className="mc-btn" disabled={busy}>
@@ -209,8 +204,11 @@ function TicketRow({
   onConfirmCancel: () => void
   onCloseQuote: () => void
 }) {
-  const canCancel =
-    ticket.estado === 'ACTIVO' && colombiaTime(ticket.salida) > now
+    const canCancel = canCancelTicket(
+    ticket.estado,
+    colombiaTime(ticket.salida),
+    now,
+  )
 
   const isQuoting = quote?.id === ticket.id_tiquete
 
@@ -305,8 +303,7 @@ function OrderCard({
     Math.ceil((colombiaTime(order.fecha_expiracion) - now) / 1000),
   )
 
-  const state =
-    order.estado === 'PENDIENTE' && !remaining ? 'EXPIRADA' : order.estado
+   const state = effectiveOrderState(order.estado, remaining)
 
   return (
     <article className={'mc-order ' + orderTone(state)}>
@@ -336,7 +333,11 @@ function OrderCard({
         <div className="mc-order__total">{money(order.total)}</div>
       </div>
 
-      {order.estado === 'PENDIENTE' && remaining > 0 && (
+            {orderHint(state) && (
+        <p className="mc-order__hint">{orderHint(state)}</p>
+      )}
+
+      {canPayOrder(order.estado, remaining) && (
         <PendingPayment
           order={order}
           remaining={remaining}
@@ -431,6 +432,8 @@ export function MisCompras({
   const [lastPage, setLastPage] = useState<number | null>(null)
   const [reload, setReload] = useState(0)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [searchAgain, setSearchAgain] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(Date.now)
@@ -487,29 +490,75 @@ export function MisCompras({
   /* ----- Acciones sobre compras y tiquetes ----- */
 
   /** Ejecuta una operación POST (pagar, abandonar, cancelar) y recarga. */
-  async function runAction(path: string, body?: unknown) {
+    async function runAction(path: string, body?: unknown, orderId?: number) {
     if (lock.current) return
 
     lock.current = true
     setBusy(true)
     setError('')
+    setSuccess('')
+    setSearchAgain(false)
+
+    const kind = actionKind(path)
 
     try {
-      await apiRequest(path, token, 'POST', body)
+      const result = await apiRequest<
+        { estado?: string } & Partial<CancellationResult>
+      >(path, token, 'POST', body)
+
       setQuote(null)
+
+      // El backend responde sin error al abandonar una compra que ya no es pendiente
+      if (kind === 'abandon' && result?.estado) {
+        const text = abandonNotice(result.estado)
+        if (text) setError(text)
+      }
+
+      // Reembolso que devolvió el backend al cancelar un tiquete
+      if (kind === 'cancel' && result?.porcentaje_reembolso !== undefined) {
+        setSuccess(cancellationNotice(result as CancellationResult))
+      }
     } catch (e) {
-      setError((e as Error).message)
+      const status = e instanceof ApiError ? e.status : undefined
+      let orderState: string | undefined
+
+      // En un 409 se consulta el estado real de la compra para explicarlo bien
+      if (status === 409 && orderId !== undefined) {
+        try {
+          orderState = (
+            await apiRequest<{ estado: string }>(
+              '/venta/compras/' + orderId,
+              token,
+            )
+          ).estado
+        } catch {
+          /* se muestra el mensaje del backend */
+        }
+      }
+
+      const notice = describeActionError(
+        kind,
+        status,
+        (e as Error).message,
+        orderState,
+      )
+
+      setError(notice.text)
+      setSearchAgain(notice.searchAgain)
     } finally {
       setLastPage(null)
       setReload((n) => n + 1)
       setBusy(false)
       lock.current = false
     }
+  
   }
 
   /** Consulta cuánto se reembolsaría al cancelar un tiquete. */
   async function askRefund(ticketId: number) {
     setError('')
+    setSearchAgain(false)
+    setSuccess('')
 
     try {
       const result = await apiRequest<Omit<RefundQuote, 'id'>>(
@@ -526,6 +575,8 @@ export function MisCompras({
   function changePage(delta: number) {
     setQuote(null)
     setError('')
+    setSearchAgain(false)
+    setSuccess('')
     setPage((p) => p + delta)
   }
 
@@ -582,14 +633,31 @@ export function MisCompras({
             </div>
           </div>
 
+                    {success && (
+            <div className="mc__notice mc__notice--ok" role="status">
+              <CheckCircle size={18} />
+              <span>{success}</span>
+            </div>
+          )}
+
           {error && (
             <div className="mc__notice" role="status">
               <CircleAlert size={18} />
               <span>{error}</span>
+
+              {searchAgain && (
+                <button
+                  type="button"
+                  className="mc-btn mc-btn--ghost mc__notice-action"
+                  onClick={() => go('inicio')}
+                >
+                  <Search size={16} />
+                  Volver a buscar el viaje
+                </button>
+              )}
             </div>
           )}
-
-          {loading ? (
+                    {loading ? (
             <p className="mc__loading" role="status">
               Cargando compras…
             </p>
@@ -608,7 +676,9 @@ export function MisCompras({
                   now={now}
                   busy={busy}
                   quote={quote}
-                  onAction={(path, body) => void runAction(path, body)}
+                  onAction={(path, body) =>
+                    void runAction(path, body, order.id_compra)
+                  }
                   onAskRefund={(id) => void askRefund(id)}
                   onCloseQuote={() => setQuote(null)}
                 />
