@@ -72,11 +72,13 @@ def test_pago_rechazado_puede_reintentarse() -> None:
     db = Mock()
     db.scalar.side_effect = [False, 20]
     with (
-        patch.object(ops, "compra", return_value={"estado": "PENDIENTE", "total": Decimal(38000)}),
-        patch.object(ops, "filas", return_value=[]),
+        patch.object(
+            ops, "compra", return_value={"estado": "PENDIENTE", "total": Decimal("38000.99")}
+        ),
+        patch.object(ops, "pago_pendiente", return_value=None),
         patch.object(ops, "primero", return_value={"estado": "RECHAZADO"}),
     ):
-        result = ops.pagar(db, 1, 2, "PSE", "RECHAZADO")
+        result = ops.pagar(db, 1, 2, "PSE")
     assert result["simulado"]
     db.execute.assert_not_called()
 
@@ -86,7 +88,7 @@ def test_pago_vencido_no_otorga_puntos() -> None:
     db.scalar.return_value = True
     with patch.object(ops, "compra", return_value={"estado": "PENDIENTE"}):
         with pytest.raises(HTTPException) as exc:
-            ops.pagar(db, 1, 2, "PSE", "APROBADO")
+            ops.pagar(db, 1, 2, "PSE")
     assert exc.value.status_code == 410
     db.execute.assert_not_called()
 
@@ -97,9 +99,9 @@ def test_pago_aprobado_acumula_puntos(monkeypatch) -> None:
     db.scalar.side_effect = [False, 20]
     with (
         patch.object(ops, "compra", return_value={"estado": "PENDIENTE", "total": Decimal(38500)}),
-        patch.object(ops, "filas", return_value=[]),
+        patch.object(ops, "pago_pendiente", return_value=None),
         patch.object(ops, "primero", return_value={"estado": "APROBADO"}),
     ):
-        result = ops.pagar(db, 1, 2, "PSE", "APROBADO")
+        result = ops.pagar(db, 1, 2, "PSE")
     assert result["estado"] == "APROBADO"
     assert db.execute.call_args_list[1].args[1] == {"p": 38, "u": 2}

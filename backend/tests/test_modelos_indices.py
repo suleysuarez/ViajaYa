@@ -20,6 +20,11 @@ INDICES_ESPERADOS = {
         "unique": False,
         "where": None,
     },
+    ("uso_asistente", "ix_uso_asistente_tipo_fecha"): {
+        "columnas": ["tipo", "fecha_hora"],
+        "unique": False,
+        "where": None,
+    },
     ("viaje", "ix_viaje_fecha"): {
         "columnas": ["fecha_salida", "id_ruta"],
         "unique": False,
@@ -45,6 +50,16 @@ INDICES_ESPERADOS = {
         "unique": False,
         "where": None,
     },
+    ("pago", "uq_pago_aprobado"): {
+        "columnas": ["id_compra"],
+        "unique": True,
+        "where": "estado = 'APROBADO'",
+    },
+    ("pago", "uq_pago_idempotencia"): {
+        "columnas": ["idempotency_key"],
+        "unique": True,
+        "where": "idempotency_key IS NOT NULL",
+    },
     ("reserva_silla", "ix_reserva_vence"): {
         "columnas": ["fecha_expiracion"],
         "unique": False,
@@ -60,11 +75,31 @@ INDICES_ESPERADOS = {
         "unique": False,
         "where": None,
     },
+    ("reserva_silla", "ix_reserva_compra"): {
+        "columnas": ["id_compra"],
+        "unique": False,
+        "where": None,
+    },
+    ("reserva_silla", "ix_reserva_silla"): {
+        "columnas": ["id_silla"],
+        "unique": False,
+        "where": None,
+    },
+    ("tiquete", "ix_tiquete_silla"): {
+        "columnas": ["id_silla"],
+        "unique": False,
+        "where": None,
+    },
+    ("viaje", "ix_viaje_ruta"): {
+        "columnas": ["id_ruta"],
+        "unique": False,
+        "where": None,
+    },
 }
 
 
 def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
-    """Los 11 índices definidos en 0001 y 0003 existen en Base.metadata."""
+    """Los 18 índices definidos en 0001, 0003, 0005, 0006 y 0007 existen en Base.metadata."""
     dialecto_pg = postgresql.dialect()
     indices_actuales = {
         (tabla.name, indice.name): indice

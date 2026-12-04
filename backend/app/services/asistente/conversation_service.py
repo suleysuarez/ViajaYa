@@ -10,7 +10,9 @@ from app.repositories.asistente import conversacion_repo, mensaje_repo, uso_repo
 class ConversationService:
     """Toda operación usa el identificador de usuario obtenido del JWT validado."""
 
-    def __init__(self, db: Connection, id_usuario: int, contexto: int | None = None) -> None:
+    def __init__(
+        self, db: Connection, id_usuario: int | None, contexto: int | None = None
+    ) -> None:
         self.db = db
         self.id_usuario = id_usuario
         self.contexto = contexto or settings.asistente_contexto_mensajes
@@ -42,6 +44,24 @@ class ConversationService:
                 headers={"Retry-After": str(saldo["espera_segundos"])},
             )
         uso_repo.registrar(self.db, clave, "REGISTRADO")
+
+    def resolver_origen(
+        self, clerk_sub: str | None, clave_publica: str = "p:anonimo"
+    ) -> str:
+        """Decide si la consulta usa el modelo o cae al proveedor de reglas."""
+        total_hoy = uso_repo.usadas_hoy(self.db)
+        if total_hoy >= settings.asistente_presupuesto_diario_total:
+            return "reglas"
+
+        if clerk_sub is None:
+            publico_hoy = uso_repo.usadas_hoy(self.db, "PUBLICO")
+            if publico_hoy >= settings.asistente_presupuesto_diario_publico:
+                return "reglas"
+            uso_repo.registrar(self.db, clave_publica, "PUBLICO")
+            return "modelo"
+
+        self.verificar_cupo(clerk_sub, settings.asistente_limite_registrado)
+        return "modelo"
 
     def preparar(self, mensaje: str, id_conversacion: int | None) -> tuple[int, list[dict]]:
         """Crea o valida la conversación y devuelve el historial para Gemini."""

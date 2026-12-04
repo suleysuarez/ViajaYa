@@ -102,3 +102,17 @@ def test_metodos_pago_solo_informan() -> None:
 
     assert resultado["ok"] is True
     assert resultado["datos"]["metodos"] == ["TARJETA", "PSE"]
+
+
+def test_visitante_no_puede_consultar_herramientas_privadas() -> None:
+    resultado = tool_runner.execute("get_my_trips", {}, Mock(), None)
+
+    assert resultado["ok"] is False
+    assert "Inicia sesión" in resultado["error"]
+
+
+def test_visitante_puede_consultar_herramientas_publicas() -> None:
+    resultado = tool_runner.execute("get_cancellation_policy", {}, Mock(), None)
+
+    assert resultado["ok"] is True
+    assert "reglas" in resultado["datos"]

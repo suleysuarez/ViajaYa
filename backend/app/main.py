@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from app.core.config import settings
 from app.core.database import motor
 from app.core.exceptions import error_controlado, error_integridad, error_validacion
+from app.core.tiempo import ahora
+from app.repositories.asistente import uso_repo
 from app.repositories.venta.operaciones import expirar
 from app.routers.acceso import router as acceso_router
 from app.routers.asistente import router as asistente_router
@@ -23,6 +25,12 @@ def limpiar_reservas() -> None:
         expirar(db)
 
 
+def limpiar_uso_asistente() -> None:
+    """Elimina registros de uso del asistente con más de 2 días de antigüedad."""
+    with motor().begin() as db:
+        uso_repo.limpiar_antiguos(db, ahora(), dias=2)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     scheduler = BackgroundScheduler(timezone="America/Bogota")
@@ -32,6 +40,13 @@ async def lifespan(app: FastAPI):
             limpiar_reservas,
             "interval",
             minutes=1,
+            max_instances=1,
+        )
+        scheduler.add_job(
+            limpiar_uso_asistente,
+            "cron",
+            hour=3,
+            minute=0,
             max_instances=1,
         )
         scheduler.start()

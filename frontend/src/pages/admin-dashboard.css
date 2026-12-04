@@ -2328,3 +2328,458 @@ button[aria-pressed="true"]::after {
     transition: none !important;
   }
 }
+/* A1 - Indicator sections */
+
+.indicadores-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  margin: 16px 0;
+}
+
+.indicadores-tabs button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #536779;
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.indicadores-tabs button:hover {
+  background: #f1f5f9;
+}
+
+.indicadores-tabs button[aria-pressed="true"] {
+  background: #eaf2fb;
+  border-color: #cfdef0;
+  color: #245d91;
+}
+
+.indicadores-tabs button:focus-visible {
+  outline: 2px solid #245d91;
+  outline-offset: 3px;
+}
+
+.indicadores-panel {
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.indicadores-panel h2 {
+  margin: 0 0 10px;
+}
+
+.indicadores-panel p {
+  color: #536779;
+}
+
+@media (max-width: 640px) {
+  .indicadores-tabs button {
+    flex: 1;
+    padding: 10px;
+  }
+}
+
+/* A1 - Advanced charts */
+
+.a1-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 16px 0;
+}
+
+.a1-chart {
+  min-width: 0;
+  padding: 24px;
+}
+
+.a1-chart h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.a1-chart p {
+  margin: 0 0 20px;
+  color: #536779;
+  font-size: 14px;
+}
+
+.a1-chart-empty {
+  display: grid;
+  place-items: center;
+  min-height: 170px;
+  padding: 16px;
+  text-align: center;
+  color: #536779;
+  background: #f5f8fb;
+  border: 1px dashed #dce5ed;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.a1-chart svg {
+  display: block;
+  width: 100%;
+}
+
+.a1-chart details {
+  margin-top: 16px;
+}
+
+.a1-chart summary {
+  cursor: pointer;
+  color: #245d91;
+}
+
+.a1-chart table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.a1-chart td,
+.a1-chart th {
+  padding: 10px;
+  border-bottom: 1px solid #e5edf3;
+  text-align: left;
+}
+
+.a1-table-scroll {
+  overflow-x: auto;
+}
+
+.a1-heatmap td,
+.a1-heatmap th {
+  text-align: center;
+}
+
+.a1-donut {
+  width: 150px;
+  height: 150px;
+  margin: 20px auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.a1-donut > div {
+  width: 105px;
+  height: 105px;
+  background: white;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.a1-track {
+  height: 9px;
+  margin-top: 8px;
+  background: #e5edf3;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.a1-track > div {
+  height: 100%;
+  background: #397db4;
+  border-radius: 8px;
+}
+
+@media (max-width: 850px) {
+  .a1-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a1-chart *,
+  .a1-chart *::before,
+  .a1-chart *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* A1 - Data quality alerts */
+
+.a1-alert-list {
+  display: grid;
+  margin-top: 20px;
+}
+
+.a1-alert-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid #e5edf3;
+}
+
+.a1-alert-row:last-child {
+  border-bottom: 0;
+}
+
+.a1-alert-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+
+.a1-alert-copy {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+
+.a1-alert-copy small {
+  color: #64748b;
+}
+
+.a1-alert-status {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.a1-alert-icon.pending,
+.a1-alert-status.pending {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.a1-alert-icon.ok,
+.a1-alert-status.ok {
+  background: #e8f5ed;
+  color: #247449;
+}
+
+.a1-alert-icon.warning,
+.a1-alert-status.warning {
+  background: #fff4dc;
+  color: #956400;
+}
+
+.a1-alert-icon.danger,
+.a1-alert-status.danger {
+  background: #fce8e8;
+  color: #b42335;
+}
+
+@media (max-width: 640px) {
+  .a1-alert-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .a1-alert-status {
+    margin-left: 54px;
+  }
+}
+
+/* A1 - Advanced filters */
+
+.a1-filters {
+  padding: 18px 24px;
+  margin: 16px 0;
+}
+
+.a1-filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #245d91;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.a1-filter-toggle span {
+  margin-left: auto;
+  font-size: 20px;
+}
+
+.a1-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding: 22px 0;
+}
+
+.a1-filter-grid label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.a1-filter-grid select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #dce5ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+}
+
+.a1-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.a1-filter-note {
+  margin: 15px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 850px) {
+  .a1-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .a1-filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A1 - Route Pareto chart */
+
+.a1-pareto {
+  min-width: 0;
+}
+
+.a1-pareto-scroll {
+  overflow-x: auto;
+  padding: 12px 0;
+}
+
+.a1-pareto-scroll svg {
+  display: block;
+  width: 100%;
+  height: 260px;
+  min-width: 320px;
+  margin: 0 auto;
+}
+
+.a1-pareto-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  color: #536779;
+}
+
+.a1-pareto-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.a1-pareto-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #528fb9;
+}
+
+.a1-pareto-line {
+  width: 22px;
+  height: 3px;
+  border-radius: 4px;
+  background: #397f86;
+}
+
+.a1-pareto-details {
+  margin-top: 20px;
+  border-top: 1px solid #e5edf3;
+  padding-top: 15px;
+  font-size: 13px;
+}
+
+.a1-pareto-details summary {
+  color: #245d91;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.a1-pareto-details table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+.a1-pareto-details th,
+.a1-pareto-details td {
+  padding: 10px 6px;
+  border-bottom: 1px solid #e5edf3;
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a1-pareto * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* A1 - Table export actions */
+
+.a1-table-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.a1-table-actions button {
+  font-size: 12px;
+}
+
+/* A1 - Trip detail table */
+
+.a1-trip-table {
+  overflow-x: auto;
+}
+
+.a1-trip-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.a1-trip-pagination button {
+  font-size: 12px;
+}
+
+.a1-trip-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

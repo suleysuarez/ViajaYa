@@ -13,7 +13,7 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Cliente | GET y PATCH /acceso/me | Perfil, puntos, rol local, documento y teléfono |
 | Cliente | POST /venta/compras | Reservar entre una y cinco sillas del viaje |
 | Cliente | GET /venta/mis-compras, /venta/compras/{id} | Historial o estado, tiquetes, reservas y pagos |
-| Cliente | POST /venta/compras/{id}/pagos, /venta/pagos/{id}/simular-resultado | Simular o resolver un pago |
+| Cliente | POST /venta/compras/{id}/pagos, /venta/pagos/{id}/simular-resultado | Cobrar con la pasarela simulada o resolver un pago pendiente |
 | Cliente | POST /venta/compras/{id}/abandonar | Liberar las sillas pendientes |
 | Cliente | GET /venta/mis-tiquetes, /venta/tiquetes/{id} | Consultar los tiquetes propios |
 | Cliente | GET /venta/tiquetes/{id}/reembolso-estimado, POST /venta/tiquetes/{id}/cancelar | Estimar o confirmar la cancelación |
@@ -30,7 +30,9 @@ Ejemplo de creación de reserva:
 {"id_viaje":1,"pasajeros":[{"id_silla":2,"nombre":"Pasajero demo","documento":"DEMO123"}]}
 ```
 
-El servidor fija el valor del tiquete y la expiración. Al pagar usa `{"metodo":"PSE","resultado_simulado":"PENDIENTE"}`. Para resolver el pago usa `{"resultado_simulado":"APROBADO"}`. Un rechazo devuelve HTTP 402 y permite reintentar mientras la reserva sea válida. El reembolso se calcula en el servidor al confirmar.
+El servidor fija el valor del tiquete y la expiración. Para cobrar usa `POST /venta/compras/{id}/pagos` con `{"metodo":"PSE"}` y, opcionalmente, la cabecera `Idempotency-Key`. El cliente nunca envía `APROBADO` ni `RECHAZADO`: el resultado lo decide la pasarela simulada en el servidor. Un reintento con la misma clave devuelve el pago original sin cobrar dos veces. Un rechazo devuelve HTTP 402 y permite reintentar mientras la reserva sea válida. Si el pago queda `PENDIENTE`, `POST /venta/pagos/{id}/simular-resultado` consulta la pasarela y aplica el resultado. El reembolso se calcula en el servidor al confirmar; se suma a `pago.reembolsado` solo después de que la pasarela simulada confirma, usando la clave idempotente `cancelacion:{id_tiquete}`.
+
+La pasarela simulada aprueba los montos válidos y rechaza de forma determinista los montos con centavos `.99`, lo que permite probar el flujo de rechazo sin exponer datos de tarjeta. `PASARELA_MODO=simulado` es el único valor admitido: cualquier otro valor impide el arranque.
 
 ## Asistente con Gemini
 
@@ -53,4 +55,25 @@ event: error
 data: {"codigo": "ProveedorNoDisponible", "mensaje": "..."}
 ```
 
-Todas las rutas del asistente exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas son de solo lectura: `get_my_trips`, `get_upcoming_trips`, `get_trip_details`, `get_ticket_details`, `search_routes`, `get_cancellation_policy` y `get_payment_methods`. No existen herramientas para comprar, pagar, reservar, cancelar ni reembolsar. El cupo se controla con `ASISTENTE_LIMITE_REGISTRADO` y responde HTTP 429 con `Retry-After`.
+Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas son de solo lectura: `get_my_trips`, `get_upcoming_trips`, `get_trip_details`, `get_ticket_details`, `search_routes`, `get_cancellation_policy` y `get_payment_methods`. No existen herramientas para comprar, pagar, reservar, cancelar ni reembolsar.
+
+### Límites de uso, presupuestos diarios y modo básico
+
+- `POST /asistente/consultas` (sesión opcional) y `POST /asistente/chat` (SSE, sesión opcional) aplican límites por solicitante en ventana móvil de 60 minutos y día calendario (`America/Bogota`):
+  - **Visitante** (sin sesión, identificado por huella HMAC-SHA256 con `ASISTENTE_SAL_HUELLA` sobre IP + `User-Agent`, leyendo `X-Forwarded-For` solo si `ASISTENTE_CONFIAR_PROXY=true`): `ASISTENTE_LIMITE_HORA_PUBLICO` (2) y `ASISTENTE_LIMITE_DIA_PUBLICO` (5).
+  - **Registrado** (con sesión Clerk válida, identificado por `id_usuario`): `ASISTENTE_LIMITE_HORA_REGISTRADO` (10) y `ASISTENTE_LIMITE_DIA_REGISTRADO` (25).
+  - **Limitación conocida**: un visitante puede rotar su IP; por ello los presupuestos diarios globales (`ASISTENTE_PRESUPUESTO_DIARIO_PUBLICO=80` y `ASISTENTE_PRESUPUESTO_DIARIO_TOTAL=300`) son la defensa principal de la cuota del modelo. Al agotarse el presupuesto aplicable, las respuestas pasan al proveedor de reglas (`origen: "reglas"`, `modo: "basico"`) sin consumir cuota del modelo.
+- Cuando se supera el límite del solicitante, responde HTTP `429` con cabecera `Retry-After` y cuerpo:
+  ```json
+  {
+    "codigo": "LIMITE_CONSULTAS",
+    "mensaje": "Alcanzaste el límite de consultas...",
+    "detalle": {
+      "tipo_limite": "HORA",
+      "reinicia_en_segundos": 1200,
+      "cupo": { "tipo": "VISITANTE", "hora": {}, "dia": {}, "modo": "modelo" }
+    }
+  }
+  ```
+- `GET /asistente/cupo` (sesión opcional, no consume cuota) devuelve `{ "tipo", "hora", "dia", "modo" }`.
+- `GET /asistente/admin/uso` (solo `ADMINISTRADOR`; `401` sin sesión, `403` para clientes) devuelve métricas agregadas del día (`consultas_por_tipo`, `llamadas_modelo`, `presupuesto_restante`, `rechazadas_por_limite`) sin datos personales ni huellas.
