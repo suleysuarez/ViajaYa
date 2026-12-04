@@ -1,7 +1,7 @@
 """Reglas de negocio y coordinación de operaciones administrativas."""
 
-import os
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 
 from fastapi import HTTPException
@@ -9,7 +9,15 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
 from app.repositories import gestion as repo
-from app.schemas.gestion import Asignar, Bus, Categoria, Conductor, Ruta, Salida
+from app.schemas.gestion import (
+    Asignar,
+    Bus,
+    Categoria,
+    Conductor,
+    KPIsOut,
+    Ruta,
+    Salida,
+)
 
 
 def _guardar(db: Connection, tabla: str, datos: dict, id: int | None = None) -> dict:
@@ -153,32 +161,39 @@ def despachar(db: Connection, id: int, estado: Literal["EN_CURSO", "FINALIZADO"]
     return result[0]
 
 
-def indicadores(db: Connection, desde: date, hasta: date) -> dict:
+def indicadores(db: Connection, desde: date, hasta: date) -> KPIsOut:
+    """Indicadores de ingresos del período según la regla oficial (B4).
+
+    Ventas brutas: suma de ``tiquete.valor`` (incluye recargo de silla) de
+    tiquetes ACTIVO o CANCELADO de compras PAGADA con pago APROBADO en el
+    período, filtrados por la fecha del pago aprobado. Se excluyen compras
+    PENDIENTE, EXPIRADA y RECHAZADA, y tiquetes PENDIENTE y ANULADO.
+    Reembolsos: suma de ``cancelacion.monto_reembolso`` filtrados por la
+    fecha de cancelación en el período.
+    Ingresos netos: ``ventas_brutas - reembolsos``; puede ser negativo si en
+    el período hay reembolsos de ventas anteriores y nunca se fuerza a cero.
+    Los puntos redimidos no se restan de los ingresos.
+    Ingreso promedio por viaje: ``ingresos_netos / viajes con ventas en el
+    período``; si no hay viajes con ventas, se devuelve 0 (evita división
+    por cero).
+    """
     if desde > hasta:
         raise HTTPException(422, "Período inválido.")
-    p = repo.ingresos_periodo(db, desde, hasta)
-    c = repo.cancelaciones_periodo(db, desde, hasta)
-    demanda = repo.demanda_periodo(db, desde, hasta)
-    ocup = repo.ocupacion_periodo(db, desde, hasta)
-    vendidos = sum(r["vendidos"] for r in demanda)
-    ingresos = p["ingresos"] - c["reembolsos"]
-    return {
-        **c,
-        "ingresos": ingresos,
-        "vendidos": vendidos,
-        "ocupacion_por_viaje": ocup,
-        "ocupacion_porcentaje": 100
-        * sum(x["ocupadas"] for x in ocup)
-        / max(1, sum(x["capacidad"] for x in ocup)),
-        "viajes_proximos": sum(x["proximo"] for x in ocup),
-        "baja_ocupacion": sum(
-            x["ocupadas"] / x["capacidad"] < float(os.getenv("UMBRAL_BAJA_OCUPACION", "0.3"))
-            for x in ocup
-        ),
-        "porcentaje_cancelaciones": 100 * c["cancelaciones"] / vendidos if vendidos else 0,
-        "ingreso_promedio_por_viaje": ingresos / len(ocup) if ocup else 0,
-        "demanda": demanda,
-    }
+    ventas_brutas = repo.ventas_brutas_periodo(db, desde, hasta) or Decimal(0)
+    reembolsos = (
+        repo.cancelaciones_periodo(db, desde, hasta).get("reembolsos") or Decimal(0)
+    )
+    ingresos_netos = ventas_brutas - reembolsos
+    viajes_con_ventas = repo.viajes_con_ventas_periodo(db, desde, hasta) or 0
+    promedio = (
+        ingresos_netos / viajes_con_ventas if viajes_con_ventas else Decimal(0)
+    )
+    return KPIsOut(
+        ventas_brutas=ventas_brutas,
+        reembolsos=reembolsos,
+        ingresos_netos=ingresos_netos,
+        ingreso_promedio_por_viaje=promedio,
+    )
 
 
 def ventas(db: Connection, recurso: str, page: int, size: int) -> list[dict]:
