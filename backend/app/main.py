@@ -27,9 +27,9 @@ def limpiar_reservas() -> None:
 
 
 def limpiar_uso_asistente() -> None:
-    """Elimina registros de uso del asistente con más de 2 días de antigüedad."""
+    """Elimina registros de uso del asistente con más de 24 horas de antigüedad."""
     with motor().begin() as db:
-        uso_repo.limpiar_antiguos(db, ahora(), dias=2)
+        uso_repo.limpiar_antiguos(db, ahora(), horas=24)
 
 
 @asynccontextmanager
