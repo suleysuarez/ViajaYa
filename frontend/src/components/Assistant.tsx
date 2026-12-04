@@ -49,7 +49,8 @@ export function Assistant({
   const abort = useRef<AbortController | null>(null)
   const puedeHistorial = registered && !demo && Boolean(token)
   const disponible = !demo && (!registered || Boolean(token))
-  const sinCupo = Boolean(
+  const agotado = cupo ? (cupo.dia.restantes === 0 || cupo.hora.restantes === 0) : false
+const sinCupo = Boolean(
     cupo && (cupo.dia.restantes === 0 || cupo.hora.restantes === 0),
   )
 
@@ -330,7 +331,7 @@ export function Assistant({
             <div className="chat-sugerencias">
               <p>¿En qué puedo ayudarte hoy?</p>
               {SUGERENCIAS.map((s) => (
-                <button key={s} onClick={() => void enviar(s)} disabled={busy || sinCupo}>
+                <button key={s} onClick={() => void enviar(s)} disabled={busy || agotado}>
                   {s}
                 </button>
               ))}
@@ -354,7 +355,7 @@ export function Assistant({
             <div className="chat-error" role="alert">
               <span>{error}</span>
               {ultima && (
-                <button onClick={() => void enviar(ultima)} disabled={busy || sinCupo}>
+                <button onClick={() => void enviar(ultima)} disabled={busy || agotado}>
                   <RotateCcw size={14} /> Reintentar
                 </button>
               )}
@@ -378,7 +379,7 @@ export function Assistant({
                     : 'Pregunta sobre tus viajes, rutas o políticas…'
               }
               required
-              disabled={!disponible || busy || sinCupo}
+              disabled={!disponible || busy || agotado}
               value={input}
               maxLength={1000}
               onChange={(e) => setInput(e.target.value)}
@@ -388,7 +389,7 @@ export function Assistant({
                 <Square size={16} />
               </button>
             ) : (
-              <button aria-label="Enviar consulta" disabled={!disponible || sinCupo}>
+              <button aria-label="Enviar consulta" disabled={!disponible || agotado}>
                 <Send size={16} />
               </button>
             )}
