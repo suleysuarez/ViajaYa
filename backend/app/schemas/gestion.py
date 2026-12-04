@@ -12,7 +12,12 @@ class Ruta(BaseModel):
     destino: str = Field(min_length=1, max_length=50)
     distancia_km: int = Field(gt=0, le=32767)
     duracion_estimada_min: int = Field(gt=0, le=32767)
-    precio_base: Decimal = Field(ge=0)
+    precio_base: Decimal = Field(
+        ge=0,
+        le=Decimal("99999999.99"),
+        max_digits=10,
+        decimal_places=2,
+    )
     estado: Literal["ACTIVA", "INACTIVA"] = "ACTIVA"
 
 
@@ -40,12 +45,22 @@ class Salida(Asignar):
     fecha_salida: date
     hora_salida: time
     fecha_llegada_estimada: datetime
-    precio: Decimal = Field(gt=0)
+    precio: Decimal = Field(
+        gt=0,
+        le=Decimal("99999999.99"),
+        max_digits=10,
+        decimal_places=2,
+    )
 
 
 class Categoria(BaseModel):
     categoria: Literal["ESTANDAR", "PREFERENCIAL"]
-    recargo: Decimal = Field(ge=0)
+    recargo: Decimal = Field(
+        ge=0,
+        le=Decimal("99999999.99"),
+        max_digits=10,
+        decimal_places=2,
+    )
 
 
 # Esquemas para la gestión administrativa de clientes.
