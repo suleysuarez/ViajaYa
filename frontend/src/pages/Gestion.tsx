@@ -31,10 +31,11 @@ import {
   FileText,
 } from 'lucide-react'
 
-import { apiRequest, type Token } from '../services/api'
+import { apiRequest, ApiError, type Token } from '../services/api'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
 import { PAGE_SIZE } from '../utils/pagination'
+import { validateAdminForm, type FieldErrors } from '../utils/adminValidation'
 
 import {
   AdminDashboard,
@@ -271,6 +272,9 @@ export function Gestion({ token }: { token: Token }) {
   const [rows, R] = useState<Row[]>([])
   const [metrics, K] = useState<KPI | null>(null)
 
+  const [createErrors, setCreateErrors] = useState<FieldErrors>({})
+  const [editErrors, setEditErrors] = useState<FieldErrors>({})
+
   const [error, E] = useState('')
   const [success, setSuccess] = useState('')
 
@@ -468,7 +472,15 @@ export function Gestion({ token }: { token: Token }) {
       setSuccess(message)
       V((n) => n + 1)
     } catch (e) {
-      E((e as Error).message)
+      E(e instanceof Error ? e.message : 'No se pudo guardar el registro.')
+
+      if (e instanceof ApiError && e.status === 422) {
+        if (edit) {
+          setEditErrors(e.fieldErrors)
+        } else {
+          setCreateErrors(e.fieldErrors)
+        }
+      }
     } finally {
       lock.current = false
       B(false)
@@ -482,6 +494,8 @@ export function Gestion({ token }: { token: Token }) {
   function changeTab(name: string) {
     if (lock.current || name === tab) return
 
+    setCreateErrors({})
+    setEditErrors({})
     T(name)
     P(1)
 
@@ -500,6 +514,7 @@ export function Gestion({ token }: { token: Token }) {
   }
 
   function openEdit(row: Row) {
+    setEditErrors({})
     E('')
     setSuccess('')
     setEdit(row)
@@ -507,6 +522,7 @@ export function Gestion({ token }: { token: Token }) {
 
   function closeEdit() {
     if (lock.current) return
+    setEditErrors({})
 
     setEdit(null)
     E('')
@@ -603,6 +619,13 @@ export function Gestion({ token }: { token: Token }) {
       new FormData(e.currentTarget),
     )
 
+    const errors = validateAdminForm(data)
+    const setErrors = record ? setEditErrors : setCreateErrors
+
+    setErrors(errors)
+
+    if (Object.keys(errors).length > 0) return
+
     void save(
       '/programacion/' +
         def[0] +
@@ -618,6 +641,8 @@ export function Gestion({ token }: { token: Token }) {
   function catalogFields(record?: Row) {
     if (!def) return null
 
+    const errors = record ? editErrors : createErrors
+
     return (
       <div className="gestion-form-grid">
         {def.slice(2).map((k) => (
@@ -628,6 +653,8 @@ export function Gestion({ token }: { token: Token }) {
               required
               name={k}
               defaultValue={record?.[k]}
+              aria-invalid={Boolean(errors[k])}
+              aria-describedby={errors[k] ? (record ? 'edit-' : 'create-') + k + '-error' : undefined}
               type={
                 camposNumericos.includes(k)
                   ? 'number'
@@ -642,6 +669,15 @@ export function Gestion({ token }: { token: Token }) {
               }
               step={k === 'precio_base' ? '0.01' : undefined}
             />
+            {errors[k] && (
+              <small
+                className="gestion-field-error"
+                id={(record ? 'edit-' : 'create-') + k + '-error'}
+                role="alert"
+              >
+                {errors[k]}
+              </small>
+            )}
           </label>
         ))}
 
@@ -688,6 +724,13 @@ export function Gestion({ token }: { token: Token }) {
       new FormData(e.currentTarget),
     )
 
+    const errors = validateAdminForm(data)
+    const setErrors = record ? setEditErrors : setCreateErrors
+
+    setErrors(errors)
+
+    if (Object.keys(errors).length > 0) return
+
     void save(
       '/programacion/viajes' +
         (record
@@ -699,6 +742,7 @@ export function Gestion({ token }: { token: Token }) {
   }
 
   function tripFields(record?: Row) {
+    const errors = record ? editErrors : createErrors
     return (
       <>
         <div className="gestion-form-grid">
@@ -712,6 +756,8 @@ export function Gestion({ token }: { token: Token }) {
                   required
                   name={id}
                   defaultValue={record?.[id]}
+                  aria-invalid={Boolean(errors[id])}
+                  aria-describedby={errors[id] ? (record ? 'edit-' : 'create-') + id + '-error' : undefined}
                 >
                   {(catalogs[k] || []).map((r) => (
                     <option key={r[id]} value={r[id]}>
@@ -721,6 +767,15 @@ export function Gestion({ token }: { token: Token }) {
                     </option>
                   ))}
                 </select>
+                {errors[id] && (
+                  <small
+                    className="gestion-field-error"
+                    id={(record ? 'edit-' : 'create-') + id + '-error'}
+                    role="alert"
+                  >
+                    {errors[id]}
+                  </small>
+                )}
               </label>
             ))}
         </div>
@@ -740,9 +795,20 @@ export function Gestion({ token }: { token: Token }) {
                   required
                   name={k}
                   type={t}
+                  aria-invalid={Boolean(errors[k])}
+                  aria-describedby={errors[k] ? 'create-' + k + '-error' : undefined}
                   min={k === 'precio' ? '0.01' : undefined}
                   step={k === 'precio' ? '0.01' : undefined}
                 />
+                {errors[k] && (
+                  <small
+                    className="gestion-field-error"
+                    id={'create-' + k + '-error'}
+                    role="alert"
+                  >
+                    {errors[k]}
+                  </small>
+                )}
               </label>
             ))}
           </div>
@@ -867,6 +933,8 @@ export function Gestion({ token }: { token: Token }) {
               <form
                 key={tab + rev}
                 className="card stack gestion-card"
+                noValidate
+                onChange={() => setCreateErrors({})}
                 onSubmit={(e) => saveCatalog(e)}
               >
                 <h2>Agregar registro</h2>
@@ -943,6 +1011,7 @@ export function Gestion({ token }: { token: Token }) {
                         name="recargo"
                         required
                         min="0"
+                        max="99999999.99"
                         step="0.01"
                         type="number"
                         defaultValue={s.recargo}
@@ -963,6 +1032,8 @@ export function Gestion({ token }: { token: Token }) {
               <form
                 key={'viaje-' + rev}
                 className="card stack gestion-card"
+                noValidate
+                onChange={() => setCreateErrors({})}
                 onSubmit={(e) => saveTrip(e)}
               >
                 <h2>Programar viaje</h2>
@@ -1298,7 +1369,9 @@ export function Gestion({ token }: { token: Token }) {
           >
             <form
               className="stack"
-              onSubmit={(e) => saveCatalog(e, edit)}
+              noValidate
+                onChange={() => setEditErrors({})}
+                onSubmit={(e) => saveCatalog(e, edit)}
             >
               {error && <Notice>{error}</Notice>}
 
@@ -1340,7 +1413,9 @@ export function Gestion({ token }: { token: Token }) {
           >
             <form
               className="stack"
-              onSubmit={(e) => saveTrip(e, edit)}
+              noValidate
+                onChange={() => setEditErrors({})}
+                onSubmit={(e) => saveTrip(e, edit)}
             >
               {error && <Notice>{error}</Notice>}
 
