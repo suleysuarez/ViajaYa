@@ -928,4 +928,21 @@ input[type="reset"]:disabled {
     transition: none !important;
     transform: none !important;
   }
+  
+/* Asistente: aviso de alcance y cupo restante */
+.chat-aviso--info {
+  margin: 8px 0;
+  border-color: #c9dcf0;
+  background: #eef5fc;
+  font-size: 0.78rem;
+}
+.chat-cupo {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.chat-cupo--agotado {
+  color: #9b3229;
+  font-weight: 600;
+}
 }
