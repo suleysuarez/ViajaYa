@@ -74,7 +74,7 @@ const sinCupo = Boolean(
     } catch {
       setEstado('error')
     }
-  }, [token, demo, podeHistorial, setCupo])
+  }, [token, demo, puedeHistorial])
 
   const cargarCupo = useCallback(async () => {
     if (!token || !registered || demo) return
