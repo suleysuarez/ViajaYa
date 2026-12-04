@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 
 import {
@@ -8,15 +8,6 @@ import {
 } from './auth/Access'
 
 import { Home } from './pages/Home'
-import { Gestion } from './pages/Gestion'
-import { MisCompras } from './pages/MisCompras'
-import { Perfil } from './pages/Perfil'
-//import { SeatMap } from './pages/SeatMap'
-import { PurchaseFlow } from './components/PurchaseFlow'
-import { Checkout } from './pages/Checkout'
-import { Account } from './pages/Account'
-
-import { Assistant } from './components/Assistant'
 import { AdminNotifications } from './components/AdminNotifications'
 
 import {
@@ -43,6 +34,36 @@ import type {
 import { go } from './utils/format'
 
 import './admin-layout.css'
+
+
+/* =========================================
+   PANTALLAS CON CARGA DIFERIDA
+   Cada una se descarga solo cuando el usuario entra a ella.
+   La página de inicio (Home) se mantiene en el paquete principal
+   porque es la primera que se ve.
+   ========================================= */
+
+const Gestion = lazy(() =>
+  import('./pages/Gestion').then((m) => ({ default: m.Gestion })),
+)
+const MisCompras = lazy(() =>
+  import('./pages/MisCompras').then((m) => ({ default: m.MisCompras })),
+)
+const Perfil = lazy(() =>
+  import('./pages/Perfil').then((m) => ({ default: m.Perfil })),
+)
+const PurchaseFlow = lazy(() =>
+  import('./components/PurchaseFlow').then((m) => ({ default: m.PurchaseFlow })),
+)
+const Checkout = lazy(() =>
+  import('./pages/Checkout').then((m) => ({ default: m.Checkout })),
+)
+const Account = lazy(() =>
+  import('./pages/Account').then((m) => ({ default: m.Account })),
+)
+const Assistant = lazy(() =>
+  import('./components/Assistant').then((m) => ({ default: m.Assistant })),
+)
 
 function Platform({ access }: { access: Access }) {
   const requestedPage = useNavigation()
@@ -566,10 +587,12 @@ function Platform({ access }: { access: Access }) {
                 : 'ViajaYa, inicio'
             }
           >
-            <img
+             <img
               className="logo"
-              src="/viajaya.jpg"
+              src="/viajaya-420.webp"
               alt="ViajaYa"
+              width={420}
+              height={140}
             />
           </a>
 
@@ -722,7 +745,15 @@ function Platform({ access }: { access: Access }) {
           </div>
         )}
 
-        {content}
+               <Suspense
+          fallback={
+            <main className="wrap section">
+              <p role="status">Cargando…</p>
+            </main>
+          }
+        >
+          {content}
+        </Suspense>
       </div>
 
       {/* PIE DE PÁGINA */}
@@ -740,12 +771,14 @@ function Platform({ access }: { access: Access }) {
       {!isAdmin &&
         (page === 'inicio' ||
           page === 'cuenta') && (
-          <Assistant
-            key={member?.role || 'publico'}
-            registered={Boolean(member)}
-            token={access.token}
-            demo={access.demo}
-          />
+                  <Suspense fallback={null}>
+            <Assistant
+              key={member?.role || 'publico'}
+              registered={Boolean(member)}
+              token={access.token}
+              demo={access.demo}
+            />
+          </Suspense>
         )}
     </>
   )

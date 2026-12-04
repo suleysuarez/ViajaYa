@@ -306,6 +306,8 @@ function TripCard({
             srcSet="/auth-background-hd-768.webp 768w, /auth-background-hd-1200.webp 1200w, /auth-background-hd.webp 1672w"
             sizes="100vw"
             alt=""
+            loading="lazy"
+            decoding="async"
           />
       </div>
 
@@ -971,6 +973,7 @@ export function PurchaseFlow({
             srcSet="/auth-background-hd-768.webp 768w, /auth-background-hd-1200.webp 1200w, /auth-background-hd.webp 1672w"
             sizes="100vw"
             alt=""
+            decoding="async"
           />
         </div>
         <div className="ev-bgveil" aria-hidden="true" />
