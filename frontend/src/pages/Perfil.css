@@ -1,0 +1,205 @@
+/* Perfil del cliente: reutiliza el diseño de Mis viajes (MisCompras.css, prefijo .mc)
+   y solo agrega lo propio del perfil (prefijo .pf) */
+
+.pf .mc__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 108px;
+}
+
+.pf .mc__panel {
+  margin-top: 0;
+}
+
+.pf__grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: stretch;
+}
+
+.pf__grid > .mc-order {
+  height: 100%;
+}
+
+.pf__h {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--mc-navy);
+}
+
+.pf__score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 26px 20px;
+  border: 1px solid #cfe3f0;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #e4f0f8, #f1f7fb);
+  text-align: center;
+}
+
+.pf__points {
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--mc-navy);
+}
+
+.pf__score-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mc-muted);
+}
+
+.pf__rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-form {
+  display: grid;
+  gap: 14px;
+}
+
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pf-field input,
+.pf-field select {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--mc-baby);
+  padding: 0 12px;
+  background: #fff;
+  color: var(--mc-navy);
+  font: inherit;
+  font-weight: 500;
+}
+
+.pf-field input[aria-invalid='true'],
+.pf-field select[aria-invalid='true'] {
+  border-color: var(--mc-scarlet);
+}
+
+.pf-field__error {
+  color: #a30021;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pf-empty {
+  margin: 0;
+  padding: 18px 20px;
+  border: 1.5px dashed rgba(15, 46, 76, 0.25);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--mc-ink2);
+}
+
+.pf-card__hint {
+  margin: 18px 0 0;
+  font-size: 14px;
+  color: var(--mc-muted);
+}
+
+/* ---------- Fondo de cielo y encabezado en vidrio (igual que Mis viajes) ----------
+   Mientras esta pantalla está abierta (:has(.pf)), el logo y la barra de navegación
+   flotan sobre la foto, como en components/PurchaseFlow.css. */
+
+.pf::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 460px;
+  background: url("/auth-background-hd-1200.webp") center top / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 45%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 45%, transparent 100%);
+}
+
+#root:has(.pf) {
+  position: relative;
+}
+#root:has(.pf) .site-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: transparent;
+  border-bottom: 0;
+}
+#root:has(.pf) .site-header .wrap.nav {
+  width: min(1176px, calc(100% - 64px));
+  min-height: 0;
+  margin-top: 16px;
+  gap: 16px;
+}
+#root:has(.pf) .site-header .nav > a:first-child,
+#root:has(.pf) .site-header .nav nav,
+#root:has(.pf) .site-header .nav .menu {
+  background: rgba(255, 255, 255, 0.34);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  backdrop-filter: blur(16px) saturate(1.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 18px 40px -26px rgba(15, 46, 76, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+#root:has(.pf) .site-header .nav > a:first-child {
+  display: flex;
+  align-items: center;
+  padding: 6px 20px;
+  border-radius: 26px;
+}
+#root:has(.pf) .site-header .logo {
+  width: 150px;
+  content: url("/viajaya-logo.png");
+  mix-blend-mode: normal;
+}
+#root:has(.pf) .site-header .nav nav {
+  padding: 8px 12px 8px 26px;
+  border-radius: 28px;
+  gap: 24px;
+  color: #0f2e4c;
+}
+#root:has(.pf) .site-header .nav nav a:not(.button) {
+  color: #0f2e4c;
+}
+#root:has(.pf) .site-header .nav .menu {
+  border-radius: 18px;
+  color: #0f2e4c;
+}
+
+@media (max-width: 720px) {
+  .pf .mc__inner {
+    padding-top: 88px;
+  }
+  #root:has(.pf) .site-header .wrap.nav {
+    width: calc(100% - 28px);
+    margin-top: 12px;
+  }
+  #root:has(.pf) .site-header .logo {
+    width: 110px;
+  }
+  #root:has(.pf) .site-header .nav nav.open {
+    top: 64px;
+    right: 0;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.82);
+    border-radius: 22px;
+  }
+}

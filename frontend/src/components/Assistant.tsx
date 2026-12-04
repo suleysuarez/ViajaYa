@@ -7,6 +7,11 @@ import {
   type EventoAsistente,
   type Token,
 } from '../services/api'
+import {
+  exhaustedWindow,
+  quotaExhaustedText,
+  quotaText,
+} from '../utils/assistant'
 
 type Item = {
   id: string
@@ -43,6 +48,7 @@ export function Assistant({
   const [estado, setEstado] = useState<Estado>('desconectado')
   const [error, setError] = useState<string | null>(null)
   const [ultima, setUltima] = useState<string | null>(null)
+  const [cupo, setCupo] = useState<Cupo | null>(null)
   const field = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -72,9 +78,22 @@ const sinCupo = Boolean(
     }
   }, [token, puedeHistorial, demo])
 
+  const cargarCupo = useCallback(async () => {
+    if (!token || !registered || demo) return
+    try {
+      setCupo(await asistenteApi.cupo(token))
+    } catch {
+      /* si falla, el chat sigue funcionando sin mostrar el cupo */
+    }
+  }, [token, registered, demo])
+
   useEffect(() => {
     if (open) void recargar()
   }, [open, recargar])
+
+  useEffect(() => {
+    if (open) void cargarCupo()
+  }, [open, cargarCupo])
 
   useEffect(() => {
     if (open) field.current?.focus()
@@ -155,6 +174,7 @@ const sinCupo = Boolean(
         )
       } catch (e) {
         if (!control.signal.aborted) {
+          void cargarCupo()
           const mensaje = (e as Error).message
           setError(mensaje)
           setMensajes((actuales) =>
@@ -193,7 +213,8 @@ const sinCupo = Boolean(
     }
   }
 
-  const nueva = async () => {
+  /** La conversación se crea en el servidor con el primer mensaje, no antes. */
+  const nueva = () => {
     if (busy) abort.current?.abort()
     setConversacionId(null)
     setMensajes([])
@@ -258,6 +279,18 @@ const sinCupo = Boolean(
                     ? 'Conectado · historial guardado'
                     : 'Conectado · modo visitante'}
           </div>
+
+          <p className="chat-aviso chat-aviso--info">
+            El asistente solo responde sobre viajes, rutas y políticas de ViajaYa. Las
+            predicciones son estimaciones basadas en datos históricos. Desde el chat no se
+            puede comprar ni cancelar: hazlo en «Mis viajes».
+          </p>
+
+          {disponible && cupo && (
+            <p className={'chat-cupo' + (agotado ? ' chat-cupo--agotado' : '')} role="status">
+              {agotado ? quotaExhaustedText(cupo) : quotaText(cupo)}
+            </p>
+          )}
 
           {demo && (
             <p className="chat-aviso">
