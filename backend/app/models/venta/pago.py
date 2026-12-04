@@ -12,6 +12,7 @@ from sqlalchemy import (
     Index,
     Numeric,
     String,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -26,7 +27,16 @@ class Pago(Base):
         CheckConstraint("metodo IN ('TARJETA','PSE')"),
         CheckConstraint("monto > 0"),
         CheckConstraint("estado IN ('PENDIENTE','APROBADO','RECHAZADO')"),
+        CheckConstraint(
+            "reembolsado >= 0 AND reembolsado <= monto", name="ck_pago_reembolso_rango"
+        ),
         Index("ix_pago_compra", "id_compra"),
+        Index(
+            "uq_pago_aprobado",
+            "id_compra",
+            unique=True,
+            postgresql_where=text("estado = 'APROBADO'"),
+        ),
     )
 
     id_pago: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

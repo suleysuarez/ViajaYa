@@ -45,6 +45,11 @@ INDICES_ESPERADOS = {
         "unique": False,
         "where": None,
     },
+    ("pago", "uq_pago_aprobado"): {
+        "columnas": ["id_compra"],
+        "unique": True,
+        "where": "estado = 'APROBADO'",
+    },
     ("reserva_silla", "ix_reserva_vence"): {
         "columnas": ["fecha_expiracion"],
         "unique": False,
@@ -64,7 +69,7 @@ INDICES_ESPERADOS = {
 
 
 def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
-    """Los 11 índices definidos en 0001 y 0003 existen en Base.metadata."""
+    """Los 12 índices definidos en 0001, 0003 y 0005 existen en Base.metadata."""
     dialecto_pg = postgresql.dialect()
     indices_actuales = {
         (tabla.name, indice.name): indice
