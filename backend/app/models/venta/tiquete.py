@@ -34,6 +34,7 @@ class Tiquete(Base):
             postgresql_where=text("estado = 'ACTIVO'"),
         ),
         Index("ix_tiquete_compra", "id_compra"),
+        Index("ix_tiquete_silla", "id_silla"),
     )
 
     id_tiquete: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
