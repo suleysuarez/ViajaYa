@@ -119,6 +119,19 @@ export type Mensaje = {
   metadatos: Record<string, unknown>
 }
 
+export type VentanaCupo = {
+  usadas: number
+  limite: number
+  restantes: number
+  reinicia_en_segundos: number
+}
+
+export type Cupo = {
+  tipo: 'VISITANTE' | 'REGISTRADO'
+  hora: VentanaCupo
+  dia: VentanaCupo
+  modo: 'modelo' | 'basico'
+}
 export type EventoAsistente =
   | { tipo: 'inicio'; conversacion_id: number }
   | { tipo: 'token'; texto: string }
@@ -131,6 +144,7 @@ export const asistenteApi = {
     apiRequest<Conversacion[]>('/asistente/conversaciones', token),
   crearConversacion: (token: Token) =>
     apiRequest<Conversacion>('/asistente/conversaciones', token, 'POST'),
+    cupo: (token: Token) => apiRequest<Cupo>('/asistente/cupo', token),
   mensajes: (id: number, token: Token) =>
     apiRequest<Mensaje[]>(`/asistente/conversaciones/${id}`, token),
   eliminarConversacion: (id: number, token: Token) =>
@@ -163,11 +177,13 @@ export const asistenteApi = {
       const error = await response.json().catch(() => ({}))
       const detalle = typeof error.detail === 'string' ? error.detail : error.mensaje
       const espera = Number(response.headers.get('Retry-After') || 0)
-      throw new Error(
+      throw new ApiError(
         (detalle || 'No se pudo iniciar la conversación.') +
           (response.status === 429 && espera
             ? ' Intenta en ' + Math.ceil(espera / 60) + ' min.'
             : ''),
+        response.status,
+      
       )
     }
     if (!response.body) throw new Error('El servidor no devolvió una transmisión.')
