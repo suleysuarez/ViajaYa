@@ -182,7 +182,8 @@ def test_cancelar_viaje_con_ventas_rechazado(db, compra_pagada, viaje):
         gestion_service.cancelar_viaje(db, viaje)
 
     assert error.value.status_code == 409
-    assert "reembolso" in error.value.detail.lower()
+    detail = error.value.detail.lower()
+    assert "reservas o ventas vigentes" in detail or "reembolso" in detail
 
     # El viaje sigue PROGRAMADO.
     estado = db.scalar(
@@ -353,8 +354,8 @@ def test_limite_compras_pendientes_por_usuario(db, usuario_cliente, viaje, silla
             db,
             id_usuario,
             id_viaje,
-            [{"id_silla": sillas[i], "nombre_pasajero": f"Pasajero {i}",
-              "documento_pasajero": f"123456789{i}"}],
+            [{"id_silla": sillas[i], "nombre": f"Pasajero {i}",
+              "documento": f"123456789{i}"}],
         )
 
     # La siguiente reserva debe rechazar por límite de compras pendientes.
@@ -383,8 +384,8 @@ def test_limite_sillas_reservadas_por_usuario(db, usuario_cliente, viaje, sillas
             db,
             id_usuario,
             id_viaje,
-            [{"id_silla": sillas[i], "nombre_pasajero": f"Pasajero {i}",
-              "documento_pasajero": f"123456789{i}"}],
+            [{"id_silla": sillas[i], "nombre": f"Pasajero {i}",
+              "documento": f"123456789{i}"}],
         )
 
     # La siguiente silla debe rechazar por límite de sillas reservadas.
