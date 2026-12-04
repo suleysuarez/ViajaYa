@@ -1,3 +1,4 @@
+import { downloadCsv } from '../utils/exportCsv'
 import { useId } from 'react'
 import { ChartColumn } from 'lucide-react'
 
@@ -171,6 +172,25 @@ export function IndicadoresPareto({
 
           <details className="a1-pareto-details">
             <summary>Ver detalle por ruta</summary>
+
+            <div className="a1-table-actions">
+              <button
+                type="button"
+                className="gestion-secondary"
+                onClick={() => downloadCsv(
+                  'ViajaYa-demanda-por-ruta',
+                  hasAccumulated
+                    ? ['Origen', 'Destino', 'Tiquetes', 'Acumulado (%)']
+                    : ['Origen', 'Destino', 'Tiquetes'],
+                  routes.map(r => hasAccumulated
+                    ? [r.origen, r.destino, r.vendidos, r.acumulado]
+                    : [r.origen, r.destino, r.vendidos]
+                  ),
+                )}
+              >
+                Descargar CSV
+              </button>
+            </div>
 
             <table>
               <thead>

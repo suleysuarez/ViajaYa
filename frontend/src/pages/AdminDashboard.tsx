@@ -1,3 +1,4 @@
+import { IndicadoresViajes } from './IndicadoresViajes'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
 import { IndicadoresFiltros } from './IndicadoresFiltros'
@@ -780,6 +781,8 @@ function DashboardContent({
             </p>
 
           )}
+
+        <IndicadoresViajes data={metrics.ocupacion_por_viaje} />
 
         </section>
 

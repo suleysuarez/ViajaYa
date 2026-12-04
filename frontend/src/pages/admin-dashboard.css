@@ -2743,3 +2743,43 @@ button[aria-pressed="true"]::after {
     transition: none !important;
   }
 }
+
+/* A1 - Table export actions */
+
+.a1-table-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.a1-table-actions button {
+  font-size: 12px;
+}
+
+/* A1 - Trip detail table */
+
+.a1-trip-table {
+  overflow-x: auto;
+}
+
+.a1-trip-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.a1-trip-pagination button {
+  font-size: 12px;
+}
+
+.a1-trip-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
