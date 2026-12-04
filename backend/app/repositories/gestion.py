@@ -458,10 +458,6 @@ def _select_venta_base() -> str:
         JOIN compra c ON c.id_compra = t.id_compra
         JOIN pago p ON p.id_compra = c.id_compra
         JOIN viaje v ON v.id_viaje = t.id_viaje
-        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
-          AND c.estado = 'PAGADA'
-          AND p.estado = 'APROBADO'
-          AND p.fecha::date BETWEEN :d AND :h
     """
 
 
@@ -485,8 +481,12 @@ def desglose_temporal_periodo(
                coalesce(sum(x.monto_reembolso), 0) AS reembolsos,
                coalesce(sum(t.valor), 0) - coalesce(sum(x.monto_reembolso), 0) AS ingresos_netos,
                count(DISTINCT CASE WHEN t.estado = 'ACTIVO' THEN t.id_tiquete END) AS vendidos
-        {_select_venta_base()}{where}
+        {_select_venta_base()}
         LEFT JOIN cancelacion x ON x.id_tiquete = t.id_tiquete
+        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+          AND c.estado = 'PAGADA'
+          AND p.estado = 'APROBADO'
+          AND p.fecha::date BETWEEN :d AND :h{where}
         GROUP BY date_trunc('{trunc}', p.fecha)
         ORDER BY periodo
         """,
@@ -522,9 +522,13 @@ def desglose_ventas_por_ruta(
                coalesce(sum(x.monto_reembolso), 0) AS reembolsos,
                coalesce(sum(t.valor), 0) - coalesce(sum(x.monto_reembolso), 0) AS ingresos_netos,
                count(DISTINCT CASE WHEN t.estado = 'ACTIVO' THEN t.id_tiquete END) AS vendidos
-        {_select_venta_base()}{where}
+        {_select_venta_base()}
         JOIN ruta r ON r.id_ruta = v.id_ruta
         LEFT JOIN cancelacion x ON x.id_tiquete = t.id_tiquete
+        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+          AND c.estado = 'PAGADA'
+          AND p.estado = 'APROBADO'
+          AND p.fecha::date BETWEEN :d AND :h{where}
         GROUP BY r.id_ruta, r.origen, r.destino
         ORDER BY ventas_brutas DESC
         """,
@@ -560,9 +564,13 @@ def desglose_ventas_por_bus(
                coalesce(sum(x.monto_reembolso), 0) AS reembolsos,
                coalesce(sum(t.valor), 0) - coalesce(sum(x.monto_reembolso), 0) AS ingresos_netos,
                count(DISTINCT CASE WHEN t.estado = 'ACTIVO' THEN t.id_tiquete END) AS vendidos
-        {_select_venta_base()}{where}
+        {_select_venta_base()}
         JOIN bus b ON b.id_bus = v.id_bus
         LEFT JOIN cancelacion x ON x.id_tiquete = t.id_tiquete
+        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+          AND c.estado = 'PAGADA'
+          AND p.estado = 'APROBADO'
+          AND p.fecha::date BETWEEN :d AND :h{where}
         GROUP BY b.id_bus, b.placa
         ORDER BY ventas_brutas DESC
         """,
@@ -598,9 +606,13 @@ def desglose_ventas_por_conductor(
                coalesce(sum(x.monto_reembolso), 0) AS reembolsos,
                coalesce(sum(t.valor), 0) - coalesce(sum(x.monto_reembolso), 0) AS ingresos_netos,
                count(DISTINCT CASE WHEN t.estado = 'ACTIVO' THEN t.id_tiquete END) AS vendidos
-        {_select_venta_base()}{where}
+        {_select_venta_base()}
         JOIN conductor c ON c.id_conductor = v.id_conductor
         LEFT JOIN cancelacion x ON x.id_tiquete = t.id_tiquete
+        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+          AND c.estado = 'PAGADA'
+          AND p.estado = 'APROBADO'
+          AND p.fecha::date BETWEEN :d AND :h{where}
         GROUP BY c.id_conductor, c.nombre
         ORDER BY ventas_brutas DESC
         """,
