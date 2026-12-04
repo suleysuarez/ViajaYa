@@ -13,7 +13,7 @@ from app.core.config import Settings
 from app.core.config import settings as app_settings
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.tool_runner import execute
-from app.services.asistente.tools import TOOL_NAMES, TOOLS
+from app.services.asistente.tools import PUBLIC_TOOL_NAMES, TOOL_NAMES, TOOLS
 
 MAX_RONDAS_HERRAMIENTAS = 3
 
@@ -46,14 +46,15 @@ class GeminiService:
             http_options=types.HttpOptions(timeout=self.settings.gemini_timeout_seconds),
         )
 
-    def _config(self) -> types.GenerateContentConfig:
+    def _config(self, id_usuario: int | None = None) -> types.GenerateContentConfig:
+        permitidas = sorted(TOOL_NAMES if id_usuario is not None else PUBLIC_TOOL_NAMES)
         return types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT,
             tools=TOOLS,
             tool_config=types.ToolConfig(
                 function_calling_config=types.FunctionCallingConfig(
                     mode=types.FunctionCallingConfigMode.AUTO,
-                    allowed_function_names=sorted(TOOL_NAMES),
+                    allowed_function_names=permitidas,
                 )
             ),
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
@@ -65,7 +66,7 @@ class GeminiService:
         self,
         historial: list[dict],
         db: Connection,
-        id_usuario: int,
+        id_usuario: int | None,
     ) -> AsyncIterator[dict]:
         """Emite deltas de texto y eventos de herramientas al router SSE."""
         contents: list[Any] = [dict(mensaje) for mensaje in historial]
@@ -76,7 +77,7 @@ class GeminiService:
                 async for chunk in self._client.aio.models.generate_content_stream(
                     model=self.settings.gemini_model,
                     contents=contents,
-                    config=self._config(),
+                    config=self._config(id_usuario),
                 ):
                     for candidato in chunk.candidates or []:
                         for parte in candidato.content.parts or []:

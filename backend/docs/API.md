@@ -55,4 +55,25 @@ event: error
 data: {"codigo": "ProveedorNoDisponible", "mensaje": "..."}
 ```
 
-Todas las rutas del asistente exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas son de solo lectura: `get_my_trips`, `get_upcoming_trips`, `get_trip_details`, `get_ticket_details`, `search_routes`, `get_cancellation_policy` y `get_payment_methods`. No existen herramientas para comprar, pagar, reservar, cancelar ni reembolsar. El cupo se controla con `ASISTENTE_LIMITE_REGISTRADO` y responde HTTP 429 con `Retry-After`.
+Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas son de solo lectura: `get_my_trips`, `get_upcoming_trips`, `get_trip_details`, `get_ticket_details`, `search_routes`, `get_cancellation_policy` y `get_payment_methods`. No existen herramientas para comprar, pagar, reservar, cancelar ni reembolsar.
+
+### Límites de uso, presupuestos diarios y modo básico
+
+- `POST /asistente/consultas` (sesión opcional) y `POST /asistente/chat` (SSE, sesión opcional) aplican límites por solicitante en ventana móvil de 60 minutos y día calendario (`America/Bogota`):
+  - **Visitante** (sin sesión, identificado por huella HMAC-SHA256 con `ASISTENTE_SAL_HUELLA` sobre IP + `User-Agent`, leyendo `X-Forwarded-For` solo si `ASISTENTE_CONFIAR_PROXY=true`): `ASISTENTE_LIMITE_HORA_PUBLICO` (2) y `ASISTENTE_LIMITE_DIA_PUBLICO` (5).
+  - **Registrado** (con sesión Clerk válida, identificado por `id_usuario`): `ASISTENTE_LIMITE_HORA_REGISTRADO` (10) y `ASISTENTE_LIMITE_DIA_REGISTRADO` (25).
+  - **Limitación conocida**: un visitante puede rotar su IP; por ello los presupuestos diarios globales (`ASISTENTE_PRESUPUESTO_DIARIO_PUBLICO=80` y `ASISTENTE_PRESUPUESTO_DIARIO_TOTAL=300`) son la defensa principal de la cuota del modelo. Al agotarse el presupuesto aplicable, las respuestas pasan al proveedor de reglas (`origen: "reglas"`, `modo: "basico"`) sin consumir cuota del modelo.
+- Cuando se supera el límite del solicitante, responde HTTP `429` con cabecera `Retry-After` y cuerpo:
+  ```json
+  {
+    "codigo": "LIMITE_CONSULTAS",
+    "mensaje": "Alcanzaste el límite de consultas...",
+    "detalle": {
+      "tipo_limite": "HORA",
+      "reinicia_en_segundos": 1200,
+      "cupo": { "tipo": "VISITANTE", "hora": {}, "dia": {}, "modo": "modelo" }
+    }
+  }
+  ```
+- `GET /asistente/cupo` (sesión opcional, no consume cuota) devuelve `{ "tipo", "hora", "dia", "modo" }`.
+- `GET /asistente/admin/uso` (solo `ADMINISTRADOR`; `401` sin sesión, `403` para clientes) devuelve métricas agregadas del día (`consultas_por_tipo`, `llamadas_modelo`, `presupuesto_restante`, `rechazadas_por_limite`) sin datos personales ni huellas.

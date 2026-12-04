@@ -7,10 +7,11 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.clerk import required_claims, usuario
+from app.core.clerk import claims, required_claims, usuario
 from app.main import app
 from app.routers import asistente as router_mod
 from app.routers.programacion.viajes import conexion
+from app.services.asistente import limites_service
 from app.services.asistente.gemini_service import GeminiError
 
 AHORA = datetime(2026, 1, 1, 12, 0, 0)
@@ -22,13 +23,21 @@ class ConversacionFalsa:
     ultimo: tuple | None = None
     eliminado: int | None = None
     cupo: tuple | None = None
+    origen_siguiente: str = "modelo"
 
-    def __init__(self, db, id_usuario: int) -> None:
+    def __init__(self, db, id_usuario: int | None) -> None:
         self.db = db
         self.id_usuario = id_usuario
 
     def verificar_cupo(self, sub: str, limite: int) -> None:
         ConversacionFalsa.cupo = (sub, limite)
+
+    def resolver_origen(self, sub: str | None, clave_publica: str = "p:anonimo") -> str:
+        ConversacionFalsa.cupo = (
+            sub,
+            router_mod.settings.asistente_limite_registrado if sub else clave_publica,
+        )
+        return ConversacionFalsa.origen_siguiente
 
     def preparar(self, mensaje: str, id_conversacion: int | None):
         return 5, [{"role": "user", "parts": [{"text": mensaje}]}]
@@ -101,19 +110,40 @@ class GeminiConError(GeminiFalso):
 
 @pytest.fixture
 def cliente(monkeypatch) -> TestClient:
-    app.dependency_overrides[required_claims] = lambda: {"sub": "user_test"}
-    app.dependency_overrides[usuario] = lambda: {
+    user_data = {
         "id_usuario": 1,
         "clerk_user_id": "user_test",
         "rol": "CLIENTE",
     }
+    app.dependency_overrides[claims] = lambda: {"sub": "user_test"}
+    app.dependency_overrides[required_claims] = lambda: {"sub": "user_test"}
+    app.dependency_overrides[usuario] = lambda: user_data
     app.dependency_overrides[conexion] = lambda: Mock()
+    monkeypatch.setattr(
+        router_mod.auth_service, "obtener_o_crear_usuario", lambda db, info: user_data
+    )
     monkeypatch.setattr(router_mod.settings, "gemini_api_key", "clave-de-prueba")
     monkeypatch.setattr(router_mod, "ConversationService", ConversacionFalsa)
     monkeypatch.setattr(router_mod, "GeminiService", GeminiFalso)
+    monkeypatch.setattr(
+        limites_service,
+        "verificar_y_reservar",
+        lambda db, sol: (
+            1,
+            "basico" if ConversacionFalsa.origen_siguiente == "reglas" else "modelo",
+            {
+                "tipo": sol.tipo,
+                "hora": {"usadas": 1, "limite": 10, "restantes": 9, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 25, "restantes": 24, "reinicia_en_segundos": 0},
+                "modo": "basico" if ConversacionFalsa.origen_siguiente == "reglas" else "modelo",
+            },
+        ),
+    )
+    monkeypatch.setattr(limites_service, "registrar_intento_modelo", lambda *args, **kwargs: None)
     ConversacionFalsa.ultimo = None
     ConversacionFalsa.eliminado = None
     ConversacionFalsa.cupo = None
+    ConversacionFalsa.origen_siguiente = "modelo"
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -134,11 +164,100 @@ def eventos(texto: str) -> list[tuple[str, dict]]:
     return resultado
 
 
-def test_chat_sin_token_exige_sesion() -> None:
+def test_conversaciones_sin_token_exige_sesion() -> None:
     app.dependency_overrides.clear()
-    respuesta = TestClient(app).post("/asistente/chat", json={"mensaje": "hola"})
+    respuesta = TestClient(app).get("/asistente/conversaciones")
 
     assert respuesta.status_code == 401
+
+
+def test_chat_visitante_sin_token_usa_modelo(monkeypatch) -> None:
+    app.dependency_overrides.clear()
+    app.dependency_overrides[conexion] = lambda: Mock()
+    monkeypatch.setattr(router_mod.settings, "gemini_api_key", "clave-de-prueba")
+    monkeypatch.setattr(router_mod, "ConversationService", ConversacionFalsa)
+    monkeypatch.setattr(router_mod, "GeminiService", GeminiFalso)
+    monkeypatch.setattr(
+        limites_service,
+        "verificar_y_reservar",
+        lambda db, sol: (
+            1,
+            "modelo",
+            {
+                "tipo": "VISITANTE",
+                "hora": {"usadas": 1, "limite": 2, "restantes": 1, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 5, "restantes": 4, "reinicia_en_segundos": 0},
+                "modo": "modelo",
+            },
+        ),
+    )
+    monkeypatch.setattr(limites_service, "registrar_intento_modelo", lambda *args, **kwargs: None)
+    ConversacionFalsa.origen_siguiente = "modelo"
+    ConversacionFalsa.ultimo = None
+
+    respuesta = TestClient(app).post("/asistente/chat", json={"mensaje": "hola"})
+
+    assert respuesta.status_code == 200
+    secuencia = eventos(respuesta.text)
+    assert secuencia[0][1] == {"conversacion_id": None, "origen": "modelo", "modo_basico": False}
+    assert secuencia[-1][1]["mensaje_id"] is None
+    assert secuencia[-1][1]["origen"] == "modelo"
+    assert secuencia[-1][1]["modo_basico"] is False
+    assert ConversacionFalsa.ultimo is None
+    app.dependency_overrides.clear()
+
+
+def test_chat_visitante_en_modo_basico_usa_reglas(monkeypatch) -> None:
+    app.dependency_overrides.clear()
+    app.dependency_overrides[conexion] = lambda: Mock()
+    monkeypatch.setattr(router_mod.settings, "gemini_api_key", None)
+    monkeypatch.setattr(router_mod, "ConversationService", ConversacionFalsa)
+    monkeypatch.setattr(
+        limites_service,
+        "verificar_y_reservar",
+        lambda db, sol: (
+            1,
+            "basico",
+            {
+                "tipo": "VISITANTE",
+                "hora": {"usadas": 1, "limite": 2, "restantes": 1, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 5, "restantes": 4, "reinicia_en_segundos": 0},
+                "modo": "basico",
+            },
+        ),
+    )
+    ConversacionFalsa.origen_siguiente = "reglas"
+
+    respuesta = TestClient(app).post(
+        "/asistente/chat",
+        json={"mensaje": "¿Cuál es la política de cancelación?"},
+    )
+
+    assert respuesta.status_code == 200
+    secuencia = eventos(respuesta.text)
+    assert secuencia[0][1] == {"conversacion_id": None, "origen": "reglas", "modo_basico": True}
+    assert secuencia[-1][0] == "fin"
+    assert secuencia[-1][1]["origen"] == "reglas"
+    assert secuencia[-1][1]["modo_basico"] is True
+    assert "reembolso" in secuencia[-1][1]["texto"].lower()
+    app.dependency_overrides.clear()
+
+
+def test_chat_registrado_en_modo_basico_persiste_origen_reglas(cliente, monkeypatch) -> None:
+    monkeypatch.setattr(router_mod.settings, "gemini_api_key", None)
+    ConversacionFalsa.origen_siguiente = "reglas"
+
+    respuesta = cliente.post("/asistente/chat", json={"mensaje": "¿Qué métodos de pago aceptan?"})
+
+    assert respuesta.status_code == 200
+    secuencia = eventos(respuesta.text)
+    assert secuencia[0][1]["origen"] == "reglas"
+    assert secuencia[0][1]["modo_basico"] is True
+    assert secuencia[-1][1]["origen"] == "reglas"
+    assert secuencia[-1][1]["modo_basico"] is True
+    assert ConversacionFalsa.ultimo is not None
+    assert ConversacionFalsa.ultimo[2]["origen"] == "reglas"
+    assert ConversacionFalsa.ultimo[2]["modo_basico"] is True
 
 
 def test_chat_sin_configuracion_responde_503(cliente, monkeypatch) -> None:
@@ -164,7 +283,6 @@ def test_chat_transmite_eventos_sse(cliente) -> None:
     ]
     assert secuencia[0][1]["conversacion_id"] == 5
     assert secuencia[-1][1]["mensaje_id"] == 99
-    assert ConversacionFalsa.cupo == ("user_test", router_mod.settings.asistente_limite_registrado)
     assert ConversacionFalsa.ultimo is not None
     assert ConversacionFalsa.ultimo[0] == 5
     assert ConversacionFalsa.ultimo[1] == "Tienes un viaje."

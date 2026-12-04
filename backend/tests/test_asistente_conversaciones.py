@@ -146,3 +146,63 @@ def test_guardar_respuesta_usa_rol_asistente(monkeypatch) -> None:
 
     assert servicio.guardar_respuesta(3, "respuesta") == {"id_mensaje": 20}
     assert guardar.call_args.args[3] == "ASISTENTE"
+
+
+def test_resolver_origen_visitante_con_presupuesto_usa_modelo(monkeypatch) -> None:
+    monkeypatch.setattr(
+        uso_repo, "usadas_hoy", lambda db, tipo=None: 10 if tipo == "PUBLICO" else 20
+    )
+    registrar = Mock()
+    monkeypatch.setattr(uso_repo, "registrar", registrar)
+    monkeypatch.setattr(conversation_service.settings, "asistente_presupuesto_diario_publico", 100)
+    monkeypatch.setattr(conversation_service.settings, "asistente_presupuesto_diario_total", 500)
+    servicio = conversation_service.ConversationService(Mock(), None)
+
+    assert servicio.resolver_origen(None, "p:127.0.0.1") == "modelo"
+    registrar.assert_called_once()
+    assert registrar.call_args.args[1:] == ("p:127.0.0.1", "PUBLICO")
+
+
+def test_resolver_origen_visitante_agotado_pasa_a_reglas_y_cliente_conserva_modelo(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(
+        uso_repo,
+        "usadas_hoy",
+        lambda db, tipo=None: 100 if tipo == "PUBLICO" else 100,
+    )
+    monkeypatch.setattr(
+        uso_repo,
+        "saldo",
+        lambda db, clave, limite: {
+            "usadas": 0,
+            "limite": limite,
+            "restantes": limite,
+            "espera_segundos": 0,
+        },
+    )
+    registrar = Mock()
+    monkeypatch.setattr(uso_repo, "registrar", registrar)
+    monkeypatch.setattr(conversation_service.settings, "asistente_presupuesto_diario_publico", 100)
+    monkeypatch.setattr(conversation_service.settings, "asistente_presupuesto_diario_total", 500)
+
+    visitante = conversation_service.ConversationService(Mock(), None)
+    assert visitante.resolver_origen(None, "p:127.0.0.1") == "reglas"
+    registrar.assert_not_called()
+
+    cliente = conversation_service.ConversationService(Mock(), 7)
+    assert cliente.resolver_origen("user_7") == "modelo"
+    registrar.assert_called_once()
+    assert registrar.call_args.args[1:] == ("u:user_7", "REGISTRADO")
+
+
+def test_resolver_origen_presupuesto_total_agotado_pasa_todos_a_reglas(monkeypatch) -> None:
+    monkeypatch.setattr(uso_repo, "usadas_hoy", lambda db, tipo=None: 500)
+    registrar = Mock()
+    monkeypatch.setattr(uso_repo, "registrar", registrar)
+    monkeypatch.setattr(conversation_service.settings, "asistente_presupuesto_diario_publico", 100)
+    monkeypatch.setattr(conversation_service.settings, "asistente_presupuesto_diario_total", 500)
+
+    assert conversation_service.ConversationService(Mock(), None).resolver_origen(None) == "reglas"
+    assert conversation_service.ConversationService(Mock(), 7).resolver_origen("user_7") == "reglas"
+    registrar.assert_not_called()

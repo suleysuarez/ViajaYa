@@ -20,6 +20,11 @@ INDICES_ESPERADOS = {
         "unique": False,
         "where": None,
     },
+    ("uso_asistente", "ix_uso_asistente_tipo_fecha"): {
+        "columnas": ["tipo", "fecha_hora"],
+        "unique": False,
+        "where": None,
+    },
     ("viaje", "ix_viaje_fecha"): {
         "columnas": ["fecha_salida", "id_ruta"],
         "unique": False,
@@ -94,7 +99,7 @@ INDICES_ESPERADOS = {
 
 
 def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
-    """Los 17 índices definidos en 0001, 0003, 0005 y 0006 existen en Base.metadata."""
+    """Los 18 índices definidos en 0001, 0003, 0005, 0006 y 0007 existen en Base.metadata."""
     dialecto_pg = postgresql.dialect()
     indices_actuales = {
         (tabla.name, indice.name): indice
