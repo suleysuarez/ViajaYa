@@ -7,7 +7,7 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Público | GET /health | Estado del proceso |
 | Público | GET /programacion/rutas, /programacion/viajes | Filtrar por origen y destino. Los viajes también admiten fecha, page y size |
 | Público | GET /programacion/viajes/{id}, /programacion/viajes/{id}/sillas | Detalle, categoría, precio adicional y disponibilidad |
-| Cliente | POST /asistente/chat | Conversación con Gemini por SSE; exige sesión y aplica el cupo por hora |
+| Público / Cliente | POST /asistente/chat | Conversación con Gemini por SSE; sesión opcional y cupo por solicitante |
 | Cliente | GET y POST /asistente/conversaciones | Listar o crear conversaciones propias |
 | Cliente | GET y DELETE /asistente/conversaciones/{id} | Recuperar los mensajes o eliminar una conversación propia |
 | Cliente | GET y PATCH /acceso/me | Perfil, puntos, rol local, documento y teléfono |
@@ -38,7 +38,7 @@ La pasarela simulada aprueba los montos válidos y rechaza de forma determinista
 
 ## Asistente con Gemini
 
-`POST /asistente/chat` recibe `{"mensaje":"¿Qué viajes tengo?","conversacion_id":12}`. `conversacion_id` es opcional: si se omite se crea una conversación nueva. El historial siempre se lee de PostgreSQL; el cliente no envía mensajes anteriores. La respuesta es `text/event-stream`:
+`POST /asistente/chat` recibe `{"mensaje":"¿Qué viajes tengo?","conversacion_id":12}`. `conversacion_id` es opcional: si se omite y hay sesión se crea una conversación nueva. Con sesión, el historial se lee de PostgreSQL y el cliente no envía mensajes anteriores; sin sesión la consulta es efímera (`conversacion_id: null`) y el `conversacion_id` enviado se ignora. La respuesta es `text/event-stream`:
 
 ```text
 event: inicio
@@ -61,10 +61,10 @@ Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Cler
 
 ### Límites de uso, presupuestos diarios y modo básico
 
-- `POST /asistente/consultas` (sesión opcional) y `POST /asistente/chat` (SSE, sesión opcional) aplican límites por solicitante en ventana móvil de 60 minutos y día calendario (`America/Bogota`):
-  - **Visitante** (sin sesión, identificado por huella HMAC-SHA256 con `ASISTENTE_SAL_HUELLA` sobre IP + `User-Agent`, leyendo `X-Forwarded-For` solo si `ASISTENTE_CONFIAR_PROXY=true`): `ASISTENTE_LIMITE_HORA_PUBLICO` (2) y `ASISTENTE_LIMITE_DIA_PUBLICO` (5).
-  - **Registrado** (con sesión Clerk válida, identificado por `id_usuario`): `ASISTENTE_LIMITE_HORA_REGISTRADO` (10) y `ASISTENTE_LIMITE_DIA_REGISTRADO` (25).
-  - **Limitación conocida**: un visitante puede rotar su IP; por ello los presupuestos diarios globales (`ASISTENTE_PRESUPUESTO_DIARIO_PUBLICO=80` y `ASISTENTE_PRESUPUESTO_DIARIO_TOTAL=300`) son la defensa principal de la cuota del modelo. Al agotarse el presupuesto aplicable, las respuestas pasan al proveedor de reglas (`origen: "reglas"`, `modo: "basico"`) sin consumir cuota del modelo.
+- `POST /asistente/consultas` (sesión opcional) y `POST /asistente/chat` (SSE, sesión opcional) aplican límites por solicitante en ventana móvil de 60 minutos y día calendario (`America/Bogota`). El contador se reinicia automáticamente a las 00:00 de Colombia.
+  - **Visitante** (sin sesión): `ASISTENTE_LIMITE_HORA_PUBLICO` (2) y `ASISTENTE_LIMITE_DIA_PUBLICO` (7). Se identifica con una huella HMAC-SHA256 de su IP (`ASISTENTE_SAL_HUELLA`); el `User-Agent` no forma parte de la identidad para que no pueda reiniciar la cuota cambiándolo. `X-Forwarded-For` solo se lee si `ASISTENTE_CONFIAR_PROXY=true` y la aplicación está detrás de un proxy propio que reescribe la cabecera.
+  - **Registrado** (con sesión Clerk válida): `ASISTENTE_LIMITE_HORA_REGISTRADO` (10) y `ASISTENTE_LIMITE_DIA_REGISTRADO` (20). La identidad sale del claim `sub` del JWT; el backend nunca acepta `id_usuario` enviado por el cliente.
+  - **Limitación conocida**: la cuota de visitantes se asocia a la IP, por lo que varias personas tras la misma red (NAT) la comparten, y un visitante puede cambiar de red (VPN/proxy) y obtener otra IP. Por eso los presupuestos diarios globales (`ASISTENTE_PRESUPUESTO_DIARIO_PUBLICO=80` y `ASISTENTE_PRESUPUESTO_DIARIO_TOTAL=300`) son la defensa de la cuota del modelo. Al agotarse el presupuesto aplicable, las respuestas pasan al proveedor de reglas (`origen: "reglas"`, `modo: "basico"`) sin consumir cuota del modelo.
 - Cuando se supera el límite del solicitante, responde HTTP `429` con cabecera `Retry-After` y cuerpo:
   ```json
   {
@@ -77,5 +77,10 @@ Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Cler
     }
   }
   ```
-- `GET /asistente/cupo` (sesión opcional, no consume cuota) devuelve `{ "tipo", "hora", "dia", "modo" }`.
+- `GET /asistente/cupo` (sesión opcional, no consume cuota) devuelve `{ "tipo", "hora", "dia", "modo" }`. Cada ventana incluye `usadas`, `limite`, `restantes` y `reinicia_en_segundos`; el frontend usa `dia.restantes` para mostrar cuántas consultas quedan.
 - `GET /asistente/admin/uso` (solo `ADMINISTRADOR`; `401` sin sesión, `403` para clientes) devuelve métricas agregadas del día (`consultas_por_tipo`, `llamadas_modelo`, `presupuesto_restante`, `rechazadas_por_limite`) sin datos personales ni huellas.
+- Cada usuario registrado puede tener como máximo `ASISTENTE_MAX_CONVERSACIONES` (20) conversaciones. Al superar el límite, `POST /asistente/conversaciones` y el primer mensaje de una conversación nueva responden HTTP `409`; el cliente debe eliminar una conversación antes de continuar. El límite nunca borra el historial automáticamente: las conversaciones y mensajes de los usuarios registrados se conservan hasta que el propio usuario los elimine.
+- Los visitantes sin sesión no generan conversaciones persistidas: su historial es efímero (`conversacion_id: null`) y cualquier `conversacion_id` enviado por el cliente se ignora. Solo se registran sus contadores de uso, que se purgan a las 24 horas.
+- El historial de los usuarios registrados se guarda automáticamente en `conversacion_asistente` y `mensaje_asistente`; `GET /asistente/conversaciones` y `GET /asistente/conversaciones/{id}` solo devuelven las conversaciones del usuario autenticado.
+- El cumplimiento de los límites es responsabilidad del backend: el cliente no puede enviar contadores ni `id_usuario`, y las peticiones concurrentes se serializan por clave con un bloqueo transaccional para no superar la cuota.
+- Los registros de `uso_asistente` se purgan automáticamente a las 03:00 (`America/Bogota`) cuando superan 24 horas de antigüedad.

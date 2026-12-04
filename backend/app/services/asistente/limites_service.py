@@ -45,10 +45,16 @@ def extraer_ip_cliente(request: Request, confiar_proxy: bool | None = None) -> s
     return request.client.host if request.client else "desconocida"
 
 
-def huella_visitante(ip: str, user_agent: str, sal: str | None = None) -> str:
-    """Genera un hash con sal secreta sin almacenar ni exponer la IP en claro."""
+def huella_visitante(ip: str, user_agent: str | None = None, sal: str | None = None) -> str:
+    """Genera la huella del visitante a partir de su IP, sin datos en claro.
+
+    El ``User-Agent`` se acepta por compatibilidad, pero no forma parte de la
+    identidad: permitir que el cliente lo cambie para reiniciar su cuota sería
+    una vía directa para saltarse el límite diario.
+    """
+    _ = user_agent
     secreto = settings.asistente_sal_huella if sal is None else sal
-    mensaje = f"{ip}|{user_agent}".encode("utf-8")
+    mensaje = ip.encode("utf-8")
     digest = hmac.new(secreto.encode("utf-8"), mensaje, hashlib.sha256).hexdigest()
     return f"v:{digest[:64]}"
 
@@ -66,11 +72,10 @@ def identificar_solicitante(
             id_usuario=id_usuario,
         )
     ip = extraer_ip_cliente(request)
-    ua = request.headers.get("user-agent", "")
     return Solicitante(
         tipo="VISITANTE",
         tipo_bd="PUBLICO",
-        clave=huella_visitante(ip, ua),
+        clave=huella_visitante(ip),
         id_usuario=None,
     )
 
@@ -242,18 +247,31 @@ def verificar_y_reservar(db: Connection, solicitante: Solicitante) -> tuple[int,
             tipo_limite = "DIA"
             reinicia = cupo["dia"]["reinicia_en_segundos"] or _segundos_hasta_medianoche(actual)
 
+        minutos = max(1, math.ceil(reinicia / 60))
         if solicitante.tipo == "VISITANTE":
+            if tipo_limite == "DIA":
+                mensaje = (
+                    "Alcanzaste el límite diario de consultas para visitantes. "
+                    "Tu cupo se reinicia mañana a las 00:00 (hora Colombia). "
+                    "Inicia sesión o regístrate para obtener más consultas "
+                    "y conservar tu historial."
+                )
+            else:
+                mensaje = (
+                    "Alcanzaste el límite de consultas por hora para visitantes. "
+                    f"Tu cupo se reinicia en aproximadamente {minutos} min. "
+                    "Inicia sesión o regístrate para obtener más consultas "
+                    "y conservar tu historial."
+                )
+        elif tipo_limite == "DIA":
             mensaje = (
-                "Alcanzaste el límite de consultas para visitantes. "
-                "Inicia sesión o regístrate en ViajaYa para obtener más consultas."
+                "Alcanzaste tu límite diario de consultas. "
+                "Tu cupo se reinicia mañana a las 00:00 (hora Colombia)."
             )
         else:
-            minutos = max(1, math.ceil(reinicia / 60))
             mensaje = (
-                f"Alcanzaste tu límite de consultas. "
+                "Alcanzaste tu límite de consultas por hora. "
                 f"Tu cupo se reinicia en aproximadamente {minutos} min."
-                if tipo_limite == "HORA"
-                else "Alcanzaste tu límite diario de consultas. Tu cupo se reinicia mañana."
             )
 
         raise HTTPException(

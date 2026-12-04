@@ -134,7 +134,7 @@ def cliente(monkeypatch) -> TestClient:
             {
                 "tipo": sol.tipo,
                 "hora": {"usadas": 1, "limite": 10, "restantes": 9, "reinicia_en_segundos": 0},
-                "dia": {"usadas": 1, "limite": 25, "restantes": 24, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 20, "restantes": 19, "reinicia_en_segundos": 0},
                 "modo": "basico" if ConversacionFalsa.origen_siguiente == "reglas" else "modelo",
             },
         ),
@@ -186,7 +186,7 @@ def test_chat_visitante_sin_token_usa_modelo(monkeypatch) -> None:
             {
                 "tipo": "VISITANTE",
                 "hora": {"usadas": 1, "limite": 2, "restantes": 1, "reinicia_en_segundos": 0},
-                "dia": {"usadas": 1, "limite": 5, "restantes": 4, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 7, "restantes": 6, "reinicia_en_segundos": 0},
                 "modo": "modelo",
             },
         ),
@@ -195,7 +195,10 @@ def test_chat_visitante_sin_token_usa_modelo(monkeypatch) -> None:
     ConversacionFalsa.origen_siguiente = "modelo"
     ConversacionFalsa.ultimo = None
 
-    respuesta = TestClient(app).post("/asistente/chat", json={"mensaje": "hola"})
+    respuesta = TestClient(app).post(
+        "/asistente/chat",
+        json={"mensaje": "hola", "conversacion_id": 99},
+    )
 
     assert respuesta.status_code == 200
     secuencia = eventos(respuesta.text)
@@ -221,7 +224,7 @@ def test_chat_visitante_en_modo_basico_usa_reglas(monkeypatch) -> None:
             {
                 "tipo": "VISITANTE",
                 "hora": {"usadas": 1, "limite": 2, "restantes": 1, "reinicia_en_segundos": 0},
-                "dia": {"usadas": 1, "limite": 5, "restantes": 4, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 7, "restantes": 6, "reinicia_en_segundos": 0},
                 "modo": "basico",
             },
         ),

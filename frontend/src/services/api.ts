@@ -119,14 +119,29 @@ export type Mensaje = {
   metadatos: Record<string, unknown>
 }
 
+export type VentanaCupo = {
+  usadas: number
+  limite: number
+  restantes: number
+  reinicia_en_segundos: number
+}
+
+export type Cupo = {
+  tipo: 'VISITANTE' | 'REGISTRADO'
+  hora: VentanaCupo
+  dia: VentanaCupo
+  modo: 'modelo' | 'basico'
+}
+
 export type EventoAsistente =
-  | { tipo: 'inicio'; conversacion_id: number }
+  | { tipo: 'inicio'; conversacion_id: number | null }
   | { tipo: 'token'; texto: string }
   | { tipo: 'herramienta'; nombre: string; estado: string }
-  | { tipo: 'fin'; mensaje_id: number; texto?: string }
+  | { tipo: 'fin'; mensaje_id: number | null; texto?: string }
   | { tipo: 'error'; codigo: string; mensaje: string }
 
 export const asistenteApi = {
+  cupo: (token?: Token) => apiRequest<Cupo>('/asistente/cupo', token),
   conversaciones: (token: Token) =>
     apiRequest<Conversacion[]>('/asistente/conversaciones', token),
   crearConversacion: (token: Token) =>
@@ -139,36 +154,42 @@ export const asistenteApi = {
   /**
    * Envía un mensaje y entrega los eventos SSE al componente. Se usa fetch en lugar
    * de EventSource porque el token Clerk viaja en la cabecera Authorization.
+   * Sin token la consulta es anónima: el backend no persiste historial y aplica
+   * el límite de visitantes.
    */
   async enviar(
     mensaje: string,
-    token: Token,
+    token: Token | undefined,
     conversacionId: number | null,
     onEvento: (evento: EventoAsistente) => void,
     signal?: AbortSignal,
   ): Promise<void> {
     if (!apiBase) throw new Error('Configura la dirección del backend de ViajaYa.')
-    const jwt = await token()
-    if (!jwt) throw new Error('Inicia sesión para usar el asistente.')
+    let jwt: string | null = null
+    if (token) {
+      jwt = await token()
+      if (!jwt) throw new Error('Inicia sesión para usar el asistente.')
+    }
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (jwt) headers.Authorization = 'Bearer ' + jwt
     const response = await fetch(apiBase + '/asistente/chat', {
       method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + jwt,
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({ mensaje, conversacion_id: conversacionId }),
       signal,
     })
     if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
+      const cuerpo = await response.json().catch(() => ({}))
+      const error =
+        cuerpo?.detail && typeof cuerpo.detail === 'object' ? cuerpo.detail : cuerpo
       const detalle = typeof error.detail === 'string' ? error.detail : error.mensaje
       const espera = Number(response.headers.get('Retry-After') || 0)
-      throw new Error(
-        (detalle || 'No se pudo iniciar la conversación.') +
-          (response.status === 429 && espera
-            ? ' Intenta en ' + Math.ceil(espera / 60) + ' min.'
-            : ''),
-      )
+      const tipoLimite = error?.detalle?.tipo_limite
+      const esperaTexto =
+        response.status === 429 && espera && tipoLimite === 'HORA'
+          ? ' Intenta en ' + Math.max(1, Math.ceil(espera / 60)) + ' min.'
+          : ''
+      throw new Error((detalle || 'No se pudo iniciar la conversación.') + esperaTexto)
     }
     if (!response.body) throw new Error('El servidor no devolvió una transmisión.')
 

@@ -19,6 +19,17 @@ def crear(db: Connection, id_usuario: int, titulo: str | None = None) -> dict:
     )
 
 
+def contar(db: Connection, id_usuario: int) -> int:
+    """Cuenta las conversaciones activas del usuario autenticado."""
+    return int(
+        db.scalar(
+            text("SELECT count(*) FROM conversacion_asistente WHERE id_usuario=:u"),
+            {"u": id_usuario},
+        )
+        or 0
+    )
+
+
 def listar(db: Connection, id_usuario: int) -> list[dict]:
     return filas(
         db,

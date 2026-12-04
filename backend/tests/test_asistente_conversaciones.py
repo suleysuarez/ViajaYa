@@ -69,6 +69,7 @@ def test_preparar_crea_conversacion_y_guarda_mensaje(monkeypatch) -> None:
     crear = Mock(return_value={"id_conversacion": 10})
     guardar = Mock()
     actividad = Mock()
+    monkeypatch.setattr(conversacion_repo, "contar", Mock(return_value=0))
     monkeypatch.setattr(conversacion_repo, "crear", crear)
     monkeypatch.setattr(mensaje_repo, "guardar", guardar)
     monkeypatch.setattr(conversacion_repo, "actualizar_actividad", actividad)
@@ -206,3 +207,36 @@ def test_resolver_origen_presupuesto_total_agotado_pasa_todos_a_reglas(monkeypat
     assert conversation_service.ConversationService(Mock(), None).resolver_origen(None) == "reglas"
     assert conversation_service.ConversationService(Mock(), 7).resolver_origen("user_7") == "reglas"
     registrar.assert_not_called()
+
+
+def test_crear_conversacion_en_el_limite_responde_409(monkeypatch) -> None:
+    contar = Mock(return_value=20)
+    crear = Mock()
+    monkeypatch.setattr(conversacion_repo, "contar", contar)
+    monkeypatch.setattr(conversacion_repo, "crear", crear)
+    monkeypatch.setattr(conversation_service.settings, "asistente_max_conversaciones", 20)
+
+    servicio = conversation_service.ConversationService(Mock(), 5)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.crear("nueva")
+
+    assert exc.value.status_code == 409
+    assert "límite de conversaciones" in str(exc.value.detail)
+    crear.assert_not_called()
+    contar.assert_called_once()
+    assert contar.call_args.args[1] == 5
+
+
+def test_crear_conversacion_bajo_el_limite(monkeypatch) -> None:
+    contar = Mock(return_value=19)
+    crear = Mock(return_value={"id_conversacion": 11})
+    monkeypatch.setattr(conversacion_repo, "contar", contar)
+    monkeypatch.setattr(conversacion_repo, "crear", crear)
+    monkeypatch.setattr(conversation_service.settings, "asistente_max_conversaciones", 20)
+
+    servicio = conversation_service.ConversationService(Mock(), 5)
+
+    assert servicio.crear("nueva") == {"id_conversacion": 11}
+    contar.assert_called_once_with(servicio.db, 5)
+    crear.assert_called_once_with(servicio.db, 5, "nueva")

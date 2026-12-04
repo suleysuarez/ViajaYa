@@ -18,6 +18,20 @@ class ConversationService:
         self.contexto = contexto or settings.asistente_contexto_mensajes
 
     def crear(self, titulo: str | None = None) -> dict:
+        if self.id_usuario is not None:
+            # Serializa la creación por usuario para que dos peticiones
+            # simultáneas no superen el límite de conversaciones.
+            uso_repo.bloquear_clave(self.db, f"conv:{self.id_usuario}")
+            if (
+                conversacion_repo.contar(self.db, self.id_usuario)
+                >= settings.asistente_max_conversaciones
+            ):
+                raise HTTPException(
+                    409,
+                    "Alcanzaste el límite de conversaciones. "
+                    "Tu historial se conserva; elimina una conversación "
+                    "para crear otra.",
+                )
         return conversacion_repo.crear(self.db, self.id_usuario, titulo)
 
     def listar(self) -> list[dict]:
