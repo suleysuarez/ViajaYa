@@ -12,8 +12,6 @@ import { Gestion } from './pages/Gestion'
 import { MisCompras } from './pages/MisCompras'
 //import { SeatMap } from './pages/SeatMap'
 import { PurchaseFlow } from './components/PurchaseFlow'
-import { initialCatalog } from './data/catalog'
-import { Admin } from './pages/Admin'
 import { Checkout } from './pages/Checkout'
 import { Account } from './pages/Account'
 
@@ -51,13 +49,12 @@ function Platform({ access }: { access: Access }) {
   const [menu, setMenu] = useState(false)
   const [error, setError] = useState('')
 
-  const [trips, setTrips] = useState<Trip[]>(() =>
+  const [trips] = useState<Trip[]>(() =>
     access.demo ? sampleTrips() : [],
   )
 
   const [orders, setOrders] = useState<Purchase[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
-  const [catalog, setCatalog] = useState(initialCatalog)
 
   const [trip, setTrip] = useState<Trip | null>(null)
   const [orderId, setOrderId] = useState('')
@@ -493,28 +490,7 @@ function Platform({ access }: { access: Access }) {
     )
   }
 
-  /* =========================================
-     ADMINISTRADOR EN MODO DEMOSTRACIÓN
-     ========================================= */
 
-  else if (
-    page === 'admin' &&
-    member?.role === 'admin'
-  ) {
-    content = (
-      <Admin
-        demo={access.demo}
-        data={{
-          trips,
-          orders,
-          payments,
-        }}
-        catalog={catalog}
-        setCatalog={setCatalog}
-        saveTrips={setTrips}
-      />
-    )
-  }
 
   /* =========================================
      PÁGINA NO ENCONTRADA
