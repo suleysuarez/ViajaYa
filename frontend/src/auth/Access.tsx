@@ -373,35 +373,15 @@ export function AuthPage({
                     recorrer la plataforma.
                   </Notice>
 
-                  {(
-                    ['cliente', 'admin'] as const
-                  ).map((role) => (
-
-                    <button
-                      key={role}
-                      type="button"
-                      onClick={() => {
-
-                        access.enter?.(role)
-
-                        location.hash =
-                          role === 'admin'
-                            ? 'admin'
-                            : 'cuenta'
-                      }}
-                    >
-
-                      Entrar como{' '}
-
-                      {role === 'admin'
-                        ? 'administrador'
-                        : 'cliente'}{' '}
-
-                      de prueba
-
-                    </button>
-
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      access.enter?.('cliente')
+                      location.hash = 'cuenta'
+                    }}
+                  >
+                    Entrar como cliente de prueba
+                  </button>
 
                 </div>
 
