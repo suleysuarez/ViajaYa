@@ -37,6 +37,8 @@ class ReservaSilla(Base):
             "fecha_expiracion",
             postgresql_where=text("estado = 'ACTIVA'"),
         ),
+        Index("ix_reserva_compra", "id_compra"),
+        Index("ix_reserva_silla", "id_silla"),
     )
 
     id_reserva: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

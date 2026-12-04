@@ -30,6 +30,7 @@ class Viaje(Base):
         CheckConstraint("precio >= 0"),
         CheckConstraint("estado IN ('PROGRAMADO','EN_CURSO','FINALIZADO','CANCELADO')"),
         Index("ix_viaje_fecha", "fecha_salida", "id_ruta"),
+        Index("ix_viaje_ruta", "id_ruta"),
     )
 
     id_viaje: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
