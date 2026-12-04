@@ -116,3 +116,17 @@
     transition: none;
   }
 }
+
+/* M2/M3: validaciones administrativas */
+.gestion-form-grid input[aria-invalid="true"],
+.gestion-form-grid select[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+.gestion-field-error {
+  display: block;
+  margin-top: 4px;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
