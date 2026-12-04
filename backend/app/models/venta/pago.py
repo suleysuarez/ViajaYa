@@ -37,6 +37,12 @@ class Pago(Base):
             unique=True,
             postgresql_where=text("estado = 'APROBADO'"),
         ),
+        Index(
+            "uq_pago_idempotencia",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=text("idempotency_key IS NOT NULL"),
+        ),
     )
 
     id_pago: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -47,3 +53,4 @@ class Pago(Base):
     referencia_pasarela: Mapped[str] = mapped_column(String(50))
     estado: Mapped[str] = mapped_column(String(16), server_default="PENDIENTE")
     reembolsado: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default="0")
+    idempotency_key: Mapped[str | None] = mapped_column(String(64))

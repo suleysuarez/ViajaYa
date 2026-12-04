@@ -1,4 +1,4 @@
-"""A3a: cierra el pago único, el rango de reembolso y el total de la compra.
+"""A3a y B5: pago único, rango de reembolso, idempotencia y total de compra.
 
 La numeración sigue el plan del equipo (0004 correo, 0005 pagos, 0006 índices
 FK). Como 0004 todavía no existe en develop, esta revisión se enlaza al head
@@ -57,17 +57,18 @@ def upgrade() -> None:
     )
 
     # Un reembolso nunca puede superar el monto cobrado.
-    op.execute(
-        "UPDATE pago SET reembolsado = LEAST(reembolsado, monto) WHERE reembolsado > monto"
-    )
+    op.execute("UPDATE pago SET reembolsado = LEAST(reembolsado, monto) WHERE reembolsado > monto")
     op.execute(
         """ALTER TABLE pago ADD CONSTRAINT ck_pago_reembolso_rango
         CHECK (reembolsado >= 0 AND reembolsado <= monto)"""
     )
-
+    op.execute("ALTER TABLE pago ADD COLUMN idempotency_key VARCHAR(64)")
     op.execute(
-        "CREATE UNIQUE INDEX uq_pago_aprobado ON pago(id_compra) WHERE estado = 'APROBADO'"
+        "CREATE UNIQUE INDEX uq_pago_idempotencia ON pago(idempotency_key) "
+        "WHERE idempotency_key IS NOT NULL"
     )
+
+    op.execute("CREATE UNIQUE INDEX uq_pago_aprobado ON pago(id_compra) WHERE estado = 'APROBADO'")
 
     # compra.total debe ser siempre la suma de los tiquetes. El trigger es
     # diferido porque la reserva inserta la compra y luego sus tiquetes dentro
@@ -115,4 +116,6 @@ def downgrade() -> None:
     op.execute("DROP TRIGGER trg_total_compra ON tiquete")
     op.execute("DROP FUNCTION validar_total_compra()")
     op.execute("DROP INDEX uq_pago_aprobado")
+    op.execute("DROP INDEX uq_pago_idempotencia")
+    op.execute("ALTER TABLE pago DROP COLUMN idempotency_key")
     op.execute("ALTER TABLE pago DROP CONSTRAINT ck_pago_reembolso_rango")

@@ -126,10 +126,7 @@ function PendingPayment({
       pending
         ? '/venta/pagos/' + pending.id_pago + '/simular-resultado'
         : '/venta/compras/' + order.id_compra + '/pagos',
-      {
-        ...(!pending && { metodo: values.get('metodo') }),
-        resultado_simulado: values.get('resultado'),
-      },
+      pending ? undefined : { metodo: values.get('metodo') },
     )
   }
 
@@ -157,14 +154,10 @@ function PendingPayment({
         </select>
       </label>
 
-      <label>
-        Resultado simulado
-        <select name="resultado" disabled={busy}>
-          <option>APROBADO</option>
-          <option>RECHAZADO</option>
-          {!pending && <option>PENDIENTE</option>}
-        </select>
-      </label>
+      <p>
+        El resultado lo decide la pasarela simulada del servidor: no se procesan
+        cobros reales ni se almacenan datos de tarjeta.
+      </p>
 
       <div className="mc-pay__row">
         <button type="submit" className="mc-btn" disabled={busy}>

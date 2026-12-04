@@ -20,7 +20,7 @@ def test_pago_aprobado_deja_compra_pagada_despues_de_activar_tiquetes() -> None:
             return_value={"estado": "PENDIENTE", "total": Decimal("38000")},
         ),
         patch.object(ops, "compra_vencida", return_value=False),
-        patch.object(ops, "filas", return_value=[]),
+        patch.object(ops, "pago_pendiente", return_value=None),
         patch.object(ops, "crear_pago", return_value=7),
         patch.object(ops, "asignar_puntos", gestor.asignar_puntos),
         patch.object(ops, "sumar_puntos_usuario", gestor.sumar_puntos_usuario),
@@ -29,7 +29,7 @@ def test_pago_aprobado_deja_compra_pagada_despues_de_activar_tiquetes() -> None:
         patch.object(ops, "cambiar_estado", gestor.cambiar_estado),
         patch.object(ops, "primero", return_value={"id_pago": 7, "estado": "APROBADO"}),
     ):
-        resultado = ops.pagar(db, 1, 2, "PSE", "APROBADO")
+        resultado = ops.pagar(db, 1, 2, "PSE")
 
     assert resultado["estado"] == "APROBADO"
     assert [llamada[0] for llamada in gestor.mock_calls] == [
@@ -58,7 +58,7 @@ def test_segundo_pago_aprobado_responde_409_sin_escribir() -> None:
         patch.object(ops, "cambiar_estado") as cambiar_estado,
     ):
         with pytest.raises(HTTPException) as exc:
-            ops.pagar(db, 1, 2, "PSE", "APROBADO")
+            ops.pagar(db, 1, 2, "PSE")
 
     assert exc.value.status_code == 409
     assert "pagada" in str(exc.value.detail).lower()
@@ -74,15 +74,15 @@ def test_pago_rechazado_no_marca_la_compra_pagada() -> None:
         patch.object(
             ops,
             "compra",
-            return_value={"estado": "PENDIENTE", "total": Decimal("38000")},
+            return_value={"estado": "PENDIENTE", "total": Decimal("38000.99")},
         ),
         patch.object(ops, "compra_vencida", return_value=False),
-        patch.object(ops, "filas", return_value=[]),
+        patch.object(ops, "pago_pendiente", return_value=None),
         patch.object(ops, "crear_pago", return_value=9),
         patch.object(ops, "cambiar_estado") as cambiar_estado,
         patch.object(ops, "primero", return_value={"id_pago": 9, "estado": "RECHAZADO"}),
     ):
-        resultado = ops.pagar(db, 1, 2, "PSE", "RECHAZADO")
+        resultado = ops.pagar(db, 1, 2, "PSE")
 
     assert resultado["estado"] == "RECHAZADO"
     cambiar_estado.assert_not_called()
@@ -125,3 +125,51 @@ def test_abandonar_con_pago_aprobado_responde_409() -> None:
 
     assert exc.value.status_code == 409
     liberar.assert_not_called()
+
+
+def test_reintento_con_la_misma_clave_devuelve_el_pago_original() -> None:
+    db = Mock()
+    previo = {"id_pago": 7, "id_compra": 1, "estado": "APROBADO"}
+    with (
+        patch.object(
+            ops,
+            "compra",
+            return_value={"estado": "PAGADA", "total": Decimal("38000")},
+        ),
+        patch.object(ops, "pago_por_idempotencia", return_value=previo) as por_clave,
+        patch.object(ops, "compra_vencida") as vencida,
+        patch.object(ops, "crear_pago") as crear_pago,
+        patch.object(ops, "asignar_puntos") as asignar_puntos,
+    ):
+        resultado = ops.pagar(db, 1, 2, "PSE", "clave-1")
+
+    assert resultado == {**previo, "simulado": True}
+    por_clave.assert_called_once_with(db, "clave-1")
+    vencida.assert_not_called()
+    crear_pago.assert_not_called()
+    asignar_puntos.assert_not_called()
+    db.execute.assert_not_called()
+
+
+def test_clave_de_idempotencia_de_otra_compra_responde_409() -> None:
+    db = Mock()
+    with (
+        patch.object(
+            ops,
+            "compra",
+            return_value={"estado": "PENDIENTE", "total": Decimal("38000")},
+        ),
+        patch.object(
+            ops,
+            "pago_por_idempotencia",
+            return_value={"id_pago": 7, "id_compra": 99, "estado": "APROBADO"},
+        ),
+        patch.object(ops, "crear_pago") as crear_pago,
+    ):
+        with pytest.raises(HTTPException) as exc:
+            ops.pagar(db, 1, 2, "PSE", "clave-1")
+
+    assert exc.value.status_code == 409
+    assert "otra compra" in str(exc.value.detail).lower()
+    crear_pago.assert_not_called()
+    db.execute.assert_not_called()
