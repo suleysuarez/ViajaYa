@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,16 @@ class Settings(BaseSettings):
     asistente_limite_registrado: int = 30
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("pasarela_modo")
+    @classmethod
+    def validar_pasarela_modo(cls, valor: str) -> str:
+        """Esta versión solo admite la pasarela simulada."""
+        if valor != "simulado":
+            raise ValueError(
+                "PASARELA_MODO debe ser 'simulado': esta versión no procesa pagos reales."
+            )
+        return valor
 
     @property
     def allowed_origins(self) -> list[str]:

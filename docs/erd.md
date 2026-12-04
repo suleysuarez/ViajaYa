@@ -88,6 +88,8 @@ erDiagram
         TIMESTAMP fecha
         VARCHAR referencia_pasarela
         VARCHAR estado
+        NUMERIC reembolsado
+        VARCHAR idempotency_key
     }
     RESERVA_SILLA {
         BIGINT id_reserva PK

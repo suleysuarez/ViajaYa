@@ -1,5 +1,6 @@
 """Reglas de negocio para consultar y abandonar compras."""
 
+from fastapi import HTTPException
 from sqlalchemy.engine import Connection
 
 
@@ -26,6 +27,10 @@ def abandonar(db: Connection, id: int, user: int) -> dict:
     from app.repositories.venta import operaciones as ops
 
     c = ops.compra(db, id, user, True)
+    if c["estado"] == "PAGADA":
+        raise HTTPException(409, "La compra ya fue pagada y no se puede abandonar.")
     if c["estado"] == "PENDIENTE":
+        if ops.pago_aprobado(db, id):
+            raise HTTPException(409, "La compra tiene un pago aprobado.")
         ops.liberar(db, id, "RECHAZADA")
     return ops.detalle(db, id, user)

@@ -9,11 +9,6 @@ from pydantic import BaseModel
 
 class Pago(BaseModel):
     metodo: Literal["TARJETA", "PSE"]
-    resultado_simulado: Literal["APROBADO", "RECHAZADO", "PENDIENTE"]
-
-
-class Resolucion(BaseModel):
-    resultado_simulado: Literal["APROBADO", "RECHAZADO"]
 
 
 class PagoOut(BaseModel):
