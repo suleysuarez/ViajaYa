@@ -246,3 +246,178 @@ class PaginadoListOut(BaseModel, Generic[T]):
     size: int
     total_paginas: int
     estados: list[str]
+
+
+# Esquemas de indicadores administrativos (tarea A1).
+# Reglas de calidad D1-D6: frontend/src/pages/IndicadoresAlertas.tsx
+
+
+class CalidadDatosOut(BaseModel):
+    """Bloque de reglas de calidad de datos D1 a D6.
+
+    Cada campo es el conteo de incidencias detectadas. Cero significa que la
+    regla se cumple sin anomalías.
+    """
+
+    D1: int = Field(
+        ge=0,
+        description="Compras pendientes con pago aprobado (inconsistencia de estado).",
+    )
+    D2: int = Field(
+        ge=0,
+        description="Compras con más de un pago aprobado (duplicación de cobro).",
+    )
+    D3: int = Field(
+        ge=0,
+        description="Tiquetes activos duplicados por viaje y silla.",
+    )
+    D4: int = Field(
+        ge=0,
+        description="Tiquetes cancelados (reservas confirmadas anuladas).",
+    )
+    D5: int = Field(
+        ge=0,
+        description="Compras pagadas cuyo total no coincide con la suma de tiquetes.",
+    )
+    D6: int = Field(
+        ge=0,
+        description="Compras pagadas sin ningún pago aprobado.",
+    )
+
+
+class AlertaOut(BaseModel):
+    """Alerta generada a partir de una regla de calidad de datos."""
+
+    id: str = Field(description="Identificador de la regla (D1..D6).")
+    titulo: str = Field(description="Título legible de la regla.")
+    count: int = Field(ge=0, description="Cantidad de incidencias detectadas.")
+    estado: str = Field(
+        description="Estado de la alerta: 'ok', 'warning' o 'danger'."
+    )
+    mensaje: str = Field(description="Mensaje descriptivo para el frontend.")
+
+
+class DesgloseTemporalItem(BaseModel):
+    """Ítem de desglose temporal de indicadores (agrupación día/semana/mes)."""
+
+    periodo: str = Field(description="Etiqueta del período (fecha, semana o mes).")
+    ventas_brutas: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ventas brutas del subperíodo (COP).",
+    )
+    reembolsos: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Reembolsos del subperíodo (COP).",
+    )
+    ingresos_netos: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ingresos netos del subperíodo (COP).",
+    )
+    vendidos: int = Field(ge=0, description="Tiquetes activos vendidos en el subperíodo.")
+
+
+class DesgloseEntidadItem(BaseModel):
+    """Ítem de desglose por entidad (ruta, bus o conductor)."""
+
+    id: int | None = Field(
+        default=None,
+        description="Identificador de la entidad (puede ser nulo para totales).",
+    )
+    nombre: str = Field(description="Nombre o etiqueta de la entidad.")
+    ventas_brutas: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ventas brutas de la entidad (COP).",
+    )
+    reembolsos: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Reembolsos de la entidad (COP).",
+    )
+    ingresos_netos: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ingresos netos de la entidad (COP).",
+    )
+    vendidos: int = Field(ge=0, description="Tiquetes activos vendidos de la entidad.")
+
+
+class IndicadoresOut(BaseModel):
+    """Respuesta completa de indicadores del período (GET /venta/admin/indicadores).
+
+    Incluye las cifras oficiales de ingresos, demanda, ocupación, cancelaciones,
+    desgloses temporales y por entidad, y el bloque de calidad de datos con
+    sus alertas asociadas.
+    """
+
+    # Cifras oficiales de ingresos (regla acordada con QA).
+    ventas_brutas: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ventas brutas del período (COP).",
+    )
+    reembolsos: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Reembolsos del período (COP).",
+    )
+    ingresos_netos: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ingresos netos = ventas_brutas - reembolsos (COP).",
+    )
+    ingreso_promedio_por_viaje: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ingresos netos entre viajes con ventas; 0 si no hay viajes (COP).",
+    )
+
+    # Demanda y ocupación.
+    vendidos: int = Field(
+        ge=0,
+        description="Tiquetes activos vendidos en el período.",
+    )
+    ocupacion_porcentaje: Decimal = Field(
+        max_digits=6,
+        decimal_places=2,
+        description="Ocupación ponderada del período (%).",
+    )
+    viajes_proximos: int = Field(
+        ge=0,
+        description="Viajes programados para salir en las próximas 24 h.",
+    )
+    baja_ocupacion: int = Field(
+        ge=0,
+        description="Viajes con ocupación por debajo del umbral configurado.",
+    )
+
+    # Cancelaciones.
+    cancelaciones: int = Field(ge=0, description="Número de cancelaciones en el período.")
+    porcentaje_cancelaciones: Decimal = Field(
+        max_digits=6,
+        decimal_places=2,
+        description="Porcentaje de cancelaciones sobre vendidos (%).",
+    )
+
+    # Desgloses.
+    demanda_por_ruta: list[DesgloseEntidadItem] = Field(
+        default_factory=list,
+        description="Vendidos agrupados por ruta de origen-destino.",
+    )
+    desglose_temporal: list[DesgloseTemporalItem] = Field(
+        default_factory=list,
+        description="Serie temporal de ingresos según agrupación (día/semana/mes).",
+    )
+
+    # Calidad de datos y alertas.
+    calidad_datos: CalidadDatosOut = Field(
+        default_factory=CalidadDatosOut,
+        description="Resultados de las reglas de calidad de datos D1 a D6.",
+    )
+    alertas: list[AlertaOut] = Field(
+        default_factory=list,
+        description="Alertas generadas a partir de las reglas de calidad que fallan.",
+    )

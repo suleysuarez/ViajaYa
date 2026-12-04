@@ -1,5 +1,6 @@
 """Reglas de negocio y coordinación de operaciones administrativas."""
 
+import os
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
@@ -12,8 +13,10 @@ from app.repositories import gestion as repo
 from app.schemas.gestion import (
     Asignar,
     Bus,
+    CalidadDatosOut,
     Categoria,
     Conductor,
+    IndicadoresOut,
     KPIsOut,
     Ruta,
     Salida,
@@ -193,6 +196,148 @@ def indicadores(db: Connection, desde: date, hasta: date) -> KPIsOut:
         reembolsos=reembolsos,
         ingresos_netos=ingresos_netos,
         ingreso_promedio_por_viaje=promedio,
+    )
+
+
+def indicadores_avanzados(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+    agrupacion: Literal["dia", "semana", "mes"] | None = None,
+) -> IndicadoresOut:
+    """Indicadores completos del período con la fórmula oficial de ingresos (A1).
+
+    Aplica la regla oficial acordada con QA:
+      ventas_brutas = suma de tiquete.valor (ACTIVO/CANCELADO, compras PAGADA,
+      pago APROBADO) por fecha del pago aprobado.
+      reembolsos = suma de cancelacion.monto_reembolso por fecha de cancelación.
+      ingresos_netos = ventas_brutas - reembolsos (puede ser negativo).
+      ingreso_promedio_por_viaje = ingresos_netos / viajes_con_ventas (0 si ninguno).
+    Los puntos redimidos no se restan de los ingresos.
+
+    Soporta filtros por id_ruta, id_bus, id_conductor y agrupación temporal
+    (dia, semana, mes). Incluye el bloque de calidad de datos D1-D6 con sus
+    alertas asociadas.
+    """
+    if desde > hasta:
+        raise HTTPException(422, "Período inválido.")
+
+    # Cifras oficiales de ingresos (regla acordada con QA).
+    ventas_brutas = repo.ventas_brutas_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    ) or Decimal(0)
+    cancelaciones_periodo = repo.cancelaciones_periodo(db, desde, hasta)
+    reembolsos = cancelaciones_periodo.get("reembolsos") or Decimal(0)
+    ingresos_netos = ventas_brutas - reembolsos
+    viajes_con_ventas = (
+        repo.viajes_con_ventas_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
+        or 0
+    )
+    ingreso_promedio = (
+        ingresos_netos / viajes_con_ventas if viajes_con_ventas else Decimal(0)
+    )
+
+    # Demanda y ocupación.
+    demanda = repo.demanda_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
+    vendidos = sum(r["vendidos"] for r in demanda)
+    ocup = repo.ocupacion_periodo(db, desde, hasta)
+    capacidad_total = sum(x["capacidad"] for x in ocup)
+    ocupadas_total = sum(x["ocupadas"] for x in ocup)
+    ocupacion_porcentaje = (
+        Decimal(100) * ocupadas_total / capacidad_total if capacidad_total else Decimal(0)
+    )
+    viajes_proximos = sum(x["proximo"] for x in ocup)
+    umbral = float(os.getenv("UMBRAL_BAJA_OCUPACION", "0.3"))
+    baja_ocupacion = sum(
+        1 for x in ocup if x["capacidad"] > 0 and x["ocupadas"] / x["capacidad"] < umbral
+    )
+
+    # Cancelaciones.
+    cancelaciones_count = cancelaciones_periodo.get("cancelaciones") or 0
+    porcentaje_cancelaciones = (
+        Decimal(100) * cancelaciones_count / vendidos if vendidos else Decimal(0)
+    )
+
+    # Desgloses.
+    demanda_por_ruta = [
+        {
+            "id": r.get("id_ruta"),
+            "nombre": r.get("nombre", f"{r.get('origen', '')} - {r.get('destino', '')}"),
+            "ventas_brutas": r.get("ventas_brutas", Decimal(0)),
+            "reembolsos": r.get("reembolsos", Decimal(0)),
+            "ingresos_netos": r.get("ingresos_netos", Decimal(0)),
+            "vendidos": r.get("vendidos", 0),
+        }
+        for r in repo.desglose_ventas_por_ruta(db, desde, hasta, id_bus, id_conductor)
+    ]
+
+    desglose_temporal = []
+    if agrupacion:
+        desglose_temporal = [
+            {
+                "periodo": str(r["periodo"]),
+                "ventas_brutas": r.get("ventas_brutas", Decimal(0)),
+                "reembolsos": r.get("reembolsos", Decimal(0)),
+                "ingresos_netos": r.get("ingresos_netos", Decimal(0)),
+                "vendidos": r.get("vendidos", 0),
+            }
+            for r in repo.desglose_temporal_periodo(
+                db, desde, hasta, agrupacion, id_ruta, id_bus, id_conductor
+            )
+        ]
+
+    # Calidad de datos D1-D6.
+    calidad = CalidadDatosOut(
+        D1=repo.d1_compras_pendientes_con_pago_aprobado(db),
+        D2=repo.d2_pagos_aprobados_duplicados(db),
+        D3=repo.d3_tiquetes_duplicados_por_viaje_y_silla(db),
+        D4=repo.d4_reservas_confirmadas_de_tiquetes_cancelados(db),
+        D5=repo.d5_totales_de_compra_descuadrados(db),
+        D6=repo.d6_compras_pagadas_sin_pago_aprobado(db),
+    )
+
+    # Alertas asociadas a reglas que fallan.
+    _TITULOS = {
+        "D1": "Compras pendientes con pago aprobado",
+        "D2": "Pagos aprobados duplicados",
+        "D3": "Tiquetes duplicados por viaje y silla",
+        "D4": "Reservas confirmadas de tiquetes cancelados",
+        "D5": "Totales de compra descuadrados",
+        "D6": "Compras pagadas sin pago aprobado",
+    }
+    alertas: list[dict] = []
+    for regla_id in ("D1", "D2", "D3", "D4", "D5", "D6"):
+        count = getattr(calidad, regla_id)
+        if count > 0:
+            estado = "warning" if regla_id == "D4" else "danger"
+            alertas.append(
+                {
+                    "id": regla_id,
+                    "titulo": _TITULOS[regla_id],
+                    "count": count,
+                    "estado": estado,
+                    "mensaje": f"{count} incidencia(s) detectada(s) en la regla {regla_id}.",
+                }
+            )
+
+    return IndicadoresOut(
+        ventas_brutas=ventas_brutas,
+        reembolsos=reembolsos,
+        ingresos_netos=ingresos_netos,
+        ingreso_promedio_por_viaje=ingreso_promedio,
+        vendidos=vendidos,
+        ocupacion_porcentaje=ocupacion_porcentaje,
+        viajes_proximos=viajes_proximos,
+        baja_ocupacion=baja_ocupacion,
+        cancelaciones=cancelaciones_count,
+        porcentaje_cancelaciones=porcentaje_cancelaciones,
+        demanda_por_ruta=demanda_por_ruta,
+        desglose_temporal=desglose_temporal,
+        calidad_datos=calidad,
+        alertas=alertas,
     )
 
 
