@@ -33,6 +33,8 @@ def test_reserva_rechaza_cantidad_y_duplicados(pasajeros: list) -> None:
 def test_silla_ocupada_sin_venta() -> None:
     db = Mock()
     with (
+        patch.object(ops, "bloquear_usuario"),
+        patch.object(ops, "pendientes_usuario", return_value={"compras": 0, "sillas": 0}),
         patch.object(ops, "primero", return_value={"id_bus": 1, "precio": Decimal(10)}),
         patch.object(ops, "expirar"),
         patch.object(ops, "filas", return_value=[]),
@@ -48,6 +50,8 @@ def test_precio_con_recargo_y_reserva_diez_minutos(monkeypatch) -> None:
     db = Mock()
     db.scalar.side_effect = [datetime(2027, 1, 3, 8), 19]
     with (
+        patch.object(ops, "bloquear_usuario"),
+        patch.object(ops, "pendientes_usuario", return_value={"compras": 0, "sillas": 0}),
         patch.object(ops, "primero", return_value={"id_bus": 1, "precio": Decimal(32000)}),
         patch.object(ops, "expirar"),
         patch.object(

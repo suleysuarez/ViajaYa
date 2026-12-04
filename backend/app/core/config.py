@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,8 @@ class Settings(BaseSettings):
     cors_origins: str | None = None
 
     reserva_minutos: int = 10
+    max_compras_pendientes_usuario: int = Field(default=2, ge=1)
+    max_sillas_reservadas_usuario: int = Field(default=5, ge=1)
     pasarela_modo: str = "simulado"
     puntos_por_pesos: int = 1000
 

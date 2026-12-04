@@ -16,6 +16,34 @@ def obtener(db: Connection, id: int, user: int, lock: bool = False) -> dict:
     )
 
 
+def bloquear_usuario(db: Connection, user: int) -> None:
+    """Serializa reservas concurrentes del mismo usuario dentro de la transacción."""
+    primero(db, "SELECT id_usuario FROM usuario WHERE id_usuario=:u FOR UPDATE", u=user)
+
+
+def pendientes_usuario(db: Connection, user: int, ahora=None) -> dict[str, int]:
+    """Cuenta compras pendientes y sillas activas no vencidas del usuario."""
+    if ahora is None:
+        ahora = db.scalar(text("SELECT timezone('America/Bogota',clock_timestamp())"))
+    row = (
+        db.execute(
+            text("""SELECT
+                count(DISTINCT c.id_compra) AS compras,
+                count(r.id_reserva) AS sillas
+            FROM compra c
+            JOIN reserva_silla r ON r.id_compra = c.id_compra
+            WHERE c.id_usuario = :u
+              AND c.estado = 'PENDIENTE'
+              AND r.estado = 'ACTIVA'
+              AND r.fecha_expiracion > :ahora"""),
+            {"u": user, "ahora": ahora},
+        )
+        .mappings()
+        .one()
+    )
+    return {"compras": int(row["compras"]), "sillas": int(row["sillas"])}
+
+
 def ids_por_usuario(db: Connection, user: int, limite: int, desplazamiento: int) -> list[dict]:
     return filas(
         db,

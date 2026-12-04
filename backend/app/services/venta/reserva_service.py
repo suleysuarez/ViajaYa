@@ -16,6 +16,22 @@ def reservar(db: Connection, user: int, viaje: int, pasajeros: list[dict]) -> di
     if not 1 <= len(pasajeros) <= 5 or len({p["id_silla"] for p in pasajeros}) != len(pasajeros):
         raise HTTPException(422, "Selecciona entre una y cinco sillas distintas.")
 
+    ops.bloquear_usuario(db, user)
+    now = db.scalar(text("SELECT timezone('America/Bogota',clock_timestamp())"))
+    pendientes = ops.pendientes_usuario(db, user, now)
+    if pendientes["compras"] + 1 > settings.max_compras_pendientes_usuario:
+        raise HTTPException(
+            409,
+            f"Alcanzaste el límite de {settings.max_compras_pendientes_usuario} "
+            "compras pendientes simultáneas.",
+        )
+    if pendientes["sillas"] + len(pasajeros) > settings.max_sillas_reservadas_usuario:
+        raise HTTPException(
+            409,
+            f"Superaste el límite de {settings.max_sillas_reservadas_usuario} "
+            "sillas reservadas activas simultáneamente.",
+        )
+
     v = ops.primero(
         db,
         """SELECT * FROM viaje WHERE id_viaje=:v AND estado='PROGRAMADO'
@@ -49,7 +65,6 @@ def reservar(db: Connection, user: int, viaje: int, pasajeros: list[dict]) -> di
             ("PREMIUM" if s[0]["categoria"] == "PREFERENCIAL" else "NORMAL", s[0]["recargo"])
         )
 
-    now = db.scalar(text("SELECT timezone('America/Bogota',clock_timestamp())"))
     id_compra = ops.crear_compra(db, user, now, sum(precios))
 
     for p, valor, (clase, recargo) in zip(pasajeros, precios, clases, strict=True):
