@@ -4,3 +4,4 @@ FastAPI y PostgreSQL con SQLAlchemy, Alembic y autenticación de Clerk. Los mode
 
 - [Configuración, migración y pruebas](docs/puesta-en-marcha.md)
 - [Endpoints por nivel de acceso](docs/API.md)
+- [Regla oficial de ingresos y KPIs](docs/kpis-ingresos.md)

@@ -153,14 +153,47 @@ def actualizar_despacho(db: Connection, id: int, estado: str, anterior: str) -> 
     )
 
 
-def ingresos_periodo(db: Connection, desde: date, hasta: date) -> dict:
+def ventas_brutas_periodo(db: Connection, desde: date, hasta: date) -> Decimal:
+    """Suma de tiquete.valor de ventas cobradas en el período.
+
+    Cuenta tiquetes ACTIVO o CANCELADO de compras PAGADA con pago APROBADO,
+    filtrados por la fecha del pago aprobado. Excluye compras PENDIENTE,
+    EXPIRADA y RECHAZADA, y tiquetes PENDIENTE y ANULADO.
+    """
     return primero(
         db,
-        "SELECT coalesce(sum(monto),0) AS ingresos FROM pago "
-        "WHERE estado='APROBADO' AND fecha::date BETWEEN :d AND :h",
+        """
+        SELECT coalesce(sum(t.valor), 0) AS ventas_brutas
+        FROM tiquete t
+        JOIN compra c ON c.id_compra = t.id_compra
+        JOIN pago p ON p.id_compra = c.id_compra
+        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+          AND c.estado = 'PAGADA'
+          AND p.estado = 'APROBADO'
+          AND p.fecha::date BETWEEN :d AND :h
+        """,
         d=desde,
         h=hasta,
-    )
+    )["ventas_brutas"]
+
+
+def viajes_con_ventas_periodo(db: Connection, desde: date, hasta: date) -> int:
+    """Cantidad de viajes distintos con ventas brutas en el período."""
+    return primero(
+        db,
+        """
+        SELECT count(DISTINCT t.id_viaje) AS n
+        FROM tiquete t
+        JOIN compra c ON c.id_compra = t.id_compra
+        JOIN pago p ON p.id_compra = c.id_compra
+        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+          AND c.estado = 'PAGADA'
+          AND p.estado = 'APROBADO'
+          AND p.fecha::date BETWEEN :d AND :h
+        """,
+        d=desde,
+        h=hasta,
+    )["n"]
 
 
 def cancelaciones_periodo(db: Connection, desde: date, hasta: date) -> dict:

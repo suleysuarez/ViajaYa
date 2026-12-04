@@ -16,6 +16,7 @@ from app.schemas.gestion import (
     ClientesPaginados,
     CompraCliente,
     Conductor,
+    KPIsOut,
     Ruta,
     Salida,
 )
@@ -123,8 +124,10 @@ def despachar(
     return service.despachar(db, id, estado)
 
 
-@router.get("/venta/admin/kpis")
-def indicadores(desde: date, hasta: date, db: Connection = Depends(conexion)) -> dict:
+@router.get("/venta/admin/kpis", response_model=KPIsOut)
+def indicadores(
+    desde: date, hasta: date, db: Connection = Depends(conexion)
+) -> KPIsOut:
     return service.indicadores(db, desde, hasta)
 
 

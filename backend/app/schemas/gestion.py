@@ -97,3 +97,47 @@ class ClientesPaginados(BaseModel):
     page: int
     size: int
     total_paginas: int
+
+
+# Indicadores financieros del período (tarea B4: fórmula oficial de ingresos).
+# Reglas completas: docs/kpis-ingresos.md
+
+
+class KPIsOut(BaseModel):
+    """Cifras oficiales de ingresos de un período.
+
+    Ventas brutas: suma de ``tiquete.valor`` (incluye recargo de silla) de
+    tiquetes en estado ``ACTIVO`` o ``CANCELADO`` pertenecientes a compras
+    ``PAGADA`` con pago ``APROBADO``, filtrados por la fecha del pago aprobado
+    dentro del período. Se excluyen compras ``PENDIENTE``, ``EXPIRADA`` o
+    ``RECHAZADA``, y tiquetes ``PENDIENTE`` o ``ANULADO``.
+    Reembolsos: suma de ``cancelacion.monto_reembolso`` filtrados por la fecha
+    de cancelación dentro del período.
+    Ingresos netos: ``ventas_brutas - reembolsos``; puede ser negativo si en el
+    período hay reembolsos de ventas anteriores y nunca se fuerza a cero.
+    Los puntos redimidos no se restan de los ingresos.
+    Ingreso promedio por viaje: ``ingresos_netos / viajes con ventas en el
+    período``; se devuelve ``0`` cuando no hay viajes con ventas (no hay
+    división por cero).
+    """
+
+    ventas_brutas: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ventas brutas del período (COP).",
+    )
+    reembolsos: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Reembolsos del período (COP).",
+    )
+    ingresos_netos: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ingresos netos = ventas_brutas - reembolsos (COP).",
+    )
+    ingreso_promedio_por_viaje: Decimal = Field(
+        max_digits=14,
+        decimal_places=2,
+        description="Ingresos netos entre viajes con ventas en el período; 0 si no hay (COP).",
+    )
