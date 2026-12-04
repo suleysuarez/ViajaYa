@@ -980,6 +980,7 @@ export function Gestion({ token }: { token: Token }) {
           <GestionReportes token={token} />
         ) : tab === 'Indicadores' ? (
           <AdminDashboard
+              token={token}
             metrics={metrics}
             from={from}
             until={until}
