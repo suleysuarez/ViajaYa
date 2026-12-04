@@ -1,0 +1,65 @@
+﻿import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
+import './ErrorBoundary.css'
+
+type Props = {
+  children: ReactNode
+}
+
+type State = {
+  hasError: boolean
+}
+
+export class ErrorBoundary extends Component<Props, State> {
+  state: State = {
+    hasError: false,
+  }
+
+  static getDerivedStateFromError(): State {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('ViajaYa: error de interfaz', error, info.componentStack)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="error-boundary" role="alert">
+          <section className="error-boundary-card">
+            <img src="/viajaya.jpg" alt="ViajaYa" />
+
+            <div className="error-boundary-icon">
+              <AlertTriangle size={36} />
+            </div>
+
+            <h1>Algo salió mal</h1>
+
+            <p>
+              Ocurrió un error inesperado.
+              Puedes recargar la página o regresar al inicio.
+            </p>
+
+            <div className="error-boundary-actions">
+              <button onClick={() => window.location.reload()}>
+                <RefreshCw size={18} />
+                Recargar página
+              </button>
+
+              <button
+                className="secondary"
+                onClick={() => window.location.assign('/')}
+              >
+                <Home size={18} />
+                Volver al inicio
+              </button>
+            </div>
+          </section>
+        </main>
+      )
+    }
+
+    return this.props.children
+  }
+}
