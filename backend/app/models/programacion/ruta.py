@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import (
     CheckConstraint,
     Identity,
+    Index,
     Numeric,
     SmallInteger,
     String,
@@ -24,6 +25,7 @@ class Ruta(Base):
         CheckConstraint("duracion_estimada_min > 0"),
         CheckConstraint("precio_base >= 0"),
         CheckConstraint("estado IN ('ACTIVA','INACTIVA')"),
+        Index("ix_ruta_busqueda", "origen", "destino"),
     )
 
     id_ruta: Mapped[int] = mapped_column(SmallInteger, Identity(), primary_key=True)

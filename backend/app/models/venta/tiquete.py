@@ -8,9 +8,11 @@ from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     Numeric,
     String,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -24,6 +26,14 @@ class Tiquete(Base):
     __table_args__ = (
         CheckConstraint("valor >= 0"),
         CheckConstraint("estado IN ('PENDIENTE','ACTIVO','CANCELADO','ANULADO')"),
+        Index(
+            "uq_tiquete_activo",
+            "id_viaje",
+            "id_silla",
+            unique=True,
+            postgresql_where=text("estado = 'ACTIVO'"),
+        ),
+        Index("ix_tiquete_compra", "id_compra"),
     )
 
     id_tiquete: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

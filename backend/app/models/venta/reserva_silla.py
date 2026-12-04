@@ -8,8 +8,10 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     String,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +25,18 @@ class ReservaSilla(Base):
     __table_args__ = (
         CheckConstraint("fecha_expiracion > fecha_inicio"),
         CheckConstraint("estado IN ('ACTIVA','CONFIRMADA','LIBERADA')"),
+        Index(
+            "uq_reserva_activa",
+            "id_viaje",
+            "id_silla",
+            unique=True,
+            postgresql_where=text("estado = 'ACTIVA'"),
+        ),
+        Index(
+            "ix_reserva_vence",
+            "fecha_expiracion",
+            postgresql_where=text("estado = 'ACTIVA'"),
+        ),
     )
 
     id_reserva: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Numeric,
     String,
 )
@@ -25,6 +26,7 @@ class Pago(Base):
         CheckConstraint("metodo IN ('TARJETA','PSE')"),
         CheckConstraint("monto > 0"),
         CheckConstraint("estado IN ('PENDIENTE','APROBADO','RECHAZADO')"),
+        Index("ix_pago_compra", "id_compra"),
     )
 
     id_pago: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
