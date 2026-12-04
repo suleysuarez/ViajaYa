@@ -146,7 +146,6 @@ export const asistenteApi = {
     apiRequest<Conversacion[]>('/asistente/conversaciones', token),
   crearConversacion: (token: Token) =>
     apiRequest<Conversacion>('/asistente/conversaciones', token, 'POST'),
-    cupo: (token: Token) => apiRequest<Cupo>('/asistente/cupo', token),
   mensajes: (id: number, token: Token) =>
     apiRequest<Mensaje[]>(`/asistente/conversaciones/${id}`, token),
   eliminarConversacion: (id: number, token: Token) =>
