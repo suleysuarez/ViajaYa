@@ -169,7 +169,7 @@ export function Home({
           />
 
           <img
-            src="/admin-bus.png"
+            src="/admin-bus.webp"
             alt="Bus intermunicipal ViajaYa"
             className="home-bus-image"
             fetchPriority="high"
