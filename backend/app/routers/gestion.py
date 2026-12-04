@@ -131,7 +131,7 @@ def indicadores(desde: date, hasta: date, db: Connection = Depends(conexion)) ->
 @router.get("/venta/admin/{recurso}")
 def ventas(
     recurso: Literal["compras", "tiquetes", "pagos", "cancelaciones"],
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=10000),
     size: int = Query(50, ge=1, le=100),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
@@ -148,7 +148,7 @@ def ventas(
 )
 def listar_clientes(
     buscar: str | None = Query(None, max_length=100),
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=10000),
     size: int = Query(20, ge=1, le=100),
     db: Connection = Depends(conexion),
 ):
@@ -174,7 +174,7 @@ def detalle_cliente(
 )
 def compras_cliente(
     id: int,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=10000),
     size: int = Query(20, ge=1, le=100),
     db: Connection = Depends(conexion),
 ):
