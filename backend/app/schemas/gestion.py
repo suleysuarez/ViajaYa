@@ -4,7 +4,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 
 class Ruta(BaseModel):
@@ -19,6 +19,17 @@ class Ruta(BaseModel):
         decimal_places=2,
     )
     estado: Literal["ACTIVA", "INACTIVA"] = "ACTIVA"
+
+    @field_validator("destino")
+    @classmethod
+    def validar_destino(cls, destino: str, info: ValidationInfo) -> str:
+        origen = info.data.get("origen")
+
+        if origen is not None:
+            if origen.strip().casefold() == destino.strip().casefold():
+                raise ValueError("El origen y el destino deben ser diferentes.")
+
+        return destino
 
 
 class Bus(BaseModel):
@@ -51,6 +62,33 @@ class Salida(Asignar):
         max_digits=10,
         decimal_places=2,
     )
+
+    @field_validator("hora_salida")
+    @classmethod
+    def validar_hora_local(cls, hora: time) -> time:
+        if hora.tzinfo is not None:
+            raise ValueError("Usa un horario futuro en hora local colombiana.")
+
+        return hora
+
+    @field_validator("fecha_llegada_estimada")
+    @classmethod
+    def validar_llegada(cls, llegada: datetime, info: ValidationInfo) -> datetime:
+        if llegada.tzinfo is not None:
+            raise ValueError("Usa un horario futuro en hora local colombiana.")
+
+        fecha = info.data.get("fecha_salida")
+        hora = info.data.get("hora_salida")
+
+        if fecha is not None and hora is not None:
+            salida = datetime.combine(fecha, hora)
+
+            if llegada <= salida:
+                raise ValueError(
+                    "La fecha de llegada debe ser posterior a la fecha y hora de salida."
+                )
+
+        return llegada
 
 
 class Categoria(BaseModel):
