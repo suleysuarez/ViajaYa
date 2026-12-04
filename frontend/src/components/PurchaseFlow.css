@@ -1191,3 +1191,17 @@
   transform: scale(1);
   }
   }
+
+
+/* B6 - Responsive purchase background */
+@media (max-width: 1024px) {
+  #root .ev .ev-bg::before {
+    background-image: url('/auth-background-hd-1200.webp');
+  }
+}
+
+@media (max-width: 640px) and (max-resolution: 1.5dppx) {
+  #root .ev .ev-bg::before {
+    background-image: url('/auth-background-hd-768.webp');
+  }
+}

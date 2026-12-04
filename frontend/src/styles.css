@@ -93,6 +93,8 @@ button:disabled {
   top: 5px;
 }
 .site-header {
+  position: relative;
+  z-index: 20;
   background: white;
   border-bottom: 1px solid var(--line);
 }
