@@ -31,6 +31,8 @@ def pagar(
     vencida = ops.compra_vencida(db, id)
     if c["estado"] == "EXPIRADA" or (c["estado"] == "PENDIENTE" and vencida):
         raise HTTPException(410, "La reserva venció.")
+    if c["estado"] == "PAGADA":
+        raise HTTPException(409, "Esta compra ya fue pagada.")
     if c["estado"] != "PENDIENTE":
         raise HTTPException(409, "Compra cerrada.")
 
@@ -52,5 +54,6 @@ def pagar(
         ops.sumar_puntos_usuario(db, user, puntos)
         ops.activar_tiquetes(db, id)
         ops.confirmar_reservas(db, id)
+        ops.cambiar_estado(db, id, "PAGADA")
 
     return {**ops.primero(db, "SELECT * FROM pago WHERE id_pago=:p", p=pago), "simulado": True}

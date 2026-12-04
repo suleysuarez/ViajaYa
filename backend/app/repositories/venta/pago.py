@@ -16,6 +16,16 @@ def pendientes(db: Connection, id_compra: int) -> list[dict]:
     )
 
 
+def aprobado(db: Connection, id_compra: int) -> bool:
+    """Indica si la compra ya tiene un pago aprobado (regla de C1)."""
+    return bool(
+        db.scalar(
+            text("SELECT 1 FROM pago WHERE id_compra=:id AND estado='APROBADO' LIMIT 1"),
+            {"id": id_compra},
+        )
+    )
+
+
 def obtener_de_usuario(db: Connection, id_pago: int, user: int) -> dict:
     return primero(
         db,
