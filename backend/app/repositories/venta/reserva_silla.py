@@ -71,6 +71,32 @@ def confirmar(db: Connection, id_compra: int) -> None:
     )
 
 
+def liberar_confirmada(db: Connection, id_compra: int, id_viaje: int, id_silla: int) -> None:
+    """Libera la reserva confirmada asociada al tiquete cancelado."""
+    db.execute(
+        text(
+            "UPDATE reserva_silla SET estado='LIBERADA' "
+            "WHERE id_compra=:id_compra AND id_viaje=:id_viaje "
+            "AND id_silla=:id_silla AND estado='CONFIRMADA'"
+        ),
+        {"id_compra": id_compra, "id_viaje": id_viaje, "id_silla": id_silla},
+    )
+
+
+def inconsistencias_cancelacion(db: Connection) -> list[dict]:
+    """Detecta tiquetes cancelados cuya reserva asociada permanece en estado CONFIRMADA."""
+    return filas(
+        db,
+        """SELECT t.id_tiquete,t.id_compra,t.id_viaje,t.id_silla,
+        t.estado AS estado_tiquete,r.id_reserva,r.estado AS estado_reserva
+        FROM tiquete t
+        JOIN reserva_silla r
+          ON r.id_compra=t.id_compra AND r.id_viaje=t.id_viaje AND r.id_silla=t.id_silla
+        WHERE t.estado='CANCELADO' AND r.estado='CONFIRMADA'
+        ORDER BY t.id_tiquete,r.id_reserva""",
+    )
+
+
 def vencida(db: Connection, id_compra: int) -> bool:
     return db.scalar(
         text("""SELECT bool_or(fecha_expiracion<=timezone('America/Bogota',clock_timestamp()))
