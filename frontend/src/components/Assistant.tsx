@@ -212,7 +212,7 @@ const sinCupo = Boolean(
   }
 
   /** La conversación se crea en el servidor con el primer mensaje, no antes. */
-  const nueva = () => {
+  const nueva = async () => {
     if (busy) abort.current?.abort()
     setConversacionId(null)
     setMensajes([])
