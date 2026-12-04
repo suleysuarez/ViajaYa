@@ -8,7 +8,6 @@ import {
   type Token,
 } from '../services/api'
 import {
-  exhaustedWindow,
   quotaExhaustedText,
   quotaText,
 } from '../utils/assistant'
@@ -76,7 +75,7 @@ const sinCupo = Boolean(
     } catch {
       setEstado('error')
     }
-  }, [token, puedeHistorial, demo])
+  }, [token, demo, podeHistorial, setCupo])
 
   const cargarCupo = useCallback(async () => {
     if (!token || !registered || demo) return
