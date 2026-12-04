@@ -39,7 +39,7 @@
   inset: 0;
   z-index: -2;
 
-  background-image: url('/auth-background-hd.png');
+  background-image: url('/auth-background-hd.webp');
 
   background-size: cover;
   background-position: center bottom;
@@ -734,7 +734,7 @@
 /* FONDO PANORAMICO HD */
 
 .auth-landscape {
-  background-image: url('/auth-background-hd.png');
+  background-image: url('/auth-background-hd.webp');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;

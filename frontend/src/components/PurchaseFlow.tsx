@@ -301,7 +301,7 @@ function TripCard({
   return (
     <aside className="ev-card ev-up ev-d1" aria-label="Resumen de tu viaje">
       <div className="ev-photo" aria-hidden="true">
-        <img src="/auth-background-hd.png" alt="" />
+        <img src="/auth-background-hd.webp" alt="" />
       </div>
 
       <h2>
@@ -961,7 +961,7 @@ export function PurchaseFlow({
     <div className="ev">
       <div className="ev-page">
         <div className="ev-bg" aria-hidden="true">
-          <img src="/auth-background-hd.png" alt="" />
+          <img src="/auth-background-hd.webp" alt="" />
         </div>
         <div className="ev-bgveil" aria-hidden="true" />
 

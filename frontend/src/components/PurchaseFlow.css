@@ -118,7 +118,7 @@
   right: -2%;
   width: max(1900px, 132%);
   aspect-ratio: 1672 / 941;
-  background: url("/auth-background-hd.png") center / 100% 100% no-repeat;
+  background: url("/auth-background-hd.webp") center / 100% 100% no-repeat;
   transform: scaleX(-1);
 }
 /* Continuación de la carretera hacia abajo, hasta el fondo platinum */
