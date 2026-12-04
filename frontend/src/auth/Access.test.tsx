@@ -1,7 +1,7 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import '@testing-library/jest-dom/vitest'
 
@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   useUser: vi.fn(),
   apiRequest: vi.fn(),
   getToken: vi.fn(),
+  signOut: vi.fn(),
 }))
 
 vi.mock('@clerk/react', () => ({
@@ -21,7 +22,8 @@ vi.mock('@clerk/react', () => ({
   useUser: mocks.useUser,
 }))
 
-vi.mock('../services/api', () => ({
+vi.mock('../services/api', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../services/api')>(),
   apiRequest: mocks.apiRequest,
 }))
 
@@ -38,6 +40,7 @@ beforeEach(() => {
     isLoaded: true,
     isSignedIn: true,
     sessionId: 'session-test',
+    signOut: mocks.signOut,
     getToken: mocks.getToken,
   })
 
@@ -164,4 +167,67 @@ describe('Validacion de roles B1', () => {
       expect(screen.queryByText('cliente')).not.toBeInTheDocument()
     },
   )
+})
+
+describe('M4 - Conflicto de correo', () => {
+  it('muestra un mensaje especifico ante HTTP 409', async () => {
+    const { ApiError } = await import('../services/api')
+
+    mocks.apiRequest.mockRejectedValue(
+      new ApiError('Correo duplicado', 409)
+    )
+
+    await renderAccess()
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /Conflicto con tu correo/,
+      })
+    ).toBeInTheDocument()
+
+    expect(screen.queryByText('admin')).not.toBeInTheDocument()
+    expect(screen.queryByText('cliente')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', {
+      name: 'Reintentar',
+    })).not.toBeInTheDocument()
+  })
+
+  it('permite cerrar sesion para cambiar de cuenta', async () => {
+    const { ApiError } = await import('../services/api')
+
+    mocks.signOut.mockResolvedValue(undefined)
+    mocks.apiRequest.mockRejectedValue(
+      new ApiError('Correo duplicado', 409)
+    )
+
+    await renderAccess()
+
+    const button = await screen.findByRole('button', {
+      name: /Cerrar sesi.n e ingresar con otra cuenta/,
+    })
+
+    fireEvent.click(button)
+
+    expect(mocks.signOut).toHaveBeenCalledWith({
+      redirectUrl: '/ingresar',
+    })
+  })
+
+  it('conserva el mensaje generico para errores distintos de 409', async () => {
+    const { ApiError } = await import('../services/api')
+
+    mocks.apiRequest.mockRejectedValue(
+      new ApiError('Error del servidor', 500)
+    )
+
+    await renderAccess()
+
+    expect(
+      await screen.findByText(/No se pudo verificar la sesi.n/)
+    ).toBeInTheDocument()
+
+    expect(screen.queryByText(
+      /Conflicto con tu correo/
+    )).not.toBeInTheDocument()
+  })
 })
