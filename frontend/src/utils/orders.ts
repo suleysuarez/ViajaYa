@@ -78,6 +78,19 @@ export function describeActionError(
   message: string,
   orderState?: string,
 ): ActionNotice {
+  if (status === 0) {
+    return {
+      text: 'No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.',
+      searchAgain: false,
+    }
+  }
+
+  if (kind === 'cancel' && status === 402) {
+    return {
+      text: 'La pasarela rechazó el reembolso, por eso el tiquete no se canceló. Intenta de nuevo en unos minutos.',
+      searchAgain: false,
+    }
+  }
   if (status === 410) {
     return {
       text: 'La reserva venció y las sillas fueron liberadas. Vuelve a buscar el viaje para reservar de nuevo.',
@@ -118,13 +131,17 @@ export type CancellationResult = {
   porcentaje_reembolso: number
 }
 
-/** Mensaje de confirmación con el reembolso que devolvió el backend. */
 export function cancellationNotice(result: CancellationResult): string {
   const amount = Number(result.monto_reembolso)
 
   if (!amount) {
-    return `Tiquete cancelado. El reembolso es del ${result.porcentaje_reembolso}%, sin monto a devolver.`
+    return `Tiquete cancelado. Esta cancelación no genera reembolso (${result.porcentaje_reembolso}%).`
   }
 
-  return `Tiquete cancelado. Reembolso del ${result.porcentaje_reembolso}%: ${money(amount)}.`
+  return `Tiquete cancelado. Reembolso aprobado del ${result.porcentaje_reembolso}%: ${money(amount)}.`
+}
+
+/** Aviso para la estimación cuando el backend indica que no hay reembolso. */
+export function refundQuoteNote(quote: CancellationResult): string | null {
+  return Number(quote.monto_reembolso) ? null : 'Si cancelas ahora no recibirás reembolso.'
 }
