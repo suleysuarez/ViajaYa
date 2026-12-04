@@ -1,54 +1,260 @@
+
 name: CD
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
 jobs:
+  deploy-backend:
+    name: Migrate and deploy backend to Render
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      vars.ENABLE_RENDER_DEPLOY == 'true'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+
+    steps:
+      - name: Checkout validated commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Validate deployment configuration
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          test -n "$RENDER_DEPLOY_HOOK"
+          test -n "$RENDER_API_KEY"
+          test -n "$RENDER_SERVICE_ID"
+          test -n "$BACKEND_HEALTH_URL"
+
+      - name: Verify commit is still current
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          CURRENT_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+          test "$CURRENT_SHA" = "$DEPLOY_SHA"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+
+      - name: Apply production migrations
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          APP_ENV: production
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          python -m alembic upgrade head
+          python -m alembic current
+          python -m alembic check
+
+
+      - name: Trigger Render deployment
+        id: render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+
+          RESPONSE_FILE=$(mktemp)
+          trap 'rm -f "$RESPONSE_FILE"' EXIT
+
+          HTTP_STATUS=$(curl --silent --show-error \
+            --max-time 60 \
+            --output "$RESPONSE_FILE" \
+            --write-out "%{http_code}" \
+            --request POST \
+            "${RENDER_DEPLOY_HOOK}&ref=${DEPLOY_SHA}")
+
+          case "$HTTP_STATUS" in
+            200)
+              DEPLOY_ID=$(jq -er \
+                '.deploy.id | strings | select(length > 0)' \
+                "$RESPONSE_FILE")
+
+              echo "deploy_id=$DEPLOY_ID" >> "$GITHUB_OUTPUT"
+              echo "Render deployment requested."
+              ;;
+            202)
+              echo "::error::Render queued the deployment without returning an ID."
+              exit 1
+              ;;
+            *)
+              echo "::error::Render returned HTTP $HTTP_STATUS."
+              exit 1
+              ;;
+          esac
+
+
+      - name: Wait for Render deployment
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          DEPLOY_ID: ${{ steps.render.outputs.deploy_id }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+
+          for attempt in $(seq 1 90); do
+            RESPONSE=$(curl --fail --silent --show-error \
+              --max-time 20 \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys/$DEPLOY_ID")
+
+            STATUS=$(jq -er '.status' <<< "$RESPONSE")
+
+            echo "Attempt $attempt: $STATUS"
+
+            case "$STATUS" in
+              live)
+                ACTUAL_SHA=$(jq -er '.commit.id' <<< "$RESPONSE")
+                test "$ACTUAL_SHA" = "$DEPLOY_SHA"
+                echo "Expected commit is live."
+                exit 0
+                ;;
+              build_failed|update_failed|pre_deploy_failed|canceled|deactivated)
+                echo "Render deployment failed."
+                exit 1
+                ;;
+            esac
+
+            sleep 15
+          done
+
+          echo "Deployment verification timed out."
+          exit 1
+
+
+      - name: Backend smoke test
+        env:
+          BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
+        run: |
+          set -euo pipefail
+
+          RESPONSE_FILE=$(mktemp)
+          trap 'rm -f "$RESPONSE_FILE"' EXIT
+
+          for attempt in $(seq 1 12); do
+            if HTTP_STATUS=$(curl --silent --show-error \
+              --max-time 10 \
+              --output "$RESPONSE_FILE" \
+              --write-out "%{http_code}" \
+              "$BACKEND_HEALTH_URL"); then
+
+              if [ "$HTTP_STATUS" = "200" ] &&
+                jq -e '.status == "ok"' "$RESPONSE_FILE" > /dev/null; then
+                echo "Backend smoke test passed."
+                exit 0
+              fi
+            fi
+
+            echo "Health check attempt $attempt failed."
+            sleep 10
+          done
+
+          echo "::error::Backend smoke test failed."
+          exit 1
+
+
   deploy-frontend:
     name: Deploy frontend to Vercel
-    if: ${{ vars.ENABLE_VERCEL_DEPLOY == 'true' }}
+    needs: deploy-backend
+    if: >-
+      always() &&
+      !cancelled() &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      vars.ENABLE_VERCEL_DEPLOY == 'true' &&
+      (
+        needs.deploy-backend.result == 'success' ||
+        (
+          vars.ENABLE_RENDER_DEPLOY != 'true' &&
+          needs.deploy-backend.result == 'skipped'
+        )
+      )
+
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
     steps:
-      - name: Checkout
+      - name: Checkout validated commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Verify commit is still current
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          CURRENT_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+          test "$CURRENT_SHA" = "$DEPLOY_SHA"
+
+      - name: Validate Vercel configuration
+        run: |
+          test -n "$VERCEL_TOKEN"
+          test -n "$VERCEL_ORG_ID"
+          test -n "$VERCEL_PROJECT_ID"
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
+
       - name: Install Vercel CLI
         run: npm install --global vercel
+
       - name: Pull Vercel configuration
         working-directory: frontend
-        run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
       - name: Build production
         working-directory: frontend
-        run: vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
       - name: Deploy to Vercel
         working-directory: frontend
-        run: vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
-  deploy-backend:
-    name: Deploy backend to Render
-    if: ${{ vars.ENABLE_RENDER_DEPLOY == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Trigger Render deployment
-        env:
-          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-        run: |
-          test -n "$RENDER_DEPLOY_HOOK"
-          curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
