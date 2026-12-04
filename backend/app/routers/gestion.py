@@ -179,3 +179,20 @@ def compras_cliente(
     db: Connection = Depends(conexion),
 ):
     return service.compras_cliente(db, id, page, size)
+
+
+
+# M13: endpoint independiente para listados paginados.
+
+@router.get("/programacion/admin/listados/{recurso}")
+def listar_paginado(
+    recurso: Literal["rutas", "buses", "conductores", "viajes"],
+    buscar: str | None = Query(None, max_length=100),
+    estado: str | None = Query(None, max_length=50),
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    db: Connection = Depends(conexion),
+) -> dict:
+    return service.listar_paginado(
+        db, recurso, buscar, estado, page, size
+    )
