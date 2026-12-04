@@ -66,6 +66,7 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
       setRoutes(r)
       setBuses(b)
       setDrivers(d)
+      setLoading(false)
       setLoaded(true)
     }).catch(() => {
       if (active) {
