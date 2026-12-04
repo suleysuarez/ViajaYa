@@ -41,6 +41,7 @@ def test_router_conserva_25_endpoints():
         ("PATCH", "/programacion/viajes/{id}/cancelar"),
         ("PATCH", "/programacion/viajes/{id}/despacho"),
         ("GET", "/venta/admin/kpis"),
+        ("GET", "/venta/admin/indicadores"),
         ("GET", "/venta/admin/{recurso}"),
         ("GET", "/acceso/admin/clientes"),
         ("GET", "/acceso/admin/clientes/{id}"),

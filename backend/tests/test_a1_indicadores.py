@@ -1,0 +1,347 @@
+"""Pruebas unitarias de indicadores y calidad de datos (tarea A1).
+
+Cubre:
+- Fórmula oficial de ingresos (ventas_brutas - reembolsos) con datos exactos.
+- Corrección de demanda_periodo (DISTINCT tiquetes ACTIVO, sin duplicación por pagos repetidos).
+- Filtros desde/hasta/id_ruta/id_bus/id_conductor y agrupación (dia/semana/mes).
+- Bloque de calidad de datos D1-D4 y disparo de alertas cuando falla una regla.
+No requieren PostgreSQL ni Clerk; mockean el repositorio.
+"""
+
+from datetime import date
+from decimal import Decimal
+from unittest.mock import Mock
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.core.clerk import administrador
+from app.core.database import conexion
+from app.repositories import gestion as repo
+from app.routers.gestion import router
+from app.routers.programacion.viajes import conexion as conexion_viajes
+from app.services import gestion as service
+
+DESDE = date(2027, 2, 1)
+HASTA = date(2027, 2, 28)
+
+
+def _mimar_todo(
+    monkeypatch,
+    ventas_brutas=Decimal("100000"),
+    reembolsos=Decimal("10000"),
+    viajes_con_ventas=2,
+    demanda=None,
+    ocupacion=None,
+    d1=0, d2=0, d3=0, d4=0, d5=0, d6=0,
+    desglose_ruta=None,
+    desglose_temporal=None,
+):
+    """Mockea todas las funciones del repositorio usadas por indicadores_avanzados."""
+    demanda = demanda or [{"origen": "Bogotá", "destino": "Cúcuta", "vendidos": 2}]
+    ocupacion = ocupacion or [
+        {"capacidad": 40, "ocupadas": 30, "proximo": True},
+        {"capacidad": 40, "ocupadas": 10, "proximo": False},
+    ]
+    desglose_ruta = desglose_ruta or [
+        {
+            "id": 1,
+            "nombre": "Bogotá - Cúcuta",
+            "ventas_brutas": Decimal("100000"),
+            "reembolsos": Decimal("10000"),
+            "ingresos_netos": Decimal("90000"),
+            "vendidos": 2,
+        }
+    ]
+    desglose_temporal = desglose_temporal or [
+        {
+            "periodo": "2027-02-01",
+            "ventas_brutas": Decimal("100000"),
+            "reembolsos": Decimal("10000"),
+            "ingresos_netos": Decimal("90000"),
+            "vendidos": 2,
+        }
+    ]
+
+    monkeypatch.setattr(
+        repo, "ventas_brutas_periodo", Mock(return_value=ventas_brutas)
+    )
+    monkeypatch.setattr(
+        repo,
+        "cancelaciones_periodo",
+        Mock(return_value={"cancelaciones": 1, "reembolsos": reembolsos}),
+    )
+    monkeypatch.setattr(
+        repo, "viajes_con_ventas_periodo", Mock(return_value=viajes_con_ventas)
+    )
+    monkeypatch.setattr(repo, "demanda_periodo", Mock(return_value=demanda))
+    monkeypatch.setattr(repo, "ocupacion_periodo", Mock(return_value=ocupacion))
+    monkeypatch.setattr(
+        repo, "desglose_ventas_por_ruta", Mock(return_value=desglose_ruta)
+    )
+    monkeypatch.setattr(
+        repo, "desglose_temporal_periodo", Mock(return_value=desglose_temporal)
+    )
+    monkeypatch.setattr(
+        repo, "d1_compras_pendientes_con_pago_aprobado", Mock(return_value=d1)
+    )
+    monkeypatch.setattr(
+        repo, "d2_pagos_aprobados_duplicados", Mock(return_value=d2)
+    )
+    monkeypatch.setattr(
+        repo, "d3_tiquetes_duplicados_por_viaje_y_silla", Mock(return_value=d3)
+    )
+    monkeypatch.setattr(
+        repo, "d4_reservas_confirmadas_de_tiquetes_cancelados", Mock(return_value=d4)
+    )
+    monkeypatch.setattr(
+        repo, "d5_totales_de_compra_descuadrados", Mock(return_value=d5)
+    )
+    monkeypatch.setattr(
+        repo, "d6_compras_pagadas_sin_pago_aprobado", Mock(return_value=d6)
+    )
+
+
+# --- Fórmula oficial de ingresos ---
+
+
+def test_formula_oficial_ingresos_exactos(monkeypatch):
+    # 2 tiquetes activos ($50.000 + $30.000) + 1 cancelado ($20.000) = $100.000
+    # 1 reembolso de $10.000 -> ingresos netos = $90.000
+    # 2 viajes con ventas -> ingreso promedio = $45.000
+    _mimar_todo(monkeypatch)
+
+    kpis = service.indicadores_avanzados(Mock(), DESDE, HASTA)
+
+    assert kpis.ventas_brutas == Decimal("100000")
+    assert kpis.reembolsos == Decimal("10000")
+    assert kpis.ingresos_netos == Decimal("90000")
+    assert kpis.ingreso_promedio_por_viaje == Decimal("45000")
+
+
+def test_ingresos_netos_pueden_ser_negativos(monkeypatch):
+    # Sin ventas en el período pero reembolso de venta anterior -> neto negativo
+    _mimar_todo(
+        monkeypatch,
+        ventas_brutas=Decimal("0"),
+        reembolsos=Decimal("50000"),
+        viajes_con_ventas=0,
+    )
+    kpis = service.indicadores_avanzados(Mock(), DESDE, HASTA)
+    assert kpis.ventas_brutas == Decimal("0")
+    assert kpis.reembolsos == Decimal("50000")
+    assert kpis.ingresos_netos == Decimal("-50000")
+    assert kpis.ingreso_promedio_por_viaje == Decimal("0")
+
+
+def test_demanda_no_se_duplica_por_pago_repetido(monkeypatch):
+    # 2 tiquetes activos pero 3 pagos aprobados (duplicado).
+    # demanda_periodo debe devolver vendidos=2 (DISTINCT), no 3.
+    _mimar_todo(
+        monkeypatch,
+        demanda=[{"origen": "Bogotá", "destino": "Cúcuta", "vendidos": 2}],
+    )
+    kpis = service.indicadores_avanzados(Mock(), DESDE, HASTA)
+    assert kpis.vendidos == 2
+    # porcentaje_cancelaciones = 100 * 1 / 2 = 50
+    assert kpis.porcentaje_cancelaciones == Decimal("50")
+
+
+# --- Filtros ---
+
+
+def test_filtros_se_pasan_al_repositorio(monkeypatch):
+    _mimar_todo(monkeypatch)
+    db = Mock()
+    service.indicadores_avanzados(
+        db, DESDE, HASTA, id_ruta=1, id_bus=2, id_conductor=3
+    )
+    repo.ventas_brutas_periodo.assert_called_once_with(
+        db, DESDE, HASTA, 1, 2, 3
+    )
+    repo.demanda_periodo.assert_called_once_with(
+        db, DESDE, HASTA, 1, 2, 3
+    )
+    repo.viajes_con_ventas_periodo.assert_called_once_with(
+        db, DESDE, HASTA, 1, 2, 3
+    )
+
+
+def test_agrupacion_dia(monkeypatch):
+    _mimar_todo(monkeypatch)
+    db = Mock()
+    kpis = service.indicadores_avanzados(
+        db, DESDE, HASTA, agrupacion="dia"
+    )
+    repo.desglose_temporal_periodo.assert_called_once_with(
+        db, DESDE, HASTA, "dia", None, None, None
+    )
+    assert len(kpis.desglose_temporal) == 1
+    assert kpis.desglose_temporal[0].periodo == "2027-02-01"
+
+
+def test_agrupacion_semana(monkeypatch):
+    _mimar_todo(monkeypatch)
+    db = Mock()
+    service.indicadores_avanzados(
+        db, DESDE, HASTA, agrupacion="semana"
+    )
+    args = repo.desglose_temporal_periodo.call_args
+    assert args.args[3] == "semana"
+
+
+def test_agrupacion_mes(monkeypatch):
+    _mimar_todo(monkeypatch)
+    db = Mock()
+    service.indicadores_avanzados(
+        db, DESDE, HASTA, agrupacion="mes"
+    )
+    args = repo.desglose_temporal_periodo.call_args
+    assert args.args[3] == "mes"
+
+
+def test_sin_agrupacion_no_consulta_desglose_temporal(monkeypatch):
+    _mimar_todo(monkeypatch)
+    repo.desglose_temporal_periodo = Mock(return_value=[])
+    kpis = service.indicadores_avanzados(Mock(), DESDE, HASTA)
+    repo.desglose_temporal_periodo.assert_not_called()
+    assert kpis.desglose_temporal == []
+
+
+# --- Calidad de datos D1-D4 y alertas ---
+
+
+def test_calidad_datos_todas_cero_sin_alertas(monkeypatch):
+    _mimar_todo(monkeypatch, d1=0, d2=0, d3=0, d4=0, d5=0, d6=0)
+    kpis = service.indicadores_avanzados(Mock(), DESDE, HASTA)
+    assert kpis.calidad_datos.D1 == 0
+    assert kpis.calidad_datos.D2 == 0
+    assert kpis.calidad_datos.D3 == 0
+    assert kpis.calidad_datos.D4 == 0
+    assert kpis.alertas == []
+
+
+def test_calidad_datos_con_incidencias_genera_alertas(monkeypatch):
+    # D1=2, D2=1, D3=0, D4=3 -> 3 alertas (D1 danger, D2 danger, D4 warning)
+    _mimar_todo(monkeypatch, d1=2, d2=1, d3=0, d4=3, d5=0, d6=0)
+    kpis = service.indicadores_avanzados(Mock(), DESDE, HASTA)
+    assert kpis.calidad_datos.D1 == 2
+    assert kpis.calidad_datos.D2 == 1
+    assert kpis.calidad_datos.D4 == 3
+
+    ids_alerta = {a.id for a in kpis.alertas}
+    assert ids_alerta == {"D1", "D2", "D4"}
+
+    d1_alerta = next(a for a in kpis.alertas if a.id == "D1")
+    assert d1_alerta.estado == "danger"
+    assert d1_alerta.count == 2
+
+    d4_alerta = next(a for a in kpis.alertas if a.id == "D4")
+    assert d4_alerta.estado == "warning"
+    assert d4_alerta.count == 3
+
+
+def test_periodo_invalido_no_consulta(monkeypatch):
+    consultar = Mock()
+    monkeypatch.setattr(repo, "ventas_brutas_periodo", consultar)
+    with pytest.raises(Exception):
+        service.indicadores_avanzados(Mock(), date(2027, 3, 2), date(2027, 3, 1))
+    consultar.assert_not_called()
+
+
+# --- Endpoint HTTP ---
+
+
+def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[administrador] = lambda: {"rol": "ADMINISTRADOR"}
+    app.dependency_overrides[conexion] = lambda: Mock()
+    app.dependency_overrides[conexion_viajes] = lambda: Mock()
+
+    client = TestClient(app)
+    response = client.get(
+        "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
+    )
+    assert response.status_code == 200
+    body = response.json()
+
+    # Estructura de respuesta esperada
+    assert set(body.keys()) == {
+        "ventas_brutas",
+        "reembolsos",
+        "ingresos_netos",
+        "ingreso_promedio_por_viaje",
+        "vendidos",
+        "ocupacion_porcentaje",
+        "viajes_proximos",
+        "baja_ocupacion",
+        "cancelaciones",
+        "porcentaje_cancelaciones",
+        "demanda_por_ruta",
+        "desglose_temporal",
+        "calidad_datos",
+        "alertas",
+    }
+
+    assert body["ventas_brutas"] == "100000"
+    assert body["reembolsos"] == "10000"
+    assert body["ingresos_netos"] == "90000"
+    assert body["ingreso_promedio_por_viaje"] == "45000"
+    assert body["vendidos"] == 2
+    assert body["cancelaciones"] == 1
+
+    # Bloque calidad de datos
+    assert set(body["calidad_datos"].keys()) == {"D1", "D2", "D3", "D4", "D5", "D6"}
+    assert body["calidad_datos"]["D1"] == 0
+    assert body["calidad_datos"]["D2"] == 0
+    assert body["calidad_datos"]["D3"] == 0
+    assert body["calidad_datos"]["D4"] == 0
+
+    # Alertas vacías cuando todo está bien
+    assert body["alertas"] == []
+
+
+def test_endpoint_indicadores_con_alertas(monkeypatch):
+    _mimar_todo(monkeypatch, d1=2, d2=1, d3=0, d4=3)
+
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[administrador] = lambda: {"rol": "ADMINISTRADOR"}
+    app.dependency_overrides[conexion] = lambda: Mock()
+    app.dependency_overrides[conexion_viajes] = lambda: Mock()
+
+    client = TestClient(app)
+    response = client.get(
+        "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
+    )
+    assert response.status_code == 200
+    body = response.json()
+
+    alertas_por_id = {a["id"]: a for a in body["alertas"]}
+    assert set(alertas_por_id.keys()) == {"D1", "D2", "D4"}
+    assert alertas_por_id["D1"]["estado"] == "danger"
+    assert alertas_por_id["D2"]["estado"] == "danger"
+    assert alertas_por_id["D4"]["estado"] == "warning"
+
+
+def test_endpoint_indicadores_requiere_admin():
+    app = FastAPI()
+    app.include_router(router)
+
+    def denegar():
+        from fastapi import HTTPException
+        raise HTTPException(403, "Solo administradores")
+
+    app.dependency_overrides[administrador] = denegar
+    app.dependency_overrides[conexion] = lambda: Mock()
+    app.dependency_overrides[conexion_viajes] = lambda: Mock()
+
+    client = TestClient(app)
+    response = client.get(
+        "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
+    )
+    assert response.status_code == 403

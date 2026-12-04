@@ -16,6 +16,7 @@ from app.schemas.gestion import (
     ClientesPaginados,
     CompraCliente,
     Conductor,
+    IndicadoresOut,
     KPIsOut,
     PaginadoListOut,
     Ruta,
@@ -130,6 +131,26 @@ def indicadores(
     desde: date, hasta: date, db: Connection = Depends(conexion)
 ) -> KPIsOut:
     return service.indicadores(db, desde, hasta)
+
+
+@router.get(
+    "/venta/admin/indicadores",
+    response_model=IndicadoresOut,
+)
+def indicadores_avanzados(
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = Query(None, ge=1),
+    id_bus: int | None = Query(None, ge=1),
+    id_conductor: int | None = Query(None, ge=1),
+    agrupacion: Literal["dia", "semana", "mes"] | None = Query(
+        None, description="Agrupación temporal: dia, semana o mes."
+    ),
+    db: Connection = Depends(conexion),
+) -> IndicadoresOut:
+    return service.indicadores_avanzados(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, agrupacion
+    )
 
 
 @router.get("/venta/admin/{recurso}")
