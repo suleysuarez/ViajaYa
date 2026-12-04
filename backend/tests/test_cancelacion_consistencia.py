@@ -4,8 +4,11 @@ from datetime import datetime
 from decimal import Decimal
 from unittest.mock import Mock, patch
 
+import pytest
+from fastapi import HTTPException
 from sqlalchemy import create_engine, text
 
+from app.integraciones.pasarela_pagos import Reembolso
 from app.repositories.venta import operaciones as ops
 from app.repositories.venta import reserva_silla as reserva_repo
 from app.services.venta import cancelacion_service
@@ -26,6 +29,15 @@ def test_cancelar_tiquete_libera_reserva_en_misma_transaccion() -> None:
 
     with (
         patch.object(ops, "primero", return_value=tiquete),
+        patch.object(
+            ops,
+            "pago_aprobado_compra",
+            return_value={
+                "reembolsado": Decimal("0"),
+                "monto": Decimal("50000"),
+                "referencia_pasarela": "SIM-PAGO-X",
+            },
+        ),
         patch.object(ops, "registrar_cancelacion") as registrar,
         patch.object(ops, "cambiar_estado_tiquete") as cambiar_tiquete,
         patch.object(ops, "liberar_reserva_confirmada") as liberar_reserva,
@@ -42,6 +54,85 @@ def test_cancelar_tiquete_libera_reserva_en_misma_transaccion() -> None:
     cambiar_tiquete.assert_called_once_with(db, 10, "CANCELADO")
     liberar_reserva.assert_called_once_with(db, 20, 30, 40)
     sumar_reembolso.assert_called_once_with(db, 20, Decimal("45000.00"))
+
+
+def test_reembolso_rechazado_por_la_pasarela_no_cancela_el_tiquete() -> None:
+    db = Mock()
+    db.scalar.return_value = datetime(2027, 1, 1, 10, 0)
+    tiquete = {
+        "id_tiquete": 10,
+        "id_compra": 20,
+        "id_viaje": 30,
+        "id_silla": 40,
+        "valor": Decimal("50000"),
+        "estado": "ACTIVO",
+        "salida": datetime(2027, 1, 3, 10, 0),
+    }
+
+    class PasarelaRechaza:
+        def reembolsar(self, **kwargs) -> Reembolso:
+            return Reembolso("RECHAZADO", "SIM-REEMBOLSO-X")
+
+    with (
+        patch.object(ops, "primero", return_value=tiquete),
+        patch.object(
+            ops,
+            "pago_aprobado_compra",
+            return_value={
+                "reembolsado": Decimal("0"),
+                "monto": Decimal("50000"),
+                "referencia_pasarela": "SIM-PAGO-X",
+            },
+        ),
+        patch.object(cancelacion_service, "obtener_pasarela", return_value=PasarelaRechaza()),
+        patch.object(ops, "registrar_cancelacion") as registrar,
+        patch.object(ops, "cambiar_estado_tiquete") as cambiar_tiquete,
+        patch.object(ops, "sumar_reembolso") as sumar_reembolso,
+    ):
+        with pytest.raises(HTTPException) as exc:
+            cancelacion_service.reembolso(db, 10, 7, confirmar=True)
+
+    assert exc.value.status_code == 402
+    registrar.assert_not_called()
+    cambiar_tiquete.assert_not_called()
+    sumar_reembolso.assert_not_called()
+
+
+def test_reembolso_que_supera_lo_pagado_responde_409_sin_llamar_pasarela() -> None:
+    db = Mock()
+    db.scalar.return_value = datetime(2027, 1, 1, 10, 0)
+    tiquete = {
+        "id_tiquete": 10,
+        "id_compra": 20,
+        "id_viaje": 30,
+        "id_silla": 40,
+        "valor": Decimal("50000"),
+        "estado": "ACTIVO",
+        "salida": datetime(2027, 1, 3, 10, 0),
+    }
+
+    with (
+        patch.object(ops, "primero", return_value=tiquete),
+        patch.object(
+            ops,
+            "pago_aprobado_compra",
+            return_value={
+                "reembolsado": Decimal("40000"),
+                "monto": Decimal("50000"),
+                "referencia_pasarela": "SIM-PAGO-X",
+            },
+        ),
+        patch.object(cancelacion_service, "obtener_pasarela") as obtener,
+        patch.object(ops, "registrar_cancelacion") as registrar,
+        patch.object(ops, "sumar_reembolso") as sumar_reembolso,
+    ):
+        with pytest.raises(HTTPException) as exc:
+            cancelacion_service.reembolso(db, 10, 7, confirmar=True)
+
+    assert exc.value.status_code == 409
+    obtener.assert_not_called()
+    registrar.assert_not_called()
+    sumar_reembolso.assert_not_called()
 
 
 def test_estimar_reembolso_no_modifica_tiquete_ni_reserva() -> None:

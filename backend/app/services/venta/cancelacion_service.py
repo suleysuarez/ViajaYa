@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.core.config import settings
+from app.integraciones.pasarela_pagos import obtener_pasarela
 
 
 def porcentaje(segundos: float) -> int:
@@ -37,6 +38,20 @@ def reembolso(db: Connection, id: int, user: int, confirmar: bool) -> dict:
     monto = (t["valor"] * tasa / 100).quantize(Decimal(".01"))
 
     if confirmar:
+        pago = ops.pago_aprobado_compra(db, t["id_compra"])
+        if not pago:
+            raise HTTPException(409, "La compra no tiene un pago aprobado.")
+        if monto > 0:
+            if pago["reembolsado"] + monto > pago["monto"]:
+                raise HTTPException(409, "El reembolso supera el monto pagado.")
+            reembolso_pasarela = obtener_pasarela().reembolsar(
+                referencia=pago["referencia_pasarela"],
+                monto=monto,
+                idempotency_key=f"cancelacion:{id}",
+            )
+            if reembolso_pasarela.estado != "APROBADO":
+                raise HTTPException(402, "La pasarela rechazó el reembolso.")
+
         ops.registrar_cancelacion(db, id, now, int(segundos // 3600), tasa, monto)
         ops.cambiar_estado_tiquete(db, id, "CANCELADO")
 

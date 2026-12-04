@@ -35,6 +35,10 @@ restar_puntos_usuario = compra_repo.restar_puntos_usuario
 
 pagos_por_compra = pago_repo.listar_por_compra
 pagos_pendientes = pago_repo.pendientes
+pago_pendiente = pago_repo.pendiente
+pago_por_idempotencia = pago_repo.por_idempotencia
+pago_aprobado = pago_repo.aprobado
+pago_aprobado_compra = pago_repo.aprobado_de_compra
 pago_de_usuario = pago_repo.obtener_de_usuario
 crear_pago = pago_repo.crear
 actualizar_pago = pago_repo.actualizar_estado
@@ -90,7 +94,11 @@ __all__ = [
     "listar_tiquetes",
     "obtener_tiquete",
     "pagar",
+    "pago_aprobado",
+    "pago_aprobado_compra",
     "pago_de_usuario",
+    "pago_pendiente",
+    "pago_por_idempotencia",
     "pagos_pendientes",
     "pagos_por_compra",
     "pendientes_usuario",
