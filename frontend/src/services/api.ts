@@ -14,6 +14,17 @@ async function pending<T>(area: string): Promise<T> {
   throw new Error('La API de ' + area + ' está pendiente de integración.')
 }
 export type Token=()=>Promise<string|null>
+/** Error de la API: además del mensaje conserva el código HTTP y el código de negocio del backend. */
+export class ApiError extends Error {
+  status: number
+  code?: string
+  constructor(message: string, status: number, code?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
 export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:unknown):Promise<T>{
   if(!apiBase) throw new Error('Configura la dirección del backend de ViajaYa.')
   const jwt=await token?.()
@@ -24,7 +35,7 @@ export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:
   if(!r.ok){
     const e=await r.json().catch(()=>({}))
     const message=typeof e.detail==='string'?e.detail:e.mensaje||'No se pudo completar la operación.'
-    throw new Error(message+(r.status===429?' Intenta en '+Math.ceil(Number(r.headers.get('Retry-After')||3600)/60)+' min.':''))
+       throw new ApiError(message+(r.status===429?' Intenta en '+Math.ceil(Number(r.headers.get('Retry-After')||3600)/60)+' min.':''),r.status,typeof e.codigo==='string'?e.codigo:undefined)
   }
   return r.json()
 }
