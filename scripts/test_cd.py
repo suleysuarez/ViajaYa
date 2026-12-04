@@ -312,4 +312,3 @@ total = len(cases) + len(migration_cases)
 print(f"\nResultado: {passed}/{total} pruebas aprobadas")
 
 raise SystemExit(0 if passed == total else 1)
-
