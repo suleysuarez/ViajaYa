@@ -283,6 +283,15 @@ export function Gestion({ token }: { token: Token }) {
 
   const [edit, setEdit] = useState<Row | null>(null)
 
+  const [retirement, setRetirement] = useState<{
+    path: string
+    resource: 'bus' | 'ruta'
+    name: string
+  } | null>(null)
+
+  const [retirementError, setRetirementError] = useState('')
+  const [retirementConflict, setRetirementConflict] = useState(false)
+
   const [page, P] = useState(1)
   const [hasNextRemote, setHasNextRemote] = useState(false)
 
@@ -589,6 +598,23 @@ export function Gestion({ token }: { token: Token }) {
       return
     }
 
+    if (tab === 'Buses' || tab === 'Rutas') {
+      setRetirementError('')
+      setRetirementConflict(false)
+      E('')
+      setSuccess('')
+
+      setRetirement({
+        path,
+        resource: tab === 'Buses' ? 'bus' : 'ruta',
+        name: tab === 'Buses'
+          ? String(row.placa)
+          : `${row.origen} - ${row.destino}`,
+      })
+
+      return
+    }
+
     const confirmed = window.confirm(
       '¿Estás seguro de que deseas desactivar este registro?',
     )
@@ -606,6 +632,35 @@ export function Gestion({ token }: { token: Token }) {
   /* =========================================
      CREAR Y EDITAR CATÁLOGOS
      ========================================= */
+
+  async function confirmRetirement() {
+    if (!retirement || busy || lock.current || retirementConflict) return
+
+    lock.current = true
+    B(true)
+    setRetirementError('')
+
+    try {
+      await apiRequest(retirement.path, token, 'DELETE')
+
+      setRetirement(null)
+      setSuccess('Registro desactivado correctamente.')
+      V((n) => n + 1)
+    } catch (e) {
+      setRetirementConflict(
+        e instanceof ApiError && e.status === 409
+      )
+
+      setRetirementError(
+        e instanceof Error
+          ? e.message
+          : 'No se pudo completar la desactivaci\u00f3n.'
+      )
+    } finally {
+      lock.current = false
+      B(false)
+    }
+  }
 
   function saveCatalog(
     e: FormEvent<HTMLFormElement>,
@@ -698,7 +753,17 @@ export function Gestion({ token }: { token: Token }) {
                 : tab === 'Rutas'
                   ? ['ACTIVA', 'INACTIVA']
                   : ['ACTIVO', 'INACTIVO']
-              ).map((v) => (
+              ).filter((v) => {
+                if (tab === 'Buses' && v === 'EN_MANTENIMIENTO') {
+                  return record.estado === v
+                }
+
+                if (tab === 'Rutas' && v === 'INACTIVA') {
+                  return record.estado === v
+                }
+
+                return true
+              }).map((v) => (
                 <option key={v} value={v}>
                   {v.replace(/_/g, ' ')}
                 </option>
@@ -1354,6 +1419,85 @@ export function Gestion({ token }: { token: Token }) {
         )}
 
         {/* Ventana emergente de edición */}
+
+        {retirement && (
+          <Modal
+            title={retirementConflict
+              ? 'Operaci\u00f3n bloqueada'
+              : 'Confirmar desactivaci\u00f3n'}
+            busy={busy}
+            close={() => {
+              if (!lock.current) setRetirement(null)
+            }}
+          >
+            <div className="stack">
+              <h3>{retirement.name}</h3>
+
+              {retirementConflict ? (
+                <div role="alert">
+                  <Notice>{retirementError}</Notice>
+                  <p>
+                    Revisa los viajes asociados y resuelve
+                    las restricciones indicadas por el servidor
+                    antes de intentar retirar este registro.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <Notice>
+                    Desactivar este {retirement.resource} puede
+                    afectar viajes programados y tiquetes vendidos.
+                  </Notice>
+
+                  <p>
+                    El servidor debe validar las restricciones
+                    antes de completar la operaci&oacute;n.
+                  </p>
+
+                  {retirementError && (
+                    <div role="alert">
+                      <Notice>{retirementError}</Notice>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div className="gestion-modal-actions">
+                <button
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={busy}
+                  onClick={() => setRetirement(null)}
+                >
+                  {retirementConflict ? 'Cerrar' : 'Cancelar'}
+                </button>
+
+                {retirementConflict ? (
+                  <button
+                    type="button"
+                    className="gestion-primary"
+                    disabled={busy}
+                    onClick={() => {
+                      setRetirement(null)
+                      changeTab('Programaci\u00f3n')
+                    }}
+                  >
+                    Ver programaci&oacute;n
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="gestion-desactivar"
+                    disabled={busy}
+                    onClick={() => void confirmRetirement()}
+                  >
+                    {busy ? 'Procesando...' : 'Confirmar desactivaci\u00f3n'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </Modal>
+        )}
 
         {edit && def && (
           <Modal
