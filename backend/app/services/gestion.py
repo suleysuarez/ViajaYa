@@ -35,6 +35,11 @@ def editar_ruta(db: Connection, id: int, datos: Ruta) -> dict:
 
 
 def retirar_ruta(db: Connection, id: int) -> dict:
+    if repo.ruta_tiene_viajes_con_ventas(db, id):
+        raise HTTPException(
+            409,
+            "No se puede retirar la ruta: tiene viajes con ventas registradas.",
+        )
     return _guardar(db, "ruta", {"estado": "INACTIVA"}, id)
 
 
@@ -55,6 +60,12 @@ def editar_bus(db: Connection, id: int, datos: Bus) -> dict:
 
 
 def retirar_bus(db: Connection, id: int) -> dict:
+    if repo.bus_tiene_viajes_futuros_con_ventas(db, id):
+        raise HTTPException(
+            409,
+            "No se puede retirar el bus: tiene viajes futuros con ventas "
+            "(tiquetes vendidos o reservas activas).",
+        )
     return _guardar(db, "bus", {"estado": "EN_MANTENIMIENTO"}, id)
 
 
@@ -125,6 +136,12 @@ def asignar(db: Connection, id: int, data: Asignar) -> dict:
 
 def cancelar_viaje(db: Connection, id: int) -> dict:
     _editable(db, id)
+    if repo.tiene_ventas(db, id):
+        raise HTTPException(
+            409,
+            "El viaje tiene ventas registradas. Ejecute el flujo de reembolso "
+            "correspondiente antes de cancelar el viaje.",
+        )
     return _guardar(db, "viaje", {"estado": "CANCELADO"}, id)
 
 
