@@ -70,11 +70,31 @@ INDICES_ESPERADOS = {
         "unique": False,
         "where": None,
     },
+    ("reserva_silla", "ix_reserva_compra"): {
+        "columnas": ["id_compra"],
+        "unique": False,
+        "where": None,
+    },
+    ("reserva_silla", "ix_reserva_silla"): {
+        "columnas": ["id_silla"],
+        "unique": False,
+        "where": None,
+    },
+    ("tiquete", "ix_tiquete_silla"): {
+        "columnas": ["id_silla"],
+        "unique": False,
+        "where": None,
+    },
+    ("viaje", "ix_viaje_ruta"): {
+        "columnas": ["id_ruta"],
+        "unique": False,
+        "where": None,
+    },
 }
 
 
 def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
-    """Los 13 índices definidos en 0001, 0003 y 0005 existen en Base.metadata."""
+    """Los 17 índices definidos en 0001, 0003, 0005 y 0006 existen en Base.metadata."""
     dialecto_pg = postgresql.dialect()
     indices_actuales = {
         (tabla.name, indice.name): indice

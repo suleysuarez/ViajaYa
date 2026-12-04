@@ -1,7 +1,7 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { Gestion } from './Gestion'
 
@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
 }))
 
-vi.mock('../services/api', () => ({
+vi.mock('../services/api', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../services/api')>(),
   apiRequest: mocks.apiRequest,
 }))
 
@@ -111,5 +112,190 @@ describe('Panel administrativo', () => {
     )
 
     expect(errors.length).toBeGreaterThan(0)
+  })
+})
+
+
+describe('A5 - Desactivacion administrativa', () => {
+  beforeEach(() => {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      writable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute('open', '')
+      },
+    })
+
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      writable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute('open')
+      },
+    })
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  async function openRetirement(resource: 'buses' | 'rutas') {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.includes('/kpis')) {
+        return { demanda: [], ocupacion_por_viaje: [] }
+      }
+
+      if (path.includes('/listados/' + resource + '?')) {
+        const row = resource === 'buses'
+          ? {
+              id_bus: 1,
+              placa: 'ABC123',
+              modelo: 'Bus de prueba',
+              capacidad: 40,
+              estado: 'DISPONIBLE',
+            }
+          : {
+              id_ruta: 1,
+              origen: 'Pamplona',
+              destino: 'Cucuta',
+              distancia_km: 75,
+              duracion_estimada_min: 120,
+              precio_base: 25000,
+              estado: 'ACTIVA',
+            }
+
+        return {
+          registros: [row],
+          total: 1,
+          estados: [row.estado],
+          page: 1,
+          size: 20,
+          total_paginas: 1,
+        }
+      }
+
+      return {}
+    })
+
+    render(<Gestion token={token} />)
+
+    fireEvent.click(screen.getByRole('button', {
+      name: new RegExp('^' + resource + '$', 'i'),
+    }))
+
+    fireEvent.click(await screen.findByRole('button', {
+      name: 'Desactivar',
+    }))
+
+    return screen.getByRole('dialog')
+  }
+
+  it('muestra la advertencia antes de desactivar un bus', async () => {
+    const dialog = await openRetirement('buses')
+
+    expect(within(dialog).getByText('ABC123')).toBeInTheDocument()
+
+    expect(within(dialog).getByText(
+      /viajes programados y tiquetes vendidos/
+    )).toBeInTheDocument()
+
+    expect(mocks.apiRequest.mock.calls.some(
+      (call) => call[2] === 'DELETE'
+    )).toBe(false)
+  })
+
+  it('permite cancelar sin modificar el registro', async () => {
+    const dialog = await openRetirement('buses')
+
+    fireEvent.click(within(dialog).getByRole('button', {
+      name: 'Cancelar',
+    }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    expect(mocks.apiRequest.mock.calls.some(
+      (call) => call[2] === 'DELETE'
+    )).toBe(false)
+  })
+
+  it('envia la solicitud al confirmar una ruta', async () => {
+    const dialog = await openRetirement('rutas')
+
+    fireEvent.click(within(dialog).getByRole('button', {
+      name: /Confirmar desactivaci.n/i,
+    }))
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        '/programacion/rutas/1',
+        token,
+        'DELETE',
+      )
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
+
+  it('muestra el bloqueo cuando existen ventas asociadas', async () => {
+    const { ApiError } = await import('../services/api')
+    const dialog = await openRetirement('buses')
+
+    mocks.apiRequest.mockRejectedValueOnce(
+      new ApiError('El bus tiene viajes con tiquetes vendidos.', 409)
+    )
+
+    fireEvent.click(within(dialog).getByRole('button', {
+      name: /Confirmar desactivaci.n/i,
+    }))
+
+    expect(await screen.findByRole('heading', {
+      name: /Operaci.n bloqueada/,
+    })).toBeInTheDocument()
+
+    expect(within(dialog).getByText(
+      'El bus tiene viajes con tiquetes vendidos.'
+    )).toBeInTheDocument()
+
+    expect(within(dialog).getByRole('button', {
+      name: /Ver programaci.n/i,
+    })).toBeInTheDocument()
+
+    expect(within(dialog).queryByRole('button', {
+      name: /Confirmar desactivaci.n/i,
+    })).not.toBeInTheDocument()
+  })
+
+  it('evita solicitudes duplicadas mientras se procesa', async () => {
+    const dialog = await openRetirement('buses')
+
+    let finish = () => {}
+
+    mocks.apiRequest.mockImplementationOnce(
+      () => new Promise<void>((resolve) => {
+        finish = resolve
+      })
+    )
+
+    const button = within(dialog).getByRole('button', {
+      name: /Confirmar desactivaci.n/i,
+    })
+
+    fireEvent.click(button)
+    expect(button).toBeDisabled()
+
+    fireEvent.click(button)
+
+    expect(mocks.apiRequest.mock.calls.filter(
+      (call) => call[2] === 'DELETE'
+    )).toHaveLength(1)
+
+    finish()
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
   })
 })

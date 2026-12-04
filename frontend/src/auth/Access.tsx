@@ -12,7 +12,7 @@ import {
 import { esES } from '@clerk/localizations'
 import type { Member, Role } from '../types/travel'
 import { Notice } from '../components/UI'
-import { apiRequest, type Token } from '../services/api'
+import { apiRequest, ApiError, type Token } from '../services/api'
 
 import '../pages/auth-premium.css'
 
@@ -52,6 +52,7 @@ function ClerkSession({
     isLoaded,
     isSignedIn,
     getToken,
+    signOut,
     sessionId,
   } = useAuth()
 
@@ -62,6 +63,7 @@ function ClerkSession({
       sessionId: string
       data: AuthenticatedUser | null
       error?: string
+      conflict?: boolean
     } | null>(null)
 
   useEffect(() => {
@@ -92,12 +94,15 @@ function ClerkSession({
         }
 
       })
-      .catch(() => {
+      .catch((error: unknown) => {
 
         if (!controller.signal.aborted) {
           setVerification({
             sessionId,
             data: null,
+            conflict:
+              error instanceof ApiError &&
+              error.status === 409,
             error:
               'No se pudo verificar la sesión con el servidor.',
           })
@@ -157,18 +162,43 @@ function ClerkSession({
     return (
       <main className="wrap section">
 
-        <Notice>
-          No se pudo verificar la sesión
-          con el servidor.
-        </Notice>
+        {verification?.conflict ? (
+          <div role="alert" className="stack">
+            <h2>Conflicto con tu correo electr&oacute;nico</h2>
 
-        <button
-          onClick={() =>
-            window.location.reload()
-          }
-        >
-          Reintentar
-        </button>
+            <Notice>
+              Este correo puede estar asociado a otra cuenta.
+              Cierra sesi&oacute;n e intenta ingresar con tu cuenta original.
+            </Notice>
+
+            <p>
+              Si no recuerdas tu contrase&ntilde;a,
+              utiliza la opci&oacute;n de recuperaci&oacute;n de Clerk.
+              Si el problema contin&uacute;a, contacta con el
+              administrador de ViajaYa.
+            </p>
+          </div>
+        ) : (
+          <Notice>
+            No se pudo verificar la sesi&oacute;n
+            con el servidor.
+          </Notice>
+        )}
+
+        {verification?.conflict ? (
+          <button
+            type="button"
+            onClick={() => void signOut({ redirectUrl: '/ingresar' })}
+          >
+            Cerrar sesi&oacute;n e ingresar con otra cuenta
+          </button>
+        ) : (
+          <button
+            onClick={() => window.location.reload()}
+          >
+            Reintentar
+          </button>
+        )}
 
         <UserButton />
 
