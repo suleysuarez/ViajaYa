@@ -35,6 +35,7 @@ import {
   describeActionError,
   effectiveOrderState,
   orderHint,
+  refundQuoteNote,
   stateTone,
 } from '../utils/orders'
 import { PAGE_SIZE, previousPageIfEmpty } from '../utils/pagination'
@@ -240,6 +241,10 @@ function TicketRow({
               Reembolso del {quote.porcentaje_reembolso}% ·{' '}
               {money(quote.monto_reembolso)}
             </p>
+
+            {refundQuoteNote(quote) && (
+              <p className="mc-order__hint">{refundQuoteNote(quote)}</p>
+            )}
 
             <div className="mc-pay__row">
               <button
@@ -519,7 +524,8 @@ export function MisCompras({
         setSuccess(cancellationNotice(result as CancellationResult))
       }
     } catch (e) {
-      const status = e instanceof ApiError ? e.status : undefined
+        const status =
+        e instanceof ApiError ? e.status : e instanceof TypeError ? 0 : undefined
       let orderState: string | undefined
 
       // En un 409 se consulta el estado real de la compra para explicarlo bien
@@ -568,7 +574,12 @@ export function MisCompras({
 
       setQuote({ id: ticketId, ...result })
     } catch (e) {
-      setError((e as Error).message)
+      const status =
+        e instanceof ApiError ? e.status : e instanceof TypeError ? 0 : undefined
+
+      setError(
+        describeActionError('cancel', status, (e as Error).message).text,
+      )
     }
   }
 
