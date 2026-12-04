@@ -7,3 +7,6 @@ select = ["E", "F", "I"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "integration: pruebas de integración con PostgreSQL real",
+]
