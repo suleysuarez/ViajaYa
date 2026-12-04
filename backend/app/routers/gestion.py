@@ -17,6 +17,7 @@ from app.schemas.gestion import (
     CompraCliente,
     Conductor,
     KPIsOut,
+    PaginadoListOut,
     Ruta,
     Salida,
 )
@@ -187,13 +188,21 @@ def compras_cliente(
 
 # M13: endpoint independiente para listados paginados.
 
-@router.get("/programacion/admin/listados/{recurso}")
+@router.get(
+    "/programacion/admin/listados/{recurso}",
+    response_model=PaginadoListOut,
+)
 def listar_paginado(
     recurso: Literal["rutas", "buses", "conductores", "viajes"],
     buscar: str | None = Query(None, max_length=100),
     estado: str | None = Query(None, max_length=50),
-    page: int = Query(1, ge=1),
-    size: int = Query(20, ge=1, le=100),
+    page: int = Query(1, ge=1, description="Página actual (1-based)."),
+    size: int = Query(
+        20,
+        ge=1,
+        le=100,
+        description="Registros por página (máximo 100).",
+    ),
     db: Connection = Depends(conexion),
 ) -> dict:
     return service.listar_paginado(

@@ -1,0 +1,325 @@
+// @vitest-environment jsdom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import { MisCompras } from './MisCompras'
+
+const mocks = vi.hoisted(() => ({
+  apiRequest: vi.fn(),
+}))
+
+vi.mock('../services/api', () => {
+  class ApiError extends Error {
+    status: number
+    constructor(message: string, status: number) {
+      super(message)
+      this.status = status
+    }
+  }
+
+  return { apiRequest: mocks.apiRequest, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
+})
+
+// El flujo de compra tiene sus propias pruebas; aquí solo se prueba el historial.
+vi.mock('../components/PurchaseFlow', () => ({ PurchaseFlow: () => null }))
+
+import { ApiError } from '../services/api'
+
+const token = async () => 'jwt'
+const future = '2099-01-10T08:00:00'
+
+const ticket = (over = {}) => ({
+  id_tiquete: 9,
+  codigo: 'TK9',
+  origen: 'Cúcuta',
+  destino: 'Pamplona',
+  salida: future,
+  nombre_pasajero: 'Ana Pérez',
+  numero_silla: 3,
+  estado: 'ACTIVO',
+  valor: 30000,
+  ...over,
+})
+
+const order = (over = {}) => ({
+  id_compra: 1,
+  estado: 'PAGADA',
+  total: 30000,
+  fecha_expiracion: future,
+  pagos: [],
+  tiquetes: [ticket()],
+  ...over,
+})
+
+/** Responde el historial con lo que haya en `state.orders` y registra los POST. */
+function backend(state: { orders: unknown[] }, post: (path: string) => unknown = () => ({})) {
+  const posts: string[] = []
+
+  mocks.apiRequest.mockImplementation(async (path: string, _t: unknown, method?: string) => {
+    if (method === 'POST') {
+      posts.push(path)
+      return post(path)
+    }
+    if (path.startsWith('/venta/mis-compras')) return state.orders
+    if (path.includes('reembolso-estimado')) return { monto_reembolso: '45000.00', porcentaje_reembolso: 90 }
+    if (path.startsWith('/venta/compras/')) return state.orders[0]
+    return {}
+  })
+
+  return posts
+}
+
+beforeEach(() => {
+  mocks.apiRequest.mockReset()
+})
+afterEach(() => cleanup())
+
+describe('Historial de compras · estados', () => {
+  it('muestra los 4 estados de compra con su explicación', async () => {
+    backend({
+      orders: [
+        order({ id_compra: 1, estado: 'PAGADA' }),
+        order({ id_compra: 2, estado: 'EXPIRADA', tiquetes: [ticket({ estado: 'ANULADO' })] }),
+        order({ id_compra: 3, estado: 'RECHAZADA', tiquetes: [ticket({ estado: 'ANULADO' })] }),
+        order({ id_compra: 4, estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] }),
+      ],
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+
+    expect(await screen.findByText('Compra confirmada. Tus tiquetes están activos.')).toBeInTheDocument()
+    expect(screen.getByText('La reserva venció y las sillas fueron liberadas.')).toBeInTheDocument()
+    expect(screen.getByText('La reserva se cerró y las sillas fueron liberadas.')).toBeInTheDocument()
+    expect(screen.getByText('Paga antes de que venza la reserva para confirmar tus sillas.')).toBeInTheDocument()
+  })
+
+  it('RECHAZADA y EXPIRADA se ven como error y PAGADA como correcta', async () => {
+    backend({
+      orders: [
+        order({ id_compra: 1, estado: 'PAGADA' }),
+        order({ id_compra: 3, estado: 'RECHAZADA', tiquetes: [ticket({ estado: 'ANULADO' })] }),
+      ],
+    })
+
+    const { container } = render(<MisCompras token={token} selected={false} />)
+    await screen.findByText('Compra confirmada. Tus tiquetes están activos.')
+
+    expect(container.querySelector('.mc-order--ok')).not.toBeNull()
+    expect(container.querySelector('.mc-order--bad')).not.toBeNull()
+  })
+
+  it('solo una reserva pendiente permite pagar y abandonar; una pagada no', async () => {
+    backend({
+      orders: [
+        order({
+          id_compra: 4,
+          estado: 'PENDIENTE',
+          fecha_expiracion: '2099-01-10T08:00:00',
+          tiquetes: [ticket({ estado: 'PENDIENTE' })],
+        }),
+        order({ id_compra: 5, estado: 'PAGADA' }),
+      ],
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+
+    expect(await screen.findAllByRole('button', { name: /simular pago/i })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: /abandonar reserva/i })).toHaveLength(1)
+  })
+
+  it('solo se cancelan tiquetes activos de viajes futuros', async () => {
+    backend({
+      orders: [
+        order({
+          tiquetes: [
+            ticket({ id_tiquete: 1 }),
+            ticket({ id_tiquete: 2, estado: 'CANCELADO' }),
+            ticket({ id_tiquete: 3, salida: '2000-01-01T08:00:00' }),
+          ],
+        }),
+      ],
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+
+    expect(await screen.findAllByRole('button', { name: /cancelar tiquete/i })).toHaveLength(1)
+  })
+})
+
+describe('Pagar y refrescar', () => {
+  it('tras pagar vuelve a pedir el historial y aparece PAGADA sin recargar la página', async () => {
+    const state = {
+      orders: [
+        order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] }),
+      ] as unknown[],
+    }
+
+    backend(state, () => {
+      state.orders = [order({ estado: 'PAGADA' })]
+      return {}
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+
+    expect(await screen.findByText('Compra confirmada. Tus tiquetes están activos.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /simular pago/i })).toBeNull()
+  })
+})
+
+describe('Errores de pago', () => {
+  const pending = () =>
+    order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })
+
+  it('segundo pago (409) con la compra ya pagada: «Esta compra ya fue pagada.» y refresca', async () => {
+    const state = { orders: [pending()] as unknown[] }
+
+    backend(state, () => {
+      state.orders = [order({ estado: 'PAGADA' })]
+      throw new ApiError('Compra cerrada.', 409)
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+
+    expect(await screen.findByText('Esta compra ya fue pagada.')).toBeInTheDocument()
+    // el estado se refrescó
+    expect(await screen.findByText('Compra confirmada. Tus tiquetes están activos.')).toBeInTheDocument()
+  })
+
+  it('reserva vencida (410): explica y ofrece volver a buscar el viaje', async () => {
+    const state = { orders: [pending()] as unknown[] }
+    backend(state, () => {
+      throw new ApiError('La reserva venció.', 410)
+    })
+
+    window.location.hash = ''
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+
+    expect(await screen.findByText(/La reserva venció y las sillas fueron liberadas/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /volver a buscar el viaje/i }))
+    expect(window.location.hash).toBe('#inicio')
+  })
+
+  it('pago rechazado (402): muestra el mensaje del backend sin botón de buscar', async () => {
+    const state = { orders: [pending()] as unknown[] }
+    backend(state, () => {
+      throw new ApiError('Pago rechazado. Puedes reintentar.', 402)
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+
+    expect(await screen.findByText('Pago rechazado. Puedes reintentar.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /volver a buscar el viaje/i })).toBeNull()
+  })
+})
+
+describe('Abandonar', () => {
+  it('si la compra ya estaba pagada, avisa y no la presenta como abandonada', async () => {
+    const state = { orders: [order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })] as unknown[] }
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    backend(state, () => {
+      state.orders = [order({ estado: 'PAGADA' })]
+      return { estado: 'PAGADA' } // el backend responde sin error
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /abandonar reserva/i }))
+
+    expect(await screen.findByText(/ya fue pagada, por eso no se puede abandonar/)).toBeInTheDocument()
+  })
+
+  it('una reserva pendiente se abandona sin avisos de error', async () => {
+    const state = { orders: [order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })] as unknown[] }
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    const posts = backend(state, () => {
+      state.orders = [order({ estado: 'RECHAZADA', tiquetes: [ticket({ estado: 'ANULADO' })] })]
+      return { estado: 'RECHAZADA' }
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /abandonar reserva/i }))
+
+    await waitFor(() => expect(posts).toEqual(['/venta/compras/1/abandonar']))
+    expect(await screen.findByText('La reserva se cerró y las sillas fueron liberadas.')).toBeInTheDocument()
+    expect(screen.queryByText(/no se puede abandonar/)).toBeNull()
+  })
+})
+
+describe('Cancelar tiquete', () => {
+  it('muestra el porcentaje y monto del backend y, al confirmar, el reembolso devuelto', async () => {
+    const state = { orders: [order()] as unknown[] }
+
+    const posts = backend(state, () => ({ monto_reembolso: '27000.00', porcentaje_reembolso: 90 }))
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /cancelar tiquete/i }))
+
+    // estimación que entrega el backend
+    expect(await screen.findByText(/Reembolso del 90%/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /confirmar cancelación/i }))
+
+    await waitFor(() => expect(posts).toEqual(['/venta/tiquetes/9/cancelar']))
+    const notice = await screen.findByText(/Tiquete cancelado\. Reembolso aprobado del 90%/)
+    expect(within(notice.parentElement as HTMLElement).getByText(/27\.000/)).toBeInTheDocument()
+  })
+})
+
+describe('Errores de cancelación y red', () => {
+  it('estimación sin reembolso (0%): lo explica antes de confirmar', async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/venta/mis-compras')) return [order()]
+      if (path.includes('reembolso-estimado')) return { monto_reembolso: '0.00', porcentaje_reembolso: 0 }
+      return {}
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /cancelar tiquete/i }))
+
+    expect(await screen.findByText(/Reembolso del 0%/)).toBeInTheDocument()
+    expect(screen.getByText('Si cancelas ahora no recibirás reembolso.')).toBeInTheDocument()
+  })
+
+  it('la pasarela rechaza el reembolso (402): el tiquete sigue activo y se explica', async () => {
+    const posts = backend({ orders: [order()] }, () => {
+      throw new ApiError('La pasarela rechazó el reembolso.', 402)
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /cancelar tiquete/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /confirmar cancelación/i }))
+
+    await waitFor(() => expect(posts).toEqual(['/venta/tiquetes/9/cancelar']))
+    expect(await screen.findByText(/el tiquete no se canceló/)).toBeInTheDocument()
+  })
+
+  it('el viaje ya salió (409): muestra el mensaje del backend y refresca', async () => {
+    backend({ orders: [order()] }, () => {
+      throw new ApiError('El viaje ya salió.', 409)
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /cancelar tiquete/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /confirmar cancelación/i }))
+
+    expect(await screen.findByText('El viaje ya salió.')).toBeInTheDocument()
+  })
+
+  it('sin conexión: mensaje claro en vez de «Failed to fetch»', async () => {
+    backend({ orders: [order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })] }, () => {
+      throw new TypeError('Failed to fetch')
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+
+    expect(await screen.findByText(/No se pudo conectar con el servidor/)).toBeInTheDocument()
+  })
+})

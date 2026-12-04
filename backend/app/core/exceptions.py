@@ -11,6 +11,16 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 
+class CorreoDuplicadoError(HTTPException):
+    """El correo pertenece a otra identidad de Clerk."""
+
+    def __init__(self):
+        super().__init__(
+            status_code=409,
+            detail=("El correo electrónico ya está asociado a otra identidad de Clerk."),
+        )
+
+
 async def error_controlado(
     request: Request,
     error: HTTPException,
@@ -25,6 +35,13 @@ async def error_controlado(
         429: "LimiteConsultas",
         503: "ServicioNoDisponible",
     }
+
+    if isinstance(error, CorreoDuplicadoError):
+        return JSONResponse(
+            status_code=409,
+            headers=error.headers,
+            content={"detail": error.detail},
+        )
 
     codigo = codigos.get(
         error.status_code,

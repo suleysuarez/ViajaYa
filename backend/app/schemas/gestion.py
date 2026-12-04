@@ -2,9 +2,11 @@
 
 from datetime import date, datetime, time
 from decimal import Decimal
-from typing import Literal
+from typing import Generic, Literal, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
+
+T = TypeVar("T")
 
 
 class Ruta(BaseModel):
@@ -19,6 +21,17 @@ class Ruta(BaseModel):
         decimal_places=2,
     )
     estado: Literal["ACTIVA", "INACTIVA"] = "ACTIVA"
+
+    @field_validator("destino")
+    @classmethod
+    def validar_destino(cls, destino: str, info: ValidationInfo) -> str:
+        origen = info.data.get("origen")
+
+        if origen is not None:
+            if origen.strip().casefold() == destino.strip().casefold():
+                raise ValueError("El origen y el destino deben ser diferentes.")
+
+        return destino
 
 
 class Bus(BaseModel):
@@ -51,6 +64,33 @@ class Salida(Asignar):
         max_digits=10,
         decimal_places=2,
     )
+
+    @field_validator("hora_salida")
+    @classmethod
+    def validar_hora_local(cls, hora: time) -> time:
+        if hora.tzinfo is not None:
+            raise ValueError("Usa un horario futuro en hora local colombiana.")
+
+        return hora
+
+    @field_validator("fecha_llegada_estimada")
+    @classmethod
+    def validar_llegada(cls, llegada: datetime, info: ValidationInfo) -> datetime:
+        if llegada.tzinfo is not None:
+            raise ValueError("Usa un horario futuro en hora local colombiana.")
+
+        fecha = info.data.get("fecha_salida")
+        hora = info.data.get("hora_salida")
+
+        if fecha is not None and hora is not None:
+            salida = datetime.combine(fecha, hora)
+
+            if llegada <= salida:
+                raise ValueError(
+                    "La fecha de llegada debe ser posterior a la fecha y hora de salida."
+                )
+
+        return llegada
 
 
 class Categoria(BaseModel):
@@ -113,8 +153,8 @@ class KPIsOut(BaseModel):
     ``RECHAZADA``, y tiquetes ``PENDIENTE`` o ``ANULADO``.
     Reembolsos: suma de ``cancelacion.monto_reembolso`` filtrados por la fecha
     de cancelación dentro del período.
-    Ingresos netos: ``ventas_brutas - reembolsos``; puede ser negativo si en el
-    período hay reembolsos de ventas anteriores y nunca se fuerza a cero.
+    Ingresos netos: ``ventas_brutas - reembolsos``; puede ser negativo si en
+    el período hay reembolsos de ventas anteriores y nunca se fuerza a cero.
     Los puntos redimidos no se restan de los ingresos.
     Ingreso promedio por viaje: ``ingresos_netos / viajes con ventas en el
     período``; se devuelve ``0`` cuando no hay viajes con ventas (no hay
@@ -141,3 +181,68 @@ class KPIsOut(BaseModel):
         decimal_places=2,
         description="Ingresos netos entre viajes con ventas en el período; 0 si no hay (COP).",
     )
+
+
+# Esquemas de respuesta para listados administrativos paginados (M13b).
+# Estos ítems coinciden con las columnas devueltas por repo.listar_paginado.
+
+
+class RutaListadoOut(BaseModel):
+    id_ruta: int
+    origen: str
+    destino: str
+    distancia_km: int
+    duracion_estimada_min: int
+    precio_base: Decimal
+    estado: str
+
+
+class BusListadoOut(BaseModel):
+    id_bus: int
+    placa: str
+    modelo: str
+    capacidad: int
+    estado: str
+
+
+class ConductorListadoOut(BaseModel):
+    id_conductor: int
+    nombre: str
+    documento: str
+    licencia: str
+    estado: str
+
+
+class ViajeListadoOut(BaseModel):
+    id_viaje: int
+    id_ruta: int
+    id_bus: int
+    id_conductor: int
+    fecha_salida: date
+    hora_salida: time
+    fecha_llegada_estimada: datetime
+    precio: Decimal
+    estado: str
+    origen: str | None = None
+    destino: str | None = None
+
+
+class PaginadoListOut(BaseModel, Generic[T]):
+    """Respuesta paginada de un listado administrativo.
+
+    Atributos:
+        registros: ítems de la página solicitada (tipo según el recurso).
+        total: total de registros que coinciden con los filtros.
+        page: página actual (1-based).
+        size: cantidad de registros por página.
+        total_paginas: total de páginas calculado como ceil(total / size).
+        estados: valores distintos de `estado` entre los registros filtrados,
+            útiles para filtros de frontend.
+    """
+
+    registros: list[T]
+    total: int
+    page: int
+    size: int
+    total_paginas: int
+    estados: list[str]

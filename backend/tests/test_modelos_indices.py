@@ -95,12 +95,19 @@ INDICES_ESPERADOS = {
         "unique": False,
         "where": None,
     },
+    ("usuario", "uq_usuario_correo_normalizado"): {
+        "columnas": [],
+        "unique": True,
+        "where": None,
+        "expresiones": ["lower(TRIM(BOTH FROM correo))"],
+    },
 }
 
 
 def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
-    """Los 18 índices definidos en 0001, 0003, 0005, 0006 y 0007 existen en Base.metadata."""
+    """Verifica los 19 índices definidos en las migraciones."""
     dialecto_pg = postgresql.dialect()
+
     indices_actuales = {
         (tabla.name, indice.name): indice
         for tabla in Base.metadata.tables.values()
@@ -111,10 +118,17 @@ def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
 
     for clave, esperado in INDICES_ESPERADOS.items():
         indice = indices_actuales[clave]
+
         assert [col.name for col in indice.columns] == esperado["columnas"]
         assert bool(indice.unique) is esperado["unique"]
 
+        if "expresiones" in esperado:
+            expresiones = [str(expr.compile(dialect=dialecto_pg)) for expr in indice.expressions]
+
+            assert expresiones == esperado["expresiones"]
+
         clausula_where = indice.dialect_options["postgresql"].get("where")
+
         if esperado["where"] is None:
             assert clausula_where is None
         else:

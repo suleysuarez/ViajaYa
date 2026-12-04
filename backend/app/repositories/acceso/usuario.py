@@ -21,6 +21,21 @@ def obtener_por_clerk(db: Connection, clerk_user_id: str) -> dict | None:
     return dict(fila) if fila is not None else None
 
 
+def obtener_por_correo(db: Connection, correo: str) -> dict | None:
+    """Busca un usuario por correo sin distinguir mayúsculas."""
+
+    fila = (
+        db.execute(
+            text(f"SELECT {CAMPOS} FROM usuario WHERE lower(trim(correo)) = lower(trim(:correo))"),
+            {"correo": correo.strip()},
+        )
+        .mappings()
+        .first()
+    )
+
+    return dict(fila) if fila is not None else None
+
+
 def crear_desde_clerk(
     db: Connection,
     clerk_user_id: str,
@@ -49,7 +64,7 @@ def crear_desde_clerk(
         """),
         {
             "sub": clerk_user_id,
-            "correo": correo,
+            "correo": correo.strip().lower(),
             "nombre": nombre,
             "apellido": apellido,
         },

@@ -142,6 +142,74 @@ def tiene_tiquetes_vigentes(db: Connection, id: int) -> bool:
     )
 
 
+def tiene_ventas(db: Connection, id_viaje: int) -> bool:
+    """True si el viaje tiene tiquetes vendidos (ACTIVO/CANCELADO) de compras pagadas."""
+    return bool(
+        filas(
+            db,
+            """
+            SELECT 1 FROM tiquete t
+            JOIN compra c ON c.id_compra = t.id_compra
+            WHERE t.id_viaje = :id_viaje
+              AND t.estado IN ('ACTIVO', 'CANCELADO')
+              AND c.estado = 'PAGADA'
+            LIMIT 1
+            """,
+            id_viaje=id_viaje,
+        )
+    )
+
+
+def bus_tiene_viajes_futuros_con_ventas(db: Connection, id_bus: int) -> bool:
+    """True si el bus tiene viajes futuros con tiquetes vendidos o reservas activas."""
+    ahora = ahora_local(db)
+    return bool(
+        filas(
+            db,
+            """
+            SELECT 1 FROM viaje v
+            WHERE v.id_bus = :id_bus
+              AND v.estado <> 'CANCELADO'
+              AND (
+                  v.fecha_salida > :hoy
+                  OR (v.fecha_salida = :hoy AND v.hora_salida > :hora_ahora)
+              )
+              AND EXISTS (
+                  SELECT 1 FROM tiquete t
+                  WHERE t.id_viaje = v.id_viaje
+                    AND t.estado IN ('ACTIVO', 'CANCELADO', 'PENDIENTE')
+                  LIMIT 1
+              )
+            LIMIT 1
+            """,
+            id_bus=id_bus,
+            hoy=ahora.date(),
+            hora_ahora=ahora.time(),
+        )
+    )
+
+
+def ruta_tiene_viajes_con_ventas(db: Connection, id_ruta: int) -> bool:
+    """True si la ruta tiene viajes con ventas registradas (cualquier momento)."""
+    return bool(
+        filas(
+            db,
+            """
+            SELECT 1 FROM viaje v
+            WHERE v.id_ruta = :id_ruta
+              AND EXISTS (
+                  SELECT 1 FROM tiquete t
+                  WHERE t.id_viaje = v.id_viaje
+                    AND t.estado IN ('ACTIVO', 'CANCELADO', 'PENDIENTE')
+                    LIMIT 1
+              )
+            LIMIT 1
+            """,
+            id_ruta=id_ruta,
+        )
+    )
+
+
 def actualizar_despacho(db: Connection, id: int, estado: str, anterior: str) -> list[dict]:
     return filas(
         db,

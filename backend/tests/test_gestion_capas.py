@@ -163,6 +163,7 @@ def test_programacion_rechaza_horario_pasado(monkeypatch):
 def test_conflicto_de_horarios_conserva_mensaje(monkeypatch):
     orig = Exception("Conflicto")
     orig.diag = SimpleNamespace(constraint_name="ex_viaje_bus")
+    monkeypatch.setattr(repo, "ruta_tiene_viajes_con_ventas", Mock(return_value=False))
     monkeypatch.setattr(repo, "guardar", Mock(side_effect=IntegrityError("", {}, orig)))
     with pytest.raises(HTTPException) as exc:
         service.retirar_ruta(Mock(), 1)
@@ -234,3 +235,84 @@ def test_repositorio_no_permite_identificadores_arbitrarios():
     with pytest.raises(ValueError):
         repo.guardar(db, "ruta", {"campo_invalido": 1})
     db.execute.assert_not_called()
+
+
+# M14: retiro de bus bloqueado por viajes futuros con ventas.
+def test_retirar_bus_bloqueado_por_ventas_futuras(monkeypatch):
+    db = Mock()
+    monkeypatch.setattr(
+        repo, "bus_tiene_viajes_futuros_con_ventas", Mock(return_value=True)
+    )
+    guardar = Mock()
+    monkeypatch.setattr(repo, "guardar", guardar)
+    with pytest.raises(HTTPException) as exc:
+        service.retirar_bus(db, 1)
+    assert exc.value.status_code == 409
+    assert "ventas" in exc.value.detail
+    guardar.assert_not_called()
+
+
+def test_retirar_bus_permitido_sin_ventas(monkeypatch):
+    db = Mock()
+    monkeypatch.setattr(
+        repo, "bus_tiene_viajes_futuros_con_ventas", Mock(return_value=False)
+    )
+    guardar = Mock(return_value={"id_bus": 1, "estado": "EN_MANTENIMIENTO"})
+    monkeypatch.setattr(repo, "guardar", guardar)
+    resultado = service.retirar_bus(db, 1)
+    assert resultado == {"id_bus": 1, "estado": "EN_MANTENIMIENTO"}
+    guardar.assert_called_once_with(db, "bus", {"estado": "EN_MANTENIMIENTO"}, 1)
+
+
+# M15: retiro de ruta bloqueado por viajes con ventas.
+def test_retirar_ruta_bloqueado_por_ventas(monkeypatch):
+    db = Mock()
+    monkeypatch.setattr(repo, "ruta_tiene_viajes_con_ventas", Mock(return_value=True))
+    guardar = Mock()
+    monkeypatch.setattr(repo, "guardar", guardar)
+    with pytest.raises(HTTPException) as exc:
+        service.retirar_ruta(db, 1)
+    assert exc.value.status_code == 409
+    assert "ventas" in exc.value.detail
+    guardar.assert_not_called()
+
+
+def test_retirar_ruta_permitido_sin_ventas(monkeypatch):
+    db = Mock()
+    monkeypatch.setattr(repo, "ruta_tiene_viajes_con_ventas", Mock(return_value=False))
+    guardar = Mock(return_value={"id_ruta": 1, "estado": "INACTIVA"})
+    monkeypatch.setattr(repo, "guardar", guardar)
+    resultado = service.retirar_ruta(db, 1)
+    assert resultado == {"id_ruta": 1, "estado": "INACTIVA"}
+    guardar.assert_called_once_with(db, "ruta", {"estado": "INACTIVA"}, 1)
+
+
+# M16: cancelar viaje con ventas exige reembolso; sin ventas se permite.
+def test_cancelar_viaje_con_ventas_exige_reembolso(monkeypatch):
+    db = Mock()
+    monkeypatch.setattr(repo, "bloquear_viaje_programado", Mock())
+    monkeypatch.setattr(repo, "expirar_reservas", Mock())
+    monkeypatch.setattr(repo, "tiene_tiquetes_vigentes", Mock(return_value=False))
+    monkeypatch.setattr(repo, "tiene_ventas", Mock(return_value=True))
+    guardar = Mock()
+    monkeypatch.setattr(repo, "guardar", guardar)
+    with pytest.raises(HTTPException) as exc:
+        service.cancelar_viaje(db, 1)
+    assert exc.value.status_code == 409
+    assert "reembolso" in exc.value.detail
+    guardar.assert_not_called()
+
+
+def test_cancelar_viaje_sin_ventas_permitido(monkeypatch):
+    db = Mock()
+    monkeypatch.setattr(repo, "bloquear_viaje_programado", Mock())
+    monkeypatch.setattr(repo, "expirar_reservas", Mock())
+    monkeypatch.setattr(repo, "tiene_tiquetes_vigentes", Mock(return_value=False))
+    monkeypatch.setattr(repo, "tiene_ventas", Mock(return_value=False))
+    guardar = Mock(
+        return_value={"id_viaje": 1, "estado": "CANCELADO"}
+    )
+    monkeypatch.setattr(repo, "guardar", guardar)
+    resultado = service.cancelar_viaje(db, 1)
+    assert resultado == {"id_viaje": 1, "estado": "CANCELADO"}
+    guardar.assert_called_once_with(db, "viaje", {"estado": "CANCELADO"}, 1)

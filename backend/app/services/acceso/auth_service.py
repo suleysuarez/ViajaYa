@@ -2,28 +2,76 @@
 
 from fastapi import HTTPException
 from sqlalchemy.engine import Connection
+from sqlalchemy.exc import IntegrityError
 
+from app.core.exceptions import CorreoDuplicadoError
 from app.repositories.acceso import usuario as repo
 
 
 def obtener_o_crear_usuario(db: Connection, info: dict) -> dict:
-    fila = repo.obtener_por_clerk(db, info["sub"])
+    """Obtiene o crea un usuario sin duplicar identidades por correo."""
 
-    if fila is None:
-        if not info.get("email"):
-            raise HTTPException(
-                422,
-                "Incluye el correo verificado en el claim email de Clerk.",
-            )
+    sub = info["sub"]
 
-        repo.crear_desde_clerk(
-            db,
-            info["sub"],
-            info["email"],
-            info.get("given_name") or "",
-            info.get("family_name") or "",
+    fila = repo.obtener_por_clerk(db, sub)
+
+    if fila is not None:
+        return fila
+
+    correo = info.get("email")
+
+    if not isinstance(correo, str) or not correo.strip():
+        raise HTTPException(
+            422,
+            "Incluye el correo verificado en el claim email de Clerk.",
         )
 
-        fila = repo.obtener_por_clerk(db, info["sub"])
+    correo = correo.strip().lower()
+
+    existente = repo.obtener_por_correo(db, correo)
+
+    if existente is not None:
+        if existente["clerk_user_id"] != sub:
+            raise CorreoDuplicadoError()
+
+        return existente
+
+    try:
+        with db.begin_nested():
+            repo.crear_desde_clerk(
+                db,
+                sub,
+                correo,
+                info.get("given_name") or "",
+                info.get("family_name") or "",
+            )
+
+    except IntegrityError as error:
+        restriccion = getattr(
+            getattr(error.orig, "diag", None),
+            "constraint_name",
+            None,
+        )
+
+        if restriccion in {
+            "usuario_correo_key",
+            "uq_usuario_correo_normalizado",
+        }:
+            existente = repo.obtener_por_clerk(db, sub)
+
+            if existente is not None:
+                return existente
+
+            raise CorreoDuplicadoError() from None
+
+        raise
+
+    fila = repo.obtener_por_clerk(db, sub)
+
+    if fila is None:
+        raise HTTPException(
+            500,
+            "No se pudo obtener el usuario registrado.",
+        )
 
     return fila

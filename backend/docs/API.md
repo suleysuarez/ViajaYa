@@ -18,6 +18,7 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Cliente | GET /venta/mis-tiquetes, /venta/tiquetes/{id} | Consultar los tiquetes propios |
 | Cliente | GET /venta/tiquetes/{id}/reembolso-estimado, POST /venta/tiquetes/{id}/cancelar | Estimar o confirmar la cancelación |
 | Administración | GET /programacion/admin/{rutas,buses,conductores,viajes} | Listados de gestión |
+| Administración | GET /programacion/admin/listados/{recurso}?page=&size=&buscar=&estado= | Listados paginados con búsqueda (rutas, buses, conductores, viajes); ver docs/listados-admin-paginados.md |
 | Administración | POST /programacion/{rutas,buses,conductores}, PUT o DELETE /programacion/{recurso}/{id} | Crear, editar o desactivar el recurso |
 | Administración | GET /programacion/buses/{id}/sillas, PUT /programacion/buses/{id}/sillas/{silla} | Configurar categoría y recargo |
 | Administración | POST /programacion/viajes, PATCH /programacion/viajes/{id}/{asignacion,cancelar,despacho} | Programar, reasignar, cancelar o registrar salida/llegada |
