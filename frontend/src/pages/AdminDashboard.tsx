@@ -1,4 +1,9 @@
+import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
+import { IndicadoresFiltros } from './IndicadoresFiltros'
+import type { Token } from '../services/api'
+import { IndicadoresAlertas } from './IndicadoresAlertas'
+import { IndicadoresGraficas } from './IndicadoresGraficas'
 
 import {
   Banknote,
@@ -299,6 +304,7 @@ function MetricCard({
    ========================================= */
 
 type DashboardProps = {
+  token: Token
   metrics: DashboardMetrics | null
 
   from: string
@@ -318,6 +324,7 @@ type DashboardProps = {
    ========================================= */
 
 export function AdminDashboard({
+  token,
   metrics,
   from,
   until,
@@ -327,6 +334,10 @@ export function AdminDashboard({
   error,
   refresh,
 }: DashboardProps) {
+
+  const [section, setSection] = useState<
+    'resumen' | 'analisis' | 'alertas'
+  >('resumen')
 
   const today = day()
 
@@ -532,11 +543,45 @@ export function AdminDashboard({
 
       </section>
 
+      <IndicadoresFiltros token={token} />
+
       {/* MOSTRAR INDICADORES REALES */}
 
       {metrics && !busy && !error && (
 
-        <DashboardContent metrics={metrics} />
+        <>
+          <nav
+            className="card indicadores-tabs"
+            aria-label="Secciones de indicadores"
+          >
+            {([
+              ['resumen', 'Resumen'],
+              ['analisis', 'An\u00e1lisis'],
+              ['alertas', 'Alertas'],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={section === value}
+                onClick={() => setSection(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          {section === 'resumen' && (
+            <DashboardContent metrics={metrics} />
+          )}
+
+          {section === 'analisis' && (
+            <IndicadoresGraficas />
+          )}
+
+          {section === 'alertas' && (
+            <IndicadoresAlertas />
+          )}
+        </>
 
       )}
 
@@ -556,15 +601,6 @@ function DashboardContent({
 
   /* ORDENAR DEMANDA POR RUTA */
 
-  const routes = [...metrics.demanda].sort(
-    (a, b) =>
-      num(b.vendidos) - num(a.vendidos),
-  )
-
-  const max = Math.max(
-    1,
-    ...routes.map((r) => num(r.vendidos)),
-  )
 
   /* CALCULAR OCUPACION REAL */
 
@@ -628,113 +664,7 @@ function DashboardContent({
 
         {/* DEMANDA POR RUTA */}
 
-        <section className="card gestion-chart">
-
-          <div className="gestion-chart-heading">
-
-            <div>
-
-              <h2>Demanda por ruta</h2>
-
-              <p>
-                Tiquetes vendidos durante el período
-              </p>
-
-            </div>
-
-            <ChartColumn
-              size={23}
-              aria-hidden="true"
-            />
-
-          </div>
-
-          {routes.length === 0 ? (
-
-            <div className="gestion-chart-empty">
-
-              <Ticket size={32} />
-
-              <p>
-                No hay ventas en este período.
-              </p>
-
-            </div>
-
-          ) : (
-
-            <div className="gestion-route-list">
-
-              {routes.map((route, index) => (
-
-                <div
-                  className="gestion-route-row"
-
-                  key={
-                    route.origen +
-                    '|' +
-                    route.destino
-                  }
-                >
-
-                  <div className="gestion-route-label">
-
-                    <span>
-
-                      <small>
-
-                        {String(index + 1).padStart(
-                          2,
-                          '0',
-                        )}
-
-                      </small>
-
-                      {route.origen}
-                      {' → '}
-                      {route.destino}
-
-                    </span>
-
-                    <strong>
-
-                      {count(num(route.vendidos))}
-
-                    </strong>
-
-                  </div>
-
-                  {/* BARRA DE DEMANDA */}
-
-                  <div
-                    className="gestion-route-track"
-                    aria-hidden="true"
-                  >
-
-                    <div
-                      style={{
-                        width: `${
-                          (
-                            Math.max(
-                              0,
-                              num(route.vendidos),
-                            ) / max
-                          ) * 100
-                        }%`,
-                      }}
-                    />
-
-                  </div>
-
-                </div>
-
-              ))}
-
-            </div>
-
-          )}
-
-        </section>
+        <IndicadoresPareto data={metrics.demanda} />
 
         {/* =====================================
             OCUPACION DE BUSES
