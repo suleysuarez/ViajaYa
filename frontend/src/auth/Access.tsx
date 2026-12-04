@@ -147,7 +147,11 @@ function ClerkSession({
     isSignedIn &&
     (
       verification?.error ||
-      verification?.data?.clerk_user_id !== user?.id
+      verification?.data?.clerk_user_id !== user?.id ||
+      (
+        verification?.data?.rol !== 'ADMINISTRADOR' &&
+        verification?.data?.rol !== 'CLIENTE'
+      )
     )
   ) {
     return (

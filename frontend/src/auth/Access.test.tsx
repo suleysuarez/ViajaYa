@@ -144,3 +144,24 @@ describe('Autenticación ViajaYa', () => {
     expect(screen.queryByText('admin')).not.toBeInTheDocument()
   })
 })
+
+describe('Validacion de roles B1', () => {
+  it.each(['ADMIN', 'INVITADO', '', null])(
+    'rechaza un rol no reconocido: %s',
+    async (rol) => {
+      mocks.apiRequest.mockResolvedValue({
+        clerk_user_id: 'user-test',
+        rol,
+      })
+
+      await renderAccess()
+
+      expect(
+        await screen.findByText(/No se pudo verificar la sesi.n/)
+      ).toBeInTheDocument()
+
+      expect(screen.queryByText('admin')).not.toBeInTheDocument()
+      expect(screen.queryByText('cliente')).not.toBeInTheDocument()
+    },
+  )
+})

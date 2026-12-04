@@ -13,18 +13,18 @@ export async function health(signal?: AbortSignal): Promise<boolean> {
 async function pending<T>(area: string): Promise<T> {
   throw new Error('La API de ' + area + ' está pendiente de integración.')
 }
-export type Token=()=>Promise<string|null>
-/** Error de la API: además del mensaje conserva el código HTTP y el código de negocio del backend. */
 export class ApiError extends Error {
-  status: number
-  code?: string
-  constructor(message: string, status: number, code?: string) {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly fieldErrors: Record<string, string> = {},
+  ) {
     super(message)
     this.name = 'ApiError'
-    this.status = status
-    this.code = code
   }
 }
+
+export type Token=()=>Promise<string|null>
 export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:unknown):Promise<T>{
   if(!apiBase) throw new Error('Configura la dirección del backend de ViajaYa.')
   const jwt=await token?.()
@@ -34,8 +34,35 @@ export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:
   const r=await fetch(apiBase+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)})
   if(!r.ok){
     const e=await r.json().catch(()=>({}))
-    const message=typeof e.detail==='string'?e.detail:e.mensaje||'No se pudo completar la operación.'
-       throw new ApiError(message+(r.status===429?' Intenta en '+Math.ceil(Number(r.headers.get('Retry-After')||3600)/60)+' min.':''),r.status,typeof e.codigo==='string'?e.codigo:undefined)
+    const fieldErrors: Record<string, string> = {}
+
+    if (r.status === 422 && Array.isArray(e.detail)) {
+      for (const issue of e.detail) {
+        const field = Array.isArray(issue.loc)
+          ? issue.loc[issue.loc.length - 1]
+          : undefined
+
+        if (typeof field === 'string' && typeof issue.msg === 'string') {
+          fieldErrors[field] = issue.msg
+        }
+      }
+    }
+
+    const message = typeof e.detail === 'string'
+      ? e.detail
+      : typeof e.mensaje === 'string'
+        ? e.mensaje
+        : r.status === 422
+          ? 'Revisa los datos del formulario.'
+          : 'No se pudo completar la operación.'
+
+    throw new ApiError(
+      message + (r.status === 429
+        ? ' Intenta en ' + Math.ceil(Number(r.headers.get('Retry-After') || 3600) / 60) + ' min.'
+        : ''),
+      r.status,
+      fieldErrors,
+    )
   }
   return r.json()
 }
@@ -163,36 +190,4 @@ export const asistenteApi = {
       }
     }
   },
-}
-export type AuthenticatedUser = {
-  clerk_id: string
-  rol: 'ADMIN' | 'CLIENTE'
-}
-
-export async function getAuthenticatedUser(
-  getToken: () => Promise<string | null>,
-  signal?: AbortSignal,
-): Promise<AuthenticatedUser> {
-  const token = await getToken()
-
-  if (!token) {
-    throw new Error('No hay una sesión activa')
-  }
-
-  const response = await fetch(
-    apiBase + '/acceso/auth/me',
-    {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      signal,
-    },
-  )
-
-  if (!response.ok) {
-    throw new Error(`Error de autenticación: ${response.status}`)
-  }
-
-  return response.json()
 }
