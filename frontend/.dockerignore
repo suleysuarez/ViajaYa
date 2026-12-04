@@ -1,0 +1,25 @@
+
+# Environment files and credentials
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+
+# Local dependencies and build output
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Version control and editors
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+.DS_Store

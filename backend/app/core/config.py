@@ -26,13 +26,16 @@ class Settings(BaseSettings):
     asistente_contexto_mensajes: int = 10
     asistente_limite_registrado: int = 30
     asistente_limite_hora_publico: int = Field(default=2, ge=0)
-    asistente_limite_dia_publico: int = Field(default=5, ge=0)
+    asistente_limite_dia_publico: int = Field(default=7, ge=0)
     asistente_limite_hora_registrado: int = Field(default=10, ge=0)
-    asistente_limite_dia_registrado: int = Field(default=25, ge=0)
+    asistente_limite_dia_registrado: int = Field(default=20, ge=0)
+    asistente_max_conversaciones: int = Field(default=20, ge=1)
     asistente_presupuesto_diario_publico: int = Field(default=80, ge=0)
     asistente_presupuesto_diario_total: int = Field(default=300, ge=0)
     asistente_sal_huella: str = ""
-    asistente_confiar_proxy: bool = True
+    # Solo se confía en X-Forwarded-For cuando la aplicación está detrás de un
+    # proxy propio que reescribe la cabecera. Con False se usa la IP de la conexión.
+    asistente_confiar_proxy: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

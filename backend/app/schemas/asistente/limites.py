@@ -37,8 +37,8 @@ class CupoOut(BaseModel):
                 },
                 "dia": {
                     "usadas": 1,
-                    "limite": 5,
-                    "restantes": 4,
+                    "limite": 7,
+                    "restantes": 6,
                     "reinicia_en_segundos": 0,
                 },
                 "modo": "modelo",
@@ -75,8 +75,8 @@ class ConsultaOut(BaseModel):
                     },
                     "dia": {
                         "usadas": 2,
-                        "limite": 5,
-                        "restantes": 3,
+                        "limite": 7,
+                        "restantes": 5,
                         "reinicia_en_segundos": 0,
                     },
                     "modo": "basico",

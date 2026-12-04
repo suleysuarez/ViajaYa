@@ -29,6 +29,9 @@ Implementar una infraestructura reutilizable de pruebas de integración con Post
 - `tests/integration/test_seed.py`: validación de datos ficticios.
 - `tests/integration/test_compra_service.py`: pruebas del servicio de compras.
 - `tests/integration/test_cancelacion_service.py`: pruebas de cancelaciones y reembolsos.
+- `tests/integration/test_pago_service.py`: pruebas de pago único, doble pago e idempotencia.
+- `tests/integration/test_asistente_cupo.py`: pruebas de cupo concurrente del asistente.
+- `tests/integration/test_asistente_uso.py`: pruebas de purga de uso del asistente.
 - `tests/integration/test_aislamiento.py`: pruebas de aislamiento entre conexiones.
 - `requirements-test.txt`: dependencias adicionales de pruebas.
 - `pyproject.toml`: registro del marcador integration.

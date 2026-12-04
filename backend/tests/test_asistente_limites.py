@@ -144,9 +144,9 @@ def entorno_limites(monkeypatch):
     monkeypatch.setattr(limites_service.tiempo, "ahora", lambda: reloj["actual"])
     monkeypatch.setattr(limites_service.settings, "database_url", None)
     monkeypatch.setattr(limites_service.settings, "asistente_limite_hora_publico", 2)
-    monkeypatch.setattr(limites_service.settings, "asistente_limite_dia_publico", 5)
+    monkeypatch.setattr(limites_service.settings, "asistente_limite_dia_publico", 7)
     monkeypatch.setattr(limites_service.settings, "asistente_limite_hora_registrado", 10)
-    monkeypatch.setattr(limites_service.settings, "asistente_limite_dia_registrado", 25)
+    monkeypatch.setattr(limites_service.settings, "asistente_limite_dia_registrado", 20)
     monkeypatch.setattr(limites_service.settings, "asistente_presupuesto_diario_publico", 80)
     monkeypatch.setattr(limites_service.settings, "asistente_presupuesto_diario_total", 300)
     monkeypatch.setattr(limites_service.settings, "asistente_sal_huella", "sal-secreta-test")
@@ -196,17 +196,18 @@ def test_limites_visitante_hora_y_dia_bordes(entorno_limites) -> None:
     assert "regístrate" in exc.value.detail["mensaje"].lower()
     assert repo.contar_dia(Mock(), sol.clave, reloj["actual"].replace(hour=0, minute=0)) == 2
 
-    # Avanza 61 minutos: recupera cupo horario y completa el tope diario de 5
-    reloj["actual"] += timedelta(minutes=61)
-    limites_service.verificar_y_reservar(Mock(), sol)
-    limites_service.verificar_y_reservar(Mock(), sol)
+    # Avanza 61 minutos: recupera cupo horario y continúa hasta el tope diario de 7
+    for _ in range(2):
+        reloj["actual"] += timedelta(minutes=61)
+        limites_service.verificar_y_reservar(Mock(), sol)
+        limites_service.verificar_y_reservar(Mock(), sol)
 
     reloj["actual"] += timedelta(minutes=61)
     _, _, cupo = limites_service.verificar_y_reservar(Mock(), sol)
-    assert cupo["dia"]["usadas"] == 5
+    assert cupo["dia"]["usadas"] == 7
     assert cupo["dia"]["restantes"] == 0
 
-    # La 6ta en el mismo día falla por límite DIA
+    # La 8va en el mismo día falla por límite DIA
     with pytest.raises(HTTPException) as exc_dia:
         limites_service.verificar_y_reservar(Mock(), sol)
     assert exc_dia.value.status_code == 429
@@ -231,12 +232,12 @@ def test_limites_registrado_hora_y_dia_bordes(entorno_limites) -> None:
     assert exc.value.detail["detalle"]["tipo_limite"] == "HORA"
     assert "reinicia" in exc.value.detail["mensaje"].lower()
 
-    # Avanza 2 horas y consume hasta llegar a 25
+    # Avanza 2 horas y consume hasta llegar a 20
     reloj["actual"] += timedelta(hours=1, minutes=1)
-    for _ in range(10):
+    for _ in range(9):
         limites_service.verificar_y_reservar(Mock(), sol)
     reloj["actual"] += timedelta(hours=1, minutes=1)
-    for _ in range(5):
+    for _ in range(1):
         limites_service.verificar_y_reservar(Mock(), sol)
 
     with pytest.raises(HTTPException) as exc_dia:
@@ -342,6 +343,25 @@ def test_huella_visitante_oculta_ip_y_cambia_con_sal(monkeypatch) -> None:
     assert limites_service.extraer_ip_cliente(req, confiar_proxy=False) == "127.0.0.1"
 
 
+def test_huella_visitante_ignora_user_agent_para_no_reiniciar_la_cuota() -> None:
+    ip = "190.25.10.99"
+    con_ua1 = limites_service.huella_visitante(ip, "Mozilla/5.0", sal="sal-1")
+    con_ua2 = limites_service.huella_visitante(ip, "Otro navegador", sal="sal-1")
+
+    assert con_ua1 == con_ua2
+    assert con_ua1 != limites_service.huella_visitante("190.25.10.100", "Mozilla/5.0", sal="sal-1")
+
+
+def test_x_forwarded_for_se_ignora_si_no_se_confia_en_el_proxy() -> None:
+    req = SimpleNamespace(
+        headers={"x-forwarded-for": "203.0.113.5", "user-agent": "UA"},
+        client=SimpleNamespace(host="127.0.0.1"),
+    )
+
+    assert limites_service.settings.asistente_confiar_proxy is False
+    assert limites_service.extraer_ip_cliente(req) == "127.0.0.1"
+
+
 def test_fallo_al_persistir_rechazo_se_registra_y_usa_conexion_actual(
     monkeypatch,
     caplog,
@@ -367,14 +387,13 @@ def test_fallo_al_persistir_rechazo_se_registra_y_usa_conexion_actual(
 def test_endpoints_cupo_429_y_admin_uso(entorno_limites, monkeypatch) -> None:
     app.dependency_overrides.clear()
     app.dependency_overrides[conexion] = lambda: Mock()
-
     cliente = TestClient(app)
     resp_cupo = cliente.get("/asistente/cupo")
     assert resp_cupo.status_code == 200
     datos_cupo = resp_cupo.json()
     assert datos_cupo["tipo"] == "VISITANTE"
     assert datos_cupo["hora"]["limite"] == 2
-    assert datos_cupo["dia"]["limite"] == 5
+    assert datos_cupo["dia"]["limite"] == 7
     assert datos_cupo["modo"] == "modelo"
 
     # Admin sin sesión -> 401
@@ -412,3 +431,10 @@ def test_endpoints_cupo_429_y_admin_uso(entorno_limites, monkeypatch) -> None:
     assert cuerpo_429["detalle"]["cupo"]["tipo"] == "VISITANTE"
     app.dependency_overrides.clear()
     assert error_controlado is not None
+
+
+def test_limites_diarios_por_defecto() -> None:
+    """Visitantes 7 consultas/día y registrados 20/día (M8)."""
+    assert limites_service.settings.asistente_limite_dia_publico == 7
+    assert limites_service.settings.asistente_limite_dia_registrado == 20
+    assert limites_service.settings.asistente_confiar_proxy is False

@@ -8,7 +8,6 @@ import {
   type Token,
 } from '../services/api'
 import {
-  exhaustedWindow,
   quotaExhaustedText,
   quotaText,
 } from '../utils/assistant'
@@ -44,27 +43,38 @@ export function Assistant({
   const [mensajes, setMensajes] = useState<Item[]>([])
   const [conversaciones, setConversaciones] = useState<Conversacion[]>([])
   const [conversacionId, setConversacionId] = useState<number | null>(null)
+  const [cupo, setCupo] = useState<Cupo | null>(null)
   const [estado, setEstado] = useState<Estado>('desconectado')
   const [error, setError] = useState<string | null>(null)
   const [ultima, setUltima] = useState<string | null>(null)
-  const [cupo, setCupo] = useState<Cupo | null>(null)
   const field = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const abort = useRef<AbortController | null>(null)
-  const disponible = registered && !demo && Boolean(token)
-  const agotado = cupo ? exhaustedWindow(cupo) !== null : false
+  const puedeHistorial = registered && !demo && Boolean(token)
+  const disponible = !demo && (!registered || Boolean(token))
+  const agotado = cupo ? (cupo.dia.restantes === 0 || cupo.hora.restantes === 0) : false
+const sinCupo = Boolean(
+    cupo && (cupo.dia.restantes === 0 || cupo.hora.restantes === 0),
+  )
 
   const recargar = useCallback(async () => {
-    if (!token || !registered || demo) return
+    if (demo) return
     setEstado('conectando')
     try {
-      setConversaciones(await asistenteApi.conversaciones(token))
+      const [historial, cupoActual] = await Promise.all([
+        puedeHistorial && token
+          ? asistenteApi.conversaciones(token)
+          : Promise.resolve<Conversacion[]>([]),
+        asistenteApi.cupo(puedeHistorial ? token : undefined),
+      ])
+      setConversaciones(historial)
+      setCupo(cupoActual)
       setEstado('conectado')
     } catch {
       setEstado('error')
     }
-  }, [token, registered, demo])
+  }, [token, demo, puedeHistorial])
 
   const cargarCupo = useCallback(async () => {
     if (!token || !registered || demo) return
@@ -87,13 +97,24 @@ export function Assistant({
     if (open) field.current?.focus()
   }, [open])
 
+  // Si se agotó el cupo por hora, actualiza el contador cuando se reinicie.
+  useEffect(() => {
+    if (!open || !cupo || cupo.dia.restantes === 0 || cupo.hora.restantes > 0) return
+    const espera = Math.max(1, cupo.hora.reinicia_en_segundos)
+    const temporizador = window.setTimeout(
+      () => void recargar(),
+      Math.min(espera, 60) * 1000,
+    )
+    return () => window.clearTimeout(temporizador)
+  }, [open, cupo, recargar])
+
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [mensajes])
 
   const enviar = useCallback(
     async (texto: string) => {
-      if (!token || !disponible || !texto.trim()) return
+      if (!disponible || !texto.trim()) return
       abort.current?.abort()
       const control = new AbortController()
       abort.current = control
@@ -142,9 +163,13 @@ export function Assistant({
       }
 
       try {
-        await asistenteApi.enviar(texto, token, conversacionId, manejar, control.signal)
-        await recargar()
-        await cargarCupo()
+        await asistenteApi.enviar(
+          texto,
+          puedeHistorial ? token : undefined,
+          puedeHistorial ? conversacionId : null,
+          manejar,
+          control.signal,
+        )
       } catch (e) {
         if (!control.signal.aborted) {
           void cargarCupo()
@@ -161,13 +186,14 @@ export function Assistant({
       } finally {
         if (abort.current === control) abort.current = null
         setBusy(false)
+        void recargar()
       }
     },
-    [token, disponible, conversacionId, recargar, cargarCupo],
+    [token, disponible, puedeHistorial, conversacionId, recargar],
   )
 
   const seleccionar = async (id: number) => {
-    if (!token || !disponible || id === conversacionId || busy) return
+    if (!token || !puedeHistorial || id === conversacionId || busy) return
     try {
       const items = await asistenteApi.mensajes(id, token)
       setConversacionId(id)
@@ -186,18 +212,23 @@ export function Assistant({
   }
 
   /** La conversación se crea en el servidor con el primer mensaje, no antes. */
-  const nueva = () => {
+  const nueva = async () => {
     if (busy) abort.current?.abort()
     setConversacionId(null)
     setMensajes([])
     setError(null)
+    if (!token || !puedeHistorial) return
+    try {
+      const creada = await asistenteApi.crearConversacion(token)
+      setConversacionId(creada.id_conversacion)
+      await recargar()
+    } catch (e) {
+      setError((e as Error).message)
+    }
   }
 
   const borrar = async (id: number) => {
-    if (!token || !disponible || busy) return
-    if (!window.confirm('¿Eliminar esta conversación? Esta acción no se puede deshacer.')) {
-      return
-    }
+    if (!token || !puedeHistorial || busy) return
     try {
       await asistenteApi.eliminarConversacion(id, token)
       if (id === conversacionId) {
@@ -234,13 +265,17 @@ export function Assistant({
 
           <div className="chat-estado" role="status">
             <span className={'punto ' + estado} />
-            {estado === 'conectado'
-              ? 'Conectado · Gemini'
-              : estado === 'conectando'
+            {!disponible
+              ? demo
+                ? 'Modo demo: inicia sesión real para consultar'
+                : 'Inicia sesión para consultar'
+              : estado === 'conectando' || estado === 'desconectado'
                 ? 'Conectando…'
                 : estado === 'error'
-                  ? 'Sin conexión con el historial'
-                  : 'Asistente disponible para clientes'}
+                  ? 'Sin conexión con el asistente'
+                  : puedeHistorial
+                    ? 'Conectado · historial guardado'
+                    : 'Conectado · modo visitante'}
           </div>
 
           <p className="chat-aviso chat-aviso--info">
@@ -261,61 +296,77 @@ export function Assistant({
             </p>
           )}
           {!demo && !registered && (
-            <p className="chat-aviso">Inicia sesión para hablar con el asistente.</p>
+            <p className="chat-aviso">
+              Modo visitante: no guardamos tu historial. Inicia sesión para conservarlo
+              y obtener más consultas diarias.
+            </p>
           )}
 
-          {disponible && (
-            <>
-              <div className="chat-historial">
-                <label htmlFor="chat-conversacion">Historial</label>
-                <select
-                  id="chat-conversacion"
-                  value={conversacionId ?? ''}
-                  onChange={(e) =>
-                    e.target.value === '' ? nueva() : void seleccionar(Number(e.target.value))
-                  }
-                  disabled={busy}
-                >
-                  <option value="">Nueva conversación</option>
-                  {conversaciones.map((c) => (
-                    <option key={c.id_conversacion} value={c.id_conversacion}>
-                      {(c.titulo || 'Conversación').slice(0, 48)}
-                    </option>
-                  ))}
-                </select>
+          {disponible && cupo && (
+            <p
+              className={'chat-cupo' + (cupo.dia.restantes === 0 ? ' agotado' : '')}
+              role="status"
+            >
+              {cupo.dia.restantes > 0
+                ? `Te quedan ${cupo.dia.restantes} de ${cupo.dia.limite} consultas hoy.`
+                : 'Alcanzaste tu límite diario de consultas. Se reinicia mañana a las 00:00 (hora Colombia).'}
+              {cupo.dia.restantes > 0 && cupo.hora.restantes === 0
+                ? ` Podrás volver a consultar en ${Math.max(
+                    1,
+                    Math.ceil(cupo.hora.reinicia_en_segundos / 60),
+                  )} min.`
+                : ''}
+            </p>
+          )}
+
+          {puedeHistorial && (
+            <div className="chat-historial">
+              <label htmlFor="chat-conversacion">Historial</label>
+              <select
+                id="chat-conversacion"
+                value={conversacionId ?? ''}
+                onChange={(e) => void seleccionar(Number(e.target.value))}
+                disabled={busy}
+              >
+                <option value="">Nueva conversación</option>
+                {conversaciones.map((c) => (
+                  <option key={c.id_conversacion} value={c.id_conversacion}>
+                    {(c.titulo || 'Conversación').slice(0, 48)}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="icon"
+                aria-label="Nueva conversación"
+                title="Nueva conversación"
+                onClick={() => void nueva()}
+                disabled={busy}
+              >
+                <Plus size={16} />
+              </button>
+              {conversacionId !== null && (
                 <button
                   className="icon"
-                  aria-label="Nueva conversación"
-                  title="Nueva conversación"
-                  onClick={nueva}
+                  aria-label="Eliminar conversación"
+                  title="Eliminar conversación"
+                  onClick={() => void borrar(conversacionId)}
                   disabled={busy}
                 >
-                  <Plus size={16} />
+                  <Trash2 size={16} />
                 </button>
-                {conversacionId !== null && (
-                  <button
-                    className="icon"
-                    aria-label="Eliminar conversación"
-                    title="Eliminar conversación"
-                    onClick={() => void borrar(conversacionId)}
-                    disabled={busy}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                )}
-              </div>
-
-              {mensajes.length === 0 && (
-                <div className="chat-sugerencias">
-                  <p>¿En qué puedo ayudarte hoy?</p>
-                  {SUGERENCIAS.map((s) => (
-                    <button key={s} onClick={() => void enviar(s)} disabled={busy || agotado}>
-                      {s}
-                    </button>
-                  ))}
-                </div>
               )}
-            </>
+            </div>
+          )}
+
+          {disponible && mensajes.length === 0 && (
+            <div className="chat-sugerencias">
+              <p>¿En qué puedo ayudarte hoy?</p>
+              {SUGERENCIAS.map((s) => (
+                <button key={s} onClick={() => void enviar(s)} disabled={busy || agotado}>
+                  {s}
+                </button>
+              ))}
+            </div>
           )}
 
           <div className="chat-log" ref={log} role="log" aria-busy={busy}>
@@ -335,7 +386,7 @@ export function Assistant({
             <div className="chat-error" role="alert">
               <span>{error}</span>
               {ultima && (
-                <button onClick={() => void enviar(ultima)} disabled={busy}>
+                <button onClick={() => void enviar(ultima)} disabled={busy || agotado}>
                   <RotateCcw size={14} /> Reintentar
                 </button>
               )}
@@ -352,11 +403,11 @@ export function Assistant({
               ref={field}
               aria-label="Consulta al asistente"
               placeholder={
-                agotado
-                  ? 'Cupo agotado por ahora'
-                  : disponible
-                    ? 'Pregunta sobre tus viajes o rutas…'
-                    : 'Inicia sesión para consultar'
+                !disponible
+                  ? 'Inicia sesión para consultar'
+                  : sinCupo
+                    ? 'Sin consultas disponibles'
+                    : 'Pregunta sobre tus viajes, rutas o políticas…'
               }
               required
               disabled={!disponible || busy || agotado}

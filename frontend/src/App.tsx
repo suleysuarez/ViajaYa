@@ -766,7 +766,7 @@ function Platform({ access }: { access: Access }) {
         </span>
       </footer>
 
-      {/* ASISTENTE EXCLUSIVO PARA CLIENTES */}
+      {/* ASISTENTE PARA CLIENTES Y VISITANTES */}
 
       {!isAdmin &&
         (page === 'inicio' ||

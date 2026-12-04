@@ -182,9 +182,9 @@ def resumen_dia(db: Connection, inicio_dia: datetime) -> dict:
     }
 
 
-def limpiar_antiguos(db: Connection, fecha_actual: datetime, dias: int = 2) -> int:
-    """Elimina registros de uso_asistente con más de `dias` días de antigüedad."""
-    corte = fecha_actual - timedelta(days=dias)
+def limpiar_antiguos(db: Connection, fecha_actual: datetime, horas: int = 24) -> int:
+    """Elimina registros de uso_asistente con más de `horas` de antigüedad."""
+    corte = fecha_actual - timedelta(hours=horas)
     res = db.execute(
         text("DELETE FROM uso_asistente WHERE fecha_hora < :corte"),
         {"corte": corte},

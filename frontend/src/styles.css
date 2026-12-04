@@ -626,6 +626,19 @@ footer span:first-child {
   border-radius: 8px;
   background: #fff5e6;
 }
+.chat-cupo {
+  margin: 8px 0 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #edf4f8;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.chat-cupo.agotado {
+  border: 1px solid #d98b83;
+  background: #fff0ee;
+  color: #9b3229;
+}
 .chat-historial {
   display: flex;
   align-items: center;
