@@ -1333,3 +1333,17 @@
     inset: -15px;
   }
 }
+
+
+/* B6 - Responsive background images */
+@media (max-width: 1024px) {
+  .auth-landscape {
+    background-image: url('/auth-background-hd-1200.webp');
+  }
+}
+
+@media (max-width: 640px) and (max-resolution: 1.5dppx) {
+  .auth-landscape {
+    background-image: url('/auth-background-hd-768.webp');
+  }
+}
