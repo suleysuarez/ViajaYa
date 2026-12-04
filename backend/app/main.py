@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.config import settings
 from app.core.database import motor
 from app.core.exceptions import error_controlado, error_integridad, error_validacion
+from app.core.security_headers import error_interno_seguro, security_headers
 from app.core.tiempo import ahora
 from app.repositories.asistente import uso_repo
 from app.repositories.venta.operaciones import expirar
@@ -62,6 +63,9 @@ app = FastAPI(
     title="ViajaYa API",
     version="1.0",
     lifespan=lifespan,
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
 
 # Configuración de orígenes permitidos.
@@ -84,6 +88,11 @@ app.add_middleware(
     expose_headers=["Retry-After"],
 )
 
+# Cabeceras de seguridad para producción.
+
+if settings.is_production:
+    app.middleware("http")(security_headers)
+
 
 # Registro de los módulos de la aplicación.
 
@@ -103,3 +112,7 @@ def health_check() -> dict[str, str]:
 app.add_exception_handler(HTTPException, error_controlado)
 app.add_exception_handler(RequestValidationError, error_validacion)
 app.add_exception_handler(IntegrityError, error_integridad)
+
+
+if settings.is_production:
+    app.add_exception_handler(Exception, error_interno_seguro)

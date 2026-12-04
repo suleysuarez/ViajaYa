@@ -1,8 +1,12 @@
+from typing import Literal
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    app_env: Literal["development", "production"] = "development"
+
     database_url: str | None = None
 
     clerk_issuer: str = ""
@@ -41,6 +45,11 @@ class Settings(BaseSettings):
                 "PASARELA_MODO debe ser 'simulado': esta versión no procesa pagos reales."
             )
         return valor
+
+    @property
+    def is_production(self) -> bool:
+        """Indica si la aplicación se ejecuta en producción."""
+        return self.app_env == "production"
 
     @property
     def allowed_origins(self) -> list[str]:
