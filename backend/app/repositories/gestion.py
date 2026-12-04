@@ -366,9 +366,9 @@ def listar_paginado(
         clave = f"buscar_{i}"
         condiciones.append(
             f"strpos(translate(lower(CAST(registro AS TEXT)), "
-            f"'???????_', 'aeiouun '), "
+            f"'áéíóúüñ_', 'aeiouun '), "
             f"translate(lower(CAST(:{clave} AS TEXT)), "
-            f"'???????_', 'aeiouun ')) > 0"
+            f"'áéíóúüñ_', 'aeiouun ')) > 0"
         )
         params[clave] = termino
 
