@@ -47,7 +47,6 @@ export function Assistant({
   const [estado, setEstado] = useState<Estado>('desconectado')
   const [error, setError] = useState<string | null>(null)
   const [ultima, setUltima] = useState<string | null>(null)
-  const [cupo, setCupo] = useState<Cupo | null>(null)
   const field = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
