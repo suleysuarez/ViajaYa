@@ -1645,7 +1645,7 @@ button:not(:disabled):active {
   height: 72px;
   flex: 0 0 155px;
 
-  background-image: url('/admin-bus.webp');
+  background-image: url('/admin-bus-480.webp');
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;

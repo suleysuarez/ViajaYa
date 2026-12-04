@@ -170,6 +170,8 @@ export function Home({
 
           <img
             src="/admin-bus.webp"
+            srcSet="/admin-bus-480.webp 480w, /admin-bus-800.webp 800w, /admin-bus.webp 1200w"
+            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 70vw, 520px"
             alt="Bus intermunicipal ViajaYa"
             className="home-bus-image"
             fetchPriority="high"
