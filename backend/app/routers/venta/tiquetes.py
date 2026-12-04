@@ -14,7 +14,7 @@ router = APIRouter()
 
 @router.get("/mis-tiquetes", response_model=list[TiqueteOut])
 def tiquetes(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=10000),
     size: int = Query(50, ge=1, le=100),
     u: dict = Depends(usuario),
     db: Connection = Depends(conexion),

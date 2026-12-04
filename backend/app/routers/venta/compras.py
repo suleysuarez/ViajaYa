@@ -28,7 +28,7 @@ def detalle(id: int, u: dict = Depends(usuario), db: Connection = Depends(conexi
 
 @router.get("/mis-compras", response_model=list[CompraDetalleOut])
 def historial(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=10000),
     size: int = Query(50, ge=1, le=100),
     u: dict = Depends(usuario),
     db: Connection = Depends(conexion),
