@@ -5,6 +5,7 @@ Tarea: A7c.
 """
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import text
 
 from app.services.venta import compra_service
@@ -118,13 +119,24 @@ def test_abandonar_compra_pendiente(db, compra_pendiente):
 def test_abandonar_compra_pagada(db, compra_pagada):
     compra = compra_pagada
 
-    resultado = compra_service.abandonar(
-        db,
-        compra["id_compra"],
-        compra["id_usuario"],
-    )
+    try:
+        compra_service.abandonar(
+            db,
+            compra["id_compra"],
+            compra["id_usuario"],
+        )
+    except HTTPException as error:
+        # C1 bloquea el abandono de una compra pagada con un 409.
+        # Mientras C1 no esté integrado, el servicio devuelve la compra sin cambios.
+        assert error.status_code == 409
 
-    assert resultado["estado"] == "PAGADA"
+    estado_compra = db.scalar(
+        text("""
+            SELECT estado FROM compra
+            WHERE id_compra = :id
+        """),
+        {"id": compra["id_compra"]},
+    )
 
     estado = db.scalar(
         text("""
@@ -134,4 +146,5 @@ def test_abandonar_compra_pagada(db, compra_pagada):
         {"id": compra["id_tiquete"]},
     )
 
+    assert estado_compra == "PAGADA"
     assert estado == "ACTIVO"
