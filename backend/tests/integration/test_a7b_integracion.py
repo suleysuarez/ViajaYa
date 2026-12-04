@@ -15,7 +15,6 @@ está configurada.
 
 from datetime import date, timedelta
 from decimal import Decimal
-from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
@@ -28,48 +27,14 @@ from app.services.venta import cancelacion_service, reserva_service
 pytestmark = pytest.mark.integration
 
 
-def crear_pago_duplicado(db, id_compra, id_usuario, monto):
-    """Crea un segundo pago APROBADO para la misma compra (simula duplicación)."""
-    ahora = db.scalar(text("SELECT timezone('America/Bogota', clock_timestamp())"))
-    id_pago = db.scalar(
-        text("""
-            INSERT INTO pago (id_compra, metodo, monto, fecha,
-                              referencia_pasarela, estado, idempotency_key)
-            VALUES (:compra, 'TARJETA', :monto, :fecha, :ref, 'APROBADO', :clave)
-            RETURNING id_pago
-        """),
-        {
-            "compra": id_compra,
-            "monto": monto,
-            "fecha": ahora,
-            "ref": f"dup_{id_compra}_{uuid4().hex[:8]}",
-            "clave": f"idem_dup_{id_compra}",
-        },
-    )
-    db.execute(
-        text("""
-            UPDATE usuario
-            SET puntos_acumulados = puntos_acumulados + :puntos
-            WHERE id_usuario = :usuario
-        """),
-        {"puntos": monto // settings.puntos_por_pesos, "usuario": id_usuario},
-    )
-    return id_pago
-
-
 # --- KPIs / indicadores ---
 
 
 def test_indicadores_ventas_sin_duplicacion_por_pago_repetido(
     db, compra_pagada, crear_compra, viaje
 ):
-    """Dos pagos aprobados para la misma compra no duplican los vendidos."""
+    """Una compra con pago APROBADO cuenta una sola vez (uq_pago_aprobado evita duplicados)."""
     compra = compra_pagada
-
-    # Segundo pago aprobado para la misma compra.
-    crear_pago_duplicado(
-        db, compra["id_compra"], compra["id_usuario"], compra["valor"]
-    )
 
     desde = date.today()
     hasta = desde + timedelta(days=1)
@@ -378,15 +343,17 @@ def test_limite_sillas_reservadas_por_usuario(db, usuario_cliente, viaje, sillas
     id_viaje = viaje
     max_sillas = settings.max_sillas_reservadas_usuario
 
-    # Reservar sillas una por una hasta el límite.
-    for i in range(max_sillas):
-        reserva_service.reservar(
-            db,
-            id_usuario,
-            id_viaje,
-            [{"id_silla": sillas[i], "nombre": f"Pasajero {i}",
-              "documento": f"123456789{i}"}],
-        )
+    # Llenar hasta el límite de sillas con 1 compra (respeta max_compras=2).
+    reserva_service.reservar(
+        db,
+        id_usuario,
+        id_viaje,
+        [
+            {"id_silla": sillas[i], "nombre": f"Pasajero {i}",
+             "documento": f"123456789{i}"}
+            for i in range(max_sillas)
+        ],
+    )
 
     # La siguiente silla debe rechazar por límite de sillas reservadas.
     with pytest.raises(HTTPException) as error:
@@ -394,8 +361,8 @@ def test_limite_sillas_reservadas_por_usuario(db, usuario_cliente, viaje, sillas
             db,
             id_usuario,
             id_viaje,
-            [{"id_silla": sillas[max_sillas], "nombre_pasajero": "Pasajero extra",
-              "documento_pasajero": "1234567899"}],
+            [{"id_silla": sillas[max_sillas], "nombre": "Pasajero extra",
+              "documento": "1234567899"}],
         )
 
     assert error.value.status_code == 409
