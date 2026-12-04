@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -17,22 +18,71 @@ jobs:
   backend:
     name: Backend · tests
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: viajaya_test
+          POSTGRES_PASSWORD: viajaya_test_local
+          POSTGRES_DB: viajaya_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U viajaya_test -d viajaya_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+psycopg://viajaya_test:viajaya_test_local@127.0.0.1:5432/viajaya_test
+      TEST_DATABASE_URL: postgresql+psycopg://viajaya_test:viajaya_test_local@127.0.0.1:5432/viajaya_test
+
     defaults:
       run:
         working-directory: backend
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-test.txt
+
       - name: Install dependencies
-        run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Run tests
-        run: python -m pytest -v
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-test.txt
+
+      - name: Apply database migrations
+        run: |
+          python -m alembic upgrade head
+          python -m alembic current
+
+      - name: Run unit tests
+        run: python -m pytest -v -m "not integration"
+
+      - name: Lint integration tests
+        run: python -m ruff check tests/integration
+
+      - name: Run integration tests with coverage
+        run: |
+          python -m pytest tests/integration -v \
+            --cov=app.services.venta.compra_service \
+            --cov=app.services.venta.cancelacion_service \
+            --cov-report=term-missing \
+            --cov-fail-under=71
+
+      - name: Validate individual service coverage
+        run: |
+          python -m coverage report --include="*/compra_service.py" --fail-under=71
+          python -m coverage report --include="*/cancelacion_service.py" --fail-under=71
 
   alembic:
     name: Backend · alembic check
