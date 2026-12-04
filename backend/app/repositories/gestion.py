@@ -305,16 +305,6 @@ def actualizar_despacho(db: Connection, id: int, estado: str, anterior: str) -> 
     )
 
 
-def ingresos_periodo(db: Connection, desde: date, hasta: date) -> dict:
-    return primero(
-        db,
-        "SELECT coalesce(sum(monto),0) AS ingresos FROM pago "
-        "WHERE estado='APROBADO' AND fecha::date BETWEEN :d AND :h",
-        d=desde,
-        h=hasta,
-    )
-
-
 def cancelaciones_periodo(db: Connection, desde: date, hasta: date) -> dict:
     return primero(
         db,

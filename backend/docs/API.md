@@ -23,7 +23,7 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Administración | GET /programacion/buses/{id}/sillas, PUT /programacion/buses/{id}/sillas/{silla} | Configurar categoría y recargo |
 | Administración | POST /programacion/viajes, PATCH /programacion/viajes/{id}/{asignacion,cancelar,despacho} | Programar, reasignar, cancelar o registrar salida/llegada |
 | Administración | GET /venta/admin/{compras,tiquetes,pagos,cancelaciones} | Listado paginado |
-| Administración | GET /venta/admin/kpis?desde=AAAA-MM-DD&hasta=AAAA-MM-DD | Indicadores del período y demanda por ruta |
+| Administración | GET /venta/admin/kpis?desde=AAAA-MM-DD&hasta=AAAA-MM-DD | Indicadores del período y demanda por ruta (ventas_brutas, reembolsos, ingresos_netos, ingreso_promedio_por_viaje; regla oficial en docs/kpis-ingresos.md) |
 | Administración | GET /venta/admin/indicadores?desde=&hasta=&id_ruta=&id_bus=&id_conductor=&agrupacion= | Indicadores completos: ingresos, demanda, ocupación, cancelaciones, desgloses y calidad de datos D1-D6; ver docs/indicadores-admin.md |
 
 Ejemplo de creación de reserva:

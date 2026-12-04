@@ -182,33 +182,39 @@ def test_despacho_respeta_estado_anterior(monkeypatch):
     actualizar.assert_called_once_with(db, 1, "FINALIZADO", "EN_CURSO")
 
 
-def test_indicadores_conservan_calculos(monkeypatch):
-    monkeypatch.setenv("UMBRAL_BAJA_OCUPACION", "0.3")
-    monkeypatch.setattr(repo, "ingresos_periodo", Mock(return_value={"ingresos": Decimal(100)}))
+def test_indicadores_aplican_formula_oficial(monkeypatch):
+    monkeypatch.setattr(repo, "ventas_brutas_periodo", Mock(return_value=Decimal("100000")))
     monkeypatch.setattr(
         repo,
         "cancelaciones_periodo",
-        Mock(return_value={"cancelaciones": 1, "reembolsos": Decimal(20)}),
+        Mock(return_value={"cancelaciones": 1, "reembolsos": Decimal("20000")}),
     )
-    monkeypatch.setattr(repo, "demanda_periodo", Mock(return_value=[{"vendidos": 4}]))
+    monkeypatch.setattr(repo, "viajes_con_ventas_periodo", Mock(return_value=4))
+    kpis = service.indicadores(Mock(), date(2027, 1, 1), date(2027, 1, 2))
+    assert kpis.ventas_brutas == Decimal("100000")
+    assert kpis.reembolsos == Decimal("20000")
+    assert kpis.ingresos_netos == Decimal("80000")
+    assert kpis.ingreso_promedio_por_viaje == Decimal("20000")
+
+
+def test_indicadores_netos_pueden_ser_negativos(monkeypatch):
+    monkeypatch.setattr(repo, "ventas_brutas_periodo", Mock(return_value=Decimal("0")))
     monkeypatch.setattr(
         repo,
-        "ocupacion_periodo",
-        Mock(return_value=[{"capacidad": 10, "ocupadas": 2, "proximo": True}]),
+        "cancelaciones_periodo",
+        Mock(return_value={"cancelaciones": 1, "reembolsos": Decimal("50000")}),
     )
+    monkeypatch.setattr(repo, "viajes_con_ventas_periodo", Mock(return_value=0))
     kpis = service.indicadores(Mock(), date(2027, 1, 1), date(2027, 1, 2))
-    assert kpis["ingresos"] == 80
-    assert kpis["vendidos"] == 4
-    assert kpis["ocupacion_porcentaje"] == 20
-    assert kpis["viajes_proximos"] == 1
-    assert kpis["baja_ocupacion"] == 1
-    assert kpis["porcentaje_cancelaciones"] == 25
-    assert kpis["ingreso_promedio_por_viaje"] == 80
+    assert kpis.ventas_brutas == Decimal("0")
+    assert kpis.reembolsos == Decimal("50000")
+    assert kpis.ingresos_netos == Decimal("-50000")
+    assert kpis.ingreso_promedio_por_viaje == Decimal("0")
 
 
 def test_periodo_invalido_no_consulta(monkeypatch):
     consultar = Mock()
-    monkeypatch.setattr(repo, "ingresos_periodo", consultar)
+    monkeypatch.setattr(repo, "ventas_brutas_periodo", consultar)
     with pytest.raises(HTTPException) as exc:
         service.indicadores(Mock(), date(2027, 1, 2), date(2027, 1, 1))
     assert exc.value.status_code == 422
