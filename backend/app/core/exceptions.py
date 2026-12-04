@@ -39,6 +39,17 @@ async def error_controlado(
         elif "tiquete" in str(error.detail) or "viaje ya salió" in str(error.detail):
             codigo = "CancelacionNoPermitida"
 
+    if isinstance(error.detail, dict):
+        return JSONResponse(
+            status_code=error.status_code,
+            headers=error.headers,
+            content={
+                "codigo": error.detail.get("codigo", codigo),
+                "mensaje": error.detail.get("mensaje", ""),
+                "detalle": error.detail.get("detalle"),
+            },
+        )
+
     return JSONResponse(
         status_code=error.status_code,
         headers=error.headers,

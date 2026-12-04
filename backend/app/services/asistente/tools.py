@@ -14,6 +14,14 @@ TOOL_NAMES = frozenset(
     }
 )
 
+PUBLIC_TOOL_NAMES = frozenset(
+    {
+        "search_routes",
+        "get_cancellation_policy",
+        "get_payment_methods",
+    }
+)
+
 
 def _obj(**properties: types.Schema) -> types.Schema:
     return types.Schema(

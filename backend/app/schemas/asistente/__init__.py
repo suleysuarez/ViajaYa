@@ -6,10 +6,18 @@ from app.schemas.asistente.conversacion import (
 )
 from app.schemas.asistente.conversacion import ConversacionOut as ConversacionOut
 from app.schemas.asistente.conversacion import MensajeOut as MensajeOut
+from app.schemas.asistente.limites import ConsultaOut as ConsultaOut
+from app.schemas.asistente.limites import CupoOut as CupoOut
+from app.schemas.asistente.limites import UsoAdminOut as UsoAdminOut
+from app.schemas.asistente.limites import VentanaCupoOut as VentanaCupoOut
 
 __all__ = [
     "ChatRequest",
+    "ConsultaOut",
     "ConversacionCreateOut",
     "ConversacionOut",
+    "CupoOut",
     "MensajeOut",
+    "UsoAdminOut",
+    "VentanaCupoOut",
 ]
