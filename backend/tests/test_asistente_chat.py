@@ -1,4 +1,8 @@
-"""Contrato HTTP del asistente: autenticación, SSE y CRUD de conversaciones."""
+"""Contrato HTTP del asistente: autenticación, SSE y CRUD de conversaciones.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
 
 import json
 from datetime import datetime
@@ -42,11 +46,18 @@ class ConversacionFalsa:
     def preparar(self, mensaje: str, id_conversacion: int | None):
         return 5, [{"role": "user", "parts": [{"text": mensaje}]}]
 
-    def guardar_respuesta(self, id_conversacion: int, contenido: str, metadatos: dict):
-        ConversacionFalsa.ultimo = (id_conversacion, contenido, metadatos)
+    def guardar_respuesta(
+        self, id_conversacion: int, contenido: str, metadatos: dict,
+        tokens_entrada: int = 0, tokens_salida: int = 0,
+        modelo: str | None = None, origen: str | None = None,
+    ):
+        ConversacionFalsa.ultimo = (
+            id_conversacion, contenido, metadatos, tokens_entrada,
+            tokens_salida, modelo, origen,
+        )
         return {"id_mensaje": 99}
 
-    def listar(self):
+    def listar(self, limit: int = 20, offset: int = 0):
         return [
             {
                 "id_conversacion": 5,
@@ -72,6 +83,7 @@ class ConversacionFalsa:
         return {"id_conversacion": 5}
 
     def mensajes(self, id_conversacion: int):
+        self.obtener(id_conversacion)
         return [
             {
                 "id_mensaje": 1,
@@ -85,12 +97,16 @@ class ConversacionFalsa:
     def eliminar(self, id_conversacion: int) -> None:
         ConversacionFalsa.eliminado = id_conversacion
 
+    def eliminar_todas(self) -> int:
+        ConversacionFalsa.eliminado = -1
+        return 1
+
 
 class GeminiFalso:
     eventos = [
         {"tipo": "token", "texto": "Tienes "},
         {"tipo": "token", "texto": "un viaje."},
-        {"tipo": "herramienta", "nombre": "get_my_trips", "estado": "ok"},
+        {"tipo": "herramienta", "nombre": "search_routes", "estado": "ok"},
         {"tipo": "fin", "respuesta": "Tienes un viaje."},
     ]
 
@@ -140,6 +156,8 @@ def cliente(monkeypatch) -> TestClient:
         ),
     )
     monkeypatch.setattr(limites_service, "registrar_intento_modelo", lambda *args, **kwargs: None)
+    monkeypatch.setattr(limites_service, "verificar_presupuesto_tokens", lambda *args: "modelo")
+    monkeypatch.setattr(limites_service, "registrar_consumo_tokens", lambda *args: None)
     ConversacionFalsa.ultimo = None
     ConversacionFalsa.eliminado = None
     ConversacionFalsa.cupo = None
@@ -192,6 +210,8 @@ def test_chat_visitante_sin_token_usa_modelo(monkeypatch) -> None:
         ),
     )
     monkeypatch.setattr(limites_service, "registrar_intento_modelo", lambda *args, **kwargs: None)
+    monkeypatch.setattr(limites_service, "verificar_presupuesto_tokens", lambda *args: "modelo")
+    monkeypatch.setattr(limites_service, "registrar_consumo_tokens", lambda *args: None)
     ConversacionFalsa.origen_siguiente = "modelo"
     ConversacionFalsa.ultimo = None
 
@@ -202,7 +222,10 @@ def test_chat_visitante_sin_token_usa_modelo(monkeypatch) -> None:
 
     assert respuesta.status_code == 200
     secuencia = eventos(respuesta.text)
-    assert secuencia[0][1] == {"conversacion_id": None, "origen": "modelo", "modo_basico": False}
+    assert secuencia[0][1]["conversacion_id"] is None
+    assert secuencia[0][1]["origen"] == "modelo"
+    assert secuencia[0][1]["modo_basico"] is False
+    assert secuencia[0][1]["aviso_privacidad"] == "No compartas datos personales con el asistente"
     assert secuencia[-1][1]["mensaje_id"] is None
     assert secuencia[-1][1]["origen"] == "modelo"
     assert secuencia[-1][1]["modo_basico"] is False
@@ -238,7 +261,10 @@ def test_chat_visitante_en_modo_basico_usa_reglas(monkeypatch) -> None:
 
     assert respuesta.status_code == 200
     secuencia = eventos(respuesta.text)
-    assert secuencia[0][1] == {"conversacion_id": None, "origen": "reglas", "modo_basico": True}
+    assert secuencia[0][1]["conversacion_id"] is None
+    assert secuencia[0][1]["origen"] == "reglas"
+    assert secuencia[0][1]["modo_basico"] is True
+    assert secuencia[0][1]["aviso_privacidad"] == "No compartas datos personales con el asistente"
     assert secuencia[-1][0] == "fin"
     assert secuencia[-1][1]["origen"] == "reglas"
     assert secuencia[-1][1]["modo_basico"] is True
@@ -290,7 +316,7 @@ def test_chat_transmite_eventos_sse(cliente) -> None:
     assert ConversacionFalsa.ultimo[0] == 5
     assert ConversacionFalsa.ultimo[1] == "Tienes un viaje."
     assert ConversacionFalsa.ultimo[2]["herramientas"] == [
-        {"nombre": "get_my_trips", "estado": "ok"}
+        {"nombre": "search_routes", "estado": "ok"}
     ]
 
 
@@ -337,3 +363,46 @@ def test_eliminar_conversacion_propia(cliente) -> None:
 
     assert respuesta.status_code == 204
     assert ConversacionFalsa.eliminado == 5
+
+
+
+def test_eliminar_todas_las_conversaciones(cliente) -> None:
+    respuesta = cliente.delete("/asistente/conversaciones")
+    assert respuesta.status_code == 204
+    assert ConversacionFalsa.eliminado == -1
+
+
+def test_visitante_no_persiste_historial(cliente, monkeypatch) -> None:
+    app.dependency_overrides.clear()
+    app.dependency_overrides[conexion] = lambda: Mock()
+    monkeypatch.setattr(router_mod.settings, "gemini_api_key", "clave-de-prueba")
+    monkeypatch.setattr(router_mod, "GeminiService", GeminiFalso)
+    monkeypatch.setattr(
+        limites_service,
+        "verificar_y_reservar",
+        lambda db, sol: (
+            1, "modelo",
+            {
+                "tipo": "VISITANTE",
+                "hora": {"usadas": 1, "limite": 2, "restantes": 1, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 7, "restantes": 6, "reinicia_en_segundos": 0},
+                "modo": "modelo",
+            },
+        ),
+    )
+    monkeypatch.setattr(limites_service, "registrar_intento_modelo", lambda *args, **kwargs: None)
+    monkeypatch.setattr(limites_service, "verificar_presupuesto_tokens", lambda *args: "modelo")
+    monkeypatch.setattr(limites_service, "registrar_consumo_tokens", lambda *args: None)
+    ConversacionFalsa.ultimo = None
+
+    respuesta = TestClient(app).post(
+        "/asistente/chat",
+        json={
+            "mensaje": "¿Qué rutas hay?",
+            "historial": [{"role": "user", "texto": "Busco un viaje"}],
+            "conversacion_id": 123,
+        },
+    )
+    assert respuesta.status_code == 200
+    assert ConversacionFalsa.ultimo is None
+    app.dependency_overrides.clear()

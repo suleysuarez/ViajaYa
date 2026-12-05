@@ -1,4 +1,4 @@
-import type { Search, Trip, Seat, Purchase } from '../types/travel'
+import type { Search, Trip, Seat } from '../types/travel'
 import { colombiaTime } from '../utils/format' // NUEVO
 // Las fechas del servicio corresponden a la hora local de Colombia.
 export const apiBase = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '').replace(
@@ -9,9 +9,6 @@ export async function health(signal?: AbortSignal): Promise<boolean> {
   if (!apiBase) return false
   const response = await fetch(apiBase + '/health', { signal })
   return response.ok && (await response.json()).status === 'ok'
-}
-async function pending<T>(area: string): Promise<T> {
-  throw new Error('La API de ' + area + ' está pendiente de integración.')
 }
 export class ApiError extends Error {
   constructor(
@@ -100,8 +97,6 @@ export const travelApi = {
     }
     return [...found].sort((a, b) => a.localeCompare(b, 'es'))
   },
-  orders: () => pending<Purchase[]>('compras'),
-  admin: () => pending<Record<string, number>>('administración'),
 }
 
 export type Conversacion = {

@@ -8,10 +8,10 @@ import {
 } from './auth/Access'
 
 import { Home } from './pages/Home'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { AdminNotifications } from './components/AdminNotifications'
 
 import {
-  Notice,
   LinkButton,
   Title,
 } from './components/UI'
@@ -52,7 +52,6 @@ function Platform({ access }: { access: Access }) {
   const requestedPage = useNavigation()
 
   const [menu, setMenu] = useState(false)
-  const [error, setError] = useState('')
 
   const [trip, setTrip] = useState<Trip | null>(null)
 
@@ -81,7 +80,6 @@ function Platform({ access }: { access: Access }) {
 
   useEffect(() => {
     setMenu(false)
-    setError('')
 
     document.title =
       ({
@@ -419,12 +417,6 @@ function Platform({ access }: { access: Access }) {
           isAdmin ? 'admin-shell' : undefined
         }
       >
-        {error && (
-          <div className="wrap">
-            <Notice>{error}</Notice>
-          </div>
-        )}
-
                <Suspense
           fallback={
             <main className="wrap section">
@@ -469,10 +461,12 @@ function Platform({ access }: { access: Access }) {
 
 export default function App() {
   return (
-    <AccessProvider
-      render={(access) => (
-        <Platform access={access} />
-      )}
-    />
+    <ErrorBoundary>
+      <AccessProvider
+        render={(access) => (
+          <Platform access={access} />
+        )}
+      />
+    </ErrorBoundary>
   )
 }

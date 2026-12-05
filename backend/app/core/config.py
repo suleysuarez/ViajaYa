@@ -1,3 +1,9 @@
+"""Configuración central de ViajaYa y límites del asistente.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
+
 from typing import Literal
 
 from pydantic import Field, field_validator
@@ -35,9 +41,20 @@ class Settings(BaseSettings):
     asistente_max_conversaciones: int = Field(default=20, ge=1)
     asistente_presupuesto_diario_publico: int = Field(default=80, ge=0)
     asistente_presupuesto_diario_total: int = Field(default=300, ge=0)
+    asistente_max_caracteres_mensaje_publico: int = Field(default=300, ge=1)
+    asistente_max_caracteres_mensaje_registrado: int = Field(default=500, ge=1)
+    asistente_max_tokens_salida_publico: int = Field(default=400, ge=1)
+    asistente_max_tokens_salida_registrado: int = Field(default=600, ge=1)
+    asistente_max_historial_publico: int = Field(default=3, ge=0)
+    asistente_max_historial_registrado: int = Field(default=6, ge=0)
+    asistente_max_tokens_entrada_publico: int = Field(default=2500, ge=1)
+    asistente_max_tokens_entrada_registrado: int = Field(default=4000, ge=1)
+    asistente_tokens_dia_publico: int = Field(default=15000, ge=0)
+    asistente_tokens_dia_registrado: int = Field(default=100000, ge=0)
+    asistente_presupuesto_tokens_dia_publico: int = Field(default=300000, ge=0)
+    asistente_presupuesto_tokens_dia_total: int = Field(default=1200000, ge=0)
+    asistente_retencion_dias: int = Field(default=30, ge=1)
     asistente_sal_huella: str = ""
-    # Solo se confía en X-Forwarded-For cuando la aplicación está detrás de un
-    # proxy propio que reescribe la cabecera. Con False se usa la IP de la conexión.
     asistente_confiar_proxy: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
