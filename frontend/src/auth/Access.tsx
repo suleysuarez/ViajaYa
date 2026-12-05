@@ -360,13 +360,13 @@ export function AuthPage({
 
             {/* ESLOGAN */}
 
-            <h2 className="auth-brand-title">
+            <h1 className="auth-brand-title">
               Comienza una nueva
 
               <strong>
                 aventura.
               </strong>
-            </h2>
+            </h1>
 
             <p className="auth-brand-description">
               Descubre Colombia, elige tu destino

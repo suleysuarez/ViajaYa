@@ -25,6 +25,8 @@
 
 .pf__h {
   margin: 0 0 4px;
+  font-family: inherit;
+  line-height: inherit;
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.02em;
