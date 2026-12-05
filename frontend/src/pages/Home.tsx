@@ -26,6 +26,7 @@ import {
 } from '../utils/format'
 
 import { travelApi } from '../services/api'
+import { cloudinaryUrl } from '../utils/cloudinary'
 import { Empty, Notice } from '../components/UI'
 
 import './home-premium.css'
@@ -415,7 +416,7 @@ export function Home({
                     {t.busImageUrl && (
                       <img
                         className="result-bus-photo"
-                        src={t.busImageUrl}
+                        src={cloudinaryUrl(t.busImageUrl, { ancho: 320 })}
                         alt={`Bus ${t.bus}`}
                         loading="lazy"
                         onError={(event) => { event.currentTarget.hidden = true }}
@@ -531,7 +532,7 @@ export function Home({
               {image && (
                 <img
                   className="featured-destination-photo"
-                  src={image}
+                  src={cloudinaryUrl(image, { ancho: 480 })}
                   alt={`Paisaje de ${destination}`}
                   loading="lazy"
                   onError={(event) => { event.currentTarget.hidden = true }}

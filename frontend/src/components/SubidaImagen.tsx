@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ImagePlus, LoaderCircle, Trash2, Upload } from 'lucide-react'
 
 import { apiRequest, type Token } from '../services/api'
+import { cloudinaryUrl } from '../utils/cloudinary'
 import './subida-imagen.css'
 
 type TipoImagen = 'destino' | 'bus'
@@ -201,7 +202,7 @@ export function SubidaImagen({
     }
   }
 
-  const source = preview || (!imageFailed ? imagenUrl : null)
+  const source = preview || (!imageFailed ? cloudinaryUrl(imagenUrl, { ancho: 640 }) : null)
 
   return (
     <section className="subida-imagen" aria-label="Imagen del registro">

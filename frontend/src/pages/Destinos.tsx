@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { routes } from '../data/destinos'
 import { travelApi } from '../services/api'
+import { cloudinaryUrl } from '../utils/cloudinary'
 import './destinos.css'
 
 type Props = {
@@ -123,7 +124,7 @@ export function Destinos({ onSelectRoute }: Props) {
               <div className="destination-route-photo">
                 {route.imageUrl ? (
                   <img
-                    src={route.imageUrl}
+                    src={cloudinaryUrl(route.imageUrl, { ancho: 640 })}
                     alt={`Paisaje del destino ${route.destination}`}
                     loading="lazy"
                     onError={(event) => { event.currentTarget.hidden = true }}
