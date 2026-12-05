@@ -251,7 +251,10 @@ export function SubidaImagen({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             disabled={loading}
-            onChange={(event) => selectFile(event.currentTarget.files?.[0])}
+            onChange={(event) => {
+              selectFile(event.currentTarget.files?.[0])
+              event.currentTarget.value = ''
+            }}
           />
         </label>
 
