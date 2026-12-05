@@ -199,6 +199,97 @@ def indicadores(db: Connection, desde: date, hasta: date) -> KPIsOut:
     )
 
 
+def _percentil_ocupacion(
+    valores: list[Decimal],
+    percentil: Decimal,
+) -> Decimal | None:
+    if not valores:
+        return None
+
+    ordenados = sorted(valores)
+    posicion = Decimal(len(ordenados) - 1) * percentil
+    inferior = int(posicion)
+    superior = min(inferior + 1, len(ordenados) - 1)
+    fraccion = posicion - inferior
+
+    return (
+        ordenados[inferior]
+        + (ordenados[superior] - ordenados[inferior]) * fraccion
+    ).quantize(Decimal("0.01"))
+
+
+def _estadisticas_operacion(ocup: list[dict]) -> dict:
+    valores = []
+    grupos = {}
+
+    for viaje in ocup:
+        capacidad = viaje["capacidad"]
+
+        if capacidad <= 0:
+            continue
+
+        porcentaje = (
+            Decimal(100) * viaje["ocupadas"] / capacidad
+        )
+
+        valores.append(porcentaje)
+
+        id_ruta = viaje.get("id_ruta")
+
+        if id_ruta is not None:
+            grupo = grupos.setdefault(id_ruta, {
+                "id_ruta": id_ruta,
+                "origen": viaje["origen"],
+                "destino": viaje["destino"],
+                "valores": [],
+            })
+            grupo["valores"].append(porcentaje)
+
+    ranking = []
+
+    for grupo in grupos.values():
+        datos = grupo["valores"]
+        ranking.append({
+            "id_ruta": grupo["id_ruta"],
+            "origen": grupo["origen"],
+            "destino": grupo["destino"],
+            "viajes": len(datos),
+            "ocupacion_promedio": (
+                sum(datos) / len(datos)
+            ).quantize(Decimal("0.01")),
+            "muestra_insuficiente": len(datos) < 5,
+        })
+
+    ranking.sort(
+        key=lambda x: (-x["ocupacion_promedio"], x["id_ruta"])
+    )
+
+    despachados = sum(
+        viaje.get("estado") in ("EN_CURSO", "FINALIZADO")
+        for viaje in ocup
+    )
+
+    return {
+        "viajes_programados": len(ocup),
+        "viajes_despachados": despachados,
+        "cumplimiento_despacho": (
+            Decimal(100) * despachados / len(ocup)
+        ).quantize(Decimal("0.01")) if ocup else None,
+        "ocupacion_media": (
+            sum(valores) / len(valores)
+        ).quantize(Decimal("0.01")) if valores else None,
+        "ocupacion_mediana": _percentil_ocupacion(
+            valores, Decimal("0.5")
+        ),
+        "ocupacion_p90": _percentil_ocupacion(
+            valores, Decimal("0.9")
+        ),
+        "muestra": len(valores),
+        "muestra_insuficiente": len(valores) < 5,
+        "ocupacion_por_ruta": ranking,
+    }
+
+
 def indicadores_avanzados(
     db: Connection,
     desde: date,
@@ -207,6 +298,8 @@ def indicadores_avanzados(
     id_bus: int | None = None,
     id_conductor: int | None = None,
     agrupacion: Literal["dia", "semana", "mes"] | None = None,
+    estado_viaje: str | None = None,
+    estado_compra: str | None = None,
 ) -> IndicadoresOut:
     """Indicadores completos del período con la fórmula oficial de ingresos (A1).
 
@@ -225,15 +318,23 @@ def indicadores_avanzados(
     if desde > hasta:
         raise HTTPException(422, "Período inválido.")
 
+    filtros_estado = {}
+
+    if estado_viaje is not None:
+        filtros_estado["estado_viaje"] = estado_viaje
+
+    if estado_compra is not None:
+        filtros_estado["estado_compra"] = estado_compra
+
     # Cifras oficiales de ingresos (regla acordada con QA).
     ventas_brutas = repo.ventas_brutas_periodo(
-        db, desde, hasta, id_ruta, id_bus, id_conductor
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
     ) or Decimal(0)
-    cancelaciones_periodo = repo.cancelaciones_periodo(db, desde, hasta)
+    cancelaciones_periodo = repo.cancelaciones_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado)
     reembolsos = cancelaciones_periodo.get("reembolsos") or Decimal(0)
     ingresos_netos = ventas_brutas - reembolsos
     viajes_con_ventas = (
-        repo.viajes_con_ventas_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
+        repo.viajes_con_ventas_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado)
         or 0
     )
     ingreso_promedio = (
@@ -241,9 +342,13 @@ def indicadores_avanzados(
     )
 
     # Demanda y ocupación.
-    demanda = repo.demanda_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
+    demanda = repo.demanda_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado)
     vendidos = sum(r["vendidos"] for r in demanda)
-    ocup = repo.ocupacion_periodo(db, desde, hasta)
+
+    tiquetes_vendidos = repo.tiquetes_vendidos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
+    ocup = repo.ocupacion_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado)
     capacidad_total = sum(x["capacidad"] for x in ocup)
     ocupadas_total = sum(x["ocupadas"] for x in ocup)
     ocupacion_porcentaje = (
@@ -258,7 +363,8 @@ def indicadores_avanzados(
     # Cancelaciones.
     cancelaciones_count = cancelaciones_periodo.get("cancelaciones") or 0
     porcentaje_cancelaciones = (
-        Decimal(100) * cancelaciones_count / vendidos if vendidos else Decimal(0)
+        Decimal(100) * cancelaciones_count / tiquetes_vendidos
+        if tiquetes_vendidos else Decimal(0)
     )
 
     # Desgloses.
@@ -271,7 +377,7 @@ def indicadores_avanzados(
             "ingresos_netos": r.get("ingresos_netos", Decimal(0)),
             "vendidos": r.get("vendidos", 0),
         }
-        for r in repo.desglose_ventas_por_ruta(db, desde, hasta, id_bus, id_conductor)
+        for r in repo.desglose_ventas_por_ruta(db, desde, hasta, id_bus, id_conductor, id_ruta, **filtros_estado)
     ]
 
     desglose_temporal = []
@@ -285,7 +391,7 @@ def indicadores_avanzados(
                 "vendidos": r.get("vendidos", 0),
             }
             for r in repo.desglose_temporal_periodo(
-                db, desde, hasta, agrupacion, id_ruta, id_bus, id_conductor
+                db, desde, hasta, agrupacion, id_ruta, id_bus, id_conductor, **filtros_estado
             )
         ]
 
@@ -323,17 +429,246 @@ def indicadores_avanzados(
                 }
             )
 
+    demanda_horaria = repo.demanda_horaria_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
+
+    distribucion = repo.distribucion_reembolsos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
+
+    conteos = {
+        item["tramo"]: item
+        for item in distribucion
+    }
+
+    distribucion_reembolsos = [
+        {
+            "tramo": tramo,
+            "cantidad": conteos.get(tramo, {}).get("cantidad", 0),
+            "monto": conteos.get(tramo, {}).get("monto", Decimal(0)),
+        }
+        for tramo in ("90%", "50%", "0%")
+    ]
+
+    pagos = repo.embudo_pagos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
+
+    creadas = pagos["creadas"]
+    pagadas = pagos["pagadas"]
+
+    conversion = (
+        Decimal(100) * pagadas / creadas
+        if creadas else Decimal(0)
+    ).quantize(Decimal("0.01"))
+
+    embudo = [
+        {"etapa": "Compras creadas", "cantidad": creadas},
+        {"etapa": "Con intento de pago", "cantidad": pagos["con_intento"]},
+        {"etapa": "Compras pagadas", "cantidad": pagadas},
+    ]
+
+    pareto_rutas = []
+    acumulado = 0
+
+    rutas_ordenadas = sorted(
+        demanda,
+        key=lambda r: (
+            -r["vendidos"],
+            r.get("origen", ""),
+            r.get("destino", ""),
+        ),
+    )
+
+    if vendidos > 0:
+        for ruta in rutas_ordenadas[:10]:
+            acumulado += ruta["vendidos"]
+
+            porcentaje = (
+                Decimal(100) * acumulado / vendidos
+            ).quantize(Decimal("0.01"))
+
+            pareto_rutas.append({
+                "origen": ruta.get("origen", ""),
+                "destino": ruta.get("destino", ""),
+                "vendidos": ruta["vendidos"],
+                "acumulado": porcentaje,
+            })
+
+    extras_ventas = repo.estadisticas_ventas_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
+
+    extras_cancelaciones = repo.estadisticas_cancelaciones_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
+
+    estadisticas_pagos = extras_ventas["pagos"]
+    aprobados = estadisticas_pagos["aprobados"]
+    rechazados = estadisticas_pagos["rechazados"]
+
+    grupos_pasajeros = extras_ventas["pasajeros"]
+    total_compras = sum(x["compras"] for x in grupos_pasajeros)
+    total_pasajeros = sum(
+        x["pasajeros"] * x["compras"]
+        for x in grupos_pasajeros
+    )
+
+    extras_anticipacion = extras_cancelaciones["anticipacion"]
+
+    extras_clientes = repo.estadisticas_clientes_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
+
+    extras_asistente = repo.estadisticas_asistente_periodo(
+        db, desde, hasta
+    )
+
+    clientes = extras_clientes["resumen"]
+    recurrentes = extras_clientes["recurrencia"]
+    saldos = extras_clientes["saldos"]
+
+    uso_asistente = (
+        extras_asistente["uso"] if extras_asistente else {}
+    )
+    consultas_usuario = (
+        extras_asistente["distribucion"] if extras_asistente else {}
+    )
+    conversaciones = (
+        extras_asistente["conversaciones"] if extras_asistente else {}
+    )
+
+    from app.services.estadistica import describir
+
+    observaciones = repo.observaciones_estadisticas_periodo(
+        db,
+        desde,
+        hasta,
+        id_ruta,
+        id_bus,
+        id_conductor,
+        estado_viaje=estado_viaje,
+        estado_compra=estado_compra,
+        asistente_disponible=extras_asistente is not None,
+    )
+
+    observaciones["ocupacion_viaje"] = [
+        Decimal(100) * Decimal(v["ocupadas"])
+        / Decimal(v["capacidad"])
+        for v in ocup
+        if v["capacidad"] > 0
+    ]
+
+    descriptivas = {
+        nombre: describir(valores)
+        if valores is not None else None
+        for nombre, valores in observaciones.items()
+    }
+
     return IndicadoresOut(
+        estadisticas_descriptivas=descriptivas,
+        estadisticas_clientes={
+            "activos": clientes["activos"],
+            "compras_pagadas": clientes["compras_pagadas"],
+            "compras_promedio": clientes["compras_promedio"],
+            "compras_mediana": clientes["compras_mediana"],
+            "distribucion_compras": extras_clientes["distribucion"],
+            "recurrencia": (
+                Decimal(100) * recurrentes["recurrentes"]
+                / recurrentes["muestra"]
+            ).quantize(Decimal("0.01"))
+                if recurrentes["muestra"] else None,
+            "muestra_recurrencia": recurrentes["muestra"],
+            "nuevos": extras_clientes["nuevos"],
+            "puntos_otorgados": clientes["puntos_otorgados"],
+            "puntos_promedio_compra": (
+                Decimal(clientes["puntos_otorgados"])
+                / clientes["compras_pagadas"]
+            ).quantize(Decimal("0.01"))
+                if clientes["compras_pagadas"] else None,
+            "saldo_puntos_total": saldos["total"],
+            "saldo_puntos_media": saldos["media"],
+            "saldo_puntos_mediana": saldos["mediana"],
+            "muestra_saldos": saldos["muestra"],
+            "muestra_insuficiente": clientes["activos"] < 5,
+        },
+        estadisticas_asistente={
+            "solicitudes": uso_asistente["solicitudes"],
+            "consultas": uso_asistente["consultas"],
+            "rechazadas": uso_asistente["rechazadas"],
+            "usuarios_unicos": uso_asistente["usuarios"],
+            "consultas_media": consultas_usuario["media"],
+            "consultas_mediana": consultas_usuario["mediana"],
+            "consultas_p90": consultas_usuario["p90"],
+            "tasa_limite": (
+                Decimal(100) * uso_asistente["rechazadas"]
+                / uso_asistente["solicitudes"]
+            ).quantize(Decimal("0.01"))
+                if uso_asistente["solicitudes"] else None,
+            "conversaciones": conversaciones["conversaciones"],
+            "mensajes": conversaciones["mensajes"],
+            "mensajes_promedio": conversaciones["mensajes_promedio"],
+            "muestra_insuficiente": uso_asistente["usuarios"] < 5,
+        } if extras_asistente is not None else None,
+        estadisticas_ventas={
+            "pasajeros_promedio": (
+                Decimal(total_pasajeros) / total_compras
+            ).quantize(Decimal("0.01")) if total_compras else None,
+            "pasajeros_por_compra": grupos_pasajeros,
+            "categorias": extras_ventas["categorias"],
+            "pagos_aprobados": aprobados,
+            "pagos_rechazados": rechazados,
+            "tasa_aprobacion": (
+                Decimal(100) * aprobados / (aprobados + rechazados)
+            ).quantize(Decimal("0.01"))
+                if aprobados + rechazados else None,
+            "tiempo_pago_media": estadisticas_pagos["tiempo_medio"],
+            "tiempo_pago_mediana": estadisticas_pagos["tiempo_mediana"],
+            "tiempo_pago_p90": estadisticas_pagos["tiempo_p90"],
+            "muestra_tiempo_pago": estadisticas_pagos["muestra_tiempo"],
+            "muestra_insuficiente": (
+                estadisticas_pagos["muestra_tiempo"] < 5
+            ),
+            "compras_pendientes": extras_ventas["pendientes"],
+        },
+        estadisticas_cancelaciones={
+            "porcentaje_reembolsos": (
+                Decimal(100) * reembolsos / ventas_brutas
+            ).quantize(Decimal("0.01")) if ventas_brutas else None,
+            "anticipacion_media": extras_anticipacion["media"],
+            "anticipacion_mediana": extras_anticipacion["mediana"],
+            "anticipacion_p90": extras_anticipacion["p90"],
+            "muestra": extras_anticipacion["muestra"],
+            "muestra_insuficiente": extras_anticipacion["muestra"] < 5,
+            "por_ruta": extras_cancelaciones["rutas"],
+            "recientes": extras_cancelaciones["recientes"],
+        },
+        operacion=_estadisticas_operacion(ocup),
+        ticket_promedio=(
+            ventas_brutas / tiquetes_vendidos
+        ).quantize(Decimal("0.01")) if tiquetes_vendidos else None,
+        pareto_rutas=pareto_rutas,
+        tiquetes_vendidos=tiquetes_vendidos,
+        compras_creadas=creadas,
+        compras_pagadas=pagadas,
+        conversion_compras=conversion,
+        embudo_pagos=embudo,
+        distribucion_reembolsos=distribucion_reembolsos,
+        demanda_horaria=demanda_horaria,
+        capacidad_total=capacidad_total,
+        asientos_ocupados=ocupadas_total,
+        ocupacion_por_viaje=ocup,
         ventas_brutas=ventas_brutas,
         reembolsos=reembolsos,
         ingresos_netos=ingresos_netos,
-        ingreso_promedio_por_viaje=ingreso_promedio,
+        ingreso_promedio_por_viaje=ingreso_promedio.quantize(Decimal("0.01")),
         vendidos=vendidos,
-        ocupacion_porcentaje=ocupacion_porcentaje,
+        ocupacion_porcentaje=ocupacion_porcentaje.quantize(Decimal("0.01")),
         viajes_proximos=viajes_proximos,
         baja_ocupacion=baja_ocupacion,
         cancelaciones=cancelaciones_count,
-        porcentaje_cancelaciones=porcentaje_cancelaciones,
+        porcentaje_cancelaciones=porcentaje_cancelaciones.quantize(Decimal("0.01")),
         demanda_por_ruta=demanda_por_ruta,
         desglose_temporal=desglose_temporal,
         calidad_datos=calidad,

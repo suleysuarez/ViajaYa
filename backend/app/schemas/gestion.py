@@ -273,7 +273,7 @@ class CalidadDatosOut(BaseModel):
     )
     D4: int = Field(
         ge=0,
-        description="Tiquetes cancelados (reservas confirmadas anuladas).",
+        description="Tiquetes cancelados con reservas que siguen confirmadas.",
     )
     D5: int = Field(
         ge=0,
@@ -345,6 +345,200 @@ class DesgloseEntidadItem(BaseModel):
     vendidos: int = Field(ge=0, description="Tiquetes activos vendidos de la entidad.")
 
 
+class OcupacionViajeOut(BaseModel):
+    id_viaje: int
+    capacidad: int = Field(ge=0)
+    ocupadas: int = Field(ge=0)
+    proximo: bool
+
+
+class DemandaHorariaOut(BaseModel):
+    dia: int = Field(ge=1, le=7)
+    hora: int = Field(ge=0, le=23)
+    vendidos: int = Field(ge=0)
+
+
+class DistribucionReembolsoOut(BaseModel):
+    tramo: Literal["90%", "50%", "0%"]
+    cantidad: int = Field(ge=0)
+    monto: Decimal = Decimal(0)
+
+
+class EtapaPagoOut(BaseModel):
+    etapa: str
+    cantidad: int = Field(ge=0)
+
+
+class ParetoRutaOut(BaseModel):
+    origen: str
+    destino: str
+    vendidos: int = Field(ge=0)
+    acumulado: Decimal = Field(
+        ge=0, le=100, max_digits=5, decimal_places=2,
+    )
+
+
+class OcupacionRutaOut(BaseModel):
+    id_ruta: int
+    origen: str
+    destino: str
+    viajes: int = Field(ge=0)
+    ocupacion_promedio: Decimal | None = None
+    muestra_insuficiente: bool
+
+
+class EstadisticasOperacionOut(BaseModel):
+    viajes_programados: int = 0
+    viajes_despachados: int = 0
+    cumplimiento_despacho: Decimal | None = None
+    ocupacion_media: Decimal | None = None
+    ocupacion_mediana: Decimal | None = None
+    ocupacion_p90: Decimal | None = None
+    muestra: int = 0
+    muestra_insuficiente: bool = True
+    ocupacion_por_ruta: list[OcupacionRutaOut] = Field(
+        default_factory=list,
+    )
+
+
+class PasajerosCompraOut(BaseModel):
+    pasajeros: int
+    compras: int
+
+
+class CategoriaVentaOut(BaseModel):
+    categoria: str
+    cantidad: int
+    recargo_promedio: Decimal | None = None
+
+
+class CompraPendienteOut(BaseModel):
+    estado: str
+    cantidad: int
+    valor: Decimal
+    antiguedad_horas: Decimal | None = None
+
+
+class EstadisticasVentasOut(BaseModel):
+    pasajeros_promedio: Decimal | None = None
+    pasajeros_por_compra: list[PasajerosCompraOut] = Field(
+        default_factory=list,
+    )
+    categorias: list[CategoriaVentaOut] = Field(
+        default_factory=list,
+    )
+    pagos_aprobados: int = 0
+    pagos_rechazados: int = 0
+    tasa_aprobacion: Decimal | None = None
+    tiempo_pago_media: Decimal | None = None
+    tiempo_pago_mediana: Decimal | None = None
+    tiempo_pago_p90: Decimal | None = None
+    muestra_tiempo_pago: int = 0
+    muestra_insuficiente: bool = True
+    compras_pendientes: list[CompraPendienteOut] = Field(
+        default_factory=list,
+    )
+
+
+class CancelacionesRutaOut(BaseModel):
+    id_ruta: int
+    origen: str
+    destino: str
+    cantidad: int
+    monto: Decimal
+
+
+class CancelacionRecienteOut(BaseModel):
+    id_cancelacion: int
+    fecha_cancelacion: datetime
+    horas_anticipacion: int
+    porcentaje_reembolso: int
+    monto_reembolso: Decimal
+    id_ruta: int
+    origen: str
+    destino: str
+
+
+class EstadisticasCancelacionesOut(BaseModel):
+    porcentaje_reembolsos: Decimal | None = None
+    anticipacion_media: Decimal | None = None
+    anticipacion_mediana: Decimal | None = None
+    anticipacion_p90: Decimal | None = None
+    muestra: int = 0
+    muestra_insuficiente: bool = True
+    por_ruta: list[CancelacionesRutaOut] = Field(
+        default_factory=list,
+    )
+    recientes: list[CancelacionRecienteOut] = Field(
+        default_factory=list,
+    )
+
+
+class ComprasClienteOut(BaseModel):
+    compras: int
+    clientes: int
+
+
+class EstadisticasClientesOut(BaseModel):
+    activos: int = 0
+    compras_pagadas: int = 0
+    compras_promedio: Decimal | None = None
+    compras_mediana: Decimal | None = None
+    distribucion_compras: list[ComprasClienteOut] = Field(
+        default_factory=list,
+    )
+    recurrencia: Decimal | None = None
+    muestra_recurrencia: int = 0
+    nuevos: int = 0
+    puntos_otorgados: int = 0
+    puntos_promedio_compra: Decimal | None = None
+    saldo_puntos_total: int = 0
+    saldo_puntos_media: Decimal | None = None
+    saldo_puntos_mediana: Decimal | None = None
+    muestra_saldos: int = 0
+    muestra_insuficiente: bool = True
+
+
+class EstadisticasAsistenteOut(BaseModel):
+    solicitudes: int = 0
+    consultas: int = 0
+    rechazadas: int = 0
+    usuarios_unicos: int = 0
+    consultas_media: Decimal | None = None
+    consultas_mediana: Decimal | None = None
+    consultas_p90: Decimal | None = None
+    tasa_limite: Decimal | None = None
+    conversaciones: int = 0
+    mensajes: int = 0
+    mensajes_promedio: Decimal | None = None
+    muestra_insuficiente: bool = True
+    retencion_horas: int = 24
+    alcance: str = "GLOBAL"
+    historial_limitado: bool = True
+
+
+class IntervaloHistogramaOut(BaseModel):
+    desde: Decimal
+    hasta: Decimal
+    cantidad: int = Field(ge=0)
+
+
+class EstadisticaDescriptivaOut(BaseModel):
+    n: int = Field(ge=0)
+    media: Decimal | None = None
+    mediana: Decimal | None = None
+    desviacion_estandar: Decimal | None = None
+    minimo: Decimal | None = None
+    maximo: Decimal | None = None
+    p25: Decimal | None = None
+    p75: Decimal | None = None
+    p90: Decimal | None = None
+    muestra_insuficiente: bool = True
+    histograma: list[IntervaloHistogramaOut] = Field(
+        default_factory=list,
+    )
+
+
 class IndicadoresOut(BaseModel):
     """Respuesta completa de indicadores del período (GET /venta/admin/indicadores).
 
@@ -394,6 +588,32 @@ class IndicadoresOut(BaseModel):
         description="Viajes con ocupación por debajo del umbral configurado.",
     )
 
+    tiquetes_vendidos: int = Field(ge=0)
+    ticket_promedio: Decimal | None = None
+    estadisticas_descriptivas: dict[
+        str, EstadisticaDescriptivaOut | None
+    ] = Field(default_factory=dict)
+
+    estadisticas_clientes: EstadisticasClientesOut = Field(
+        default_factory=EstadisticasClientesOut,
+    )
+    estadisticas_asistente: EstadisticasAsistenteOut | None = None
+    estadisticas_ventas: EstadisticasVentasOut = Field(
+        default_factory=EstadisticasVentasOut,
+    )
+    estadisticas_cancelaciones: EstadisticasCancelacionesOut = Field(
+        default_factory=EstadisticasCancelacionesOut,
+    )
+    operacion: EstadisticasOperacionOut = Field(
+        default_factory=EstadisticasOperacionOut,
+    )
+
+    capacidad_total: int = Field(ge=0)
+    asientos_ocupados: int = Field(ge=0)
+    ocupacion_por_viaje: list[OcupacionViajeOut] = Field(
+        default_factory=list,
+    )
+
     # Cancelaciones.
     cancelaciones: int = Field(ge=0, description="Número de cancelaciones en el período.")
     porcentaje_cancelaciones: Decimal = Field(
@@ -403,6 +623,27 @@ class IndicadoresOut(BaseModel):
     )
 
     # Desgloses.
+    pareto_rutas: list[ParetoRutaOut] = Field(
+        default_factory=list,
+    )
+
+    compras_creadas: int = Field(ge=0)
+    compras_pagadas: int = Field(ge=0)
+    conversion_compras: Decimal = Field(
+        ge=0, le=100, max_digits=5, decimal_places=2,
+    )
+    embudo_pagos: list[EtapaPagoOut] = Field(
+        default_factory=list,
+    )
+
+    distribucion_reembolsos: list[DistribucionReembolsoOut] = Field(
+        default_factory=list,
+    )
+
+    demanda_horaria: list[DemandaHorariaOut] = Field(
+        default_factory=list,
+    )
+
     demanda_por_ruta: list[DesgloseEntidadItem] = Field(
         default_factory=list,
         description="Vendidos agrupados por ruta de origen-destino.",

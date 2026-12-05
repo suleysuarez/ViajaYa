@@ -1,4 +1,4 @@
-﻿import { money } from '../utils/format'
+import { money } from '../utils/format'
 
 type TrendPoint = {
   periodo: string
@@ -247,7 +247,7 @@ function PaymentFunnel({ data }: { data?: PaymentStage[] }) {
 export function IndicadoresGraficas({
   metrics,
 }: {
-  metrics?: AdvancedMetrics
+  metrics?: Partial<AdvancedMetrics>
 }) {
   return (
     <div className="a1-chart-grid">

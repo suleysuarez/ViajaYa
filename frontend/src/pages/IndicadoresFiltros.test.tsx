@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -34,15 +34,23 @@ beforeEach(() => {
 })
 
 async function openFilters() {
-  render(<IndicadoresFiltros token={token} />)
+  const onApply = vi.fn()
+
+  render(
+    <IndicadoresFiltros token={token} onApply={onApply} />
+  )
 
   fireEvent.click(screen.getByRole('button', {
     name: /Filtros avanzados/i,
   }))
 
   await waitFor(() => {
-    expect(screen.getByLabelText('Ruta')).toBeEnabled()
+    expect(screen.getByRole('option', {
+      name: /Pamplona/,
+    })).toBeInTheDocument()
   })
+
+  return onApply
 }
 
 describe('A1 - Filtros avanzados', () => {
@@ -66,24 +74,33 @@ describe('A1 - Filtros avanzados', () => {
       .toBeInTheDocument()
   })
 
-  it('permite seleccionar y limpiar filtros', async () => {
+  it('habilita los filtros de estado', async () => {
     await openFilters()
 
-    const route = screen.getByLabelText('Ruta')
-    const bus = screen.getByLabelText('Bus')
+    for (const label of [
+      'Estado del viaje',
+      'Estado de compra',
+    ]) {
+      expect(screen.getByLabelText(label)).toBeEnabled()
+    }
 
-    fireEvent.change(route, { target: { value: '1' } })
-    fireEvent.change(bus, { target: { value: '1' } })
+    expect(screen.getByLabelText('Agrupar por')).toBeEnabled()
+  })
 
-    expect(route).toHaveValue('1')
-    expect(bus).toHaveValue('1')
+  it('permite limpiar la agrupacion', async () => {
+    await openFilters()
+
+    const group = screen.getByLabelText('Agrupar por')
+
+    fireEvent.change(group, {
+      target: { value: 'mes' },
+    })
 
     fireEvent.click(screen.getByRole('button', {
       name: /Limpiar filtros/i,
     }))
 
-    expect(route).toHaveValue('')
-    expect(bus).toHaveValue('')
+    expect(group).toHaveValue('dia')
   })
 
   it('permite cambiar la agrupacion', async () => {
@@ -96,8 +113,34 @@ describe('A1 - Filtros avanzados', () => {
     expect(group).toHaveValue('mes')
   })
 
-  it('mantiene deshabilitada la aplicacion de filtros', async () => {
-    await openFilters()
+  it('aplica la agrupacion seleccionada', async () => {
+    const onApply = await openFilters()
+
+    fireEvent.change(screen.getByLabelText('Agrupar por'), {
+      target: { value: 'semana' },
+    })
+
+    fireEvent.click(screen.getByRole('button', {
+      name: /Aplicar filtros/i,
+    }))
+
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({ agrupacion: 'semana' })
+    )
+  })
+
+  it('deshabilita aplicar mientras se cargan indicadores', () => {
+    render(
+      <IndicadoresFiltros
+        token={token}
+        onApply={vi.fn()}
+        busy
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', {
+      name: /Filtros avanzados/i,
+    }))
 
     expect(screen.getByRole('button', {
       name: /Aplicar filtros/i,
@@ -113,4 +156,66 @@ describe('A1 - Filtros avanzados', () => {
 
     expect(screen.queryByLabelText('Ruta')).not.toBeInTheDocument()
   })
+})
+
+
+
+it('aplica los filtros de ruta bus y conductor', async () => {
+  const onApply = await openFilters()
+
+  for (const label of ['Ruta', 'Bus', 'Conductor']) {
+    const select = screen.getByLabelText(label)
+    expect(select).toBeEnabled()
+    fireEvent.change(select, { target: { value: '1' } })
+  }
+
+  fireEvent.click(screen.getByRole('button', {
+    name: /Aplicar filtros/i,
+  }))
+
+  expect(onApply).toHaveBeenCalledWith(
+    expect.objectContaining({
+      id_ruta: '1',
+      id_bus: '1',
+      id_conductor: '1',
+    })
+  )
+
+  fireEvent.click(screen.getByRole('button', {
+    name: /Limpiar filtros/i,
+  }))
+
+  expect(onApply).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      id_ruta: '',
+      id_bus: '',
+      id_conductor: '',
+      agrupacion: 'dia',
+    })
+  )
+})
+
+
+
+it('aplica los estados de viaje y compra', async () => {
+  const onApply = await openFilters()
+
+  fireEvent.change(screen.getByLabelText('Estado del viaje'), {
+    target: { value: 'FINALIZADO' },
+  })
+
+  fireEvent.change(screen.getByLabelText('Estado de compra'), {
+    target: { value: 'PAGADA' },
+  })
+
+  fireEvent.click(screen.getByRole('button', {
+    name: /Aplicar filtros/i,
+  }))
+
+  expect(onApply).toHaveBeenCalledWith(
+    expect.objectContaining({
+      estado_viaje: 'FINALIZADO',
+      estado_compra: 'PAGADA',
+    })
+  )
 })

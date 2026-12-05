@@ -1,10 +1,16 @@
+import { IndicadoresHistogramas } from './IndicadoresHistogramas'
 import { IndicadoresViajes } from './IndicadoresViajes'
+import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
-import { IndicadoresFiltros } from './IndicadoresFiltros'
-import type { Token } from '../services/api'
+import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
+import { apiBase, type Token } from '../services/api'
+import { indicatorsPath } from '../utils/adminIndicators'
+import { Download } from 'lucide-react'
 import { IndicadoresAlertas } from './IndicadoresAlertas'
 import { IndicadoresGraficas } from './IndicadoresGraficas'
+import { IndicadoresEstadisticas } from './IndicadoresEstadisticas'
+import { IndicadoresTablas } from './IndicadoresTablas'
 
 import {
   Banknote,
@@ -24,19 +30,7 @@ import {
 
 import { money, day } from '../utils/format'
 
-type MetricRow = Record<string, string | number>
-
-type DashboardMetrics = {
-  demanda: {
-    origen: string
-    destino: string
-    vendidos: number
-  }[]
-
-  ocupacion_por_viaje: MetricRow[]
-
-  [key: string]: unknown
-}
+type DashboardMetrics = AdminIndicators
 
 /* =========================================
    MENU LATERAL ADMINISTRATIVO
@@ -154,18 +148,60 @@ export function AdminNavigation({
 
 const primary = [
   {
-    key: 'ingresos',
+    key: 'ingresos_netos',
     label: 'Ingresos netos',
     icon: Banknote,
     format: 'money',
     tone: 'blue',
   },
   {
-    key: 'vendidos',
+    key: 'tiquetes_vendidos',
     label: 'Tiquetes vendidos',
     icon: Ticket,
     format: 'number',
     tone: 'blue',
+  },
+  {
+    key: 'ocupacion_media',
+    label: 'Ocupaci\u00f3n promedio',
+    icon: Bus,
+    format: 'percent',
+    tone: 'blue',
+  },
+  {
+    key: 'porcentaje_cancelaciones',
+    label: 'Tasa de cancelaci\u00f3n',
+    icon: Ban,
+    format: 'percent',
+    tone: 'red',
+  },
+  {
+    key: 'conversion_compras',
+    label: 'Conversi\u00f3n de compras',
+    icon: Percent,
+    format: 'percent',
+    tone: 'blue',
+  },
+  {
+    key: 'ticket_promedio',
+    label: 'Ticket promedio',
+    icon: Wallet,
+    format: 'money',
+    tone: 'neutral',
+  },
+] as const
+
+/* =========================================
+   INDICADORES SECUNDARIOS
+   ========================================= */
+
+const secondary = [
+  {
+    key: 'ventas_brutas',
+    label: 'Ventas brutas',
+    icon: Banknote,
+    format: 'money',
+    tone: 'neutral',
   },
   {
     key: 'reembolsos',
@@ -181,16 +217,9 @@ const primary = [
     format: 'number',
     tone: 'red',
   },
-] as const
-
-/* =========================================
-   INDICADORES SECUNDARIOS
-   ========================================= */
-
-const secondary = [
   {
     key: 'ocupacion_porcentaje',
-    label: 'Ocupación promedio',
+    label: 'Ocupación ponderada',
     icon: Bus,
     format: 'percent',
     tone: 'blue',
@@ -208,13 +237,6 @@ const secondary = [
     icon: ChartColumn,
     format: 'number',
     tone: 'neutral',
-  },
-  {
-    key: 'porcentaje_cancelaciones',
-    label: 'Tasa de cancelación',
-    icon: Percent,
-    format: 'percent',
-    tone: 'red',
   },
   {
     key: 'ingreso_promedio_por_viaje',
@@ -262,13 +284,31 @@ function MetricCard({
 
   const Icon = item.icon
 
-  const value = num(metrics[item.key])
+  const raw = item.key === 'ocupacion_media'
+    ? metrics.operacion?.ocupacion_media
+    : metrics[item.key]
+
+  const value = num(raw)
+
+  const notApplicable =
+    raw == null ||
+    (item.key === 'porcentaje_cancelaciones' &&
+      metrics.tiquetes_vendidos === 0) ||
+    (item.key === 'conversion_compras' &&
+      metrics.compras_creadas === 0) ||
+    (item.key === 'ocupacion_porcentaje' &&
+      metrics.capacidad_total === 0)
 
   const display =
-    item.format === 'money'
-      ? money(value)
-      : count(value) +
-        (item.format === 'percent' ? ' %' : '')
+    notApplicable
+      ? 'No aplica'
+      : item.format === 'money'
+        ? money(value)
+        : item.format === 'percent'
+          ? value.toLocaleString('es-CO', {
+              maximumFractionDigits: 2,
+            }) + ' %'
+          : count(value)
 
   return (
 
@@ -292,6 +332,10 @@ function MetricCard({
         <small>{item.label}</small>
 
         <strong>{display}</strong>
+        {item.key === 'ocupacion_media' &&
+          metrics.operacion?.muestra_insuficiente && (
+            <small>Muestra insuficiente</small>
+        )}
 
       </div>
 
@@ -313,6 +357,8 @@ type DashboardProps = {
 
   setFrom: (value: string) => void
   setUntil: (value: string) => void
+  indicatorFilters: IndicatorFilters
+  setIndicatorFilters: (value: IndicatorFilters) => void
 
   busy: boolean
   error: string
@@ -331,6 +377,8 @@ export function AdminDashboard({
   until,
   setFrom,
   setUntil,
+  indicatorFilters,
+  setIndicatorFilters,
   busy,
   error,
   refresh,
@@ -339,6 +387,71 @@ export function AdminDashboard({
   const [section, setSection] = useState<
     'resumen' | 'analisis' | 'alertas'
   >('resumen')
+
+  const [exporting, setExporting] = useState('')
+  const [exportError, setExportError] = useState('')
+
+  async function exportIndicators(format: 'pdf' | 'xlsx') {
+    if (exporting || busy || !metrics || error) return
+
+    setExporting(format)
+    setExportError('')
+
+    try {
+      const jwt = await token()
+
+      if (!jwt) throw new Error('Inicia sesion nuevamente.')
+      if (!apiBase) throw new Error('Backend no configurado.')
+
+      const path = indicatorsPath({
+        desde: from,
+        hasta: until,
+        ...indicatorFilters,
+      }).replace(
+        '/indicadores?',
+        '/indicadores/exportar?',
+      )
+
+      const response = await fetch(
+        apiBase + path + '&formato=' + format,
+        {
+          headers: { Authorization: 'Bearer ' + jwt },
+          cache: 'no-store',
+        },
+      )
+
+      if (!response.ok) {
+        throw new Error('No se pudo generar el informe.')
+      }
+
+      const expected = format === 'pdf'
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+      if (!response.headers.get('Content-Type')?.includes(expected)) {
+        throw new Error('El servidor no devolvio un archivo valido.')
+      }
+
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+
+      link.href = url
+      link.download =
+        'ViajaYa-Indicadores-' + from + '-' + until + '.' + format
+
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (e) {
+      setExportError(
+        e instanceof Error ? e.message : 'Error de exportacion.'
+      )
+    } finally {
+      setExporting('')
+    }
+  }
 
   const today = day()
 
@@ -544,7 +657,36 @@ export function AdminDashboard({
 
       </section>
 
-      <IndicadoresFiltros token={token} />
+      <IndicadoresFiltros
+        token={token}
+        applied={indicatorFilters}
+        onApply={setIndicatorFilters}
+        busy={busy}
+      />
+
+      <div className="a1-export-actions">
+        <button
+          type="button"
+          className="gestion-secondary"
+          disabled={busy || !!exporting || !metrics || !!error}
+          onClick={() => void exportIndicators('xlsx')}
+        >
+          <Download size={17} />
+          {exporting === 'xlsx' ? 'Generando...' : 'Exportar Excel'}
+        </button>
+
+        <button
+          type="button"
+          className="gestion-secondary"
+          disabled={busy || !!exporting || !metrics || !!error}
+          onClick={() => void exportIndicators('pdf')}
+        >
+          <Download size={17} />
+          {exporting === 'pdf' ? 'Generando...' : 'Exportar PDF'}
+        </button>
+
+        {exportError && <p role="alert">{exportError}</p>}
+      </div>
 
       {/* MOSTRAR INDICADORES REALES */}
 
@@ -576,11 +718,26 @@ export function AdminDashboard({
           )}
 
           {section === 'analisis' && (
-            <IndicadoresGraficas />
+            <>
+            <IndicadoresGraficas
+              metrics={{
+                tendencia: metrics.desglose_temporal.map(item => ({
+                  periodo: item.periodo,
+                  ingresos: Number(item.ingresos_netos),
+                })),
+                demandaHoraria: metrics.demanda_horaria,
+                reembolsos: metrics.distribucion_reembolsos,
+                pagos: metrics.embudo_pagos,
+              }}
+            />
+            <IndicadoresEstadisticas metrics={metrics} />
+            <IndicadoresHistogramas metrics={metrics} />
+            <IndicadoresTablas metrics={metrics} />
+            </>
           )}
 
           {section === 'alertas' && (
-            <IndicadoresAlertas />
+            <IndicadoresAlertas metrics={metrics.calidad_datos} />
           )}
         </>
 
@@ -600,40 +757,19 @@ function DashboardContent({
   metrics: DashboardMetrics
 }) {
 
-  /* ORDENAR DEMANDA POR RUTA */
 
+  const rate = num(metrics.ocupacion_porcentaje)
 
-  /* CALCULAR OCUPACION REAL */
+  const total = metrics.capacidad_total
+  const occupied = metrics.asientos_ocupados
+  const free = Math.max(0, total - occupied)
 
-  const total =
-    metrics.ocupacion_por_viaje.reduce(
-      (sum, v) => sum + num(v.capacidad),
-      0,
-    )
-
-  const occupied =
-    metrics.ocupacion_por_viaje.reduce(
-      (sum, v) => sum + num(v.ocupadas),
-      0,
-    )
-
-  const rate =
-    total > 0
-
-      ? Math.min(
-          100,
-          Math.max(
-            0,
-            (occupied / total) * 100,
-          ),
-        )
-
-      : 0
-
-  const free = Math.max(
-    0,
-    total - occupied,
-  )
+  const routes = metrics.pareto_rutas.map(route => ({
+    origen: route.origen,
+    destino: route.destino,
+    vendidos: route.vendidos,
+    acumulado: Number(route.acumulado),
+  }))
 
   return (
 
@@ -665,7 +801,7 @@ function DashboardContent({
 
         {/* DEMANDA POR RUTA */}
 
-        <IndicadoresPareto data={metrics.demanda} />
+        <IndicadoresPareto data={routes} />
 
         {/* =====================================
             OCUPACION DE BUSES
@@ -692,97 +828,56 @@ function DashboardContent({
 
           </div>
 
+
           <div className="gestion-occupancy">
-
-            {/* GRAFICO CIRCULAR */}
-
             <div
               className="gestion-ring"
-
               style={{
                 background: `conic-gradient(
-                  #4d8eb5 0% ${rate}%,
-                  #dce8ef ${rate}% 100%
+                  #4d8eb5 0% ${Math.min(100, Math.max(0, rate))}%,
+                  #dce8ef ${Math.min(100, Math.max(0, rate))}% 100%
                 )`,
               }}
             >
-
               <div>
-
-                <strong>
-
-                  {total
-                    ? count(rate) + ' %'
-                    : '—'}
-
+                <strong>{total > 0
+                  ? rate.toLocaleString('es-CO', {
+                      maximumFractionDigits: 2,
+                    }) + ' %'
+                  : '\u2014'}
                 </strong>
-
-                <small>
-
-                  {total
-                    ? 'Ocupación'
-                    : 'Sin viajes'}
-
-                </small>
-
+                <small>Ocupaci&oacute;n ponderada</small>
               </div>
-
             </div>
 
-            {/* LEYENDA DE OCUPACION */}
-
             <div className="gestion-ring-legend">
-
               <span>
-
                 <i className="gestion-dot occupied" />
-
                 Asientos ocupados
-
-                <strong>
-                  {count(occupied)}
-                </strong>
-
+                <strong>{count(occupied)}</strong>
               </span>
 
               <span>
-
                 <i className="gestion-dot" />
-
                 Sin tiquete activo
-
-                <strong>
-                  {count(free)}
-                </strong>
-
+                <strong>{count(free)}</strong>
               </span>
 
               <span className="gestion-capacity">
-
                 Capacidad total
-
-                <strong>
-                  {count(total)}
-                </strong>
-
+                <strong>{count(total)}</strong>
               </span>
-
             </div>
-
           </div>
 
-          {!total && (
+          <IndicadoresViajes
+            data={metrics.ocupacion_por_viaje.map(v => ({
+              id_viaje: v.id_viaje,
+              capacidad: v.capacidad,
+              ocupadas: v.ocupadas,
+            }))}
+          />
 
-            <p className="gestion-chart-note">
-
-              Amplía el período para consultar
-              la ocupación de otros viajes.
-
-            </p>
-
-          )}
-
-        <IndicadoresViajes data={metrics.ocupacion_por_viaje} />
 
         </section>
 
