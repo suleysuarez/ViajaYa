@@ -159,7 +159,7 @@ def consultar_cupo(db: Connection, solicitante: Solicitante) -> dict:
     usadas_dia = uso_repo.contar_dia(db, solicitante.clave, inicio_dia)
     modo = _modo_para(db, solicitante.tipo_bd, inicio_dia)
 
-    return _armar_cupo(
+    cupo = _armar_cupo(
         solicitante.tipo,
         hora_info["usadas"],
         hora_info["primera"],
@@ -167,6 +167,8 @@ def consultar_cupo(db: Connection, solicitante: Solicitante) -> dict:
         actual,
         modo,
     )
+    cupo["tokens"] = consultar_tokens(db, solicitante)
+    return cupo
 
 
 def _registrar_rechazo_aislado(
@@ -327,6 +329,13 @@ def obtener_resumen_admin(db: Connection) -> dict:
     datos = uso_repo.resumen_dia(db, inicio_dia)
 
     total_modelo = datos["modelo_publico"] + datos["modelo_registrado"]
+    total_tokens = datos["tokens_publico"] + datos["tokens_registrado"]
+    restante_tokens_publico = max(
+        0, settings.asistente_presupuesto_tokens_dia_publico - datos["tokens_publico"]
+    )
+    restante_tokens_total = max(
+        0, settings.asistente_presupuesto_tokens_dia_total - total_tokens
+    )
     restante_publico = max(
         0, settings.asistente_presupuesto_diario_publico - datos["modelo_publico"]
     )
@@ -346,6 +355,15 @@ def obtener_resumen_admin(db: Connection) -> dict:
         "presupuesto_restante": {
             "publico": restante_publico,
             "total": restante_total,
+        },
+        "tokens_consumidos": {
+            "VISITANTE": datos["tokens_publico"],
+            "REGISTRADO": datos["tokens_registrado"],
+            "TOTAL": total_tokens,
+        },
+        "presupuesto_tokens_restante": {
+            "publico": restante_tokens_publico,
+            "total": restante_tokens_total,
         },
         "rechazadas_por_limite": {
             "VISITANTE": datos["rechazadas_publico"],
