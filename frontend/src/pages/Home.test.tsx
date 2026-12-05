@@ -66,7 +66,7 @@ describe('Home: presentación', () => {
     setup()
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Tu próximo viaje\s*empieza aquí\./)
-    expect(screen.queryByText('Transporte intermunicipal')).not.toBeInTheDocument()
+    expect(screen.getByText('Transporte intermunicipal')).toBeInTheDocument()
     expect(screen.queryByText(/Encuentra rutas, compara horarios/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Busca tu viaje/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Descubre tu próximo destino' })).toBeInTheDocument()
@@ -217,14 +217,14 @@ describe('Home: búsqueda con la API', () => {
     expect(choose).toHaveBeenCalledWith(t)
   })
 
-  it('carga las ciudades sugeridas desde la API', async () => {
+  it('muestra sugerencias de ciudades filtradas al enfocar el origen', async () => {
     mocks.cities.mockResolvedValue(['Bogotá', 'Cali'])
-    const { container } = render(
-      <Home choose={() => {}} />,
-    )
+    render(<Home choose={() => {}} />)
 
-    await waitFor(() =>
-      expect(container.querySelectorAll('#ciudades option')).toHaveLength(2),
-    )
+    const origin = screen.getByLabelText(/Origen/)
+    fireEvent.focus(origin)
+
+    expect(await screen.findByRole('option', { name: /Bogotá/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Cali/ })).toBeInTheDocument()
   })
 })

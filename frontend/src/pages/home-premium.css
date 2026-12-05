@@ -1516,3 +1516,230 @@
     border-radius: 14px;
   }
 }
+
+
+/* =========================================
+   HOME HERO + AUTOCOMPLETE DE CIUDADES
+   ========================================= */
+
+/* From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/ordinary-impala-4
+   MIT License, Copyright (c) adamgiebl (Adam Giebl) */
+
+/* Encuadre del fondo: se prioriza que el autobús quede completo. */
+#contenido:has(.home-shell) {
+  --home-hero-height: clamp(620px, 55vw, 740px);
+}
+#contenido:has(.home-shell)::before {
+  height: var(--home-hero-height);
+  background-size: cover;
+  background-position: center bottom;
+}
+.home-shell .hero {
+  min-height: var(--home-hero-height);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(58px, 7vw, 104px) 40px 180px;
+}
+.home-shell .hero .hero-copy {
+  max-width: 680px;
+  align-self: start;
+}
+.home-shell .hero .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 15px;
+  color: #b90024;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 1.8px;
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px #fff;
+}
+.home-shell .hero .eyebrow > span {
+  display: inline-block;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 3px;
+  border-radius: 20px;
+  background: #e4002b;
+}
+.home-shell .hero h1 {
+  margin: 0;
+  font-size: clamp(40px, 4.3vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -2.2px;
+}
+.home-shell .hero h1 em { display: inline; }
+
+/* El buscador se superpone suavemente al borde inferior de la fotografía. */
+.home-shell .finder {
+  margin: -32px 20px 0;
+  padding: 24px clamp(22px, 3vw, 42px) 28px;
+  border-radius: 27px;
+  background: rgba(247, 250, 252, .76);
+  border: 1px solid rgba(255,255,255,.94);
+  box-shadow: 0 18px 44px rgba(19,46,67,.14), inset 0 1px 0 #fff;
+  backdrop-filter: blur(25px) saturate(135%);
+  -webkit-backdrop-filter: blur(25px) saturate(135%);
+}
+.home-shell .finder h2 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 19px;
+  font-size: clamp(20px, 1.65vw, 24px);
+  letter-spacing: -.6px;
+}
+.home-shell .search-form {
+  grid-template-columns: minmax(190px,1fr) 44px minmax(190px,1fr) minmax(170px,.82fr) minmax(160px,auto);
+  align-items: end;
+  gap: 14px;
+}
+.home-shell .search-form label {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.home-shell .search-form label > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 19px;
+  color: #29465b;
+  font-size: 13px;
+  font-weight: 800;
+}
+.home-shell .search-form label > span svg {
+  width: 16px;
+  height: 16px;
+  color: #477b99;
+}
+.home-shell .vy-city-input-wrapper {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+.home-shell .search-form .vy-city-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 18px;
+  border: 1px solid rgba(196,216,229,.82);
+  border-radius: 16px;
+  background: rgba(255,255,255,.88);
+  color: #18384e;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 .3rem rgba(223,233,240,.72), inset 0 1px 0 #fff;
+  cursor: text;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.home-shell .search-form .vy-city-input:hover {
+  background: #fff;
+  border-color: rgba(71,123,153,.55);
+}
+.home-shell .search-form .vy-city-input:focus {
+  outline: 2px solid rgba(71,123,153,.48);
+  outline-offset: 2px;
+  border-color: #78a9c7;
+  background: #fff;
+  box-shadow: 0 .3rem rgba(223,233,240,.72), 0 0 0 4px rgba(156,198,224,.2);
+}
+.home-shell .search-form .vy-city-input::placeholder { color: #718493; font-weight: 500; }
+.home-shell .vy-city-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  max-height: 270px;
+  overflow-y: auto;
+  padding: 7px;
+  border: 1px solid rgba(255,255,255,.96);
+  border-radius: 17px;
+  background: rgba(250,252,254,.96);
+  box-shadow: 0 16px 38px rgba(19,46,67,.18), inset 0 1px 0 #fff;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.home-shell .vy-city-suggestions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #24465d;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, padding 150ms ease;
+}
+.home-shell .vy-city-suggestions button svg { color: #6591ac; flex: 0 0 auto; }
+.home-shell .vy-city-suggestions button:hover,
+.home-shell .vy-city-suggestions button:focus-visible {
+  padding-left: 16px;
+  background: rgba(156,198,224,.25);
+  color: #123c59;
+  outline: none;
+}
+.home-shell .vy-city-empty {
+  margin: 0;
+  padding: 13px 12px;
+  color: #718493;
+  font-size: 12px;
+}
+.home-shell .search-form input[type="date"] {
+  min-height: 54px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.88);
+  border: 1px solid rgba(196,216,229,.82);
+  box-shadow: 0 .3rem rgba(223,233,240,.72), inset 0 1px 0 #fff;
+}
+.home-shell .search-form .swap {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin-bottom: 5px;
+  border-radius: 14px;
+}
+.home-shell .search-form button[type="submit"] {
+  min-height: 54px;
+  border-radius: 16px;
+  padding-inline: 22px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+/* En pantallas medianas se evita comprimir los campos. */
+@media (max-width: 1100px) {
+  #contenido:has(.home-shell) { --home-hero-height: 620px; }
+  .home-shell .hero { padding: 64px 28px 170px; }
+  .home-shell .finder { margin: -65px 10px 0; }
+  .home-shell .search-form {
+    grid-template-columns: minmax(0,1fr) 42px minmax(0,1fr);
+  }
+  .home-shell .search-form label:last-of-type { grid-column: 1 / 3; }
+  .home-shell .search-form button[type="submit"] { grid-column: 3; }
+}
+@media (max-width: 700px) {
+  #contenido:has(.home-shell) { --home-hero-height: 480px; }
+  #contenido:has(.home-shell)::before { background-position: 68% bottom; }
+  .home-shell .hero { min-height: var(--home-hero-height); padding: 48px 12px 145px; }
+  .home-shell .hero h1 { font-size: clamp(34px, 8vw, 43px); letter-spacing: -1.4px; }
+  .home-shell .hero .eyebrow { font-size: 9px; letter-spacing: 1.2px; }
+  .home-shell .finder { margin: -55px 0 0; padding: 19px 15px 20px; border-radius: 22px; }
+  .home-shell .search-form { grid-template-columns: minmax(0,1fr) 40px; gap: 12px 9px; }
+  .home-shell .search-form label:nth-of-type(2),
+  .home-shell .search-form label:last-of-type,
+  .home-shell .search-form button[type="submit"] { grid-column: 1 / -1; }
+  .home-shell .search-form .swap { width: 40px; height: 40px; min-height: 40px; }
+  .home-shell .search-form .vy-city-input,
+  .home-shell .search-form input[type="date"] { min-height: 49px; }
+}
