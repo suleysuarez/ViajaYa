@@ -39,7 +39,7 @@ def test_excel_conserva_valores_numericos():
 def test_pdf_con_estadisticas_anidadas():
     data = {"estadisticas_ventas": {"categorias": [{"categoria": "GENERAL", "cantidad": 5}]}}
 
-    content = _pdf(_sections(data), {"Desde": "2026-01-01"})
+    content = _pdf(_sections(data), {"Desde": "2026-01-01"}, data)
 
     assert content.startswith(b"%PDF-")
     assert content.rstrip().endswith(b"%%EOF")

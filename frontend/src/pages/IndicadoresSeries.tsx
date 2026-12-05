@@ -1,3 +1,4 @@
+import './indicadores-series.css'
 import { useState } from 'react'
 import type { AdminIndicators } from '../utils/adminIndicators'
 import { money } from '../utils/format'
@@ -46,7 +47,7 @@ export function IndicadoresSeries({
   const valid = values.filter(v => v.value !== null)
 
   const max = Math.max(
-    1,
+    opcion.unit === '%' ? 100 : 1,
     ...valid.map(v => v.value ?? 0),
   )
 
@@ -65,10 +66,14 @@ export function IndicadoresSeries({
   }
 
   return (
-    <section className="card a1-chart">
-      <h2>Evolucion de indicadores</h2>
+    <section className="card a1-chart a1-series-card">
+      <header className="a1-series-heading">
+        <h3>Evoluci&oacute;n de indicadores</h3>
+        <p>Comportamiento durante el periodo seleccionado.</p>
+      </header>
 
-      <label>
+      <div className="a1-series-toolbar">
+      <label className="a1-series-select">
         Indicador
         <select
           value={key}
@@ -81,6 +86,14 @@ export function IndicadoresSeries({
           ))}
         </select>
       </label>
+
+        <div className="a1-series-summary">
+          <span>Ultimo valor disponible</span>
+          <strong>
+            {format(valid[valid.length - 1]?.value ?? null)}
+          </strong>
+        </div>
+      </div>
 
       {asistente && (
         <p>
@@ -102,7 +115,7 @@ export function IndicadoresSeries({
           No hay datos disponibles para este indicador.
         </div>
       ) : (
-        <svg viewBox="0 0 600 210"
+        <svg className="a1-series-svg" viewBox="0 0 600 210"
           role="img"
           aria-label={opcion.label}>
 

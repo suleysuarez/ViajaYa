@@ -257,6 +257,7 @@ def exportar_indicadores(
     db: Connection = Depends(conexion),
 ):
     from fastapi import Response
+
     from app.services.indicadores_export import generar_indicadores
 
     resultado = service.indicadores_avanzados(
