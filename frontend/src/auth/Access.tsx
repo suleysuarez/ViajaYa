@@ -6,6 +6,7 @@ import type { Member } from '../types/travel'
 import { Notice } from '../components/UI'
 import { apiRequest, ApiError, type Token } from '../services/api'
 import logo from '../assets/images/viajaya-logo.webp'
+import { SessionSkeleton } from './SessionSkeleton'
 import '../pages/auth-premium.css'
 
 type AuthenticatedUser = {
@@ -90,12 +91,7 @@ function ClerkSession({ render }: { render: Render }) {
   if (!isLoaded || (isSignedIn && (
     !user || !verification || verification.sessionId !== sessionId
   ))) {
-    return (
-      <main className="session-state" role="status" aria-live="polite">
-        <div className="session-state__spinner" aria-hidden="true" />
-        <p>Verificando tu sesión de forma segura…</p>
-      </main>
-    )
+    return <SessionSkeleton />
   }
 
   const invalidRole = Boolean(
