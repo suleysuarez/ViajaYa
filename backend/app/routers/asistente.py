@@ -219,6 +219,8 @@ async def consultar_asistente(
             respuesta,
             {
                 "herramientas": herramientas,
+                "modelo": None if origen == "reglas" else settings.gemini_model,
+                "origen": origen,
                 "modo_basico": origen == "reglas",
             },
             tokens_entrada,
@@ -313,7 +315,12 @@ async def chat(
                         mensaje = conversacion.guardar_respuesta(
                             id_conversacion,
                             respuesta,
-                            {"herramientas": herramientas, "modo_basico": modo_basico},
+                            {
+                                "herramientas": herramientas,
+                                "modelo": None if modo_basico else settings.gemini_model,
+                                "origen": origen,
+                                "modo_basico": modo_basico,
+                            },
                             tokens_entrada,
                             tokens_salida,
                             None if modo_basico else settings.gemini_model,
