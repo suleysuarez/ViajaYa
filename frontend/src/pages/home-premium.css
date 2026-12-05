@@ -1743,3 +1743,162 @@
   .home-shell .search-form .vy-city-input,
   .home-shell .search-form input[type="date"] { min-height: 49px; }
 }
+
+
+/* =========================================
+   AJUSTE FINO HOME: BUSCADOR COMPACTO
+   ========================================= */
+#contenido:has(.home-shell) {
+  --home-hero-height: clamp(330px, 28vw, 420px);
+}
+
+/* Evita que el override anterior vuelva a inflar el hero. */
+.home-shell .hero {
+  min-height: var(--home-hero-height);
+  padding: clamp(48px, 5vw, 72px) 40px 112px;
+}
+
+/* La tarjeta sube sobre el paisaje y pierde volumen. */
+.home-shell .finder {
+  margin: -66px 20px 0;
+  padding: 15px clamp(20px, 2.6vw, 34px) 18px;
+  border-radius: 23px;
+  border-width: 1px;
+  box-shadow:
+    0 12px 30px rgba(19, 46, 67, .11),
+    inset 0 1px 0 rgba(255,255,255,.96);
+}
+
+.home-shell .finder h2 {
+  gap: 9px;
+  margin: 0 0 12px;
+  font-size: clamp(18px, 1.4vw, 21px);
+}
+
+.home-shell .finder h2 svg {
+  width: 20px;
+  height: 20px;
+}
+
+.home-shell .search-form {
+  gap: 10px;
+}
+
+.home-shell .search-form label {
+  gap: 6px;
+}
+
+.home-shell .search-form label > span {
+  min-height: 16px;
+  font-size: 12px;
+}
+
+.home-shell .search-form .vy-city-input,
+.home-shell .search-form input[type="date"] {
+  min-height: 47px;
+  border-radius: 14px;
+  padding-inline: 15px;
+  box-shadow: 0 2px 7px rgba(19,46,67,.035), inset 0 1px 0 #fff;
+}
+
+.home-shell .search-form .swap {
+  width: 39px;
+  height: 39px;
+  min-height: 39px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+}
+
+.home-shell .search-form button[type="submit"] {
+  min-height: 47px;
+  padding-inline: 18px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+/* Las sugerencias son opciones, no botones de acción rojos. */
+.home-shell .search-form .vy-city-suggestions {
+  top: calc(100% + 7px);
+  max-height: 250px;
+  padding: 6px;
+  border: 1px solid rgba(255,255,255,.96);
+  border-radius: 15px;
+  background: rgba(247,250,253,.97);
+  box-shadow: 0 12px 28px rgba(19,46,67,.14), inset 0 1px 0 #fff;
+}
+
+.home-shell .search-form .vy-city-suggestions button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 39px;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  background-image: none;
+  color: #294b63;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.home-shell .search-form .vy-city-suggestions button svg {
+  color: #6591ac;
+}
+
+.home-shell .search-form .vy-city-suggestions button:hover,
+.home-shell .search-form .vy-city-suggestions button:focus-visible {
+  padding-left: 11px;
+  background: rgba(156,198,224,.28);
+  color: #173e58;
+  box-shadow: none;
+  outline: none;
+}
+
+@media (max-width: 1100px) {
+  #contenido:has(.home-shell) {
+    --home-hero-height: 450px;
+  }
+
+  .home-shell .hero {
+    padding: 54px 28px 112px;
+  }
+
+  .home-shell .finder {
+    margin: -58px 10px 0;
+    padding: 16px 20px 18px;
+  }
+}
+
+@media (max-width: 700px) {
+  #contenido:has(.home-shell) {
+    --home-hero-height: 350px;
+  }
+
+  .home-shell .hero {
+    min-height: var(--home-hero-height);
+    padding: 42px 12px 100px;
+  }
+
+  .home-shell .finder {
+    margin: -48px 0 0;
+    padding: 16px 14px 17px;
+    border-radius: 20px;
+  }
+
+  .home-shell .finder h2 {
+    margin-bottom: 12px;
+  }
+
+  .home-shell .search-form .vy-city-input,
+  .home-shell .search-form input[type="date"] {
+    min-height: 46px;
+  }
+
+  .home-shell .search-form button[type="submit"] {
+    min-height: 46px;
+  }
+}
