@@ -1,4 +1,8 @@
-"""Verifica que los modelos SQLAlchemy declaren los índices de las migraciones."""
+"""Verifica que los modelos SQLAlchemy declaren los índices de las migraciones.
+
+Autor: Suley.
+Tarea: Índices para control de tokens del asistente.
+"""
 
 from sqlalchemy.dialects import postgresql
 
