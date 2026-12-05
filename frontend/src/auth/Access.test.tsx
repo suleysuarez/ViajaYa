@@ -127,7 +127,7 @@ describe('Autenticación ViajaYa', () => {
     ).toBeInTheDocument()
 
     expect(
-      screen.getByRole('button', { name: 'Reintentar' })
+      screen.getByRole('button', { name: 'Reintentar conexión' })
     ).toBeInTheDocument()
   })
 
@@ -140,7 +140,7 @@ describe('Autenticación ViajaYa', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No pudimos verificar tu sesión/)
+      await screen.findByRole('heading', { name: /Tu sesión necesita renovarse/ })
     ).toBeInTheDocument()
 
     expect(screen.queryByText('admin')).not.toBeInTheDocument()
@@ -159,7 +159,7 @@ describe('Validacion de roles B1', () => {
       await renderAccess()
 
       expect(
-        await screen.findByText(/No se pudo verificar la sesi.n/)
+        await screen.findByText(/No pudimos verificar tu sesi.n/)
       ).toBeInTheDocument()
 
       expect(screen.queryByText('admin')).not.toBeInTheDocument()
@@ -202,7 +202,7 @@ describe('M4 - Conflicto de correo', () => {
     await renderAccess()
 
     const button = await screen.findByRole('button', {
-      name: /Cerrar sesi.n e ingresar con otra cuenta/,
+      name: /Volver al inicio de sesi.n/,
     })
 
     fireEvent.click(button)
@@ -222,7 +222,7 @@ describe('M4 - Conflicto de correo', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesi.n/)
+      await screen.findByText(/No pudimos verificar tu sesi.n/)
     ).toBeInTheDocument()
 
     expect(screen.queryByText(
