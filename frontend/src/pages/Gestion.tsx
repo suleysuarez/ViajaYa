@@ -281,6 +281,13 @@ export function Gestion({ token }: { token: Token }) {
     name: string
   } | null>(null)
 
+  const [retirementImpact, setRetirementImpact] = useState<{
+    viajes: number
+    tiquetes: number
+    bloqueado: boolean
+  } | null>(null)
+  const [impactLoading, setImpactLoading] = useState(false)
+  const [impactError, setImpactError] = useState('')
   const [retirementError, setRetirementError] = useState('')
   const [retirementConflict, setRetirementConflict] = useState(false)
 
@@ -640,8 +647,53 @@ export function Gestion({ token }: { token: Token }) {
      CREAR Y EDITAR CATÁLOGOS
      ========================================= */
 
+  useEffect(() => {
+    if (!retirement) return
+
+    let active = true
+    setRetirementImpact(null)
+    setImpactError('')
+    setImpactLoading(true)
+
+    const resource = retirement.resource === 'bus' ? 'buses' : 'rutas'
+    const id = retirement.path.split('/').pop()
+
+    apiRequest<{
+      viajes: number
+      tiquetes: number
+      bloqueado: boolean
+    }>(
+      `/programacion/admin/impacto-retiro/${resource}/${id}`,
+      token,
+    )
+      .then((data) => {
+        if (!active) return
+        setRetirementImpact(data)
+
+        if (data.bloqueado) {
+          setRetirementConflict(true)
+          setRetirementError(
+            'Existen viajes con tiquetes asociados. No se puede desactivar.'
+          )
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setImpactError('No se pudo consultar el impacto. Cierra y vuelve a intentar.')
+        }
+      })
+      .finally(() => {
+        if (active) setImpactLoading(false)
+      })
+
+    return () => { active = false }
+  }, [retirement, token])
+
   async function confirmRetirement() {
-    if (!retirement || busy || lock.current || retirementConflict) return
+    if (
+      !retirement || busy || lock.current || retirementConflict ||
+      impactLoading || !retirementImpact || retirementImpact.bloqueado
+    ) return
 
     lock.current = true
     B(true)
@@ -1443,6 +1495,22 @@ export function Gestion({ token }: { token: Token }) {
             <div className="stack">
               <h3>{retirement.name}</h3>
 
+              {impactLoading && (
+                <p role="status">Consultando viajes y tiquetes asociados...</p>
+              )}
+
+              {impactError && (
+                <p role="alert">{impactError}</p>
+              )}
+
+              {retirementImpact && (
+                <div className="stack" aria-live="polite">
+                  <p>Viajes afectados: <strong>{retirementImpact.viajes}</strong></p>
+                  <p>Tiquetes asociados: <strong>{retirementImpact.tiquetes}</strong></p>
+                </div>
+              )}
+
+
               {retirementConflict ? (
                 <div role="alert">
                   <Notice>{retirementError}</Notice>
@@ -1498,7 +1566,7 @@ export function Gestion({ token }: { token: Token }) {
                   <button
                     type="button"
                     className="gestion-desactivar"
-                    disabled={busy}
+                    disabled={busy || impactLoading || !retirementImpact || retirementImpact.bloqueado}
                     onClick={() => void confirmRetirement()}
                   >
                     {busy ? 'Procesando...' : 'Confirmar desactivaci\u00f3n'}

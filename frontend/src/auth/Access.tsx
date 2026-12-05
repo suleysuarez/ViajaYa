@@ -163,7 +163,7 @@ function ClerkSession({ render }: { render: Render }) {
               className="session-error-primary"
               type="button"
               onClick={retryVerification}
-              disabled={verification?.status === 429}
+
             >
               <RefreshCw size={17} />
               Reintentar conexión
