@@ -37,7 +37,13 @@
 
   height: var(--home-hero-height);
 
-  background: linear-gradient(105deg, #f1f3f4 0%, #e7f0f6 44%, #dcebf4 100%);
+  background:
+    linear-gradient(
+      115deg,
+      #f1f3f435,
+      transparent 48%
+    ),
+    url('../assets/images/auth-background-hd.webp');
 
   background-size: cover;
   background-position: center bottom;
@@ -213,26 +219,8 @@
     0 0 12px #ffffff80;
 }
 
-/* Mostrar un solo bus: el fondo anterior ya incluía dos autobuses. */
-.home-shell .home-bus-showcase {
-  display: flex;
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 250px;
-  align-self: center;
-}
-.home-shell .home-bus-image {
-  display: block;
-  width: min(100%, 560px);
-  max-height: 310px;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: drop-shadow(0 18px 22px #132e4328);
-}
-.home-shell .home-bus-glow,
-.home-shell .home-bus-label,
+/* Conservar el fondo panorámico original del Home, sin superponer otro bus. */
+.home-shell .home-bus-showcase,
 .home-shell .route-art { display: none; }
 
 /* =========================================
