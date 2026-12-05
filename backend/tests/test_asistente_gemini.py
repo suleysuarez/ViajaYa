@@ -194,3 +194,25 @@ def test_registra_tokens_reales_del_sdk() -> None:
 def test_configuracion_publica_respeta_tokens_de_salida() -> None:
     servicio = GeminiService(settings=Settings(gemini_api_key="clave"), client=object())
     assert servicio._config(id_usuario=None).max_output_tokens == 400
+
+
+
+def test_herramienta_personal_no_se_ejecuta_ni_se_envia_a_gemini(monkeypatch) -> None:
+    ejecutar = Mock()
+    monkeypatch.setattr(gemini_service, "execute", ejecutar)
+    servicio = GeminiService(
+        settings=Settings(gemini_api_key="clave"),
+        client=cliente_falso(
+            [
+                FlujoFalso([lote_llamada("get_my_trips", {})]),
+                FlujoFalso([lote_texto("Consulta tus viajes en la sección Mis viajes.")]),
+            ]
+        ),
+    )
+
+    eventos = recolectar(servicio)
+    herramienta = next(evento for evento in eventos if evento["tipo"] == "herramienta")
+
+    assert herramienta["nombre"] == "get_my_trips"
+    assert herramienta["estado"] == "error"
+    ejecutar.assert_not_called()
