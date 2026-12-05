@@ -505,10 +505,9 @@ export function Home({
           <h2>Resultados de búsqueda</h2>
 
           <p style={{ marginTop: 8 }}>
-            {result.length}{' '}
             {result.length === 1
-              ? 'viaje encontrado'
-              : 'viajes encontrados'}
+              ? '1 viaje encontrado'
+              : `${result.length} viajes encontrados`}
           </p>
 
           {result.length === 0 ? (
