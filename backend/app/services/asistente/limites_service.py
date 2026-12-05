@@ -158,6 +158,13 @@ def consultar_cupo(db: Connection, solicitante: Solicitante) -> dict:
     hora_info = uso_repo.contar_ventana(db, solicitante.clave, ventana_hora)
     usadas_dia = uso_repo.contar_dia(db, solicitante.clave, inicio_dia)
     modo = _modo_para(db, solicitante.tipo_bd, inicio_dia)
+    tokens_totales = uso_repo.contar_tokens_dia(db, inicio_dia)
+    if tokens_totales >= settings.asistente_presupuesto_tokens_dia_total:
+        modo = "basico"
+    elif solicitante.tipo_bd == "PUBLICO" and uso_repo.contar_tokens_dia(
+        db, inicio_dia, tipo="PUBLICO"
+    ) >= settings.asistente_presupuesto_tokens_dia_publico:
+        modo = "basico"
 
     cupo = _armar_cupo(
         solicitante.tipo,
