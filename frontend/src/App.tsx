@@ -18,18 +18,7 @@ import {
 
 import { useNavigation } from './hooks/useNavigation'
 
-import {
-  sampleTrips,
-  seatsFor,
-  refundRate,
-} from './data/demo'
-
-import type {
-  Purchase,
-  Trip,
-  Passenger,
-  Payment,
-} from './types/travel'
+import type { Trip } from './types/travel'
 
 import { go } from './utils/format'
 
@@ -55,12 +44,6 @@ const Perfil = lazy(() =>
 const PurchaseFlow = lazy(() =>
   import('./components/PurchaseFlow').then((m) => ({ default: m.PurchaseFlow })),
 )
-const Checkout = lazy(() =>
-  import('./pages/Checkout').then((m) => ({ default: m.Checkout })),
-)
-const Account = lazy(() =>
-  import('./pages/Account').then((m) => ({ default: m.Account })),
-)
 const Assistant = lazy(() =>
   import('./components/Assistant').then((m) => ({ default: m.Assistant })),
 )
@@ -71,17 +54,7 @@ function Platform({ access }: { access: Access }) {
   const [menu, setMenu] = useState(false)
   const [error, setError] = useState('')
 
-  const [trips] = useState<Trip[]>(() =>
-    access.demo ? sampleTrips() : [],
-  )
-
-  const [orders, setOrders] = useState<Purchase[]>([])
-  const [payments, setPayments] = useState<Payment[]>([])
-
   const [trip, setTrip] = useState<Trip | null>(null)
-  const [orderId, setOrderId] = useState('')
-
-  const order = orders.find((o) => o.id === orderId)
 
   const role = access.member?.role
   const isAdmin = role === 'admin'
@@ -123,200 +96,9 @@ function Platform({ access }: { access: Access }) {
       }[page] || 'Página') + ' · ViajaYa'
   }, [page])
 
-  /* =========================================
-     EXPIRACIÓN DE RESERVAS
-     ========================================= */
-
-  useEffect(() => {
-    if (!orders.some((o) => o.state === 'Pendiente')) {
-      return
-    }
-
-    const timer = setInterval(() => {
-      const now = Date.now()
-
-      setOrders((old) =>
-        old.some(
-          (o) =>
-            o.state === 'Pendiente' &&
-            o.expires <= now,
-        )
-          ? old.map((o) =>
-              o.state === 'Pendiente' &&
-              o.expires <= now
-                ? {
-                    ...o,
-                    state: 'Expirada',
-                  }
-                : o,
-            )
-          : old,
-      )
-    }, 500)
-
-    return () => clearInterval(timer)
-  }, [orders])
-
-  /* =========================================
-     SELECCIONAR VIAJE
-     ========================================= */
-
   const choose = (value: Trip) => {
     setTrip(value)
-    setOrderId('')
     go('comprar')
-  }
-
-  /* =========================================
-     RESERVAR ASIENTOS
-     ========================================= */
-
-  function reserve(passengers: Passenger[]) {
-    if (!access.demo || !trip || !access.member) {
-      return
-    }
-
-    const free = seatsFor(trip, orders)
-      .filter((s) => s.state === 'Libre')
-      .map((s) => s.number)
-
-    if (
-      trip.departure <= Date.now() ||
-      !passengers.length ||
-      passengers.length > 5 ||
-      !passengers.every((p) => free.includes(p.seat))
-    ) {
-      setError(
-        'La selección ya no está disponible. Vuelve a buscar el viaje.',
-      )
-
-      return
-    }
-
-    const id = crypto.randomUUID()
-      .slice(0, 8)
-      .toUpperCase()
-
-    setOrders((old) => [
-      ...old,
-      {
-        id,
-        trip,
-        passengers,
-        expires: Date.now() + 600000,
-        state: 'Pendiente',
-        cancelled: [],
-        refunds: 0,
-      },
-    ])
-
-    setOrderId(id)
-  }
-
-  /* =========================================
-     PROCESAR PAGOS DE DEMOSTRACIÓN
-     ========================================= */
-
-  function pay(
-    method: string,
-    result: Payment['result'],
-  ) {
-    if (
-      !access.demo ||
-      !access.member ||
-      !order ||
-      order.state !== 'Pendiente' ||
-      order.expires <= Date.now()
-    ) {
-      return
-    }
-
-    const entry = {
-      purchase: order.id,
-      method,
-      result,
-      time: Date.now(),
-    }
-
-    setPayments((old) => {
-      const pending = old.findIndex(
-        (p) =>
-          p.purchase === order.id &&
-          p.result === 'Pendiente',
-      )
-
-      return pending < 0
-        ? [...old, entry]
-        : old.map((p, i) =>
-            i === pending
-              ? {
-                  ...entry,
-                  method: p.method,
-                }
-              : p,
-          )
-    })
-
-    if (result === 'Aprobado') {
-      setOrders((old) =>
-        old.map((o) =>
-          o.id === order.id
-            ? {
-                ...o,
-                state: 'Pagada',
-                paidAt: Date.now(),
-              }
-            : o,
-        ),
-      )
-    }
-  }
-
-  /* =========================================
-     CANCELACIÓN DE TIQUETES
-     ========================================= */
-
-  function cancel(id: string, seat: number) {
-    if (!access.demo || !access.member) return
-
-    setOrders((old) =>
-      old.map((o) => {
-        const passenger = o.passengers.find(
-          (p) => p.seat === seat,
-        )
-
-        if (
-          o.id !== id ||
-          !passenger ||
-          o.state !== 'Pagada' ||
-          o.cancelled.includes(seat) ||
-          o.trip.departure <= Date.now()
-        ) {
-          return o
-        }
-
-        return {
-          ...o,
-
-          cancellations: [
-            ...(o.cancellations || []),
-            {
-              time: Date.now(),
-              amount:
-                passenger.price *
-                refundRate(o.trip.departure),
-            },
-          ],
-
-          cancelled: [...o.cancelled, seat],
-
-          refunds:
-            o.refunds +
-            passenger.price *
-              refundRate(o.trip.departure),
-        }
-      }),
-    )
   }
 
   const member = access.member
@@ -330,9 +112,6 @@ function Platform({ access }: { access: Access }) {
   if (page === 'inicio') {
     content = (
       <Home
-        demo={access.demo}
-        trips={trips}
-        orders={orders}
         choose={choose}
       />
     )
@@ -373,8 +152,7 @@ function Platform({ access }: { access: Access }) {
 
   else if (
     page === 'comprar' &&
-    trip &&
-    !access.demo
+    trip
   ) {
     content = (
         <PurchaseFlow
@@ -416,7 +194,6 @@ function Platform({ access }: { access: Access }) {
   else if (
     page === 'cuenta' &&
     member?.role === 'cliente' &&
-    !access.demo &&
     access.token
   ) {
     content = (
@@ -433,81 +210,9 @@ function Platform({ access }: { access: Access }) {
   else if (
     page === 'perfil' &&
     member?.role === 'cliente' &&
-    !access.demo &&
     access.token
   ) {
     content = <Perfil token={access.token} />
-  }
-
-  /* =========================================
-     CUENTA EN MODO DEMOSTRACIÓN
-     ========================================= */
-
-  else if (
-    page === 'cuenta' &&
-    member?.role === 'cliente'
-  ) {
-    content = (
-      <>
-        {trip && !order && (
-          <div className="wrap">
-            <LinkButton href="comprar">
-              Continuar con el viaje seleccionado
-            </LinkButton>
-          </div>
-        )}
-
-        <Account
-          member={member}
-          orders={orders}
-          demo={access.demo}
-          cancel={cancel}
-          resume={(o) => {
-            setTrip(o.trip)
-            setOrderId(o.id)
-            go('comprar')
-          }}
-        />
-      </>
-    )
-  }
-
-  /* =========================================
-     COMPRA EN MODO DEMOSTRACIÓN
-     ========================================= */
-
-  else if (
-    page === 'comprar' &&
-    trip &&
-    access.demo &&
-    member?.role === 'cliente'
-  ) {
-    content = (
-      <Checkout
-        key={trip.id}
-        trip={trip}
-        orders={orders}
-        order={order}
-        reserve={reserve}
-        pay={pay}
-        payment={payments
-          .filter((p) => p.purchase === orderId)
-          .slice(-1)[0]}
-        abandon={() =>
-          setOrders((old) =>
-            old.map((o) =>
-              o.id === orderId &&
-              o.state === 'Pendiente'
-                ? {
-                    ...o,
-                    state: 'Abandonada',
-                  }
-                : o,
-            ),
-          )
-        }
-      />
-    )
   }
 
   /* =========================================
@@ -517,7 +222,6 @@ function Platform({ access }: { access: Access }) {
   else if (
     page === 'admin' &&
     member?.role === 'admin' &&
-    !access.demo &&
     access.token
   ) {
     content = (
@@ -650,8 +354,7 @@ function Platform({ access }: { access: Access }) {
                   </a>
                 )}
                 
-                {member?.role === 'cliente' &&
-                  !access.demo && (
+                {member?.role === 'cliente' && (
                     <a href="#perfil">
                       Mi perfil
                     </a>
@@ -670,7 +373,6 @@ function Platform({ access }: { access: Access }) {
                     ===================================== */}
 
                 {isAdmin &&
-                  !access.demo &&
                   access.token && (
                     <AdminNotifications
                       key={member.email || member.name}
@@ -683,21 +385,7 @@ function Platform({ access }: { access: Access }) {
 
                 {access.controls}
 
-                {/* Cerrar sesión en modo demo */}
 
-                {access.exit && (
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      access.exit?.()
-                      setTrip(null)
-                      setOrderId('')
-                      go('inicio')
-                    }}
-                  >
-                    Salir
-                  </button>
-                )}
               </>
             ) : (
               <>
@@ -721,14 +409,6 @@ function Platform({ access }: { access: Access }) {
           </nav>
         </div>
       </header>
-
-      {/* Indicador de modo demostración */}
-
-      {access.demo && (
-        <div className="demo-strip" role="region" aria-label="Modo demostración">
-          Modo demostración · Datos ficticios de esta sesión
-        </div>
-      )}
 
       {/* CONTENIDO PRINCIPAL */}
 
@@ -776,7 +456,6 @@ function Platform({ access }: { access: Access }) {
               key={member?.role || 'publico'}
               registered={Boolean(member)}
               token={access.token}
-              demo={access.demo}
             />
           </Suspense>
         )}

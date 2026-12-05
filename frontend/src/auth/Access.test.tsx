@@ -31,7 +31,6 @@ beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
 
-  vi.stubEnv('VITE_DEMO_MODE', 'false')
   vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_simulated')
 
   mocks.getToken.mockResolvedValue('token-prueba')

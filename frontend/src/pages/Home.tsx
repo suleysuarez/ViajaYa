@@ -18,13 +18,9 @@ import {
 import type {
   Trip,
   Search,
-  Purchase,
 } from '../types/travel'
 
-import {
-  routes,
-  seatsFor,
-} from '../data/demo'
+import { routes } from '../data/destinos'
 
 import {
   clock,
@@ -39,16 +35,10 @@ import { Empty, Notice } from '../components/UI'
 import './home-premium.css'
 
 type Props = {
-  demo: boolean
-  trips: Trip[]
-  orders: Purchase[]
   choose: (t: Trip) => void
 }
 
 export function Home({
-  demo,
-  trips,
-  orders,
   choose,
 }: Props) {
 
@@ -59,12 +49,7 @@ export function Home({
     destination: '',
     date: day(),
   })
-    // Ciudades sugeridas: del backend; solo el modo demostración usa las de ejemplo
-  const demoCities = [
-    ...new Set(routes.flatMap((r) => [r.origin, r.destination])),
-  ]
-  const apiCities = useCities([], !demo)
-  const cities = demo ? demoCities : apiCities
+  const cities = useCities([], true)
 
   const [result, setResult] = useState<Trip[] | null>(null)
   const [error, setError] = useState('')
@@ -101,27 +86,7 @@ export function Home({
     setLoading(true)
 
     try {
-      const normalize = (s: string) =>
-        s
-          .trim()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase()
-
-      setResult(
-        demo
-          ? trips.filter(
-              (t) =>
-                !t.cancelled &&
-                t.departure > Date.now() &&
-                day(t.departure) === query.date &&
-                normalize(t.origin) ===
-                  normalize(query.origin) &&
-                normalize(t.destination) ===
-                  normalize(query.destination),
-            )
-          : await travelApi.search(query),
-      )
+      setResult(await travelApi.search(query))
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -375,11 +340,7 @@ export function Home({
 
             result.map((t) => {
 
-              const free =
-                t.available ??
-                seatsFor(t, orders).filter(
-                  (s) => s.state === 'Libre',
-                ).length
+              const free = t.available ?? 0
 
               return (
 
