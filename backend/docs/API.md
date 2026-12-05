@@ -89,7 +89,7 @@ Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Cler
 ### Historial, privacidad y tokens
 
 - Antes de escribir, el frontend debe mostrar literalmente: **No compartas datos personales con el asistente**. El mismo aviso se incluye en el evento SSE `inicio` como `aviso_privacidad`.
-- `POST /asistente/consultas` y `POST /asistente/chat` aceptan `conversacion_id` opcional. En usuarios registrados, si se omite se crea una conversación al enviar la primera pregunta. Los visitantes no persisten mensajes ni conversaciones; pueden enviar `historial` efímero con un máximo de 3 mensajes previos.
+- `POST /asistente/consultas` y `POST /asistente/chat` aceptan `conversacion_id` opcional. En usuarios registrados, si se omite se crea una conversación al enviar la primera pregunta. Los visitantes no persisten mensajes ni conversaciones; pueden enviar `historial` efímero con un máximo de 3 mensajes enviados al modelo, incluida la pregunta actual.
 - `GET /asistente/conversaciones?limit=20&offset=0` lista solo conversaciones propias, ordenadas de más recientes a más antiguas. `limit` acepta 1–50 y `offset` debe ser >=0. `GET /asistente/conversaciones/{id}` devuelve los mensajes de la conversación propia. Un identificador ajeno o inexistente responde 404.
 - `DELETE /asistente/conversaciones/{id}` elimina una conversación propia. `DELETE /asistente/conversaciones` elimina todo el historial del usuario autenticado. Los visitantes no pueden usar las rutas de historial.
 - El límite visible de consultas permanece en 7 por día para visitantes y 20 para registrados. Los límites internos son 300/500 caracteres por mensaje, 400/600 tokens de salida, 3/6 mensajes de contexto y 2500/4000 tokens de entrada para visitantes/registrados.
