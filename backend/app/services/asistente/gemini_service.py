@@ -129,11 +129,22 @@ class GeminiService:
 
         # La última intervención del usuario se conserva siempre. Se descartan únicamente
         # intervenciones antiguas, nunca el mensaje actual ni el protocolo function-call.
+        indice_actual = next(
+            (
+                i for i in range(len(contenido) - 1, -1, -1)
+                if not es_protocolo(contenido[i])
+                and (
+                    (isinstance(contenido[i], dict) and contenido[i].get("role") == "user")
+                    or getattr(contenido[i], "role", None) == "user"
+                )
+            ),
+            len(contenido) - 1,
+        )
         while tokens_actuales() > presupuesto and len(contenido) > 1:
             indice = next(
                 (
-                    i for i, item in enumerate(contenido[:-1])
-                    if not es_protocolo(item)
+                    i for i, item in enumerate(contenido)
+                    if i != indice_actual and not es_protocolo(item)
                 ),
                 None,
             )
