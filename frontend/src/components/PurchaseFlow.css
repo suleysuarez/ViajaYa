@@ -118,7 +118,7 @@
   right: -2%;
   width: max(1900px, 132%);
   aspect-ratio: 1672 / 941;
-  background: url("/auth-background-hd.webp") center / 100% 100% no-repeat;
+  background: url("../assets/images/auth-background-hd.webp") center / 100% 100% no-repeat;
   transform: scaleX(-1);
 }
 /* Continuación de la carretera hacia abajo, hasta el fondo platinum */
@@ -1022,7 +1022,7 @@
 #root:has(.ev) .site-header .logo {
   width: 150px;
   /* Logo con fondo transparente para que el vidrio se vea detrás */
-  content: url("/viajaya-logo-450.webp");
+  content: url("../assets/images/viajaya-logo.svg");
   mix-blend-mode: normal;
 }
 #root:has(.ev) .site-header .nav nav {
@@ -1193,12 +1193,12 @@
 /* B6 - Responsive purchase background */
 @media (max-width: 1024px) {
   #root .ev .ev-bg::before {
-    background-image: url('/auth-background-hd-1200.webp');
+    background-image: url('../assets/images/auth-background-hd-1200.webp');
   }
 }
 
 @media (max-width: 640px) and (max-resolution: 1.5dppx) {
   #root .ev .ev-bg::before {
-    background-image: url('/auth-background-hd-768.webp');
+    background-image: url('../assets/images/auth-background-hd-768.webp');
   }
 }
