@@ -2009,14 +2009,14 @@
 
 
 /* =========================================
-   BENEFICIOS Y FOOTER — DISEÑO EDITORIAL VIAJAYA
-   Adaptación React/CSS del diseño de referencia.
+   BENEFICIOS Y FOOTER — IDENTIDAD VIAJAYA
+   Paleta 60-30-10: platinum, baby blue y scarlet.
    ========================================= */
 .home-shell .benefits {
   display: block;
   width: 100%;
   margin: 34px auto 0;
-  padding: 34px 24px 42px;
+  padding: 34px 24px 40px;
   background: #f1f3f4;
 }
 
@@ -2024,7 +2024,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
-  max-width: 1152px;
+  width: min(1152px, 100%);
   margin: 0 auto;
 }
 
@@ -2035,21 +2035,21 @@
   justify-content: space-between;
   gap: 24px;
   min-width: 0;
-  min-height: 194px;
+  min-height: 190px;
   padding: 24px;
   overflow: hidden;
   background: #fff;
-  border: 1px solid rgba(156, 198, 224, .55);
-  border-radius: 18px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, .03);
+  border: 1px solid rgba(156, 198, 224, .58);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .035);
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 
 .home-shell .benefit-card::before {
   position: absolute;
   top: 0;
-  left: 0;
   right: 0;
+  left: 0;
   height: 3px;
   content: "";
   background: linear-gradient(90deg, #9cc6e0 0%, rgba(156, 198, 224, .2) 100%);
@@ -2058,7 +2058,7 @@
 .home-shell .benefit-card:hover {
   transform: translateY(-3px);
   border-color: #9cc6e0;
-  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, .09), 0 0 0 1px rgba(156, 198, 224, .45);
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, .09), 0 0 0 1px rgba(156, 198, 224, .4);
 }
 
 .home-shell .benefit-card-top {
@@ -2093,7 +2093,9 @@
   padding: 4px 10px;
   color: #1e3a5f;
   background: rgba(156, 198, 224, .22);
+  border: 1px solid rgba(156, 198, 224, .28);
   border-radius: 999px;
+  font-family: 'Inter', sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: .045em;
@@ -2104,6 +2106,7 @@
 .home-shell .benefit-card h3 {
   margin: 0 0 7px;
   color: #0f172a;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 17px;
   font-weight: 800;
   letter-spacing: -.35px;
@@ -2114,11 +2117,12 @@
   max-width: 34ch;
   margin: 0;
   color: #475569;
+  font-family: 'Inter', sans-serif;
   font-size: 13px;
   line-height: 1.65;
 }
 
-/* Footer blanco, limpio y alineado con la identidad visual. */
+/* Footer blanco, sin elementos flotantes ni superposiciones. */
 #root:has(.home-shell) .home-footer {
   display: flex;
   align-items: center;
@@ -2130,9 +2134,10 @@
   padding: 24px max(24px, calc((100% - 1152px) / 2));
   color: #475569;
   background: #fff;
-  border-top: 1px solid rgba(156, 198, 224, .65);
+  border-top: 1px solid rgba(156, 198, 224, .75);
   border-radius: 0;
   box-shadow: none;
+  font-family: 'Inter', sans-serif;
   font-size: 13px;
 }
 
@@ -2148,48 +2153,53 @@
   align-items: center;
   gap: 9px;
   flex: 0 0 auto;
-  color: #0f172a;
-  font-family: var(--body);
-  font-size: 18px;
-  font-weight: 850;
-  letter-spacing: -.6px;
   text-decoration: none;
 }
 
-#root:has(.home-shell) .home-footer-wordmark span {
+#root:has(.home-shell) .home-footer-wordmark img {
+  display: block;
+  width: 112px;
+  height: 38px;
+  object-fit: contain;
+}
+
+#root:has(.home-shell) .home-footer-brand-dot {
   width: 10px;
   height: 10px;
+  flex: 0 0 10px;
   border-radius: 50%;
   background: #e4002b;
 }
 
 #root:has(.home-shell) .home-footer-divider {
   width: 1px;
-  height: 22px;
+  height: 24px;
   background: #9cc6e0;
 }
 
 #root:has(.home-shell) .home-footer-brand p {
   max-width: 290px;
   margin: 0;
-  color: #64748b;
+  color: #475569;
+  font-family: 'Inter', sans-serif;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 #root:has(.home-shell) .home-footer-nav {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 22px;
+  gap: 24px;
   padding: 0;
   border: 0;
 }
 
 #root:has(.home-shell) .home-footer-nav a {
   color: #475569;
-  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   transition: color .18s ease;
@@ -2200,15 +2210,6 @@
   color: #e4002b;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-#root:has(.home-shell) .home-footer-meta {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  color: #64748b;
-  font-size: 11px;
-  white-space: nowrap;
 }
 
 @media (max-width: 900px) {
