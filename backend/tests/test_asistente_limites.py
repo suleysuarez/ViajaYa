@@ -1,8 +1,8 @@
 """
 Módulo: test_asistente_limites
-Autor: [pendiente]
+Autor: Suley
 Descripción: Pruebas de límites, presupuestos, huella y endpoints del asistente.
-Modificado por:
+Modificado por: Suley
 """
 
 from concurrent.futures import ThreadPoolExecutor
