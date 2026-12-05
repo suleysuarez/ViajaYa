@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Menu, X, ArrowUpRight } from 'lucide-react'
+import { Menu, X, ArrowUpRight, UserRound } from 'lucide-react'
 
 import {
   AccessProvider,
@@ -292,22 +292,18 @@ function Platform({ access }: { access: Access }) {
         Saltar al contenido
       </a>
 
-      {/* ENCABEZADO PRINCIPAL */}
-
+      {/* ENCABEZADO GLOBAL: se comparte entre las vistas públicas, cliente y administración. */}
       <header className="site-header">
-        <div className="wrap nav">
-
-          {/* Logo de ViajaYa */}
-
+        <div className="site-header-glow site-header-glow--blue" aria-hidden="true" />
+        <div className="site-header-glow site-header-glow--red" aria-hidden="true" />
+        <div className="wrap nav site-nav">
           <a
+            className="site-brand"
             href={isAdmin ? '#admin' : '#inicio'}
-            aria-label={
-              isAdmin
-                ? 'ViajaYa, administración'
-                : 'ViajaYa, inicio'
-            }
+            aria-label={isAdmin ? 'ViajaYa, administración' : 'ViajaYa, inicio'}
+            onClick={() => setMenu(false)}
           >
-             <img
+            <img
               className="logo"
               src={logo}
               alt="ViajaYa"
@@ -316,99 +312,114 @@ function Platform({ access }: { access: Access }) {
             />
           </a>
 
-          {/* Menú para dispositivos móviles */}
-
           <button
-            className="menu icon"
+            type="button"
+            className="menu icon site-menu-toggle"
             aria-expanded={menu}
-            aria-label="Menú"
-            onClick={() => setMenu(!menu)}
+            aria-controls="site-primary-navigation"
+            aria-label={menu ? 'Cerrar menú' : 'Abrir menú'}
+            onClick={() => setMenu((current) => !current)}
           >
-            {menu ? <X /> : <Menu />}
+            {menu ? <X size={21} /> : <Menu size={21} />}
           </button>
 
           <nav
-            className={menu ? 'open' : ''}
+            id="site-primary-navigation"
+            className={menu ? 'site-navigation open' : 'site-navigation'}
             aria-label="Navegación principal"
           >
-
-            {/* Navegación según el rol */}
-
-            {isAdmin ? (
-              <a
-                href="#admin"
-                aria-current="page"
-              >
-                Administración
-              </a>
-            ) : (
-              <>
-                <a href="#inicio">
-                  Buscar viajes
+            <div className="site-navigation-links">
+              {isAdmin ? (
+                <a
+                  className="site-nav-link site-nav-link-active"
+                  href="#admin"
+                  aria-current="page"
+                  onClick={() => setMenu(false)}
+                >
+                  <span className="site-nav-indicator" aria-hidden="true" />
+                  Administración
                 </a>
-
-                <a href="#destinos" onClick={() => setMenu(false)}>
-                  Destinos
-                </a>
-
-                {member?.role === 'cliente' && (
-                  <a href="#cuenta">
-                    Mis viajes
+              ) : (
+                <>
+                  <a
+                    className={page === 'inicio' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+                    href="#inicio"
+                    aria-current={page === 'inicio' ? 'page' : undefined}
+                    onClick={() => setMenu(false)}
+                  >
+                    {page === 'inicio' && <span className="site-nav-indicator" aria-hidden="true" />}
+                    Buscar viajes
                   </a>
-                )}
-                
-                {member?.role === 'cliente' && (
-                    <a href="#perfil">
+                  <a
+                    className={page === 'destinos' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+                    href="#destinos"
+                    aria-current={page === 'destinos' ? 'page' : undefined}
+                    onClick={() => setMenu(false)}
+                  >
+                    {page === 'destinos' && <span className="site-nav-indicator" aria-hidden="true" />}
+                    Destinos
+                  </a>
+                  {member?.role === 'cliente' && (
+                    <a
+                      className={page === 'cuenta' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+                      href="#cuenta"
+                      aria-current={page === 'cuenta' ? 'page' : undefined}
+                      onClick={() => setMenu(false)}
+                    >
+                      {page === 'cuenta' && <span className="site-nav-indicator" aria-hidden="true" />}
+                      Mis viajes
+                    </a>
+                  )}
+                  {member?.role === 'cliente' && (
+                    <a
+                      className={page === 'perfil' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+                      href="#perfil"
+                      aria-current={page === 'perfil' ? 'page' : undefined}
+                      onClick={() => setMenu(false)}
+                    >
+                      {page === 'perfil' && <span className="site-nav-indicator" aria-hidden="true" />}
                       Mi perfil
                     </a>
                   )}
-              </>
-            )}
+                </>
+              )}
+            </div>
 
-            {/* Usuario autenticado */}
-
-            {member ? (
-              <>
-
-                {/* =====================================
-                    CAMPANA DE NOTIFICACIONES
-                    EXCLUSIVA DEL ADMINISTRADOR
-                    ===================================== */}
-
-                {isAdmin &&
-                  access.token && (
+            <div className="site-navigation-actions">
+              {member ? (
+                <>
+                  {isAdmin && access.token && (
                     <AdminNotifications
                       key={member.email || member.name}
                       token={access.token}
                       account={member.email}
                     />
                   )}
-
-                {/* Foto y controles del usuario */}
-
-                {access.controls}
-
-
-              </>
-            ) : (
-              <>
-
-                {/* Usuario sin autenticación */}
-
-                <a href="#ingresar">
-                  Ingresar
-                </a>
-
-                <a
-                  className="button"
-                  href="#registro"
-                >
-                  Crear cuenta
-
-                  <ArrowUpRight size={16} />
-                </a>
-              </>
-            )}
+                  <div className="site-account-controls">{access.controls}</div>
+                </>
+              ) : (
+                <>
+                  <a
+                    className="site-login-link"
+                    href="#ingresar"
+                    onClick={() => setMenu(false)}
+                  >
+                    <span className="site-login-icon" aria-hidden="true">
+                      <UserRound size={16} />
+                    </span>
+                    Ingresar
+                  </a>
+                  <a
+                    className="site-register-link"
+                    href="#registro"
+                    onClick={() => setMenu(false)}
+                  >
+                    Crear cuenta
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                </>
+              )}
+            </div>
           </nav>
         </div>
       </header>
