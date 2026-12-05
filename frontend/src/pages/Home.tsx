@@ -83,6 +83,30 @@ export function Home({
     date: day(),
   })
   const cities = useCities([], true)
+  const [featured, setFeatured] = useState<readonly FeaturedDestination[]>(featuredDestinations)
+
+  useEffect(() => {
+    let active = true
+    travelApi.routes()
+      .then((routes) => {
+        if (!active) return
+        setFeatured(featuredDestinations.map((destination) => {
+          const normalizedDestination = destination.destination.toLocaleLowerCase('es-CO')
+          const normalizedOrigin = destination.origin.toLocaleLowerCase('es-CO')
+          const match = routes.find((route) =>
+            route.origen.toLocaleLowerCase('es-CO') === normalizedOrigin &&
+            route.destino.toLocaleLowerCase('es-CO') === normalizedDestination &&
+            route.imagen_url,
+          ) ?? routes.find((route) =>
+            route.destino.toLocaleLowerCase('es-CO') === normalizedDestination &&
+            route.imagen_url,
+          )
+          return { ...destination, image: match?.imagen_url ?? undefined }
+        }))
+      })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
 
   const [result, setResult] = useState<Trip[] | null>(null)
   const [error, setError] = useState('')
@@ -388,6 +412,15 @@ export function Home({
                   {/* HORARIO Y RUTA */}
 
                   <div>
+                    {t.busImageUrl && (
+                      <img
+                        className="result-bus-photo"
+                        src={t.busImageUrl}
+                        alt={`Bus ${t.bus}`}
+                        loading="lazy"
+                        onError={(event) => { event.currentTarget.hidden = true }}
+                      />
+                    )}
 
                     <strong>
                       {clock(t.departure)}
@@ -474,7 +507,7 @@ export function Home({
         </div>
 
         <div className="featured-destinations">
-          {featuredDestinations.map(({ name, origin, destination, image }) => (
+          {featured.map(({ name, origin, destination, image }) => (
             <button
               type="button"
               key={name}
@@ -499,9 +532,9 @@ export function Home({
                 <img
                   className="featured-destination-photo"
                   src={image}
-                  alt=""
-                  aria-hidden="true"
+                  alt={`Paisaje de ${destination}`}
                   loading="lazy"
+                  onError={(event) => { event.currentTarget.hidden = true }}
                 />
               )}
               <span className="featured-destination-name">{name}</span>

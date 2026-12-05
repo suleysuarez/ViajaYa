@@ -63,7 +63,30 @@ export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:
   }
   return r.json()
 }
+export type PublicRoute = {
+  id_ruta: number
+  origen: string
+  destino: string
+  distancia_km: number
+  duracion_estimada_min: number
+  imagen_public_id?: string | null
+  imagen_url?: string | null
+}
+
 export const travelApi = {
+  async routes(): Promise<PublicRoute[]> {
+    if (!apiBase) throw new Error('Configura la dirección de la API para consultar rutas.')
+    const routes: PublicRoute[] = []
+    for (let page = 1; ; page++) {
+      const response = await fetch(
+        apiBase + '/programacion/rutas?size=100&page=' + page,
+      )
+      if (!response.ok) throw new Error('No se pudieron consultar las rutas.')
+      const rows: PublicRoute[] = await response.json()
+      routes.push(...rows)
+      if (rows.length < 100) return routes
+    }
+  },
   async search(query: Search): Promise<Trip[]> {
     if (!apiBase) throw new Error('Configura la dirección de la API para consultar viajes.')
     const params = new URLSearchParams({origen: query.origin.trim(), destino: query.destination.trim(), fecha: query.date, size:'100'})
@@ -72,8 +95,20 @@ export const travelApi = {
       params.set('page',String(page))
       const response=await fetch(apiBase+'/programacion/viajes?'+params)
       if(!response.ok) throw new Error('No se pudo consultar la programación. Intenta más tarde.')
-      const rows: {id_viaje:number;origen:string;destino:string;salida:string;fecha_llegada_estimada:string;precio:number|string;placa:string;capacidad:number;sillas_disponibles:number}[]=await response.json()
-      viajes.push(...rows.map(v=>({id:String(v.id_viaje),origin:v.origen,destination:v.destino,departure:colombiaTime(v.salida),arrival:colombiaTime(v.fecha_llegada_estimada),price:Number(v.precio),bus:v.placa,driver:'',capacity:v.capacidad,available:v.sillas_disponibles}))) // NUEVO: colombiaTime
+      const rows: {
+        id_viaje: number
+        origen: string
+        destino: string
+        salida: string
+        fecha_llegada_estimada: string
+        precio: number | string
+        placa: string
+        capacidad: number
+        sillas_disponibles: number
+        bus_imagen_public_id?: string | null
+        bus_imagen_url?: string | null
+      }[] = await response.json()
+      viajes.push(...rows.map(v=>({id:String(v.id_viaje),origin:v.origen,destination:v.destino,departure:colombiaTime(v.salida),arrival:colombiaTime(v.fecha_llegada_estimada),price:Number(v.precio),bus:v.placa,driver:'',capacity:v.capacidad,available:v.sillas_disponibles,busImageUrl:v.bus_imagen_url ?? undefined,busImagePublicId:v.bus_imagen_public_id ?? undefined}))) // NUEVO: colombiaTime
       if(rows.length<100)return viajes
     }
   },

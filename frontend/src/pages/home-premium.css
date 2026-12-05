@@ -2323,3 +2323,44 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Fotografías opcionales de rutas y buses desde Cloudinary. */
+.home-shell .featured-destination-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .82;
+  transition: transform 220ms ease;
+}
+.home-shell .featured-destination::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(0deg, #f1f3f4 0%, #f1f3f4df 44%, #f1f3f440 100%);
+  pointer-events: none;
+}
+.home-shell .featured-destination-name {
+  position: relative;
+  z-index: 1;
+}
+.home-shell .featured-destination:hover .featured-destination-photo {
+  transform: scale(1.04);
+}
+.home-shell .result-bus-photo {
+  display: block;
+  width: min(100%, 180px);
+  height: 82px;
+  margin: 0 0 10px;
+  object-fit: cover;
+  border: 1px solid #dce8ef;
+  border-radius: 11px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-shell .featured-destination-photo { transition: none; }
+}

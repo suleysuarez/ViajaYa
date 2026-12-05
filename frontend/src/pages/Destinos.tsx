@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
   Clock3,
@@ -9,6 +9,7 @@ import {
   Search,
 } from 'lucide-react'
 import { routes } from '../data/destinos'
+import { travelApi } from '../services/api'
 import './destinos.css'
 
 type Props = {
@@ -16,6 +17,14 @@ type Props = {
 }
 
 type ViewMode = 'cards' | 'table'
+
+type RouteCard = {
+  origin: string
+  destination: string
+  km: number
+  minutes: number
+  imageUrl?: string
+}
 
 const formatDuration = (minutes: number) => {
   const hours = Math.floor(minutes / 60)
@@ -26,17 +35,35 @@ const formatDuration = (minutes: number) => {
 export function Destinos({ onSelectRoute }: Props) {
   const [search, setSearch] = useState('')
   const [view, setView] = useState<ViewMode>('cards')
+  const [routeItems, setRouteItems] = useState<RouteCard[]>(routes)
+
+  useEffect(() => {
+    let active = true
+    travelApi.routes()
+      .then((items) => {
+        if (!active || items.length === 0) return
+        setRouteItems(items.map((route) => ({
+          origin: route.origen,
+          destination: route.destino,
+          km: route.distancia_km,
+          minutes: route.duracion_estimada_min,
+          imageUrl: route.imagen_url ?? undefined,
+        })))
+      })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
 
   const filteredRoutes = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('es-CO')
-    if (!term) return routes
+    if (!term) return routeItems
 
-    return routes.filter((route) =>
+    return routeItems.filter((route) =>
       `${route.origin} ${route.destination}`
         .toLocaleLowerCase('es-CO')
         .includes(term),
     )
-  }, [search])
+  }, [search, routeItems])
 
   return (
     <main className="wrap destinations-page">
@@ -47,7 +74,7 @@ export function Destinos({ onSelectRoute }: Props) {
             <h1>Destinos y rutas</h1>
             <p>Explora las conexiones disponibles y encuentra tu próximo viaje por Colombia.</p>
           </div>
-          <span className="destinations-count">{filteredRoutes.length} de {routes.length} rutas</span>
+          <span className="destinations-count">{filteredRoutes.length} de {routeItems.length} rutas</span>
         </div>
       </header>
 
@@ -93,6 +120,18 @@ export function Destinos({ onSelectRoute }: Props) {
         <section className="destinations-grid" aria-label="Rutas disponibles">
           {filteredRoutes.map((route) => (
             <article className="destination-route-card" key={route.origin + route.destination}>
+              <div className="destination-route-photo">
+                {route.imageUrl ? (
+                  <img
+                    src={route.imageUrl}
+                    alt={`Paisaje del destino ${route.destination}`}
+                    loading="lazy"
+                    onError={(event) => { event.currentTarget.hidden = true }}
+                  />
+                ) : (
+                  <div className="destination-route-photo-placeholder" aria-hidden="true" />
+                )}
+              </div>
               <div className="destination-route-topline">
                 <span><RouteIcon size={14} /> CONEXIÓN INTERMUNICIPAL</span>
                 <span>{route.km} km</span>

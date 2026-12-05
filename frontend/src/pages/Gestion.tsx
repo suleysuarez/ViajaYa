@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 
 import { apiRequest, ApiError, type Token } from '../services/api'
+import { SubidaImagen } from '../components/SubidaImagen'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
 import { PAGE_SIZE } from '../utils/pagination'
@@ -352,6 +353,9 @@ export function Gestion({ token }: { token: Token }) {
   const remotePage = page
   const offset = (currentPage - 1) * PAGE_SIZE
   const visibleRows = rows
+  const visibleColumns = Object.keys(rows[0] ?? {}).filter(
+    (key) => key !== 'imagen_public_id' && key !== 'imagen_url',
+  )
 
   const hasNext = canFilter
     ? currentPage < totalPages
@@ -1311,7 +1315,7 @@ export function Gestion({ token }: { token: Token }) {
 
                   <thead>
                     <tr>
-                      {Object.keys(rows[0]).map((k) => (
+                      {visibleColumns.map((k) => (
                         <th key={k}>
                           {etiqueta(k)}
                         </th>
@@ -1328,7 +1332,7 @@ export function Gestion({ token }: { token: Token }) {
                       <tr
                         key={def ? r[def[1]] : r.id_viaje ?? i}
                       >
-                        {Object.keys(rows[0]).map((k) => (
+                        {visibleColumns.map((k) => (
                           <td key={k}>
                             {renderCell(k, r[k])}
                           </td>
@@ -1629,6 +1633,33 @@ export function Gestion({ token }: { token: Token }) {
               {error && <Notice>{error}</Notice>}
 
               {catalogFields(edit)}
+
+              {(tab === 'Rutas' || tab === 'Buses') && (
+                <SubidaImagen
+                  tipo={tab === 'Rutas' ? 'destino' : 'bus'}
+                  id={Number(edit[def[1]])}
+                  token={token}
+                  imagenPublicId={
+                    typeof edit.imagen_public_id === 'string'
+                      ? edit.imagen_public_id
+                      : null
+                  }
+                  imagenUrl={
+                    typeof edit.imagen_url === 'string'
+                      ? edit.imagen_url
+                      : null
+                  }
+                  alt={
+                    tab === 'Rutas'
+                      ? `Imagen de destino ${String(edit.destino)}`
+                      : `Imagen del bus ${String(edit.placa)}`
+                  }
+                  onSaved={(imagen) => {
+                    setEdit((current) => current ? { ...current, ...imagen } : current)
+                    V((n) => n + 1)
+                  }}
+                />
+              )}
 
               <div className="gestion-modal-actions">
                 <button

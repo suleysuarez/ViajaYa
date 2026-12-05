@@ -1,0 +1,128 @@
+.subida-imagen {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: #f7fafc;
+  border: 1px solid #dce8ef;
+  border-radius: 14px;
+}
+.subida-imagen-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #245b7e;
+}
+.subida-imagen-heading strong {
+  display: block;
+  color: #17384f;
+  font-size: 13px;
+}
+.subida-imagen-heading p {
+  margin: 4px 0 0;
+  color: #688397;
+  font-size: 11px;
+}
+.subida-imagen-preview {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  overflow: hidden;
+  background: #eaf2f7;
+  border: 1px dashed #c4d9e6;
+  border-radius: 11px;
+}
+.subida-imagen-preview img {
+  display: block;
+  width: 100%;
+  max-height: 230px;
+  object-fit: cover;
+}
+.subida-imagen-placeholder {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 24px;
+  color: #7390a3;
+  font-size: 12px;
+}
+.subida-imagen-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.subida-imagen-picker,
+.subida-imagen-primary,
+.subida-imagen-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.subida-imagen-picker {
+  color: #245b7e;
+  background: #e5f0f6;
+  border: 1px solid #cbdfe9;
+}
+.subida-imagen-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.subida-imagen-primary {
+  color: #fff;
+  background: #245b7e;
+  border: 1px solid #245b7e;
+}
+.subida-imagen-remove {
+  color: #a42a3b;
+  background: #fff;
+  border: 1px solid #e8c9cf;
+}
+.subida-imagen-controls button:disabled,
+.subida-imagen-picker:has(input:disabled) {
+  opacity: .6;
+  cursor: not-allowed;
+}
+.subida-imagen-filename,
+.subida-imagen-status,
+.subida-imagen-error {
+  margin: 0;
+  font-size: 12px;
+}
+.subida-imagen-filename,
+.subida-imagen-status { color: #60798b; }
+.subida-imagen-error { color: #b42335; }
+.subida-imagen-progress {
+  height: 6px;
+  overflow: hidden;
+  background: #dce8ef;
+  border-radius: 999px;
+}
+.subida-imagen-progress span {
+  display: block;
+  height: 100%;
+  background: #356d91;
+  transition: width 120ms ease;
+}
+.subida-imagen-spin {
+  animation: subida-imagen-girar 1s linear infinite;
+}
+@keyframes subida-imagen-girar {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subida-imagen-progress span,
+  .subida-imagen-spin { animation: none; transition: none; }
+}
