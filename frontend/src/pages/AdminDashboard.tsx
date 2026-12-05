@@ -6,6 +6,7 @@ import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
 import type { Token } from '../services/api'
 import { IndicadoresAlertas } from './IndicadoresAlertas'
 import { IndicadoresGraficas } from './IndicadoresGraficas'
+import { IndicadoresEstadisticas } from './IndicadoresEstadisticas'
 
 import {
   Banknote,
@@ -143,13 +144,6 @@ export function AdminNavigation({
 
 const primary = [
   {
-    key: 'ventas_brutas',
-    label: 'Ventas brutas',
-    icon: Banknote,
-    format: 'money',
-    tone: 'neutral',
-  },
-  {
     key: 'ingresos_netos',
     label: 'Ingresos netos',
     icon: Banknote,
@@ -164,25 +158,32 @@ const primary = [
     tone: 'blue',
   },
   {
-    key: 'reembolsos',
-    label: 'Reembolsos',
-    icon: Undo2,
-    format: 'money',
-    tone: 'neutral',
+    key: 'ocupacion_media',
+    label: 'Ocupaci\u00f3n promedio',
+    icon: Bus,
+    format: 'percent',
+    tone: 'blue',
+  },
+  {
+    key: 'porcentaje_cancelaciones',
+    label: 'Tasa de cancelaci\u00f3n',
+    icon: Ban,
+    format: 'percent',
+    tone: 'red',
   },
   {
     key: 'conversion_compras',
-    label: 'Conversión de compras',
+    label: 'Conversi\u00f3n de compras',
     icon: Percent,
     format: 'percent',
     tone: 'blue',
   },
   {
-    key: 'cancelaciones',
-    label: 'Cancelaciones',
-    icon: Ban,
-    format: 'number',
-    tone: 'red',
+    key: 'ticket_promedio',
+    label: 'Ticket promedio',
+    icon: Wallet,
+    format: 'money',
+    tone: 'neutral',
   },
 ] as const
 
@@ -191,6 +192,27 @@ const primary = [
    ========================================= */
 
 const secondary = [
+  {
+    key: 'ventas_brutas',
+    label: 'Ventas brutas',
+    icon: Banknote,
+    format: 'money',
+    tone: 'neutral',
+  },
+  {
+    key: 'reembolsos',
+    label: 'Reembolsos',
+    icon: Undo2,
+    format: 'money',
+    tone: 'neutral',
+  },
+  {
+    key: 'cancelaciones',
+    label: 'Cancelaciones',
+    icon: Ban,
+    format: 'number',
+    tone: 'red',
+  },
   {
     key: 'ocupacion_porcentaje',
     label: 'Ocupación ponderada',
@@ -211,13 +233,6 @@ const secondary = [
     icon: ChartColumn,
     format: 'number',
     tone: 'neutral',
-  },
-  {
-    key: 'porcentaje_cancelaciones',
-    label: 'Tasa de cancelación',
-    icon: Percent,
-    format: 'percent',
-    tone: 'red',
   },
   {
     key: 'ingreso_promedio_por_viaje',
@@ -265,9 +280,14 @@ function MetricCard({
 
   const Icon = item.icon
 
-  const value = num(metrics[item.key])
+  const raw = item.key === 'ocupacion_media'
+    ? metrics.operacion?.ocupacion_media
+    : metrics[item.key]
+
+  const value = num(raw)
 
   const notApplicable =
+    raw == null ||
     (item.key === 'porcentaje_cancelaciones' &&
       metrics.tiquetes_vendidos === 0) ||
     (item.key === 'conversion_compras' &&
@@ -308,6 +328,10 @@ function MetricCard({
         <small>{item.label}</small>
 
         <strong>{display}</strong>
+        {item.key === 'ocupacion_media' &&
+          metrics.operacion?.muestra_insuficiente && (
+            <small>Muestra insuficiente</small>
+        )}
 
       </div>
 
@@ -601,6 +625,7 @@ export function AdminDashboard({
           )}
 
           {section === 'analisis' && (
+            <>
             <IndicadoresGraficas
               metrics={{
                 tendencia: metrics.desglose_temporal.map(item => ({
@@ -612,6 +637,8 @@ export function AdminDashboard({
                 pagos: metrics.embudo_pagos,
               }}
             />
+            <IndicadoresEstadisticas metrics={metrics} />
+            </>
           )}
 
           {section === 'alertas' && (

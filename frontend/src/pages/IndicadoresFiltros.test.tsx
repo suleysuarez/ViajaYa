@@ -74,14 +74,14 @@ describe('A1 - Filtros avanzados', () => {
       .toBeInTheDocument()
   })
 
-  it('deshabilita los filtros sin soporte completo', async () => {
+  it('habilita los filtros de estado', async () => {
     await openFilters()
 
     for (const label of [
       'Estado del viaje',
       'Estado de compra',
     ]) {
-      expect(screen.getByLabelText(label)).toBeDisabled()
+      expect(screen.getByLabelText(label)).toBeEnabled()
     }
 
     expect(screen.getByLabelText('Agrupar por')).toBeEnabled()
@@ -191,6 +191,31 @@ it('aplica los filtros de ruta bus y conductor', async () => {
       id_bus: '',
       id_conductor: '',
       agrupacion: 'dia',
+    })
+  )
+})
+
+
+
+it('aplica los estados de viaje y compra', async () => {
+  const onApply = await openFilters()
+
+  fireEvent.change(screen.getByLabelText('Estado del viaje'), {
+    target: { value: 'FINALIZADO' },
+  })
+
+  fireEvent.change(screen.getByLabelText('Estado de compra'), {
+    target: { value: 'PAGADA' },
+  })
+
+  fireEvent.click(screen.getByRole('button', {
+    name: /Aplicar filtros/i,
+  }))
+
+  expect(onApply).toHaveBeenCalledWith(
+    expect.objectContaining({
+      estado_viaje: 'FINALIZADO',
+      estado_compra: 'PAGADA',
     })
   )
 })

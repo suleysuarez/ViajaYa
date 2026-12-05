@@ -168,7 +168,7 @@ export function IndicadoresFiltros({
             <label>
               Estado del viaje
               <select
-                disabled
+                disabled={busy}
                 value={filters.estado_viaje}
                 onChange={e => update('estado_viaje', e.target.value)}
               >
@@ -183,14 +183,13 @@ export function IndicadoresFiltros({
             <label>
               Estado de compra
               <select
-                disabled
+                disabled={busy}
                 value={filters.estado_compra}
                 onChange={e => update('estado_compra', e.target.value)}
               >
                 <option value="">Todas las compras</option>
                 <option value="PENDIENTE">Pendiente</option>
                 <option value="PAGADA">Pagada</option>
-                <option value="CANCELADA">Cancelada</option>
                 <option value="EXPIRADA">Expirada</option>
                 <option value="RECHAZADA">Rechazada</option>
               </select>
@@ -233,10 +232,9 @@ export function IndicadoresFiltros({
           </div>
 
           <p className="a1-filter-note">
-            Los filtros de ruta, bus, conductor y agrupaci&oacute;n
-            est&aacute;n disponibles. Los filtros de estado a&uacute;n
-            no tienen soporte.
-            Las alertas de calidad son globales.
+            Los filtros se aplican a los indicadores relacionados.
+            Las alertas de calidad y las estad&iacute;sticas del
+            asistente son globales.
           </p>
         </div>
       )}
