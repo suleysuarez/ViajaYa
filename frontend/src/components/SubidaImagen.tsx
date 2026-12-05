@@ -102,6 +102,7 @@ export function SubidaImagen({
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [imageFailed, setImageFailed] = useState(false)
+  const [dragging, setDragging] = useState(false)
 
   useEffect(() => {
     if (!file) {
@@ -212,7 +213,19 @@ export function SubidaImagen({
         <ImagePlus size={20} aria-hidden="true" />
       </div>
 
-      <div className="subida-imagen-preview">
+      <div
+        className={`subida-imagen-preview${dragging ? ' is-dragging' : ''}`}
+        onDragOver={(event) => {
+          event.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault()
+          setDragging(false)
+          selectFile(event.dataTransfer.files?.[0])
+        }}
+      >
         {source ? (
           <img
             src={source}
@@ -224,6 +237,7 @@ export function SubidaImagen({
           <div className="subida-imagen-placeholder">
             <ImagePlus size={28} aria-hidden="true" />
             <span>Sin imagen disponible</span>
+            <small>También puedes arrastrar una imagen aquí</small>
           </div>
         )}
       </div>
