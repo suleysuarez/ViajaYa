@@ -7,6 +7,7 @@ import type { Token } from '../services/api'
 import { IndicadoresAlertas } from './IndicadoresAlertas'
 import { IndicadoresGraficas } from './IndicadoresGraficas'
 import { IndicadoresEstadisticas } from './IndicadoresEstadisticas'
+import { IndicadoresTablas } from './IndicadoresTablas'
 
 import {
   Banknote,
@@ -638,6 +639,7 @@ export function AdminDashboard({
               }}
             />
             <IndicadoresEstadisticas metrics={metrics} />
+            <IndicadoresTablas metrics={metrics} />
             </>
           )}
 
