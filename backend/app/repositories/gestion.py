@@ -202,9 +202,7 @@ def ventas_brutas_periodo(
     filtrados por la fecha del pago aprobado. Excluye compras PENDIENTE,
     EXPIRADA y RECHAZADA, y tiquetes PENDIENTE y ANULADO.
     """
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
             " AND EXISTS (SELECT 1 FROM compra cf "
@@ -246,9 +244,7 @@ def viajes_con_ventas_periodo(
     estado_compra: str | None = None,
 ) -> int:
     """Cantidad de viajes distintos con ventas brutas en el período."""
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
             " AND EXISTS (SELECT 1 FROM compra cf "
@@ -268,7 +264,8 @@ def viajes_con_ventas_periodo(
         WHERE t.estado IN ('ACTIVO', 'CANCELADO')
           AND c.estado = 'PAGADA'
           AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
+          AND ((p.fecha AT TIME ZONE 'America/Bogota')
+               AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
         """,
         d=desde,
         h=hasta,
@@ -347,9 +344,7 @@ def cancelaciones_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
             " AND EXISTS (SELECT 1 FROM compra cf "
@@ -357,7 +352,6 @@ def cancelaciones_periodo(
             "AND cf.estado = :estado_compra)"
         )
         params["estado_compra"] = estado_compra
-
 
     return primero(
         db,
@@ -389,9 +383,7 @@ def demanda_periodo(
 
     Evita duplicación por pagos repetidos.
     """
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
             " AND EXISTS (SELECT 1 FROM compra cf "
@@ -413,7 +405,8 @@ def demanda_periodo(
         WHERE t.estado = 'ACTIVO'
           AND c.estado = 'PAGADA'
           AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
+          AND ((p.fecha AT TIME ZONE 'America/Bogota')
+               AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
         GROUP BY r.origen, r.destino
         ORDER BY vendidos DESC
         """,
@@ -433,9 +426,7 @@ def ocupacion_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> list[dict]:
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     filtro_ocupadas = ""
     if estado_compra is not None:
         filtro_ocupadas = (
@@ -444,7 +435,6 @@ def ocupacion_periodo(
             "AND cf.estado = :estado_compra)"
         )
         params["estado_compra"] = estado_compra
-
 
     return filas(
         db,
@@ -474,7 +464,6 @@ def ocupacion_periodo(
 
 
 # Reglas de calidad de datos D1-D6 (tarea A1).
-
 
 
 def d1_compras_pendientes_con_pago_aprobado(db: Connection) -> int:
@@ -572,13 +561,60 @@ def d6_compras_pagadas_sin_pago_aprobado(db: Connection) -> int:
 # Desgloses temporales y por entidad para indicadores (tarea A1).
 
 
-def _select_venta_base() -> str:
-    return """
-        FROM tiquete t
-        JOIN compra c ON c.id_compra = t.id_compra
-        JOIN pago p ON p.id_compra = c.id_compra
-        JOIN viaje v ON v.id_viaje = t.id_viaje
+def _eventos_financieros(
+    id_ruta=None,
+    id_bus=None,
+    id_conductor=None,
+    estado_viaje=None,
+    estado_compra=None,
+):
+    """Base comun de ventas y reembolsos sin duplicar tiquetes."""
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
+
+    if estado_compra is not None:
+        where += " AND c.estado = :estado_compra"
+        params["estado_compra"] = estado_compra
+
+    sql = f"""
+        WITH pagos_aprobados AS (
+            SELECT id_compra, min(fecha) AS fecha
+            FROM pago
+            WHERE estado = 'APROBADO'
+              AND fecha::date BETWEEN :d AND :h
+            GROUP BY id_compra
+        ),
+        eventos AS (
+            SELECT p.fecha::date AS fecha,
+                   v.id_ruta,
+                   v.id_bus,
+                   v.id_conductor,
+                   t.valor AS ventas_brutas,
+                   0::numeric AS reembolsos,
+                   1 AS vendidos
+            FROM tiquete t
+            JOIN compra c ON c.id_compra = t.id_compra
+            JOIN pagos_aprobados p ON p.id_compra = c.id_compra
+            JOIN viaje v ON v.id_viaje = t.id_viaje
+            WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+              AND c.estado = 'PAGADA'{where}
+
+            UNION ALL
+
+            SELECT x.fecha_cancelacion::date AS fecha,
+                   v.id_ruta,
+                   v.id_bus,
+                   v.id_conductor,
+                   0::numeric AS ventas_brutas,
+                   x.monto_reembolso AS reembolsos,
+                   0 AS vendidos
+            FROM cancelacion x
+            JOIN tiquete t ON t.id_tiquete = x.id_tiquete
+            JOIN compra c ON c.id_compra = t.id_compra
+            JOIN viaje v ON v.id_viaje = t.id_viaje
+            WHERE x.fecha_cancelacion::date BETWEEN :d AND :h{where}
+        )
     """
+    return sql, params
 
 
 def desglose_temporal_periodo(
@@ -592,35 +628,63 @@ def desglose_temporal_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> list[dict]:
-    """Serie temporal de ingresos según agrupación (dia, semana, mes)."""
     trunc = {"dia": "day", "semana": "week", "mes": "month"}[agrupacion]
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
-    if estado_compra is not None:
-        where += (
-            " AND EXISTS (SELECT 1 FROM compra cf "
-            "WHERE cf.id_compra = t.id_compra "
-            "AND cf.estado = :estado_compra)"
-        )
-        params["estado_compra"] = estado_compra
+
+    sql, params = _eventos_financieros(id_ruta, id_bus, id_conductor, estado_viaje, estado_compra)
 
     return filas(
         db,
-        f"""
-        SELECT date_trunc('{trunc}', p.fecha)::date AS periodo,
-               coalesce(sum(t.valor), 0) AS ventas_brutas,
-               coalesce(sum(x.monto_reembolso), 0) AS reembolsos,
-               coalesce(sum(t.valor), 0) - coalesce(sum(x.monto_reembolso), 0) AS ingresos_netos,
-               count(DISTINCT CASE WHEN t.estado = 'ACTIVO' THEN t.id_tiquete END) AS vendidos
-        {_select_venta_base()}
-        LEFT JOIN cancelacion x ON x.id_tiquete = t.id_tiquete
-        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
-          AND c.estado = 'PAGADA'
-          AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
-        GROUP BY date_trunc('{trunc}', p.fecha)
+        sql
+        + f"""
+        SELECT date_trunc('{trunc}', fecha)::date AS periodo,
+               sum(ventas_brutas) AS ventas_brutas,
+               sum(reembolsos) AS reembolsos,
+               sum(ventas_brutas) - sum(reembolsos) AS ingresos_netos,
+               sum(vendidos) AS vendidos
+        FROM eventos
+        GROUP BY 1
         ORDER BY periodo
+        """,
+        d=desde,
+        h=hasta,
+        **params,
+    )
+
+
+def _desglose_entidad(
+    db,
+    desde,
+    hasta,
+    entidad,
+    id_ruta=None,
+    id_bus=None,
+    id_conductor=None,
+    estado_viaje=None,
+    estado_compra=None,
+):
+    nombres = {
+        "ruta": "e.origen || ' - ' || e.destino",
+        "bus": "e.placa",
+        "conductor": "e.nombre",
+    }
+    nombre = nombres[entidad]
+
+    sql, params = _eventos_financieros(id_ruta, id_bus, id_conductor, estado_viaje, estado_compra)
+
+    return filas(
+        db,
+        sql
+        + f"""
+        SELECT e.id_{entidad} AS id,
+               {nombre} AS nombre,
+               sum(f.ventas_brutas) AS ventas_brutas,
+               sum(f.reembolsos) AS reembolsos,
+               sum(f.ventas_brutas) - sum(f.reembolsos) AS ingresos_netos,
+               sum(f.vendidos) AS vendidos
+        FROM eventos f
+        JOIN {entidad} e ON e.id_{entidad} = f.id_{entidad}
+        GROUP BY 1, 2
+        ORDER BY ventas_brutas DESC, id
         """,
         d=desde,
         h=hasta,
@@ -638,40 +702,16 @@ def desglose_ventas_por_ruta(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> list[dict]:
-    """Ventas brutas, reembolsos e ingresos netos agrupados por ruta."""
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
-    if estado_compra is not None:
-        where += (
-            " AND EXISTS (SELECT 1 FROM compra cf "
-            "WHERE cf.id_compra = t.id_compra "
-            "AND cf.estado = :estado_compra)"
-        )
-        params["estado_compra"] = estado_compra
-
-    return filas(
+    return _desglose_entidad(
         db,
-        f"""
-        SELECT r.id_ruta AS id,
-               r.origen || ' - ' || r.destino AS nombre,
-               coalesce(sum(t.valor), 0) AS ventas_brutas,
-               coalesce(sum(x.monto_reembolso), 0) AS reembolsos,
-               coalesce(sum(t.valor), 0) - coalesce(sum(x.monto_reembolso), 0) AS ingresos_netos,
-               count(DISTINCT CASE WHEN t.estado = 'ACTIVO' THEN t.id_tiquete END) AS vendidos
-        {_select_venta_base()}
-        JOIN ruta r ON r.id_ruta = v.id_ruta
-        LEFT JOIN cancelacion x ON x.id_tiquete = t.id_tiquete
-        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
-          AND c.estado = 'PAGADA'
-          AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
-        GROUP BY r.id_ruta, r.origen, r.destino
-        ORDER BY ventas_brutas DESC
-        """,
-        d=desde,
-        h=hasta,
-        **params,
+        desde,
+        hasta,
+        "ruta",
+        id_ruta,
+        id_bus,
+        id_conductor,
+        estado_viaje,
+        estado_compra,
     )
 
 
@@ -682,38 +722,13 @@ def desglose_ventas_por_bus(
     id_ruta: int | None = None,
     id_conductor: int | None = None,
 ) -> list[dict]:
-    """Ventas brutas, reembolsos e ingresos netos agrupados por bus."""
-    condiciones = []
-    params: dict = {}
-    if id_ruta is not None:
-        condiciones.append("v.id_ruta = :id_ruta")
-        params["id_ruta"] = id_ruta
-    if id_conductor is not None:
-        condiciones.append("v.id_conductor = :id_conductor")
-        params["id_conductor"] = id_conductor
-    where = " AND " + " AND ".join(condiciones) if condiciones else ""
-    return filas(
+    return _desglose_entidad(
         db,
-        f"""
-        SELECT b.id_bus AS id,
-               b.placa AS nombre,
-               coalesce(sum(t.valor), 0) AS ventas_brutas,
-               coalesce(sum(x.monto_reembolso), 0) AS reembolsos,
-               coalesce(sum(t.valor), 0) - coalesce(sum(x.monto_reembolso), 0) AS ingresos_netos,
-               count(DISTINCT CASE WHEN t.estado = 'ACTIVO' THEN t.id_tiquete END) AS vendidos
-        {_select_venta_base()}
-        JOIN bus b ON b.id_bus = v.id_bus
-        LEFT JOIN cancelacion x ON x.id_tiquete = t.id_tiquete
-        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
-          AND c.estado = 'PAGADA'
-          AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
-        GROUP BY b.id_bus, b.placa
-        ORDER BY ventas_brutas DESC
-        """,
-        d=desde,
-        h=hasta,
-        **params,
+        desde,
+        hasta,
+        "bus",
+        id_ruta=id_ruta,
+        id_conductor=id_conductor,
     )
 
 
@@ -724,38 +739,13 @@ def desglose_ventas_por_conductor(
     id_ruta: int | None = None,
     id_bus: int | None = None,
 ) -> list[dict]:
-    """Ventas brutas, reembolsos e ingresos netos agrupados por conductor."""
-    condiciones = []
-    params: dict = {}
-    if id_ruta is not None:
-        condiciones.append("v.id_ruta = :id_ruta")
-        params["id_ruta"] = id_ruta
-    if id_bus is not None:
-        condiciones.append("v.id_bus = :id_bus")
-        params["id_bus"] = id_bus
-    where = " AND " + " AND ".join(condiciones) if condiciones else ""
-    return filas(
+    return _desglose_entidad(
         db,
-        f"""
-        SELECT c.id_conductor AS id,
-               c.nombre AS nombre,
-               coalesce(sum(t.valor), 0) AS ventas_brutas,
-               coalesce(sum(x.monto_reembolso), 0) AS reembolsos,
-               coalesce(sum(t.valor), 0) - coalesce(sum(x.monto_reembolso), 0) AS ingresos_netos,
-               count(DISTINCT CASE WHEN t.estado = 'ACTIVO' THEN t.id_tiquete END) AS vendidos
-        {_select_venta_base()}
-        JOIN conductor c ON c.id_conductor = v.id_conductor
-        LEFT JOIN cancelacion x ON x.id_tiquete = t.id_tiquete
-        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
-          AND c.estado = 'PAGADA'
-          AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
-        GROUP BY c.id_conductor, c.nombre
-        ORDER BY ventas_brutas DESC
-        """,
-        d=desde,
-        h=hasta,
-        **params,
+        desde,
+        hasta,
+        "conductor",
+        id_ruta=id_ruta,
+        id_bus=id_bus,
     )
 
 
@@ -883,7 +873,6 @@ def contar_clientes(
     return int(resultado["total"])
 
 
-
 # M13: consultas administrativas paginadas.
 
 _LISTADOS_ADMIN = {
@@ -900,8 +889,7 @@ _LISTADOS_ADMIN = {
         "id_conductor",
     ),
     "viajes": (
-        "SELECT v.*, r.origen, r.destino FROM viaje v "
-        "JOIN ruta r USING(id_ruta)",
+        "SELECT v.*, r.origen, r.destino FROM viaje v JOIN ruta r USING(id_ruta)",
         "fecha_salida, hora_salida, id_viaje",
     ),
 }
@@ -936,11 +924,7 @@ def listar_paginado(
 
     origen = f"FROM ({consulta}) AS registro"
 
-    where = (
-        " WHERE " + " AND ".join(condiciones)
-        if condiciones
-        else ""
-    )
+    where = " WHERE " + " AND ".join(condiciones) if condiciones else ""
 
     total = db.scalar(
         text(f"SELECT COUNT(*) {origen}{where}"),
@@ -954,8 +938,7 @@ def listar_paginado(
 
     registros = filas(
         db,
-        f"SELECT registro.* {origen}{where} "
-        f"ORDER BY {orden} LIMIT :limite OFFSET :desplazamiento",
+        f"SELECT registro.* {origen}{where} ORDER BY {orden} LIMIT :limite OFFSET :desplazamiento",
         **params,
         limite=limite,
         desplazamiento=desplazamiento,
@@ -966,7 +949,6 @@ def listar_paginado(
         "total": int(total or 0),
         "estados": [item["estado"] for item in estados],
     }
-
 
 
 def demanda_horaria_periodo(
@@ -980,9 +962,7 @@ def demanda_horaria_periodo(
     estado_compra: str | None = None,
 ) -> list[dict]:
     """Demanda por dia de semana y hora de salida."""
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
             " AND EXISTS (SELECT 1 FROM compra cf "
@@ -990,7 +970,6 @@ def demanda_horaria_periodo(
             "AND cf.estado = :estado_compra)"
         )
         params["estado_compra"] = estado_compra
-
 
     return filas(
         db,
@@ -1015,7 +994,6 @@ def demanda_horaria_periodo(
     )
 
 
-
 def distribucion_reembolsos_periodo(
     db: Connection,
     desde: date,
@@ -1027,9 +1005,7 @@ def distribucion_reembolsos_periodo(
     estado_compra: str | None = None,
 ) -> list[dict]:
     """Distribucion de cancelaciones por porcentaje de reembolso."""
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
             " AND EXISTS (SELECT 1 FROM compra cf "
@@ -1037,7 +1013,6 @@ def distribucion_reembolsos_periodo(
             "AND cf.estado = :estado_compra)"
         )
         params["estado_compra"] = estado_compra
-
 
     return filas(
         db,
@@ -1059,7 +1034,6 @@ def distribucion_reembolsos_periodo(
     )
 
 
-
 def embudo_pagos_periodo(
     db: Connection,
     desde: date,
@@ -1071,14 +1045,11 @@ def embudo_pagos_periodo(
     estado_compra: str | None = None,
 ) -> dict:
     """Conversion de compras creadas a compras pagadas."""
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     filtro_estado_compra = ""
     if estado_compra is not None:
         filtro_estado_compra = " AND c.estado = :estado_compra"
         params["estado_compra"] = estado_compra
-
 
     filtro_viaje = ""
     if where:
@@ -1119,7 +1090,6 @@ def embudo_pagos_periodo(
     )
 
 
-
 def tiquetes_vendidos_periodo(
     db: Connection,
     desde: date,
@@ -1131,9 +1101,7 @@ def tiquetes_vendidos_periodo(
     estado_compra: str | None = None,
 ) -> int:
     """Tiquetes vendidos, incluyendo cancelaciones posteriores."""
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
             " AND EXISTS (SELECT 1 FROM compra cf "
@@ -1141,7 +1109,6 @@ def tiquetes_vendidos_periodo(
             "AND cf.estado = :estado_compra)"
         )
         params["estado_compra"] = estado_compra
-
 
     return primero(
         db,
@@ -1165,7 +1132,6 @@ def tiquetes_vendidos_periodo(
     )["total"]
 
 
-
 def estadisticas_ventas_periodo(
     db: Connection,
     desde: date,
@@ -1176,14 +1142,11 @@ def estadisticas_ventas_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     filtro_estado_compra = ""
     if estado_compra is not None:
         filtro_estado_compra = " AND c.estado = :estado_compra"
         params["estado_compra"] = estado_compra
-
 
     argumentos = {"d": desde, "h": hasta, **params}
 
@@ -1205,9 +1168,9 @@ def estadisticas_ventas_periodo(
         )
     """
 
-    pasajeros = filas(
-        db,
-        base + """
+    pasajeros_sql = (
+        base
+        + """
         SELECT pasajeros, count(*) AS compras
         FROM (
             SELECT id_compra, count(*) AS pasajeros
@@ -1216,21 +1179,19 @@ def estadisticas_ventas_periodo(
         ) grupos
         GROUP BY pasajeros
         ORDER BY pasajeros
-        """,
-        **argumentos,
+        """
     )
 
-    categorias = filas(
-        db,
-        base + """
+    categorias_sql = (
+        base
+        + """
         SELECT coalesce(clase_pasaje, 'SIN DATO') AS categoria,
                count(*) AS cantidad,
                round(avg(recargo_aplicado), 2) AS recargo_promedio
         FROM ventas
         GROUP BY 1
         ORDER BY cantidad DESC, categoria
-        """,
-        **argumentos,
+        """
     )
 
     filtro_compra = ""
@@ -1245,9 +1206,7 @@ def estadisticas_ventas_periodo(
             )
         """
 
-    pagos = primero(
-        db,
-        f"""
+    pagos_sql = f"""
         WITH datos AS (
             SELECT p.estado,
                    extract(epoch FROM (
@@ -1282,13 +1241,9 @@ def estadisticas_ventas_periodo(
                     WHERE estado = 'APROBADO' AND minutos >= 0
                 ))::numeric, 2) AS tiempo_p90
         FROM datos
-        """,
-        **argumentos,
-    )
+        """
 
-    pendientes = filas(
-        db,
-        f"""
+    pendientes_sql = f"""
         SELECT c.estado,
                count(*) AS cantidad,
                sum(c.total) AS valor,
@@ -1302,10 +1257,22 @@ def estadisticas_ventas_periodo(
           {filtro_compra}
         GROUP BY c.estado
         ORDER BY c.estado
-        """,
-        h=hasta,
-        **params,
+        """
+
+    resultados = _consultas_estadisticas_agrupadas(
+        db,
+        {
+            "pasajeros": pasajeros_sql,
+            "categorias": categorias_sql,
+            "pagos": pagos_sql,
+            "pendientes": pendientes_sql,
+        },
+        argumentos,
     )
+    pasajeros = resultados["pasajeros"]
+    categorias = resultados["categorias"]
+    pagos = resultados["pagos"][0]
+    pendientes = resultados["pendientes"]
 
     return {
         "pasajeros": pasajeros,
@@ -1325,9 +1292,7 @@ def estadisticas_cancelaciones_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
             " AND EXISTS (SELECT 1 FROM compra cf "
@@ -1335,7 +1300,6 @@ def estadisticas_cancelaciones_periodo(
             "AND cf.estado = :estado_compra)"
         )
         params["estado_compra"] = estado_compra
-
 
     argumentos = {"d": desde, "h": hasta, **params}
 
@@ -1356,9 +1320,9 @@ def estadisticas_cancelaciones_periodo(
         )
     """
 
-    anticipacion = primero(
-        db,
-        base + """
+    anticipacion_sql = (
+        base
+        + """
         SELECT count(*) AS muestra,
                round(avg(horas_anticipacion), 2) AS media,
                round((percentile_cont(0.5)
@@ -1370,40 +1334,53 @@ def estadisticas_cancelaciones_periodo(
                        ORDER BY horas_anticipacion
                    ))::numeric, 2) AS p90
         FROM datos
-        """,
-        **argumentos,
+        """
     )
 
-    rutas = filas(
-        db,
-        base + """
+    rutas_sql = (
+        base
+        + """
         SELECT id_ruta, origen, destino,
                count(*) AS cantidad,
                sum(monto_reembolso) AS monto
         FROM datos
         GROUP BY id_ruta, origen, destino
         ORDER BY cantidad DESC, id_ruta
-        """,
-        **argumentos,
+        """
     )
 
-    recientes = filas(
-        db,
-        base + """
+    recientes_sql = (
+        base
+        + """
         SELECT *
         FROM datos
         ORDER BY fecha_cancelacion DESC, id_cancelacion DESC
         LIMIT 100
-        """,
-        **argumentos,
+        """
     )
+
+    resultados = _consultas_estadisticas_agrupadas(
+        db,
+        {
+            "anticipacion": anticipacion_sql,
+            "rutas": rutas_sql,
+            "recientes": recientes_sql,
+        },
+        argumentos,
+    )
+    anticipacion = resultados["anticipacion"][0]
+    rutas = resultados["rutas"]
+    recientes = resultados["recientes"]
+
+    for fila in recientes:
+        if fila["fecha_cancelacion"] is not None:
+            fila["fecha_cancelacion"] = datetime.fromisoformat(fila["fecha_cancelacion"])
 
     return {
         "anticipacion": anticipacion,
         "rutas": rutas,
         "recientes": recientes,
     }
-
 
 
 def estadisticas_clientes_periodo(
@@ -1416,14 +1393,11 @@ def estadisticas_clientes_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     filtro_estado_compra = ""
     if estado_compra is not None:
         filtro_estado_compra = " AND c.estado = :estado_compra"
         params["estado_compra"] = estado_compra
-
 
     filtro = ""
 
@@ -1467,9 +1441,9 @@ def estadisticas_clientes_periodo(
         )
     """
 
-    resumen = primero(
-        db,
-        base + """
+    resumen_sql = (
+        base
+        + """
         SELECT count(*) AS activos,
                coalesce(sum(compras), 0) AS compras_pagadas,
                coalesce(sum(puntos), 0) AS puntos_otorgados,
@@ -1479,24 +1453,22 @@ def estadisticas_clientes_periodo(
                        ORDER BY compras
                    ))::numeric, 2) AS compras_mediana
         FROM clientes
-        """,
-        **argumentos,
+        """
     )
 
-    distribucion = filas(
-        db,
-        base + """
+    distribucion_sql = (
+        base
+        + """
         SELECT compras, count(*) AS clientes
         FROM clientes
         GROUP BY compras
         ORDER BY compras
-        """,
-        **argumentos,
+        """
     )
 
-    recurrencia = primero(
-        db,
-        base + """
+    recurrencia_sql = (
+        base
+        + """
         SELECT count(*) AS muestra,
                count(*) FILTER (
                    WHERE compras >= 2
@@ -1509,13 +1481,12 @@ def estadisticas_clientes_periodo(
                   cast(:h AS date) - interval '12 months'
             GROUP BY id_usuario
         ) grupos
-        """,
-        **argumentos,
+        """
     )
 
-    nuevos = primero(
-        db,
-        base + """
+    nuevos_sql = (
+        base
+        + """
         SELECT count(*) AS cantidad
         FROM usuario u
         WHERE u.rol = 'CLIENTE'
@@ -1533,13 +1504,12 @@ def estadisticas_clientes_periodo(
                 AND p.estado = 'APROBADO'
                 AND p.fecha::date < :d
           )
-        """,
-        **argumentos,
+        """
     )
 
-    saldos = primero(
-        db,
-        base + """
+    saldos_sql = (
+        base
+        + """
         SELECT count(*) AS muestra,
                coalesce(sum(u.puntos_acumulados), 0) AS total,
                round(avg(u.puntos_acumulados), 2) AS media,
@@ -1549,9 +1519,25 @@ def estadisticas_clientes_periodo(
                    ))::numeric, 2) AS mediana
         FROM usuario u
         JOIN clientes c ON c.id_usuario = u.id_usuario
-        """,
-        **argumentos,
+        """
     )
+
+    resultados = _consultas_estadisticas_agrupadas(
+        db,
+        {
+            "resumen": resumen_sql,
+            "distribucion": distribucion_sql,
+            "recurrencia": recurrencia_sql,
+            "nuevos": nuevos_sql,
+            "saldos": saldos_sql,
+        },
+        argumentos,
+    )
+    resumen = resultados["resumen"][0]
+    distribucion = resultados["distribucion"]
+    recurrencia = resultados["recurrencia"][0]
+    nuevos = resultados["nuevos"][0]
+    saldos = resultados["saldos"][0]
 
     return {
         "resumen": resumen,
@@ -1564,6 +1550,7 @@ def estadisticas_clientes_periodo(
 
 # S1-S4: uso del asistente.
 # Se excluyen eventos separados de llamadas al modelo.
+
 
 def estadisticas_asistente_periodo(
     db: Connection,
@@ -1600,7 +1587,8 @@ def estadisticas_asistente_periodo(
 
     uso = primero(
         db,
-        base + """
+        base
+        + """
         SELECT count(*) AS solicitudes,
                count(*) FILTER (
                    WHERE rechazada = false
@@ -1618,7 +1606,8 @@ def estadisticas_asistente_periodo(
 
     distribucion = primero(
         db,
-        base + """
+        base
+        + """
         SELECT count(*) AS muestra,
                round(avg(consultas), 2) AS media,
                round((percentile_cont(0.5)
@@ -1666,7 +1655,6 @@ def estadisticas_asistente_periodo(
     }
 
 
-
 def observaciones_estadisticas_periodo(
     db: Connection,
     desde: date,
@@ -1678,9 +1666,7 @@ def observaciones_estadisticas_periodo(
     estado_compra: str | None = None,
     asistente_disponible: bool = False,
 ) -> dict:
-    where, params = _filtros_venta_periodo(
-        id_ruta, id_bus, id_conductor, estado_viaje
-    )
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
 
     filtro_estado = ""
 
@@ -1691,20 +1677,20 @@ def observaciones_estadisticas_periodo(
     filtro_viaje = ""
 
     if where:
-        filtro_viaje = f'''
+        filtro_viaje = f"""
             AND EXISTS (
                 SELECT 1
                 FROM tiquete t
                 JOIN viaje v ON v.id_viaje = t.id_viaje
                 WHERE t.id_compra = c.id_compra{where}
             )
-        '''
+        """
 
     argumentos = {"d": desde, "h": hasta, **params}
 
     observaciones = filas(
         db,
-        f'''
+        f"""
         WITH ventas AS (
             SELECT t.id_tiquete, t.id_compra, t.valor
             FROM tiquete t
@@ -1785,7 +1771,7 @@ def observaciones_estadisticas_periodo(
         SELECT 'anticipacion_cancelacion',
                horas_anticipacion::numeric
         FROM anticipacion
-        ''',
+        """,
         **argumentos,
     )
 
@@ -1806,7 +1792,7 @@ def observaciones_estadisticas_periodo(
             row["cantidad"]
             for row in filas(
                 db,
-                '''
+                """
                 SELECT count(*) AS cantidad
                 FROM uso_asistente
                 WHERE fecha_hora::date BETWEEN :d AND :h
@@ -1816,10 +1802,117 @@ def observaciones_estadisticas_periodo(
                       timezone('America/Bogota', now())
                       - interval '24 hours'
                 GROUP BY clave
-                ''',
+                """,
                 d=desde,
                 h=hasta,
             )
         ]
 
     return resultado
+
+
+def calidad_datos_consolidada(db: Connection) -> dict:
+    """Consulta las seis reglas en una sola comunicacion."""
+    return primero(
+        db,
+        """
+SELECT
+(SELECT count(*) AS d1 FROM compra c
+        JOIN pago p ON p.id_compra = c.id_compra
+        WHERE c.estado = 'PENDIENTE' AND p.estado = 'APROBADO') AS d1,
+(SELECT count(*) AS d2 FROM (
+            SELECT id_compra FROM pago
+            WHERE estado = 'APROBADO'
+            GROUP BY id_compra
+            HAVING count(*) > 1
+        ) dup) AS d2,
+(SELECT count(*) AS d3 FROM (
+            SELECT id_viaje, id_silla FROM tiquete
+            WHERE estado = 'ACTIVO'
+            GROUP BY id_viaje, id_silla
+            HAVING count(*) > 1
+        ) dup) AS d3,
+(SELECT count(*) AS d4
+        FROM tiquete t
+        WHERE t.estado = 'CANCELADO'
+          AND EXISTS (
+              SELECT 1
+              FROM reserva_silla rs
+              WHERE rs.id_compra = t.id_compra
+                AND rs.id_viaje = t.id_viaje
+                AND rs.id_silla = t.id_silla
+                AND rs.estado = 'CONFIRMADA'
+          )) AS d4,
+(SELECT count(*) AS d5 FROM compra c
+        WHERE c.estado = 'PAGADA'
+          AND c.total <> coalesce((
+              SELECT sum(t.valor) FROM tiquete t WHERE t.id_compra = c.id_compra
+          ), 0)) AS d5,
+(SELECT count(*) AS d6 FROM compra c
+        WHERE c.estado = 'PAGADA'
+          AND NOT EXISTS (
+              SELECT 1 FROM pago p
+              WHERE p.id_compra = c.id_compra AND p.estado = 'APROBADO'
+          )) AS d6
+    """,
+    )
+
+
+def resumen_ventas_consolidado(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+    estado_viaje: str | None = None,
+    estado_compra: str | None = None,
+) -> dict:
+    where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
+
+    if estado_compra is not None:
+        where += " AND c.estado = :estado_compra"
+        params["estado_compra"] = estado_compra
+
+    return primero(
+        db,
+        f"""
+        SELECT coalesce(sum(t.valor), 0) AS ventas_brutas,
+               count(DISTINCT t.id_tiquete) AS tiquetes_vendidos,
+               count(DISTINCT t.id_viaje) AS viajes_con_ventas
+        FROM tiquete t
+        JOIN compra c ON c.id_compra = t.id_compra
+        JOIN viaje v ON v.id_viaje = t.id_viaje
+        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+          AND c.estado = 'PAGADA'
+          AND EXISTS (
+              SELECT 1 FROM pago p
+              WHERE p.id_compra = c.id_compra
+                AND p.estado = 'APROBADO'
+                AND p.fecha::date BETWEEN :d AND :h
+          ){where}
+        """,
+        d=desde,
+        h=hasta,
+        **params,
+    )
+
+
+def _consultas_estadisticas_agrupadas(db, consultas, argumentos):
+    import json
+
+    partes = [
+        f"""(
+            SELECT CAST(coalesce(json_agg(q), '[]'::json) AS text)
+            FROM ({sql}) AS q
+        ) AS {nombre}"""
+        for nombre, sql in consultas.items()
+    ]
+
+    fila = primero(
+        db,
+        "SELECT " + ", ".join(partes),
+        **argumentos,
+    )
+
+    return {nombre: json.loads(fila[nombre], parse_float=Decimal) for nombre in consultas}

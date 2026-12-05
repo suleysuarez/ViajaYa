@@ -1,16 +1,18 @@
-from io import BytesIO
-from decimal import Decimal
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
 from xml.sax.saxutils import escape
 
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.styles import Alignment, Font, PatternFill
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer,
-    LongTable, TableStyle,
+    LongTable,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    TableStyle,
 )
 
 AZUL = "173B5B"
@@ -34,11 +36,13 @@ def _sections(data):
             elif isinstance(value, list):
                 if value and isinstance(value[0], dict):
                     columns = list(value[0])
-                    tables.append((
-                        name,
-                        [_label(c) for c in columns],
-                        [[row.get(c) for c in columns] for row in value],
-                    ))
+                    tables.append(
+                        (
+                            name,
+                            [_label(c) for c in columns],
+                            [[row.get(c) for c in columns] for row in value],
+                        )
+                    )
 
             else:
                 scalars.append([name, value])
@@ -76,7 +80,8 @@ def _excel(sections, metadata):
     ws["A1"].font = Font(bold=True, size=15, color=AZUL)
 
     for i, (title, columns, rows) in enumerate(sections, 1):
-        sheet = wb.create_sheet(f"{i:02d} {title}"[:31])
+        safe_title = title.translate(str.maketrans({c: "-" for c in "/\\:*?[]"}))
+        sheet = wb.create_sheet(f"{i:02d} {safe_title}"[:31])
         sheet.append(columns)
 
         for row in rows:
@@ -93,12 +98,8 @@ def _excel(sections, metadata):
             cell.alignment = Alignment(wrap_text=True)
 
         for column in sheet.columns:
-            width = max(
-                len(str(cell.value or "")) for cell in column
-            )
-            sheet.column_dimensions[column[0].column_letter].width = (
-                min(65, max(15, width + 3))
-            )
+            width = max(len(str(cell.value or "")) for cell in column)
+            sheet.column_dimensions[column[0].column_letter].width = min(65, max(15, width + 3))
 
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
@@ -146,18 +147,18 @@ def _pdf(sections, metadata):
             story.append(Paragraph("Sin registros", styles["Normal"]))
             continue
 
-        data = [
-            [Paragraph(escape(str(c)), styles["Normal"]) for c in columns]
-        ]
+        data = [[Paragraph(escape(str(c)), styles["Normal"]) for c in columns]]
 
         for row in rows:
-            data.append([
-                Paragraph(
-                    escape(str(_value(v))),
-                    styles["Normal"],
-                )
-                for v in row
-            ])
+            data.append(
+                [
+                    Paragraph(
+                        escape(str(_value(v))),
+                        styles["Normal"],
+                    )
+                    for v in row
+                ]
+            )
 
         table = LongTable(
             data,
@@ -165,13 +166,21 @@ def _pdf(sections, metadata):
             repeatRows=1,
         )
 
-        table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCE8EF")),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1),
-             [colors.white, colors.HexColor("#F1F5F8")]),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ]))
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCE8EF")),
+                    (
+                        "ROWBACKGROUNDS",
+                        (0, 1),
+                        (-1, -1),
+                        [colors.white, colors.HexColor("#F1F5F8")],
+                    ),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
 
         story.extend([table, Spacer(1, 15)])
 
@@ -180,7 +189,8 @@ def _pdf(sections, metadata):
         canvas.setFont("Helvetica", 8)
         canvas.drawString(30, 18, "ViajaYa | Uso administrativo")
         canvas.drawRightString(
-            document.pagesize[0] - 30, 18,
+            document.pagesize[0] - 30,
+            18,
             f"Pagina {document.page}",
         )
         canvas.restoreState()
@@ -195,9 +205,9 @@ def generar_indicadores(resultado, formato, filtros):
 
     metadata = {
         **filtros,
-        "Generado en Colombia": datetime.now(
-            timezone(timedelta(hours=-5))
-        ).strftime("%Y-%m-%d %H:%M:%S"),
+        "Generado en Colombia": datetime.now(timezone(timedelta(hours=-5))).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        ),
     }
 
     sections = _sections(data)
