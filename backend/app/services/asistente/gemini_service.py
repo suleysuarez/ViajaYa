@@ -86,42 +86,54 @@ class GeminiService:
     def _limitar_contenidos(
         self, contents: list[Any], id_usuario: int | None
     ) -> tuple[list[Any], int]:
-        """Recorta primero historial antiguo; conserva siempre el mensaje actual."""
+        """Conserva sistema y pregunta actual; recorta historial antes que resultados."""
         maximo = (
             self.settings.asistente_max_tokens_entrada_registrado
             if id_usuario is not None
             else self.settings.asistente_max_tokens_entrada_publico
         )
-        sistema_tokens = estimar_tokens(SYSTEM_PROMPT)
-        herramientas_tokens = estimar_tokens(
-            json.dumps(
-                [declaracion.model_dump(exclude_none=True) for declaracion in FUNCTION_DECLARATIONS
-                 if declaracion.name in PUBLIC_TOOL_NAMES],
-                ensure_ascii=False,
-                default=str,
-            )
+        esquema = [
+            declaracion.model_dump(exclude_none=True)
+            for declaracion in FUNCTION_DECLARATIONS
+            if declaracion.name in PUBLIC_TOOL_NAMES
+        ]
+        presupuesto = max(
+            1,
+            maximo - estimar_tokens(SYSTEM_PROMPT) - estimar_tokens(json.dumps(esquema)),
         )
-        presupuesto = max(1, maximo - sistema_tokens - herramientas_tokens)
         contenido = list(contents)
-        # El mensaje actual siempre se conserva. Se eliminan primero mensajes de historial
-        # anteriores, sin tocar las respuestas de herramientas de la ronda en curso.
-        def es_resultado_herramienta(item: Any) -> bool:
+
+        def partes(item: Any) -> list:
+            if isinstance(item, dict):
+                return item.get("parts", [])
+            return getattr(item, "parts", []) or []
+
+        def es_protocolo(item: Any) -> bool:
             return any(
-                getattr(parte, "function_response", None) is not None
-                for parte in getattr(getattr(item, "content", item), "parts", []) or []
+                (
+                    (parte.get("function_call") is not None or parte.get("function_response") is not None)
+                    if isinstance(parte, dict)
+                    else (
+                        getattr(parte, "function_call", None) is not None
+                        or getattr(parte, "function_response", None) is not None
+                    )
+                )
+                for parte in partes(item)
             )
 
         def texto_item(item: Any) -> str:
-            return str(item)
+            return json.dumps(item, ensure_ascii=False, default=str)
 
         def tokens_actuales() -> int:
             return estimar_tokens("".join(texto_item(item) for item in contenido))
 
+        # La última intervención del usuario se conserva siempre. Se descartan únicamente
+        # intervenciones antiguas, nunca el mensaje actual ni el protocolo function-call.
         while tokens_actuales() > presupuesto and len(contenido) > 1:
             indice = next(
                 (
                     i for i, item in enumerate(contenido[:-1])
-                    if not es_resultado_herramienta(item)
+                    if not es_protocolo(item)
                 ),
                 None,
             )
@@ -129,23 +141,38 @@ class GeminiService:
                 break
             contenido.pop(indice)
 
-        # Si todavía excede, reduce únicamente el resultado público de herramientas.
         if tokens_actuales() > presupuesto:
             for item in contenido:
-                partes = getattr(getattr(item, "content", item), "parts", []) or []
-                for parte in partes:
-                    llamada = getattr(parte, "function_response", None)
-                    if llamada is not None:
-                        respuesta = llamada.response
-                        serializado = json.dumps(respuesta, ensure_ascii=False, default=str)
-                        max_chars = max(256, presupuesto * 4 // max(1, len(partes)))
-                        if len(serializado) > max_chars:
-                            llamada.response = {
-                                "ok": False,
-                                "error": "Resultado resumido por límite de contexto.",
-                                "resumen": serializado[: max_chars - 3] + "...",
-                            }
-        estimacion = estimar_tokens(SYSTEM_PROMPT + "".join(texto_item(i) for i in contenido))
+                for parte in partes(item):
+                    llamada = (
+                        parte.get("function_response")
+                        if isinstance(parte, dict)
+                        else getattr(parte, "function_response", None)
+                    )
+                    if llamada is None:
+                        continue
+                    respuesta = (
+                        llamada.get("response")
+                        if isinstance(llamada, dict)
+                        else llamada.response
+                    )
+                    serializado = json.dumps(respuesta, ensure_ascii=False, default=str)
+                    max_chars = max(256, presupuesto * 4 // max(1, len(partes(item))))
+                    if len(serializado) > max_chars:
+                        reducido = {
+                            "ok": False,
+                            "error": "Resultado resumido por límite de contexto.",
+                            "resumen": serializado[: max_chars - 3] + "...",
+                        }
+                        if isinstance(llamada, dict):
+                            llamada["response"] = reducido
+                        else:
+                            llamada.response = reducido
+
+        estimacion = estimar_tokens(
+            SYSTEM_PROMPT + "".join(texto_item(item) for item in contenido)
+            + json.dumps(esquema, ensure_ascii=False, default=str)
+        )
         return contenido, min(maximo, estimacion)
 
     async def stream(
@@ -199,6 +226,18 @@ class GeminiService:
                 else:
                     estimacion_entrada_total += estimacion_entrada
                     estimacion_salida_total += estimar_tokens(salida_texto)
+
+                if uso_sdk is not None:
+                    entrada_ronda = entrada or estimacion_entrada
+                    salida_ronda = salida or estimar_tokens(salida_texto)
+                else:
+                    entrada_ronda = estimacion_entrada
+                    salida_ronda = estimar_tokens(salida_texto)
+                yield {
+                    "tipo": "uso",
+                    "tokens_entrada": entrada_ronda,
+                    "tokens_salida": salida_ronda,
+                }
 
                 if not llamadas:
                     yield {
