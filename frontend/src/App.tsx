@@ -433,23 +433,25 @@ function Platform({ access }: { access: Access }) {
         </Suspense>
       </div>
 
-      {/* PIE DE PÁGINA: identidad de marca y enlaces útiles. */}
-      <footer className={page === 'inicio' ? 'home-footer' : 'wrap'}>
-        <div className="home-footer-brand">
-          <a href="#top" className="home-footer-wordmark" aria-label="ViajaYa, volver al inicio">
-            <span className="home-footer-brand-dot" aria-hidden="true" />
-            <img src={logo} alt="ViajaYa" width={112} height={38} />
-          </a>
-          <span className="home-footer-divider" aria-hidden="true" />
-          <p>Transporte intermunicipal claro, cómodo y sin sorpresas</p>
-        </div>
+      {/* Pie de página de la página principal. */}
+      {page === 'inicio' && (
+        <footer className="home-footer">
+          <div className="home-footer-brand">
+            <a href="#inicio" className="home-footer-wordmark" aria-label="ViajaYa, volver al inicio">
+              <span className="home-footer-brand-dot" aria-hidden="true" />
+              ViajaYa
+            </a>
+            <span className="home-footer-divider" aria-hidden="true" />
+            <p>Transporte intermunicipal claro, cómodo y sin sorpresas</p>
+          </div>
 
-        <nav className="home-footer-nav" aria-label="Enlaces útiles">
-          <a href="#buscar">Horarios</a>
-          <a href="#condiciones">Condiciones</a>
-          <a href="#ayuda">Ayuda</a>
-        </nav>
-      </footer>
+          <nav className="home-footer-nav" aria-label="Enlaces útiles">
+            <a href="#buscar">Horarios</a>
+            <a href="#condiciones">Condiciones</a>
+            <a href="#ayuda">Ayuda</a>
+          </nav>
+        </footer>
+      )}
 
       {/* ASISTENTE PARA CLIENTES Y VISITANTES */}
 
