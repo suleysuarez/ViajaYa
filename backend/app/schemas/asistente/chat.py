@@ -17,7 +17,10 @@ class MensajeEfimero(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    """Los registrados cargan el historial desde servidor; visitantes pueden aportar contexto corto."""
+    """Los registrados cargan el historial desde servidor.
+
+    Los visitantes pueden aportar contexto corto.
+    """
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
