@@ -273,7 +273,7 @@ class CalidadDatosOut(BaseModel):
     )
     D4: int = Field(
         ge=0,
-        description="Tiquetes cancelados (reservas confirmadas anuladas).",
+        description="Tiquetes cancelados con reservas que siguen confirmadas.",
     )
     D5: int = Field(
         ge=0,
@@ -345,6 +345,38 @@ class DesgloseEntidadItem(BaseModel):
     vendidos: int = Field(ge=0, description="Tiquetes activos vendidos de la entidad.")
 
 
+class OcupacionViajeOut(BaseModel):
+    id_viaje: int
+    capacidad: int = Field(ge=0)
+    ocupadas: int = Field(ge=0)
+    proximo: bool
+
+
+class DemandaHorariaOut(BaseModel):
+    dia: int = Field(ge=1, le=7)
+    hora: int = Field(ge=0, le=23)
+    vendidos: int = Field(ge=0)
+
+
+class DistribucionReembolsoOut(BaseModel):
+    tramo: Literal["90%", "50%", "0%"]
+    cantidad: int = Field(ge=0)
+
+
+class EtapaPagoOut(BaseModel):
+    etapa: str
+    cantidad: int = Field(ge=0)
+
+
+class ParetoRutaOut(BaseModel):
+    origen: str
+    destino: str
+    vendidos: int = Field(ge=0)
+    acumulado: Decimal = Field(
+        ge=0, le=100, max_digits=5, decimal_places=2,
+    )
+
+
 class IndicadoresOut(BaseModel):
     """Respuesta completa de indicadores del período (GET /venta/admin/indicadores).
 
@@ -394,6 +426,14 @@ class IndicadoresOut(BaseModel):
         description="Viajes con ocupación por debajo del umbral configurado.",
     )
 
+    tiquetes_vendidos: int = Field(ge=0)
+
+    capacidad_total: int = Field(ge=0)
+    asientos_ocupados: int = Field(ge=0)
+    ocupacion_por_viaje: list[OcupacionViajeOut] = Field(
+        default_factory=list,
+    )
+
     # Cancelaciones.
     cancelaciones: int = Field(ge=0, description="Número de cancelaciones en el período.")
     porcentaje_cancelaciones: Decimal = Field(
@@ -403,6 +443,27 @@ class IndicadoresOut(BaseModel):
     )
 
     # Desgloses.
+    pareto_rutas: list[ParetoRutaOut] = Field(
+        default_factory=list,
+    )
+
+    compras_creadas: int = Field(ge=0)
+    compras_pagadas: int = Field(ge=0)
+    conversion_compras: Decimal = Field(
+        ge=0, le=100, max_digits=5, decimal_places=2,
+    )
+    embudo_pagos: list[EtapaPagoOut] = Field(
+        default_factory=list,
+    )
+
+    distribucion_reembolsos: list[DistribucionReembolsoOut] = Field(
+        default_factory=list,
+    )
+
+    demanda_horaria: list[DemandaHorariaOut] = Field(
+        default_factory=list,
+    )
+
     demanda_por_ruta: list[DesgloseEntidadItem] = Field(
         default_factory=list,
         description="Vendidos agrupados por ruta de origen-destino.",

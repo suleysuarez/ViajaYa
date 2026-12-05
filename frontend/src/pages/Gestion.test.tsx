@@ -16,6 +16,63 @@ vi.mock('../services/api', async (importOriginal) => ({
 
 const token = async () => 'token-prueba'
 
+const indicatorsFixture = {
+  ventas_brutas: '160000.00',
+  ingresos_netos: '150000.00',
+  reembolsos: '10000.00',
+  vendidos: 5,
+  cancelaciones: 1,
+  ocupacion_porcentaje: '50.00',
+  tiquetes_vendidos: 6,
+  capacidad_total: 80,
+  asientos_ocupados: 40,
+  ocupacion_por_viaje: [
+    { id_viaje: 1, capacidad: 40, ocupadas: 30, proximo: true },
+    { id_viaje: 2, capacidad: 40, ocupadas: 10, proximo: false },
+  ],
+  viajes_proximos: 2,
+  baja_ocupacion: 0,
+  porcentaje_cancelaciones: '20.00',
+  ingreso_promedio_por_viaje: '75000.00',
+  demanda_por_ruta: [],
+  pareto_rutas: [
+    {
+      origen: 'Pamplona',
+      destino: 'Cucuta',
+      vendidos: 2,
+      acumulado: '100.00',
+    },
+  ],
+  compras_creadas: 7,
+  compras_pagadas: 3,
+  conversion_compras: '42.86',
+  embudo_pagos: [
+    { etapa: 'Compras creadas', cantidad: 7 },
+    { etapa: 'Con intento de pago', cantidad: 5 },
+    { etapa: 'Compras pagadas', cantidad: 3 },
+  ],
+  distribucion_reembolsos: [
+    { tramo: '90%', cantidad: 2 },
+    { tramo: '50%', cantidad: 1 },
+    { tramo: '0%', cantidad: 0 },
+  ],
+  demanda_horaria: [
+    { dia: 1, hora: 8, vendidos: 2 },
+    { dia: 3, hora: 14, vendidos: 3 },
+  ],
+  desglose_temporal: [],
+  calidad_datos: {
+    D1: 0,
+    D2: 0,
+    D3: 0,
+    D4: 0,
+    D5: 0,
+    D6: 0,
+  },
+  alertas: [],
+}
+
+
 beforeEach(() => {
   mocks.apiRequest.mockReset()
 })
@@ -26,15 +83,7 @@ afterEach(() => {
 
 describe('Panel administrativo', () => {
   it('carga los indicadores del administrador', async () => {
-    mocks.apiRequest.mockResolvedValue({
-      demanda: [],
-      ocupacion_por_viaje: [],
-      ingresos: 150000,
-      vendidos: 5,
-      cancelaciones: 0,
-      reembolsos: 0,
-      ocupacion_porcentaje: 50,
-    })
+    mocks.apiRequest.mockResolvedValue(indicatorsFixture)
 
     render(<Gestion token={token} />)
 
@@ -43,20 +92,18 @@ describe('Panel administrativo', () => {
     ).toBeInTheDocument()
 
     expect(mocks.apiRequest).toHaveBeenCalledWith(
-      expect.stringContaining('/venta/admin/kpis'),
+      expect.stringContaining('/venta/admin/indicadores'),
       token
     )
 
-    await screen.findByRole('button', { name: /Rutas/i })
+    expect(await screen.findByText('Ingresos netos')).toBeInTheDocument()
+    expect(screen.getByText('Ventas brutas')).toBeInTheDocument()
   })
 
   it('permite navegar hacia la gestión de rutas', async () => {
     mocks.apiRequest.mockImplementation(async (path: string) => {
-      if (path.includes('/kpis')) {
-        return {
-          demanda: [],
-          ocupacion_por_viaje: [],
-        }
+      if (path.startsWith('/venta/admin/indicadores?')) {
+        return indicatorsFixture
       }
 
       if (path.startsWith('/programacion/admin/listados/rutas?')) {
@@ -98,6 +145,39 @@ describe('Panel administrativo', () => {
       expect.stringContaining('/programacion/admin/listados/rutas?'),
       token
     )
+  })
+
+  it('consulta indicadores con la agrupacion seleccionada', async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/venta/admin/indicadores?')) {
+        return indicatorsFixture
+      }
+
+      return []
+    })
+
+    render(<Gestion token={token} />)
+
+    await screen.findByText('Ingresos netos')
+
+    fireEvent.click(screen.getByRole('button', {
+      name: /Filtros avanzados/i,
+    }))
+
+    fireEvent.change(screen.getByLabelText('Agrupar por'), {
+      target: { value: 'semana' },
+    })
+
+    fireEvent.click(screen.getByRole('button', {
+      name: /Aplicar filtros/i,
+    }))
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('agrupacion=semana'),
+        token,
+      )
+    })
   })
 
   it('maneja errores de conexión con el servidor', async () => {
@@ -142,8 +222,8 @@ describe('A5 - Desactivacion administrativa', () => {
 
   async function openRetirement(resource: 'buses' | 'rutas') {
     mocks.apiRequest.mockImplementation(async (path: string) => {
-      if (path.includes('/kpis')) {
-        return { demanda: [], ocupacion_por_viaje: [] }
+      if (path.startsWith('/venta/admin/indicadores?')) {
+        return indicatorsFixture
       }
 
       if (path.includes('/listados/' + resource + '?')) {
