@@ -1,4 +1,8 @@
-"""Servicio de conversaciones: propiedad, contexto y cupo."""
+"""Servicio de conversaciones: propiedad, contexto y cupo.
+
+Autor: Suley.
+Tarea: Historial de chats del asistente.
+"""
 
 from unittest.mock import Mock
 
