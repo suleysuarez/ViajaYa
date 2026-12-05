@@ -1,3 +1,4 @@
+import { IndicadoresViajes } from './IndicadoresViajes'
 import type { AdminIndicators, IndicatorGrouping } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
@@ -586,6 +587,9 @@ export function AdminDashboard({
                   periodo: item.periodo,
                   ingresos: Number(item.ingresos_netos),
                 })),
+                demandaHoraria: metrics.demanda_horaria,
+                reembolsos: metrics.distribucion_reembolsos,
+                pagos: metrics.embudo_pagos,
               }}
             />
           )}
@@ -613,6 +617,10 @@ function DashboardContent({
 
 
   const rate = num(metrics.ocupacion_porcentaje)
+
+  const total = metrics.capacidad_total
+  const occupied = metrics.asientos_ocupados
+  const free = Math.max(0, total - occupied)
 
   const routes = metrics.demanda_por_ruta.map(route => {
     const [origen, ...rest] = route.nombre.split(' - ')
@@ -693,16 +701,43 @@ function DashboardContent({
               }}
             >
               <div>
-                <strong>{count(rate)} %</strong>
+                <strong>{total > 0
+                  ? rate.toLocaleString('es-CO', {
+                      maximumFractionDigits: 2,
+                    }) + ' %'
+                  : '\u2014'}
+                </strong>
                 <small>Ocupaci&oacute;n ponderada</small>
               </div>
             </div>
+
+            <div className="gestion-ring-legend">
+              <span>
+                <i className="gestion-dot occupied" />
+                Asientos ocupados
+                <strong>{count(occupied)}</strong>
+              </span>
+
+              <span>
+                <i className="gestion-dot" />
+                Sin tiquete activo
+                <strong>{count(free)}</strong>
+              </span>
+
+              <span className="gestion-capacity">
+                Capacidad total
+                <strong>{count(total)}</strong>
+              </span>
+            </div>
           </div>
 
-          <p className="gestion-chart-note">
-            El detalle por viaje est&aacute; pendiente de
-            disponibilidad en el nuevo servicio.
-          </p>
+          <IndicadoresViajes
+            data={metrics.ocupacion_por_viaje.map(v => ({
+              id_viaje: v.id_viaje,
+              capacidad: v.capacidad,
+              ocupadas: v.ocupadas,
+            }))}
+          />
 
 
         </section>

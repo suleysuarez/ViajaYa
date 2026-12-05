@@ -1,4 +1,4 @@
-﻿export type IndicatorGrouping = 'dia' | 'semana' | 'mes'
+export type IndicatorGrouping = 'dia' | 'semana' | 'mes'
 
 export type IndicatorDecimal = string | number
 
@@ -40,14 +40,46 @@ export type IndicatorAlert = {
   mensaje: string
 }
 
+export type IndicatorTrip = {
+  id_viaje: number
+  capacidad: number
+  ocupadas: number
+  proximo: boolean
+}
+
+export type IndicatorHourlyDemand = {
+  dia: number
+  hora: number
+  vendidos: number
+}
+
+export type IndicatorRefund = {
+  tramo: '90%' | '50%' | '0%'
+  cantidad: number
+}
+
+export type IndicatorPaymentStage = {
+  etapa: string
+  cantidad: number
+}
+
 export type AdminIndicators = IndicatorAmounts & {
   ingreso_promedio_por_viaje: IndicatorDecimal
   ocupacion_porcentaje: IndicatorDecimal
+  capacidad_total: number
+  asientos_ocupados: number
+  ocupacion_por_viaje: IndicatorTrip[]
   viajes_proximos: number
   baja_ocupacion: number
   cancelaciones: number
   porcentaje_cancelaciones: IndicatorDecimal
   demanda_por_ruta: IndicatorRoute[]
+  demanda_horaria: IndicatorHourlyDemand[]
+  distribucion_reembolsos: IndicatorRefund[]
+  compras_creadas: number
+  compras_pagadas: number
+  conversion_compras: IndicatorDecimal
+  embudo_pagos: IndicatorPaymentStage[]
   desglose_temporal: IndicatorPeriod[]
   calidad_datos: IndicatorQuality
   alertas: IndicatorAlert[]

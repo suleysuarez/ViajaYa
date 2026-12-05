@@ -829,3 +829,130 @@ def listar_paginado(
         "total": int(total or 0),
         "estados": [item["estado"] for item in estados],
     }
+
+
+
+def demanda_horaria_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> list[dict]:
+    """Demanda por dia de semana y hora de salida."""
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
+    return filas(
+        db,
+        f"""
+        SELECT
+            EXTRACT(ISODOW FROM v.fecha_salida)::integer AS dia,
+            EXTRACT(HOUR FROM v.hora_salida)::integer AS hora,
+            count(DISTINCT t.id_tiquete) AS vendidos
+        FROM tiquete t
+        JOIN compra c ON c.id_compra = t.id_compra
+        JOIN viaje v ON v.id_viaje = t.id_viaje
+        WHERE t.estado = 'ACTIVO'
+          AND c.estado = 'PAGADA'
+          AND EXISTS (
+              SELECT 1 FROM pago p
+              WHERE p.id_compra = c.id_compra
+                AND p.estado = 'APROBADO'
+                AND p.fecha::date BETWEEN :d AND :h
+          ){where}
+        GROUP BY 1, 2
+        ORDER BY 1, 2
+        """,
+        d=desde,
+        h=hasta,
+        **params,
+    )
+
+
+
+def distribucion_reembolsos_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> list[dict]:
+    """Distribucion de cancelaciones por porcentaje de reembolso."""
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
+    return filas(
+        db,
+        f"""
+        SELECT
+            x.porcentaje_reembolso::text || '%' AS tramo,
+            count(*) AS cantidad
+        FROM cancelacion x
+        JOIN tiquete t ON t.id_tiquete = x.id_tiquete
+        JOIN viaje v ON v.id_viaje = t.id_viaje
+        WHERE x.fecha_cancelacion::date BETWEEN :d AND :h{where}
+        GROUP BY x.porcentaje_reembolso
+        ORDER BY x.porcentaje_reembolso DESC
+        """,
+        d=desde,
+        h=hasta,
+        **params,
+    )
+
+
+
+def embudo_pagos_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> dict:
+    """Conversion de compras creadas a compras pagadas."""
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
+    filtro_viaje = ""
+    if where:
+        filtro_viaje = f"""
+          AND EXISTS (
+              SELECT 1 FROM tiquete t
+              JOIN viaje v ON v.id_viaje = t.id_viaje
+              WHERE t.id_compra = c.id_compra{where}
+          )
+        """
+
+    return primero(
+        db,
+        f"""
+        SELECT
+            count(*) AS creadas,
+            count(*) FILTER (
+                WHERE EXISTS (
+                    SELECT 1 FROM pago p
+                    WHERE p.id_compra = c.id_compra
+                )
+            ) AS con_intento,
+            count(*) FILTER (
+                WHERE c.estado = 'PAGADA'
+                  AND EXISTS (
+                      SELECT 1 FROM pago p
+                      WHERE p.id_compra = c.id_compra
+                        AND p.estado = 'APROBADO'
+                  )
+            ) AS pagadas
+        FROM compra c
+        WHERE c.fecha_compra::date BETWEEN :d AND :h
+        {filtro_viaje}
+        """,
+        d=desde,
+        h=hasta,
+        **params,
+    )

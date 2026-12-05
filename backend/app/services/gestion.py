@@ -323,7 +323,52 @@ def indicadores_avanzados(
                 }
             )
 
+    demanda_horaria = repo.demanda_horaria_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+
+    distribucion = repo.distribucion_reembolsos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+
+    conteos = {
+        item["tramo"]: item["cantidad"]
+        for item in distribucion
+    }
+
+    distribucion_reembolsos = [
+        {"tramo": tramo, "cantidad": conteos.get(tramo, 0)}
+        for tramo in ("90%", "50%", "0%")
+    ]
+
+    pagos = repo.embudo_pagos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+
+    creadas = pagos["creadas"]
+    pagadas = pagos["pagadas"]
+
+    conversion = (
+        Decimal(100) * pagadas / creadas
+        if creadas else Decimal(0)
+    ).quantize(Decimal("0.01"))
+
+    embudo = [
+        {"etapa": "Compras creadas", "cantidad": creadas},
+        {"etapa": "Con intento de pago", "cantidad": pagos["con_intento"]},
+        {"etapa": "Compras pagadas", "cantidad": pagadas},
+    ]
+
     return IndicadoresOut(
+        compras_creadas=creadas,
+        compras_pagadas=pagadas,
+        conversion_compras=conversion,
+        embudo_pagos=embudo,
+        distribucion_reembolsos=distribucion_reembolsos,
+        demanda_horaria=demanda_horaria,
+        capacidad_total=capacidad_total,
+        asientos_ocupados=ocupadas_total,
+        ocupacion_por_viaje=ocup,
         ventas_brutas=ventas_brutas,
         reembolsos=reembolsos,
         ingresos_netos=ingresos_netos,
