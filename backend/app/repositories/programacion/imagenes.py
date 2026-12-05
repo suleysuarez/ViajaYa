@@ -5,8 +5,8 @@ Descripción: Persistencia de asociaciones de imágenes con rutas y buses.
 Modificado por:
 """
 
-from sqlalchemy import text
 from sqlalchemy.engine import Connection
+from sqlalchemy import text
 
 
 _TABLAS = {
