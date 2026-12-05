@@ -388,6 +388,8 @@ def ocupacion_periodo(
         db,
         f"""
         SELECT v.id_viaje, b.capacidad,
+               v.estado, v.id_ruta,
+               rt.origen, rt.destino,
                count(t.id_tiquete) AS ocupadas,
                v.estado='PROGRAMADO'
                AND v.fecha_salida+v.hora_salida
@@ -395,12 +397,13 @@ def ocupacion_periodo(
                AND timezone('America/Bogota',now())
                    + interval '1 day' AS proximo
         FROM viaje v JOIN bus b USING(id_bus)
+        JOIN ruta rt ON rt.id_ruta = v.id_ruta
         LEFT JOIN tiquete t
           ON t.id_viaje=v.id_viaje
           AND t.estado='ACTIVO'
         WHERE v.estado<>'CANCELADO'
           AND v.fecha_salida BETWEEN :d AND :h{where}
-        GROUP BY v.id_viaje, b.capacidad
+        GROUP BY v.id_viaje, b.capacidad, rt.origen, rt.destino
         """,
         d=desde,
         h=hasta,
@@ -907,12 +910,8 @@ def demanda_horaria_periodo(
         JOIN viaje v ON v.id_viaje = t.id_viaje
         WHERE t.estado = 'ACTIVO'
           AND c.estado = 'PAGADA'
-          AND EXISTS (
-              SELECT 1 FROM pago p
-              WHERE p.id_compra = c.id_compra
-                AND p.estado = 'APROBADO'
-                AND p.fecha::date BETWEEN :d AND :h
-          ){where}
+          AND v.fecha_salida BETWEEN :d AND :h
+          AND v.estado <> 'CANCELADO'{where}
         GROUP BY 1, 2
         ORDER BY 1, 2
         """,
@@ -941,7 +940,8 @@ def distribucion_reembolsos_periodo(
         f"""
         SELECT
             x.porcentaje_reembolso::text || '%' AS tramo,
-            count(*) AS cantidad
+            count(*) AS cantidad,
+            coalesce(sum(x.monto_reembolso), 0) AS monto
         FROM cancelacion x
         JOIN tiquete t ON t.id_tiquete = x.id_tiquete
         JOIN viaje v ON v.id_viaje = t.id_viaje
@@ -1042,3 +1042,226 @@ def tiquetes_vendidos_periodo(
         h=hasta,
         **params,
     )["total"]
+
+
+
+def estadisticas_ventas_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> dict:
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
+    argumentos = {"d": desde, "h": hasta, **params}
+
+    base = f"""
+        WITH ventas AS (
+            SELECT t.id_tiquete, t.id_compra, t.valor,
+                   t.clase_pasaje, t.recargo_aplicado
+            FROM tiquete t
+            JOIN compra c ON c.id_compra = t.id_compra
+            JOIN viaje v ON v.id_viaje = t.id_viaje
+            WHERE c.estado = 'PAGADA'
+              AND t.estado IN ('ACTIVO', 'CANCELADO')
+              AND EXISTS (
+                  SELECT 1 FROM pago p
+                  WHERE p.id_compra = c.id_compra
+                    AND p.estado = 'APROBADO'
+                    AND p.fecha::date BETWEEN :d AND :h
+              ){where}
+        )
+    """
+
+    pasajeros = filas(
+        db,
+        base + """
+        SELECT pasajeros, count(*) AS compras
+        FROM (
+            SELECT id_compra, count(*) AS pasajeros
+            FROM ventas
+            GROUP BY id_compra
+        ) grupos
+        GROUP BY pasajeros
+        ORDER BY pasajeros
+        """,
+        **argumentos,
+    )
+
+    categorias = filas(
+        db,
+        base + """
+        SELECT coalesce(clase_pasaje, 'SIN DATO') AS categoria,
+               count(*) AS cantidad,
+               round(avg(recargo_aplicado), 2) AS recargo_promedio
+        FROM ventas
+        GROUP BY 1
+        ORDER BY cantidad DESC, categoria
+        """,
+        **argumentos,
+    )
+
+    filtro_compra = ""
+
+    if where:
+        filtro_compra = f"""
+            AND EXISTS (
+                SELECT 1
+                FROM tiquete t
+                JOIN viaje v ON v.id_viaje = t.id_viaje
+                WHERE t.id_compra = c.id_compra{where}
+            )
+        """
+
+    pagos = primero(
+        db,
+        f"""
+        WITH datos AS (
+            SELECT p.estado,
+                   extract(epoch FROM (
+                       p.fecha - c.fecha_compra
+                   )) / 60 AS minutos
+            FROM pago p
+            JOIN compra c ON c.id_compra = p.id_compra
+            WHERE p.fecha::date BETWEEN :d AND :h
+            {filtro_compra}
+        )
+        SELECT
+            count(*) FILTER (
+                WHERE estado = 'APROBADO'
+            ) AS aprobados,
+            count(*) FILTER (
+                WHERE estado = 'RECHAZADO'
+            ) AS rechazados,
+            count(*) FILTER (
+                WHERE estado = 'APROBADO' AND minutos >= 0
+            ) AS muestra_tiempo,
+            round(avg(minutos) FILTER (
+                WHERE estado = 'APROBADO' AND minutos >= 0
+            ), 2) AS tiempo_medio,
+            round((percentile_cont(0.5)
+                WITHIN GROUP (ORDER BY minutos)
+                FILTER (
+                    WHERE estado = 'APROBADO' AND minutos >= 0
+                ))::numeric, 2) AS tiempo_mediana,
+            round((percentile_cont(0.9)
+                WITHIN GROUP (ORDER BY minutos)
+                FILTER (
+                    WHERE estado = 'APROBADO' AND minutos >= 0
+                ))::numeric, 2) AS tiempo_p90
+        FROM datos
+        """,
+        **argumentos,
+    )
+
+    pendientes = filas(
+        db,
+        f"""
+        SELECT c.estado,
+               count(*) AS cantidad,
+               sum(c.total) AS valor,
+               round(avg(extract(epoch FROM (
+                   cast(:h AS date) + interval '1 day'
+                   - c.fecha_compra
+               )) / 3600), 2) AS antiguedad_horas
+        FROM compra c
+        WHERE c.estado IN ('PENDIENTE', 'EXPIRADA')
+          AND c.fecha_compra::date <= :h
+          {filtro_compra}
+        GROUP BY c.estado
+        ORDER BY c.estado
+        """,
+        h=hasta,
+        **params,
+    )
+
+    return {
+        "pasajeros": pasajeros,
+        "categorias": categorias,
+        "pagos": pagos,
+        "pendientes": pendientes,
+    }
+
+
+def estadisticas_cancelaciones_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> dict:
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
+    argumentos = {"d": desde, "h": hasta, **params}
+
+    base = f"""
+        WITH datos AS (
+            SELECT x.id_cancelacion,
+                   x.fecha_cancelacion,
+                   x.horas_anticipacion,
+                   x.porcentaje_reembolso,
+                   x.monto_reembolso,
+                   rt.id_ruta, rt.origen, rt.destino
+            FROM cancelacion x
+            JOIN tiquete t ON t.id_tiquete = x.id_tiquete
+            JOIN viaje v ON v.id_viaje = t.id_viaje
+            JOIN ruta rt ON rt.id_ruta = v.id_ruta
+            WHERE x.fecha_cancelacion::date
+                BETWEEN :d AND :h{where}
+        )
+    """
+
+    anticipacion = primero(
+        db,
+        base + """
+        SELECT count(*) AS muestra,
+               round(avg(horas_anticipacion), 2) AS media,
+               round((percentile_cont(0.5)
+                   WITHIN GROUP (
+                       ORDER BY horas_anticipacion
+                   ))::numeric, 2) AS mediana,
+               round((percentile_cont(0.9)
+                   WITHIN GROUP (
+                       ORDER BY horas_anticipacion
+                   ))::numeric, 2) AS p90
+        FROM datos
+        """,
+        **argumentos,
+    )
+
+    rutas = filas(
+        db,
+        base + """
+        SELECT id_ruta, origen, destino,
+               count(*) AS cantidad,
+               sum(monto_reembolso) AS monto
+        FROM datos
+        GROUP BY id_ruta, origen, destino
+        ORDER BY cantidad DESC, id_ruta
+        """,
+        **argumentos,
+    )
+
+    recientes = filas(
+        db,
+        base + """
+        SELECT *
+        FROM datos
+        ORDER BY fecha_cancelacion DESC, id_cancelacion DESC
+        LIMIT 100
+        """,
+        **argumentos,
+    )
+
+    return {
+        "anticipacion": anticipacion,
+        "rutas": rutas,
+        "recientes": recientes,
+    }

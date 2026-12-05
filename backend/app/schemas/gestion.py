@@ -361,6 +361,7 @@ class DemandaHorariaOut(BaseModel):
 class DistribucionReembolsoOut(BaseModel):
     tramo: Literal["90%", "50%", "0%"]
     cantidad: int = Field(ge=0)
+    monto: Decimal = Decimal(0)
 
 
 class EtapaPagoOut(BaseModel):
@@ -374,6 +375,102 @@ class ParetoRutaOut(BaseModel):
     vendidos: int = Field(ge=0)
     acumulado: Decimal = Field(
         ge=0, le=100, max_digits=5, decimal_places=2,
+    )
+
+
+class OcupacionRutaOut(BaseModel):
+    id_ruta: int
+    origen: str
+    destino: str
+    viajes: int = Field(ge=0)
+    ocupacion_promedio: Decimal | None = None
+    muestra_insuficiente: bool
+
+
+class EstadisticasOperacionOut(BaseModel):
+    viajes_programados: int = 0
+    viajes_despachados: int = 0
+    cumplimiento_despacho: Decimal | None = None
+    ocupacion_media: Decimal | None = None
+    ocupacion_mediana: Decimal | None = None
+    ocupacion_p90: Decimal | None = None
+    muestra: int = 0
+    muestra_insuficiente: bool = True
+    ocupacion_por_ruta: list[OcupacionRutaOut] = Field(
+        default_factory=list,
+    )
+
+
+class PasajerosCompraOut(BaseModel):
+    pasajeros: int
+    compras: int
+
+
+class CategoriaVentaOut(BaseModel):
+    categoria: str
+    cantidad: int
+    recargo_promedio: Decimal | None = None
+
+
+class CompraPendienteOut(BaseModel):
+    estado: str
+    cantidad: int
+    valor: Decimal
+    antiguedad_horas: Decimal | None = None
+
+
+class EstadisticasVentasOut(BaseModel):
+    pasajeros_promedio: Decimal | None = None
+    pasajeros_por_compra: list[PasajerosCompraOut] = Field(
+        default_factory=list,
+    )
+    categorias: list[CategoriaVentaOut] = Field(
+        default_factory=list,
+    )
+    pagos_aprobados: int = 0
+    pagos_rechazados: int = 0
+    tasa_aprobacion: Decimal | None = None
+    tiempo_pago_media: Decimal | None = None
+    tiempo_pago_mediana: Decimal | None = None
+    tiempo_pago_p90: Decimal | None = None
+    muestra_tiempo_pago: int = 0
+    muestra_insuficiente: bool = True
+    compras_pendientes: list[CompraPendienteOut] = Field(
+        default_factory=list,
+    )
+
+
+class CancelacionesRutaOut(BaseModel):
+    id_ruta: int
+    origen: str
+    destino: str
+    cantidad: int
+    monto: Decimal
+
+
+class CancelacionRecienteOut(BaseModel):
+    id_cancelacion: int
+    fecha_cancelacion: datetime
+    horas_anticipacion: int
+    porcentaje_reembolso: int
+    monto_reembolso: Decimal
+    id_ruta: int
+    origen: str
+    destino: str
+
+
+class EstadisticasCancelacionesOut(BaseModel):
+    porcentaje_reembolsos: Decimal | None = None
+    anticipacion_media: Decimal | None = None
+    anticipacion_mediana: Decimal | None = None
+    anticipacion_p90: Decimal | None = None
+    muestra: int = 0
+    muestra_insuficiente: bool = True
+    por_ruta: list[CancelacionesRutaOut] = Field(
+        default_factory=list,
+    )
+    recientes: list[CancelacionRecienteOut] = Field(
+        default_factory=list,
     )
 
 
@@ -427,6 +524,16 @@ class IndicadoresOut(BaseModel):
     )
 
     tiquetes_vendidos: int = Field(ge=0)
+    ticket_promedio: Decimal | None = None
+    estadisticas_ventas: EstadisticasVentasOut = Field(
+        default_factory=EstadisticasVentasOut,
+    )
+    estadisticas_cancelaciones: EstadisticasCancelacionesOut = Field(
+        default_factory=EstadisticasCancelacionesOut,
+    )
+    operacion: EstadisticasOperacionOut = Field(
+        default_factory=EstadisticasOperacionOut,
+    )
 
     capacidad_total: int = Field(ge=0)
     asientos_ocupados: int = Field(ge=0)

@@ -79,6 +79,41 @@ def _mimar_todo(
     monkeypatch.setattr(repo, "ocupacion_periodo", Mock(return_value=ocupacion))
 
     monkeypatch.setattr(
+        repo, "estadisticas_ventas_periodo",
+        Mock(return_value={
+            "pasajeros": [
+                {"pasajeros": 1, "compras": 2},
+                {"pasajeros": 3, "compras": 2},
+            ],
+            "categorias": [],
+            "pagos": {
+                "aprobados": 3,
+                "rechazados": 1,
+                "muestra_tiempo": 3,
+                "tiempo_medio": Decimal("5"),
+                "tiempo_mediana": Decimal("4"),
+                "tiempo_p90": Decimal("8"),
+            },
+            "pendientes": [],
+        }),
+    )
+
+    monkeypatch.setattr(
+        repo, "estadisticas_cancelaciones_periodo",
+        Mock(return_value={
+            "anticipacion": {
+                "muestra": 2,
+                "media": Decimal("24"),
+                "mediana": Decimal("24"),
+                "p90": Decimal("40"),
+            },
+            "rutas": [],
+            "recientes": [],
+        }),
+    )
+
+
+    monkeypatch.setattr(
         repo,
         "tiquetes_vendidos_periodo",
         Mock(return_value=sum(r["vendidos"] for r in demanda)),
@@ -98,8 +133,8 @@ def _mimar_todo(
         repo,
         "distribucion_reembolsos_periodo",
         Mock(return_value=[
-            {"tramo": "90%", "cantidad": 2},
-            {"tramo": "50%", "cantidad": 1},
+            {"tramo": "90%", "cantidad": 2, "monto": Decimal(0)},
+            {"tramo": "50%", "cantidad": 1, "monto": Decimal(0)},
         ]),
     )
 
@@ -320,6 +355,10 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
         "porcentaje_cancelaciones",
         "demanda_por_ruta",
         "pareto_rutas",
+        "operacion",
+        "ticket_promedio",
+        "estadisticas_ventas",
+        "estadisticas_cancelaciones",
         "demanda_horaria",
         "compras_creadas",
         "compras_pagadas",
@@ -692,3 +731,117 @@ def test_d4_consulta_reservas_confirmadas(monkeypatch):
     assert "rs.id_compra = t.id_compra" in sql
     assert "rs.id_viaje = t.id_viaje" in sql
     assert "rs.id_silla = t.id_silla" in sql
+
+
+
+def test_estadisticas_operacion():
+    ocup = [
+        {
+            "capacidad": 20,
+            "ocupadas": n,
+            "estado": "FINALIZADO",
+            "id_ruta": 1,
+            "origen": "Pamplona",
+            "destino": "Cucuta",
+        }
+        for n in (0, 5, 10, 15, 20)
+    ]
+
+    resultado = service._estadisticas_operacion(ocup)
+
+    assert resultado["viajes_programados"] == 5
+    assert resultado["viajes_despachados"] == 5
+    assert resultado["cumplimiento_despacho"] == Decimal("100")
+    assert resultado["ocupacion_media"] == Decimal("50")
+    assert resultado["ocupacion_mediana"] == Decimal("50")
+    assert resultado["ocupacion_p90"] == Decimal("90")
+    assert resultado["muestra_insuficiente"] is False
+    assert resultado["ocupacion_por_ruta"][0]["viajes"] == 5
+
+
+def test_estadisticas_operacion_vacia():
+    resultado = service._estadisticas_operacion([])
+
+    assert resultado["viajes_programados"] == 0
+    assert resultado["ocupacion_media"] is None
+    assert resultado["ocupacion_mediana"] is None
+    assert resultado["ocupacion_p90"] is None
+    assert resultado["muestra_insuficiente"] is True
+    assert resultado["ocupacion_por_ruta"] == []
+
+
+def test_estadisticas_operacion_muestra_pequena():
+    resultado = service._estadisticas_operacion([
+        {"capacidad": 20, "ocupadas": 10}
+    ])
+
+    assert resultado["ocupacion_media"] == Decimal("50")
+    assert resultado["muestra_insuficiente"] is True
+
+
+def test_ticket_promedio_indicador(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    repo.ventas_brutas_periodo.return_value = Decimal("150000")
+    repo.tiquetes_vendidos_periodo.return_value = 3
+
+    resultado = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    assert resultado.ticket_promedio == Decimal("50000.00")
+
+
+
+def test_estadisticas_ventas_adicionales(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    ).estadisticas_ventas
+
+    assert result.pasajeros_promedio == Decimal("2")
+    assert result.tasa_aprobacion == Decimal("75")
+    assert result.tiempo_pago_media == Decimal("5")
+    assert result.tiempo_pago_mediana == Decimal("4")
+    assert result.tiempo_pago_p90 == Decimal("8")
+    assert result.muestra_insuficiente is True
+
+
+def test_estadisticas_cancelaciones_adicionales(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    ).estadisticas_cancelaciones
+
+    assert result.porcentaje_reembolsos == Decimal("10")
+    assert result.anticipacion_media == Decimal("24")
+    assert result.anticipacion_p90 == Decimal("40")
+    assert result.muestra_insuficiente is True
+
+
+def test_estadisticas_sin_denominador(monkeypatch):
+    _mimar_todo(monkeypatch, ventas_brutas=Decimal("0"))
+
+    repo.estadisticas_ventas_periodo.return_value = {
+        "pasajeros": [],
+        "categorias": [],
+        "pagos": {
+            "aprobados": 0,
+            "rechazados": 0,
+            "muestra_tiempo": 0,
+            "tiempo_medio": None,
+            "tiempo_mediana": None,
+            "tiempo_p90": None,
+        },
+        "pendientes": [],
+    }
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    assert result.estadisticas_ventas.tasa_aprobacion is None
+    assert result.estadisticas_ventas.pasajeros_promedio is None
+    assert result.estadisticas_cancelaciones.porcentaje_reembolsos is None
