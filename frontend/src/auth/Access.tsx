@@ -64,7 +64,19 @@ function ClerkSession({ render }: { render: Render }) {
     }
 
     const controller = new AbortController()
-    apiRequest<AuthenticatedUser>('/acceso/me', () => getToken({ skipCache: true }))
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+      setVerification({
+        sessionId,
+        data: null,
+        error: 'El servidor tarda demasiado en responder. Intenta nuevamente.',
+      })
+    }, 15000)
+
+    apiRequest<AuthenticatedUser>(
+      '/acceso/me',
+      () => getToken({ skipCache: true }),
+    )
       .then((data) => {
         if (!controller.signal.aborted) setVerification({ sessionId, data })
       })
@@ -80,7 +92,12 @@ function ClerkSession({ render }: { render: Render }) {
         }
       })
 
-    return () => controller.abort()
+      .finally(() => window.clearTimeout(timeout))
+
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
   }, [isLoaded, isSignedIn, sessionId, getToken, retryAttempt])
 
   const retryVerification = () => {
@@ -116,7 +133,15 @@ function ClerkSession({ render }: { render: Render }) {
     return (
       <main className="session-error-page">
         <section className="session-error-card" role="alert" aria-labelledby="session-error-title">
-          <a className="session-error-brand" href="#inicio" aria-label="ViajaYa, ir al inicio">
+          <a
+            className="session-error-brand"
+            href="#inicio"
+            aria-label="ViajaYa, cerrar sesion e ir al inicio"
+            onClick={(event) => {
+              event.preventDefault()
+              void signOut({ redirectUrl: '/#inicio' })
+            }}
+          >
             <img src={logo} alt="ViajaYa" />
           </a>
 

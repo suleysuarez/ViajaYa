@@ -281,3 +281,23 @@ describe('Session retry after rate limit', () => {
     expect(mocks.apiRequest).toHaveBeenCalledTimes(2)
   })
 })
+
+
+describe('Session recovery regression', () => {
+  it('returns home by signing out from the error screen', async () => {
+    mocks.apiRequest.mockRejectedValue(new Error('Unavailable'))
+    mocks.signOut.mockResolvedValue(undefined)
+
+    await renderAccess()
+
+    const link = await screen.findByRole('link', {
+      name: /cerrar sesion e ir al inicio/,
+    })
+
+    fireEvent.click(link)
+
+    expect(mocks.signOut).toHaveBeenCalledWith({
+      redirectUrl: '/#inicio',
+    })
+  })
+})
