@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 
 import {
@@ -8,6 +8,7 @@ import {
 } from './auth/Access'
 
 import { Home } from './pages/Home'
+import { Destinos } from './pages/Destinos'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { AdminNotifications } from './components/AdminNotifications'
 
@@ -55,6 +56,8 @@ function Platform({ access }: { access: Access }) {
   const [menu, setMenu] = useState(false)
 
   const [trip, setTrip] = useState<Trip | null>(null)
+  const [destinationRoute, setDestinationRoute] = useState<{ origin: string; destination: string } | null>(null)
+  const clearDestinationRoute = useCallback(() => setDestinationRoute(null), [])
 
   const role = access.member?.role
   const isAdmin = role === 'admin'
@@ -92,6 +95,7 @@ function Platform({ access }: { access: Access }) {
         registro: 'Crear cuenta',
         ingresar: 'Iniciar sesión',
         sesion: 'Acceso a tu cuenta',
+        destinos: 'Destinos y rutas',
       }[page] || 'Página') + ' · ViajaYa'
   }, [page])
 
@@ -108,10 +112,23 @@ function Platform({ access }: { access: Access }) {
      PÁGINA PRINCIPAL
      ========================================= */
 
-  if (page === 'inicio') {
+  if (page === 'destinos') {
+    content = (
+      <Destinos
+        onSelectRoute={(origin, destination) => {
+          setDestinationRoute({ origin, destination })
+          go('inicio')
+        }}
+      />
+    )
+  }
+
+  else if (page === 'inicio') {
     content = (
       <Home
         choose={choose}
+        initialRoute={destinationRoute}
+        onInitialRouteConsumed={clearDestinationRoute}
       />
     )
   }
@@ -330,20 +347,7 @@ function Platform({ access }: { access: Access }) {
                   Buscar viajes
                 </a>
 
-                <a
-                  href="#inicio"
-                  onClick={() => {
-                    setMenu(false)
-
-                    setTimeout(
-                      () =>
-                        document
-                          .getElementById('destinos')
-                          ?.scrollIntoView(),
-                      60,
-                    )
-                  }}
-                >
+                <a href="#destinos" onClick={() => setMenu(false)}>
                   Destinos
                 </a>
 
@@ -443,6 +447,7 @@ function Platform({ access }: { access: Access }) {
 
       {!isAdmin &&
         (page === 'inicio' ||
+          page === 'destinos' ||
           page === 'cuenta') && (
                   <Suspense fallback={null}>
             <Assistant
