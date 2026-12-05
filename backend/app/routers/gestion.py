@@ -146,10 +146,17 @@ def indicadores_avanzados(
     agrupacion: Literal["dia", "semana", "mes"] | None = Query(
         None, description="Agrupación temporal: dia, semana o mes."
     ),
+    estado_viaje: Literal[
+        "PROGRAMADO", "EN_CURSO", "FINALIZADO", "CANCELADO"
+    ] | None = None,
+    estado_compra: Literal[
+        "PENDIENTE", "PAGADA", "EXPIRADA", "RECHAZADA"
+    ] | None = None,
     db: Connection = Depends(conexion),
 ) -> IndicadoresOut:
     return service.indicadores_avanzados(
-        db, desde, hasta, id_ruta, id_bus, id_conductor, agrupacion
+        db, desde, hasta, id_ruta, id_bus, id_conductor, agrupacion,
+        estado_viaje, estado_compra
     )
 
 
