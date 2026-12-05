@@ -64,6 +64,34 @@ class ConversationService:
             self.db, self._exigir_registrado()
         )
 
+    def verificar_cupo(self, clerk_sub: str, limite: int) -> None:
+        """Mantiene compatibilidad con consumidores internos del servicio anterior."""
+        clave = "u:" + clerk_sub
+        saldo = uso_repo.saldo(self.db, clave, limite)
+        if not saldo["restantes"]:
+            raise HTTPException(
+                429,
+                "Agotaste el cupo de consultas del asistente.",
+                headers={"Retry-After": str(saldo["espera_segundos"])},
+            )
+        uso_repo.registrar(self.db, clave, "REGISTRADO")
+
+    def resolver_origen(
+        self, clerk_sub: str | None, clave_publica: str = "p:anonimo"
+    ) -> str:
+        """Compatibilidad del selector de proveedor basado en presupuestos de llamadas."""
+        total_hoy = uso_repo.usadas_hoy(self.db)
+        if total_hoy >= settings.asistente_presupuesto_diario_total:
+            return "reglas"
+        if clerk_sub is None:
+            publico_hoy = uso_repo.usadas_hoy(self.db, "PUBLICO")
+            if publico_hoy >= settings.asistente_presupuesto_diario_publico:
+                return "reglas"
+            uso_repo.registrar(self.db, clave_publica, "PUBLICO")
+            return "modelo"
+        self.verificar_cupo(clerk_sub, settings.asistente_limite_registrado)
+        return "modelo"
+
     def preparar(self, mensaje: str, id_conversacion: int | None) -> tuple[int, list[dict]]:
         """Persiste la pregunta y devuelve solo el contexto reciente permitido."""
         id_usuario = self._exigir_registrado()
