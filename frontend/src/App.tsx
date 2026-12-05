@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 
 import {
@@ -57,6 +57,7 @@ function Platform({ access }: { access: Access }) {
 
   const [trip, setTrip] = useState<Trip | null>(null)
   const [destinationRoute, setDestinationRoute] = useState<{ origin: string; destination: string } | null>(null)
+  const clearDestinationRoute = useCallback(() => setDestinationRoute(null), [])
 
   const role = access.member?.role
   const isAdmin = role === 'admin'
@@ -127,7 +128,7 @@ function Platform({ access }: { access: Access }) {
       <Home
         choose={choose}
         initialRoute={destinationRoute}
-        onInitialRouteConsumed={() => setDestinationRoute(null)}
+        onInitialRouteConsumed={clearDestinationRoute}
       />
     )
   }
