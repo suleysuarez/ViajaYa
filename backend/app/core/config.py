@@ -1,3 +1,9 @@
+"""Configuración central de ViajaYa y límites del asistente.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
+
 from typing import Literal
 
 from pydantic import Field, field_validator
