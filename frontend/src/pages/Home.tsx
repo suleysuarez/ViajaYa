@@ -4,11 +4,9 @@ import { useCities } from '../hooks/useCities'
 import {
   ArrowDownUp,
   ArrowRight,
-  ArrowUpRight,
   BusFront,
   CalendarDays,
   Clock3,
-  Compass,
   MapPin,
   Search as SearchIcon,
   ShieldCheck,
@@ -32,36 +30,38 @@ import { Empty, Notice } from '../components/UI'
 
 import './home-premium.css'
 
-const featuredDestinations = [
+type FeaturedDestination = {
+  name: string
+  origin: string
+  destination: string
+  image?: string
+}
+
+const featuredDestinations: readonly FeaturedDestination[] = [
   {
     name: 'Medellín',
     origin: 'Bogotá',
     destination: 'Medellín',
-    description: 'Montañas, cultura y ciudad de la eterna primavera.',
   },
   {
     name: 'Cali',
     origin: 'Bogotá',
     destination: 'Cali',
-    description: 'Sabor, música y tradición del Valle.',
   },
   {
     name: 'Cartagena',
     origin: 'Medellín',
     destination: 'Cartagena',
-    description: 'Historia, murallas y mar Caribe.',
   },
   {
     name: 'Bogotá',
     origin: 'Medellín',
     destination: 'Bogotá',
-    description: 'Cultura, gastronomía y grandes planes.',
   },
   {
     name: 'Bucaramanga',
     origin: 'Bogotá',
     destination: 'Bucaramanga',
-    description: 'Paisajes de montaña y naturaleza.',
   },
 ] as const
 
@@ -470,22 +470,11 @@ export function Home({
       >
 
         <div className="featured-heading">
-          <div>
-            <p className="eyebrow">
-              <Compass size={15} />
-              Explora Colombia
-            </p>
-            <h2>Descubre tu próximo destino</h2>
-            <p>Rutas populares, nuevos lugares y conexiones para acercarte a donde quieres estar.</p>
-          </div>
-          <a href="#destinos" className="featured-view-all">
-            Explorar destinos <ArrowRight size={16} />
-          </a>
+          <h2>Destinos</h2>
         </div>
 
         <div className="featured-destinations">
-
-          {featuredDestinations.map(({ name, origin, destination, description }) => (
+          {featuredDestinations.map(({ name, origin, destination, image }) => (
             <button
               type="button"
               key={name}
@@ -506,20 +495,19 @@ export function Home({
                   ?.focus({ preventScroll: true })
               }}
             >
-              <span className="featured-destination-copy">
-                <small>Desde {origin}</small>
-                <strong>{name}</strong>
-                <span>{description}</span>
-              </span>
-
-              <span className="featured-destination-arrow" aria-hidden="true">
-                <ArrowUpRight size={19} />
-              </span>
+              {image && (
+                <img
+                  className="featured-destination-photo"
+                  src={image}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                />
+              )}
+              <span className="featured-destination-name">{name}</span>
             </button>
           ))}
-
         </div>
-
 
       </section>
 
