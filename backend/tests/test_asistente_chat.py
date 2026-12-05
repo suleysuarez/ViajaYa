@@ -42,11 +42,18 @@ class ConversacionFalsa:
     def preparar(self, mensaje: str, id_conversacion: int | None):
         return 5, [{"role": "user", "parts": [{"text": mensaje}]}]
 
-    def guardar_respuesta(self, id_conversacion: int, contenido: str, metadatos: dict):
-        ConversacionFalsa.ultimo = (id_conversacion, contenido, metadatos)
+    def guardar_respuesta(
+        self, id_conversacion: int, contenido: str, metadatos: dict,
+        tokens_entrada: int = 0, tokens_salida: int = 0,
+        modelo: str | None = None, origen: str | None = None,
+    ):
+        ConversacionFalsa.ultimo = (
+            id_conversacion, contenido, metadatos, tokens_entrada,
+            tokens_salida, modelo, origen,
+        )
         return {"id_mensaje": 99}
 
-    def listar(self):
+    def listar(self, limit: int = 20, offset: int = 0):
         return [
             {
                 "id_conversacion": 5,
@@ -94,7 +101,7 @@ class GeminiFalso:
     eventos = [
         {"tipo": "token", "texto": "Tienes "},
         {"tipo": "token", "texto": "un viaje."},
-        {"tipo": "herramienta", "nombre": "get_my_trips", "estado": "ok"},
+        {"tipo": "herramienta", "nombre": "search_routes", "estado": "ok"},
         {"tipo": "fin", "respuesta": "Tienes un viaje."},
     ]
 
