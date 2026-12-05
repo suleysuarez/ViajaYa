@@ -63,7 +63,7 @@ class ProviderManager:
                 ultimo_error = exc
                 if exc.status_code not in (408, 429, 500, 502, 503, 504):
                     raise
-            except Exception as exc:
+            except Exception:
                 ultimo_error = GeminiError(
                     502, "No se pudo contactar con uno de los proveedores de IA."
                 )
