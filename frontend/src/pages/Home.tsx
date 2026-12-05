@@ -7,6 +7,9 @@ import {
   BusFront,
   CalendarDays,
   Clock3,
+  Compass,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   Search as SearchIcon,
   ShieldCheck,
@@ -27,7 +30,7 @@ import {
 
 import { travelApi } from '../services/api'
 import { cloudinaryUrl } from '../utils/cloudinary'
-import { Empty, Notice } from '../components/UI'
+import { Notice } from '../components/UI'
 
 import './home-premium.css'
 
@@ -113,6 +116,39 @@ export function Home({
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [activeCityField, setActiveCityField] = useState<'origin' | 'destination' | null>(null)
+  const [calendarOpen, setCalendarOpen] = useState(false)
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const [year, month] = query.date.split('-').map(Number)
+    return new Date(year, month - 1, 1)
+  })
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const selectedDate = new Date(`${query.date}T00:00:00`)
+  const monthNames = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+  const weekDays = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá']
+  const firstWeekday = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay()
+  const daysInMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate()
+  const calendarCells = [
+    ...Array.from({ length: firstWeekday }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ]
+  while (calendarCells.length % 7 !== 0) calendarCells.push(null)
+
+  function chooseCalendarDate(date: Date) {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const dayOfMonth = String(date.getDate()).padStart(2, '0')
+    change({ ...query, date: `${year}-${month}-${dayOfMonth}` })
+    setCalendarMonth(new Date(year, date.getMonth(), 1))
+    setCalendarOpen(false)
+  }
+
+  function quickCalendarDate(offset: number) {
+    const date = new Date(today)
+    date.setDate(date.getDate() + offset)
+    chooseCalendarDate(date)
+  }
 
   function citySuggestions(field: 'origin' | 'destination') {
     const value = query[field].trim().toLocaleLowerCase()
@@ -173,11 +209,22 @@ export function Home({
      BUSCAR VIAJES
      ========================================= */
 
-  async function search(e: FormEvent) {
-    e.preventDefault()
-
+  async function executeSearch(criteria: Search) {
     setError('')
     setResult(null)
+    setLoading(true)
+
+    try {
+      setResult(await travelApi.search(criteria))
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function search(e: FormEvent) {
+    e.preventDefault()
 
     if (
       query.origin.trim().toLocaleLowerCase() ===
@@ -187,15 +234,17 @@ export function Home({
       return
     }
 
-    setLoading(true)
+    await executeSearch(query)
+  }
 
-    try {
-      setResult(await travelApi.search(query))
-    } catch (err) {
-      setError((err as Error).message)
-    } finally {
-      setLoading(false)
+  function swapSearchRoute() {
+    const next: Search = {
+      ...query,
+      origin: query.destination,
+      destination: query.origin,
     }
+    setQuery(next)
+    void executeSearch(next)
   }
 
   return (
@@ -320,26 +369,98 @@ export function Home({
 
           {/* FECHA DE SALIDA */}
 
-          <label>
+          <label className="vy-date-field">
 
             <span>
               <CalendarDays />
               Fecha de salida
             </span>
 
-            <input
-              required
-              type="date"
-              min={day()}
-              value={query.date}
-              onChange={(e) =>
-                change({
-                  ...query,
-                  date: e.target.value,
-                })
-              }
-            />
+            <div className="vy-date-picker">
+              <button
+                id="vy-search-date"
+                type="button"
+                className="vy-date-trigger"
+                aria-haspopup="dialog"
+                aria-expanded={calendarOpen}
+                aria-label={`Fecha de salida: ${selectedDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}`}
+                onClick={() => {
+                  const [year, month] = query.date.split('-').map(Number)
+                  setCalendarMonth(new Date(year, month - 1, 1))
+                  setCalendarOpen((open) => !open)
+                }}
+              >
+                <span>{selectedDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                <CalendarDays size={18} aria-hidden="true" />
+              </button>
 
+              {calendarOpen && (
+                <div className="vy-calendar-popover" role="dialog" aria-label="Seleccionar fecha de viaje">
+                  <div className="vy-calendar-header">
+                    <div>
+                      <span className="vy-calendar-kicker">Fecha de viaje</span>
+                      <strong>{monthNames[calendarMonth.getMonth()]} {calendarMonth.getFullYear()}</strong>
+                    </div>
+                    <div className="vy-calendar-navigation">
+                      <button
+                        type="button"
+                        aria-label="Mes anterior"
+                        disabled={calendarMonth.getFullYear() === today.getFullYear() && calendarMonth.getMonth() === today.getMonth()}
+                        onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}
+                      >
+                        <ChevronLeft size={17} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Mes siguiente"
+                        onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}
+                      >
+                        <ChevronRight size={17} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="vy-calendar-quickdates">
+                    <button type="button" onClick={() => quickCalendarDate(0)}>Hoy</button>
+                    <button type="button" onClick={() => quickCalendarDate(1)}>Mañana</button>
+                    <button type="button" onClick={() => quickCalendarDate(7)}>En 1 semana</button>
+                  </div>
+
+                  <div className="vy-calendar-grid vy-calendar-weekdays" aria-hidden="true">
+                    {weekDays.map((name) => <span key={name}>{name}</span>)}
+                  </div>
+                  <div className="vy-calendar-grid" role="group" aria-label="Días del mes">
+                    {calendarCells.map((date, index) => {
+                      if (date === null) return <span className="vy-calendar-blank" key={`blank-${index}`} />
+                      const cellDate = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), date)
+                      const isPast = cellDate < today
+                      const isSelected = cellDate.toDateString() === selectedDate.toDateString()
+                      const isToday = cellDate.toDateString() === today.toDateString()
+                      return (
+                        <button
+                          type="button"
+                          key={date}
+                          disabled={isPast}
+                          aria-pressed={isSelected}
+                          aria-label={cellDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}
+                          className={[`vy-calendar-day`, isSelected && 'is-selected', isToday && 'is-today'].filter(Boolean).join(' ')}
+                          onClick={() => chooseCalendarDate(cellDate)}
+                        >
+                          {date}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <div className="vy-calendar-footer">
+                    <span>{selectedDate.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    <button type="button" onClick={() => setCalendarOpen(false)}>Listo</button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <input type="hidden" name="date" value={query.date} required />
           </label>
 
           {/* BOTON BUSCAR */}
@@ -384,18 +505,46 @@ export function Home({
           <h2>Resultados de búsqueda</h2>
 
           <p style={{ marginTop: 8 }}>
-            {result.length}{' '}
             {result.length === 1
-              ? 'viaje encontrado'
-              : 'viajes encontrados'}
+              ? '1 viaje encontrado'
+              : `${result.length} viajes encontrados`}
           </p>
 
           {result.length === 0 ? (
 
-            <Empty title="Sin viajes disponibles">
-              Prueba otra fecha o intercambia
-              el origen y el destino.
-            </Empty>
+            <div className="vy-empty-results" role="status">
+              <div className="vy-empty-results-glow vy-empty-results-glow-left" aria-hidden="true" />
+              <div className="vy-empty-results-glow vy-empty-results-glow-right" aria-hidden="true" />
+              <div className="vy-empty-results-glow vy-empty-results-glow-center" aria-hidden="true" />
+              <div className="vy-empty-results-content">
+                <div className="vy-empty-results-icon" aria-hidden="true">
+                  <Compass size={29} strokeWidth={1.8} />
+                </div>
+                <h3>Sin viajes disponibles</h3>
+                <p>
+                  Prueba otra fecha o intercambia el origen y el destino para ver nuevas salidas intermunicipales.
+                </p>
+                <div className="vy-empty-results-actions">
+                  <button
+                    type="button"
+                    className="vy-empty-primary"
+                    onClick={() => setCalendarOpen(true)}
+                  >
+                    <CalendarDays size={16} />
+                    Probar otra fecha
+                  </button>
+                  <button
+                    type="button"
+                    className="vy-empty-secondary"
+                    onClick={swapSearchRoute}
+                    disabled={loading}
+                  >
+                    <ArrowDownUp size={16} />
+                    Intercambiar origen y destino
+                  </button>
+                </div>
+              </div>
+            </div>
 
           ) : (
 

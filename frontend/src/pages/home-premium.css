@@ -2030,7 +2030,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  width: min(1152px, 100%);
+  width: 100%;
+  max-width: 1500px;
   margin: 0 auto;
 }
 
@@ -2292,7 +2293,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  width: min(1152px, 100%);
+  width: 100%;
+  max-width: 1500px;
   min-height: 0;
   margin: 0 auto;
   padding: 0;
@@ -2364,3 +2366,286 @@
 @media (prefers-reduced-motion: reduce) {
   .home-shell .featured-destination-photo { transition: none; }
 }
+
+
+/* =========================================
+   ESTADO VACÍO DE RESULTADOS DE BÚSQUEDA
+   ========================================= */
+
+.home-shell .vy-empty-results {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 22px;
+  padding: 1px;
+  border-radius: 25px;
+  background: linear-gradient(135deg, rgba(156, 198, 224, .82), rgba(255, 255, 255, .92) 52%, rgba(156, 198, 224, .62));
+  box-shadow: 0 14px 34px rgba(15, 23, 42, .07);
+}
+
+.home-shell .vy-empty-results-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 330px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  border: 1px solid rgba(255, 255, 255, .82);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .76);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  text-align: center;
+}
+
+.home-shell .vy-empty-results-glow {
+  position: absolute;
+  z-index: 0;
+  border-radius: 999px;
+  filter: blur(48px);
+  pointer-events: none;
+}
+
+.home-shell .vy-empty-results-glow-left {
+  top: -74px;
+  left: -55px;
+  width: 230px;
+  height: 230px;
+  background: rgba(156, 198, 224, .45);
+}
+
+.home-shell .vy-empty-results-glow-right {
+  right: -60px;
+  bottom: -88px;
+  width: 270px;
+  height: 270px;
+  background: rgba(156, 198, 224, .36);
+}
+
+.home-shell .vy-empty-results-glow-center {
+  top: 40%;
+  left: 50%;
+  width: 190px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+  background: rgba(228, 0, 43, .09);
+}
+
+.home-shell .vy-empty-results-icon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  margin-bottom: 18px;
+  color: #0f172a;
+  border: 1px solid rgba(156, 198, 224, .8);
+  border-radius: 17px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 8px 20px -6px rgba(156, 198, 224, .65);
+}
+
+.home-shell .vy-empty-results-icon svg {
+  color: #0f172a;
+}
+
+.home-shell .vy-empty-results-content h3 {
+  margin: 0 0 9px;
+  color: #0f172a;
+  font-family: var(--body);
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -.45px;
+}
+
+.home-shell .vy-empty-results-content > p {
+  max-width: 430px;
+  margin: 0 0 25px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.home-shell .vy-empty-results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.home-shell .vy-empty-results-actions button {
+  display: inline-flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 17px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 750;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.home-shell .vy-empty-results-actions button:focus-visible {
+  outline: 3px solid #356d91;
+  outline-offset: 3px;
+}
+
+.home-shell .vy-empty-results-actions .vy-empty-primary {
+  color: #fff;
+  border: 1px solid #e4002b;
+  background: #e4002b;
+  box-shadow: 0 4px 12px -2px rgba(228, 0, 43, .3);
+}
+
+.home-shell .vy-empty-results-actions .vy-empty-primary:hover {
+  transform: translateY(-1px);
+  background: #c90026;
+  box-shadow: 0 8px 18px -3px rgba(228, 0, 43, .38);
+}
+
+.home-shell .vy-empty-results-actions .vy-empty-secondary {
+  color: #0f172a;
+  border: 1px solid rgba(156, 198, 224, .8);
+  background: rgba(156, 198, 224, .22);
+}
+
+.home-shell .vy-empty-results-actions .vy-empty-secondary:hover:not(:disabled) {
+  border-color: #9cc6e0;
+  background: rgba(156, 198, 224, .38);
+}
+
+.home-shell .vy-empty-results-actions button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+@media (max-width: 600px) {
+  .home-shell .vy-empty-results-content {
+    min-height: 300px;
+    padding: 38px 18px;
+  }
+
+  .home-shell .vy-empty-results-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .home-shell .vy-empty-results-actions button {
+    width: 100%;
+  }
+}
+
+
+/* Selector de fecha personalizado: cristal translúcido y acentos ViajaYa. */
+.home-shell .search-form .vy-date-field { position: relative; min-width: 0; }
+.home-shell .vy-date-picker { position: relative; }
+.home-shell .search-form .vy-date-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 15px;
+  color: #132e43;
+  background: rgba(255,255,255,.62);
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 15px;
+  box-shadow: inset 0 1px 3px rgba(19,46,67,.05), 0 4px 14px rgba(19,46,67,.04);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.home-shell .search-form .vy-date-trigger:hover,
+.home-shell .search-form .vy-date-trigger[aria-expanded="true"] {
+  background: rgba(255,255,255,.88);
+  border-color: rgba(156,198,224,.95);
+  box-shadow: 0 0 0 3px rgba(156,198,224,.18), 0 8px 20px rgba(19,46,67,.08);
+}
+.home-shell .search-form .vy-date-trigger svg { flex: 0 0 auto; color: #356d91; }
+.home-shell .vy-calendar-popover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 11px);
+  right: 0;
+  width: min(336px, calc(100vw - 36px));
+  padding: 20px;
+  overflow: visible;
+  color: #0f172a;
+  background: rgba(255,255,255,.82);
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 23px;
+  box-shadow: 0 22px 55px rgba(15,23,42,.17), inset 0 1px 0 rgba(255,255,255,.95);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  animation: vy-calendar-in .16s ease-out;
+}
+.home-shell .vy-calendar-popover::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid rgba(156,198,224,.38);
+  border-radius: inherit;
+  background: radial-gradient(circle at 0 0, rgba(156,198,224,.24), transparent 45%), radial-gradient(circle at 100% 100%, rgba(228,0,43,.07), transparent 42%);
+  content: "";
+  pointer-events: none;
+}
+@keyframes vy-calendar-in { from { opacity: 0; transform: translateY(-5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.home-shell .vy-calendar-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.home-shell .vy-calendar-header > div:first-child { display:flex; flex-direction:column; gap:3px; }
+.home-shell .vy-calendar-kicker { color:#8293a2; font-size:9px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+.home-shell .vy-calendar-header strong { color:#132e43; font-family:var(--body); font-size:17px; font-weight:850; text-transform:capitalize; }
+.home-shell .vy-calendar-navigation { display:flex; gap:6px; }
+.home-shell .search-form .vy-calendar-navigation button {
+  display:grid; width:32px; height:32px; min-height:32px; place-items:center; padding:0;
+  color:#294b63; background:rgba(255,255,255,.62); border:1px solid rgba(156,198,224,.55);
+  border-radius:50%; box-shadow:none; cursor:pointer;
+}
+.home-shell .search-form .vy-calendar-navigation button:hover:not(:disabled) { background:rgba(156,198,224,.28); }
+.home-shell .search-form .vy-calendar-navigation button:disabled { opacity:.35; cursor:not-allowed; }
+.home-shell .vy-calendar-quickdates { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:15px; }
+.home-shell .search-form .vy-calendar-quickdates button {
+  min-height:27px; padding:5px 10px; color:#254d67; background:rgba(156,198,224,.22);
+  border:1px solid rgba(156,198,224,.2); border-radius:999px; box-shadow:none;
+  font-size:10px; font-weight:750; cursor:pointer;
+}
+.home-shell .search-form .vy-calendar-quickdates button:hover { background:rgba(156,198,224,.4); }
+.home-shell .vy-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; }
+.home-shell .vy-calendar-weekdays { margin-bottom:5px; }
+.home-shell .vy-calendar-weekdays span { padding:5px 0; color:#91a0ad; font-size:10px; font-weight:800; }
+.home-shell .vy-calendar-day, .home-shell .vy-calendar-blank {
+  display:grid; width:100%; aspect-ratio:1; min-height:0; place-items:center; padding:0;
+}
+.home-shell .vy-calendar-day {
+  color:#243e52; background:transparent; border:0; border-radius:50%; box-shadow:none;
+  font-size:12px; font-weight:650; cursor:pointer; transition:background .14s ease,color .14s ease,transform .14s ease;
+}
+.home-shell .vy-calendar-day:hover:not(:disabled) { color:#132e43; background:rgba(156,198,224,.34); transform:scale(1.06); }
+.home-shell .vy-calendar-day.is-selected { color:#fff; background:#e4002b; box-shadow:0 4px 12px rgba(228,0,43,.3); }
+.home-shell .vy-calendar-day.is-today:not(.is-selected) { box-shadow:inset 0 0 0 1.5px #9cc6e0; }
+.home-shell .vy-calendar-day:disabled { color:#cbd5dc; cursor:not-allowed; }
+.home-shell .vy-calendar-footer {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:14px; padding-top:12px;
+  border-top:1px solid rgba(156,198,224,.38); color:#526a7c; font-size:11px; font-weight:700;
+}
+.home-shell .search-form .vy-calendar-footer button {
+  min-height:30px; padding:5px 13px; color:#fff; background:#e4002b; border:0; border-radius:9px;
+  box-shadow:0 3px 9px rgba(228,0,43,.2); font-size:11px; font-weight:800; cursor:pointer;
+}
+.home-shell .vy-calendar-day:focus-visible,
+.home-shell .vy-calendar-navigation button:focus-visible,
+.home-shell .vy-calendar-quickdates button:focus-visible,
+.home-shell .vy-calendar-footer button:focus-visible,
+.home-shell .search-form .vy-date-trigger:focus-visible { outline:2px solid #356d91; outline-offset:3px; }
+@media (max-width:700px) {
+  .home-shell .vy-calendar-popover { left:0; right:auto; width:min(336px,calc(100vw - 58px)); padding:18px; }
+}
+@media (prefers-reduced-motion:reduce) { .home-shell .vy-calendar-popover { animation:none; } }
