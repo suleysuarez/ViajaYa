@@ -98,7 +98,7 @@ export function Home({
     if (activeCityField !== field || cities.length === 0) return null
 
     return (
-      <div className="vy-city-suggestions" role="listbox" aria-label={field === 'origin' ? 'Ciudades de origen' : 'Ciudades de destino'}>
+      <div id={field === 'origin' ? 'vy-origin-suggestions' : 'vy-destination-suggestions'} className="vy-city-suggestions" role="listbox" aria-label={field === 'origin' ? 'Ciudades de origen' : 'Ciudades de destino'}>
         {matches.length > 0 ? matches.map((city) => (
           <button
             type="button"
