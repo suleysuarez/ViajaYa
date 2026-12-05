@@ -277,6 +277,81 @@ def _estadisticas_operacion(ocup: list[dict]) -> dict:
     }
 
 
+def _indicador_temporal(r: dict) -> dict:
+    def ratio(numerador, denominador, factor=1):
+        if not denominador:
+            return None
+
+        return (Decimal(numerador) * factor / Decimal(denominador)).quantize(Decimal("0.01"))
+
+    resultado = {
+        **r,
+        "periodo": str(r["periodo"]),
+        "ventas_brutas": r.get("ventas_brutas", Decimal(0)),
+        "reembolsos": r.get("reembolsos", Decimal(0)),
+        "ingresos_netos": r.get("ingresos_netos", Decimal(0)),
+        "vendidos": r.get("vendidos", 0),
+    }
+
+    resultado.update(
+        {
+            "ocupacion_porcentaje": ratio(
+                r.get("asientos_ocupados", 0),
+                r.get("capacidad_total", 0),
+                100,
+            ),
+            "cumplimiento_despacho": ratio(
+                r.get("viajes_despachados", 0),
+                r.get("viajes_programados", 0),
+                100,
+            ),
+            "conversion_compras": ratio(
+                r.get("compras_pagadas", 0),
+                r.get("compras_creadas", 0),
+                100,
+            ),
+            "ticket_promedio": ratio(
+                resultado["ventas_brutas"],
+                resultado["vendidos"],
+            ),
+            "tasa_aprobacion": ratio(
+                r.get("pagos_aprobados", 0),
+                r.get("pagos_aprobados", 0) + r.get("pagos_rechazados", 0),
+                100,
+            ),
+            "porcentaje_cancelaciones": ratio(
+                r.get("cancelaciones", 0),
+                resultado["vendidos"],
+                100,
+            ),
+            "puntos_promedio_compra": ratio(
+                r.get("puntos_otorgados", 0),
+                r.get("compras_clientes", 0),
+            ),
+        }
+    )
+
+    return resultado
+
+
+def _serie_asistente(uso: dict) -> list[dict]:
+    import json
+
+    datos = json.loads(uso.get("serie_diaria", "[]"))
+
+    return [
+        {
+            **fila,
+            "tasa_limite": (Decimal(100) * fila["rechazadas"] / fila["solicitudes"]).quantize(
+                Decimal("0.01")
+            )
+            if fila["solicitudes"]
+            else None,
+        }
+        for fila in datos
+    ]
+
+
 def indicadores_avanzados(
     db: Connection,
     desde: date,
@@ -367,17 +442,19 @@ def indicadores_avanzados(
     ]
 
     desglose_temporal = []
+
     if agrupacion:
         desglose_temporal = [
-            {
-                "periodo": str(r["periodo"]),
-                "ventas_brutas": r.get("ventas_brutas", Decimal(0)),
-                "reembolsos": r.get("reembolsos", Decimal(0)),
-                "ingresos_netos": r.get("ingresos_netos", Decimal(0)),
-                "vendidos": r.get("vendidos", 0),
-            }
+            _indicador_temporal(r)
             for r in repo.desglose_temporal_periodo(
-                db, desde, hasta, agrupacion, id_ruta, id_bus, id_conductor, **filtros_estado
+                db,
+                desde,
+                hasta,
+                agrupacion,
+                id_ruta,
+                id_bus,
+                id_conductor,
+                **filtros_estado,
             )
         ]
 
@@ -530,6 +607,7 @@ def indicadores_avanzados(
     }
 
     return IndicadoresOut(
+        serie_asistente=_serie_asistente(uso_asistente),
         estadisticas_descriptivas=descriptivas,
         estadisticas_clientes={
             "activos": clientes["activos"],

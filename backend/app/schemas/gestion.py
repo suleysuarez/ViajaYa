@@ -291,9 +291,7 @@ class AlertaOut(BaseModel):
     id: str = Field(description="Identificador de la regla (D1..D6).")
     titulo: str = Field(description="Título legible de la regla.")
     count: int = Field(ge=0, description="Cantidad de incidencias detectadas.")
-    estado: str = Field(
-        description="Estado de la alerta: 'ok', 'warning' o 'danger'."
-    )
+    estado: str = Field(description="Estado de la alerta: 'ok', 'warning' o 'danger'.")
     mensaje: str = Field(description="Mensaje descriptivo para el frontend.")
 
 
@@ -317,6 +315,30 @@ class DesgloseTemporalItem(BaseModel):
         description="Ingresos netos del subperíodo (COP).",
     )
     vendidos: int = Field(ge=0, description="Tiquetes activos vendidos en el subperíodo.")
+
+    viajes_programados: int = 0
+    viajes_despachados: int = 0
+    capacidad_total: int = 0
+    asientos_ocupados: int = 0
+    ocupacion_porcentaje: Decimal | None = None
+    cumplimiento_despacho: Decimal | None = None
+
+    compras_creadas: int = 0
+    compras_pagadas: int = 0
+    conversion_compras: Decimal | None = None
+    ticket_promedio: Decimal | None = None
+    pagos_aprobados: int = 0
+    pagos_rechazados: int = 0
+    tasa_aprobacion: Decimal | None = None
+
+    cancelaciones: int = 0
+    porcentaje_cancelaciones: Decimal | None = None
+
+    clientes_activos: int = 0
+    clientes_nuevos: int = 0
+    compras_clientes: int = 0
+    puntos_otorgados: int = 0
+    puntos_promedio_compra: Decimal | None = None
 
 
 class DesgloseEntidadItem(BaseModel):
@@ -374,7 +396,10 @@ class ParetoRutaOut(BaseModel):
     destino: str
     vendidos: int = Field(ge=0)
     acumulado: Decimal = Field(
-        ge=0, le=100, max_digits=5, decimal_places=2,
+        ge=0,
+        le=100,
+        max_digits=5,
+        decimal_places=2,
     )
 
 
@@ -539,6 +564,15 @@ class EstadisticaDescriptivaOut(BaseModel):
     )
 
 
+class SerieAsistenteItem(BaseModel):
+    periodo: str
+    solicitudes: int = 0
+    consultas: int = 0
+    rechazadas: int = 0
+    usuarios_unicos: int = 0
+    tasa_limite: Decimal | None = None
+
+
 class IndicadoresOut(BaseModel):
     """Respuesta completa de indicadores del período (GET /venta/admin/indicadores).
 
@@ -590,14 +624,16 @@ class IndicadoresOut(BaseModel):
 
     tiquetes_vendidos: int = Field(ge=0)
     ticket_promedio: Decimal | None = None
-    estadisticas_descriptivas: dict[
-        str, EstadisticaDescriptivaOut | None
-    ] = Field(default_factory=dict)
+    estadisticas_descriptivas: dict[str, EstadisticaDescriptivaOut | None] = Field(
+        default_factory=dict
+    )
 
     estadisticas_clientes: EstadisticasClientesOut = Field(
         default_factory=EstadisticasClientesOut,
     )
     estadisticas_asistente: EstadisticasAsistenteOut | None = None
+    serie_asistente: list[SerieAsistenteItem] = Field(default_factory=list)
+
     estadisticas_ventas: EstadisticasVentasOut = Field(
         default_factory=EstadisticasVentasOut,
     )
@@ -630,7 +666,10 @@ class IndicadoresOut(BaseModel):
     compras_creadas: int = Field(ge=0)
     compras_pagadas: int = Field(ge=0)
     conversion_compras: Decimal = Field(
-        ge=0, le=100, max_digits=5, decimal_places=2,
+        ge=0,
+        le=100,
+        max_digits=5,
+        decimal_places=2,
     )
     embudo_pagos: list[EtapaPagoOut] = Field(
         default_factory=list,

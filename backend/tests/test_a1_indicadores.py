@@ -436,6 +436,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
         "estadisticas_descriptivas",
         "estadisticas_clientes",
         "estadisticas_asistente",
+        "serie_asistente",
         "estadisticas_ventas",
         "estadisticas_cancelaciones",
         "demanda_horaria",
@@ -465,6 +466,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
 
     # Alertas vacías cuando todo está bien
     assert body["alertas"] == []
+    assert isinstance(body["serie_asistente"], list)
 
 
 def test_endpoint_indicadores_con_alertas(monkeypatch):

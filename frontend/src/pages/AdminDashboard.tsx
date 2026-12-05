@@ -1,3 +1,4 @@
+import { IndicadoresSeries } from './IndicadoresSeries'
 import { IndicadoresDistribuciones } from './IndicadoresDistribuciones'
 import { IndicadoresHistogramas } from './IndicadoresHistogramas'
 import { IndicadoresViajes } from './IndicadoresViajes'
@@ -734,6 +735,7 @@ export function AdminDashboard({
               }}
             />
             <IndicadoresEstadisticas metrics={metrics} />
+            <IndicadoresSeries metrics={metrics} />
             <IndicadoresDistribuciones metrics={metrics} />
             <IndicadoresHistogramas metrics={metrics} />
             <IndicadoresTablas metrics={metrics} />

@@ -91,6 +91,15 @@ export type DescriptiveStatistics = {
 }
 
 export type AdminIndicators = IndicatorAmounts & {
+  serie_asistente?: {
+    periodo: string
+    solicitudes: number
+    consultas: number
+    rechazadas: number
+    usuarios_unicos: number
+    tasa_limite: IndicatorDecimal | null
+  }[]
+
   estadisticas_descriptivas?: Record<
     string, DescriptiveStatistics | null
   >

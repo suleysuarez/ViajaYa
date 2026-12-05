@@ -630,20 +630,211 @@ def desglose_temporal_periodo(
 ) -> list[dict]:
     trunc = {"dia": "day", "semana": "week", "mes": "month"}[agrupacion]
 
-    sql, params = _eventos_financieros(id_ruta, id_bus, id_conductor, estado_viaje, estado_compra)
+    sql, params = _eventos_financieros(
+        id_ruta,
+        id_bus,
+        id_conductor,
+        estado_viaje,
+        estado_compra,
+    )
+
+    where, _ = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
+
+    filtro_compra = ""
+    filtro_ocupadas = ""
+
+    if estado_compra is not None:
+        filtro_compra = " AND c.estado = :estado_compra"
+        filtro_ocupadas = """
+            AND EXISTS (
+                SELECT 1 FROM compra cf
+                WHERE cf.id_compra = t.id_compra
+                AND cf.estado = :estado_compra
+            )
+        """
+
+    filtro_viaje = ""
+
+    if where:
+        filtro_viaje = f"""
+            AND EXISTS (
+                SELECT 1 FROM tiquete t
+                JOIN viaje v ON v.id_viaje = t.id_viaje
+                WHERE t.id_compra = c.id_compra{where}
+            )
+        """
 
     return filas(
         db,
         sql
         + f"""
-        SELECT date_trunc('{trunc}', fecha)::date AS periodo,
-               sum(ventas_brutas) AS ventas_brutas,
-               sum(reembolsos) AS reembolsos,
-               sum(ventas_brutas) - sum(reembolsos) AS ingresos_netos,
-               sum(vendidos) AS vendidos
-        FROM eventos
-        GROUP BY 1
-        ORDER BY periodo
+        , periodos AS (
+            SELECT generate_series(
+                date_trunc('{trunc}', cast(:d AS timestamp)),
+                date_trunc('{trunc}', cast(:h AS timestamp)),
+                interval '1 {trunc}'
+            )::date AS periodo
+        ),
+        finanzas AS (
+            SELECT date_trunc('{trunc}', fecha)::date AS periodo,
+                   sum(ventas_brutas) AS ventas_brutas,
+                   sum(reembolsos) AS reembolsos,
+                   sum(vendidos) AS vendidos
+            FROM eventos
+            GROUP BY 1
+        ),
+        viajes AS (
+            SELECT v.id_viaje, v.fecha_salida, v.estado,
+                   b.capacidad,
+                   count(t.id_tiquete) AS ocupadas
+            FROM viaje v
+            JOIN bus b USING(id_bus)
+            LEFT JOIN tiquete t
+                ON t.id_viaje = v.id_viaje
+                AND t.estado = 'ACTIVO'
+                {filtro_ocupadas}
+            WHERE v.estado <> 'CANCELADO'
+              AND v.fecha_salida BETWEEN :d AND :h{where}
+            GROUP BY v.id_viaje, b.capacidad
+        ),
+        operacion AS (
+            SELECT date_trunc(
+                       '{trunc}', fecha_salida
+                   )::date AS periodo,
+                   count(*) AS viajes_programados,
+                   count(*) FILTER (
+                       WHERE estado IN ('EN_CURSO', 'FINALIZADO')
+                   ) AS viajes_despachados,
+                   sum(capacidad) AS capacidad_total,
+                   sum(ocupadas) AS asientos_ocupados
+            FROM viajes
+            GROUP BY 1
+        ),
+        conversion AS (
+            SELECT date_trunc(
+                       '{trunc}', c.fecha_compra
+                   )::date AS periodo,
+                   count(*) AS compras_creadas,
+                   count(*) FILTER (
+                       WHERE c.estado = 'PAGADA'
+                       AND EXISTS (
+                           SELECT 1 FROM pago p
+                           WHERE p.id_compra = c.id_compra
+                             AND p.estado = 'APROBADO'
+                       )
+                   ) AS compras_pagadas
+            FROM compra c
+            WHERE c.fecha_compra::date BETWEEN :d AND :h
+            {filtro_compra}{filtro_viaje}
+            GROUP BY 1
+        ),
+        pagos AS (
+            SELECT date_trunc(
+                       '{trunc}', p.fecha
+                   )::date AS periodo,
+                   count(*) FILTER (
+                       WHERE p.estado = 'APROBADO'
+                   ) AS aprobados,
+                   count(*) FILTER (
+                       WHERE p.estado = 'RECHAZADO'
+                   ) AS rechazados
+            FROM pago p
+            JOIN compra c ON c.id_compra = p.id_compra
+            WHERE p.fecha::date BETWEEN :d AND :h
+            {filtro_compra}{filtro_viaje}
+            GROUP BY 1
+        ),
+        canceladas AS (
+            SELECT date_trunc(
+                       '{trunc}', x.fecha_cancelacion
+                   )::date AS periodo,
+                   count(*) AS cancelaciones
+            FROM cancelacion x
+            JOIN tiquete t ON t.id_tiquete = x.id_tiquete
+            JOIN compra c ON c.id_compra = t.id_compra
+            JOIN viaje v ON v.id_viaje = t.id_viaje
+            WHERE x.fecha_cancelacion::date BETWEEN :d AND :h
+            {filtro_compra}{where}
+            GROUP BY 1
+        ),
+        primeros_pagos AS (
+            SELECT id_compra, min(fecha) AS fecha_pago
+            FROM pago
+            WHERE estado = 'APROBADO'
+            GROUP BY id_compra
+        ),
+        clientes_pagados AS (
+            SELECT c.id_compra, c.id_usuario,
+                   c.puntos_ganados, p.fecha_pago
+            FROM compra c
+            JOIN primeros_pagos p USING(id_compra)
+            WHERE c.estado = 'PAGADA'
+              AND p.fecha_pago::date BETWEEN :d AND :h
+              {filtro_compra}{filtro_viaje}
+        ),
+        clientes AS (
+            SELECT date_trunc(
+                       '{trunc}', fecha_pago
+                   )::date AS periodo,
+                   count(DISTINCT id_usuario) AS clientes_activos,
+                   count(*) AS compras_clientes,
+                   sum(puntos_ganados) AS puntos_otorgados
+            FROM clientes_pagados
+            GROUP BY 1
+        ),
+        nuevos AS (
+            SELECT date_trunc(
+                       '{trunc}', min(p.fecha_pago)
+                   )::date AS periodo,
+                   u.id_usuario
+            FROM usuario u
+            JOIN clientes_pagados p USING(id_usuario)
+            WHERE u.rol = 'CLIENTE'
+              AND u.fecha_registro::date BETWEEN :d AND :h
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM compra c
+                  JOIN pago pg USING(id_compra)
+                  WHERE c.id_usuario = u.id_usuario
+                    AND c.estado = 'PAGADA'
+                    AND pg.estado = 'APROBADO'
+                    AND pg.fecha::date < :d
+              )
+            GROUP BY u.id_usuario
+        ),
+        nuevos_periodo AS (
+            SELECT periodo, count(*) AS clientes_nuevos
+            FROM nuevos
+            GROUP BY periodo
+        )
+        SELECT p.periodo,
+               coalesce(f.ventas_brutas, 0) AS ventas_brutas,
+               coalesce(f.reembolsos, 0) AS reembolsos,
+               coalesce(f.ventas_brutas, 0)
+                   - coalesce(f.reembolsos, 0) AS ingresos_netos,
+               coalesce(f.vendidos, 0) AS vendidos,
+               coalesce(o.viajes_programados, 0) AS viajes_programados,
+               coalesce(o.viajes_despachados, 0) AS viajes_despachados,
+               coalesce(o.capacidad_total, 0) AS capacidad_total,
+               coalesce(o.asientos_ocupados, 0) AS asientos_ocupados,
+               coalesce(c.compras_creadas, 0) AS compras_creadas,
+               coalesce(c.compras_pagadas, 0) AS compras_pagadas,
+               coalesce(pg.aprobados, 0) AS pagos_aprobados,
+               coalesce(pg.rechazados, 0) AS pagos_rechazados,
+               coalesce(x.cancelaciones, 0) AS cancelaciones,
+               coalesce(k.clientes_activos, 0) AS clientes_activos,
+               coalesce(k.compras_clientes, 0) AS compras_clientes,
+               coalesce(k.puntos_otorgados, 0) AS puntos_otorgados,
+               coalesce(n.clientes_nuevos, 0) AS clientes_nuevos
+        FROM periodos p
+        LEFT JOIN finanzas f USING(periodo)
+        LEFT JOIN operacion o USING(periodo)
+        LEFT JOIN conversion c USING(periodo)
+        LEFT JOIN pagos pg USING(periodo)
+        LEFT JOIN canceladas x USING(periodo)
+        LEFT JOIN clientes k USING(periodo)
+        LEFT JOIN nuevos_periodo n USING(periodo)
+        ORDER BY p.periodo
         """,
         d=desde,
         h=hasta,
@@ -1575,7 +1766,7 @@ def estadisticas_asistente_periodo(
 
     base = """
         WITH solicitudes AS (
-            SELECT clave, rechazada
+            SELECT clave, rechazada, fecha_hora
             FROM uso_asistente
             WHERE fecha_hora::date BETWEEN :d AND :h
               AND uso_modelo = false
@@ -1598,7 +1789,28 @@ def estadisticas_asistente_periodo(
                ) AS rechazadas,
                count(DISTINCT clave) FILTER (
                    WHERE rechazada = false
-               ) AS usuarios
+               ) AS usuarios,
+               (
+                   SELECT CAST(
+                       coalesce(json_agg(q ORDER BY q.periodo), '[]'::json)
+                       AS text
+                   )
+                   FROM (
+                       SELECT fecha_hora::date AS periodo,
+                              count(*) AS solicitudes,
+                              count(*) FILTER (
+                                  WHERE rechazada = false
+                              ) AS consultas,
+                              count(*) FILTER (
+                                  WHERE rechazada = true
+                              ) AS rechazadas,
+                              count(DISTINCT clave) FILTER (
+                                  WHERE rechazada = false
+                              ) AS usuarios_unicos
+                       FROM solicitudes
+                       GROUP BY fecha_hora::date
+                   ) q
+               ) AS serie_diaria
         FROM solicitudes
         """,
         **argumentos,
