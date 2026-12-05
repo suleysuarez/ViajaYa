@@ -164,8 +164,42 @@ describe('Home: búsqueda con la API', () => {
 
     submit()
 
-    expect(await screen.findByText('Sin viajes disponibles')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sin viajes disponibles' })).toBeInTheDocument()
     expect(screen.getByText('0 viajes encontrados')).toBeInTheDocument()
+    expect(screen.getByText(/Prueba otra fecha o intercambia el origen y el destino/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Probar otra fecha/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Intercambiar origen y destino/ })).toBeInTheDocument()
+  })
+
+  it('intercambia la ruta desde el estado vacío y vuelve a consultar', async () => {
+    mocks.search.mockResolvedValueOnce([]).mockResolvedValueOnce([trip({ origin: 'Medellín', destination: 'Bogotá' })])
+    setup()
+    fill('Bogotá', 'Medellín')
+    submit()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Intercambiar origen y destino/ }))
+
+    expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
+    expect(mocks.search).toHaveBeenLastCalledWith({
+      origin: 'Medellín',
+      destination: 'Bogotá',
+      date: day(departure),
+    })
+    expect(screen.getByLabelText(/Origen/)).toHaveValue('Medellín')
+    expect(screen.getByLabelText(/Destino/)).toHaveValue('Bogotá')
+  })
+
+  it('enfoca el selector de fecha desde el estado vacío', async () => {
+    mocks.search.mockResolvedValue([])
+    setup()
+    fill('Bogotá', 'Medellín')
+    submit()
+
+    const dateInput = screen.getByLabelText(/Fecha de salida/)
+    const focusSpy = vi.spyOn(dateInput, 'focus')
+    fireEvent.click(await screen.findByRole('button', { name: /Probar otra fecha/ }))
+
+    expect(focusSpy).toHaveBeenCalled()
   })
 
   it('muestra el error de la API', async () => {
