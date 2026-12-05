@@ -1,8 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useCities } from '../hooks/useCities'
-import adminBus from '../assets/images/admin-bus.webp'
-import adminBus480 from '../assets/images/admin-bus-480.webp'
-import adminBus800 from '../assets/images/admin-bus-800.webp'
 
 import {
   ArrowDownUp,
@@ -166,48 +163,12 @@ export function Home({
           </h1>
 
           <p>
-            Consulta rutas, compara horarios y
-            encuentra tu próximo destino.
-            Viaja por Colombia de manera sencilla.
+            Encuentra rutas, compara horarios y
+            elige el viaje que mejor se adapta a ti.
           </p>
 
         </div>
 
-        {/* IMAGEN REALISTA DEL BUS */}
-
-        <aside className="home-bus-showcase">
-
-          <div
-            className="home-bus-glow"
-            aria-hidden="true"
-          />
-
-          <img
-            src={adminBus}
-            srcSet={`${adminBus480} 480w, ${adminBus800} 800w, ${adminBus} 1200w`}
-            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 70vw, 520px"
-            alt="Bus intermunicipal ViajaYa"
-            className="home-bus-image"
-            fetchPriority="high"
-          />
-
-          <div className="home-bus-label">
-
-            <span className="home-bus-icon">
-              <BusFront size={23} />
-            </span>
-
-            <div>
-              <strong>Viaja por Colombia</strong>
-
-              <small>
-                Tu destino, tu próximo viaje.
-              </small>
-            </div>
-
-          </div>
-
-        </aside>
 
       </section>
 
@@ -488,8 +449,8 @@ export function Home({
               <Compass size={15} />
               Explora Colombia
             </p>
-            <h2>Destinos destacados</h2>
-            <p>Encuentra nuevas rutas y planea tu próximo viaje.</p>
+            <h2>Descubre tu próximo destino</h2>
+            <p>Rutas populares, nuevos lugares y conexiones para acercarte a donde quieres estar.</p>
           </div>
           <a href="#destinos" className="featured-view-all">
             Explorar destinos <ArrowRight size={16} />
