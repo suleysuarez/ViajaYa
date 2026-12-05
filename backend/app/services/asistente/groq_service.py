@@ -190,3 +190,5 @@ class GroqService:
             raise GeminiError(502, "El proveedor de IA no está disponible.") from exc
         except APIConnectionError as exc:
             raise GeminiError(502, "No se pudo contactar con el proveedor de IA.") from exc
+        except Exception as exc:
+            raise GeminiError(502, "No se pudo completar la respuesta con el proveedor de respaldo.") from exc
