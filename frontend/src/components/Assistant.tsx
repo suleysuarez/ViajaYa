@@ -186,7 +186,7 @@ const sinCupo = Boolean(
         void recargar()
       }
     },
-    [token, disponible, puedeHistorial, conversacionId, recargar],
+    [token, disponible, puedeHistorial, conversacionId, recargar, cargarCupo],
   )
 
   const seleccionar = async (id: number) => {
