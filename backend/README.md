@@ -5,3 +5,14 @@ FastAPI y PostgreSQL con SQLAlchemy, Alembic y autenticación de Clerk. Los mode
 - [Configuración, migración y pruebas](docs/puesta-en-marcha.md)
 - [Endpoints por nivel de acceso](docs/API.md)
 - [Regla oficial de ingresos y KPIs](docs/kpis-ingresos.md)
+
+
+## Historial y presupuesto de tokens del asistente
+
+Los clientes registrados conservan sus conversaciones en PostgreSQL; los visitantes no crean historial en servidor y pueden enviar un contexto efímero de hasta 3 mensajes en cada solicitud. El backend limita el contexto enviado a Gemini a 6 mensajes para registrados y 3 para visitantes, recortando primero los mensajes más antiguos. Los listados de conversaciones admiten `limit` y `offset`; el usuario puede eliminar una conversación o todo su historial.
+
+Los límites visibles de consultas se mantienen en 20 por día para registrados y 7 para visitantes. Los límites internos de caracteres, tokens de entrada/salida, tokens diarios por solicitante y presupuestos globales se configuran mediante las variables `ASISTENTE_MAX_*`, `ASISTENTE_TOKENS_DIA_*` y `ASISTENTE_PRESUPUESTO_TOKENS_DIA_*` documentadas en `.env.example`. El consumo se suma con metadatos de Gemini cuando existen y, en su ausencia, con una estimación de caracteres/4.
+
+Si se supera el límite diario individual de tokens, la API responde HTTP 429 con `tipo_limite: TOKENS_DIA`. Si se agota el presupuesto global de tokens, el asistente cambia al proveedor local de reglas hasta el siguiente día de Colombia. El proveedor Gemini solo recibe herramientas públicas de rutas y políticas; las herramientas que consultan compras, tiquetes o viajes personales quedan excluidas del prompt.
+
+La API expone el aviso `No compartas datos personales con el asistente` en el evento SSE `inicio`. La retención automática elimina conversaciones sin actividad durante el número de días definido por `ASISTENTE_RETENCION_DIAS` (30 por defecto), con eliminación en cascada de mensajes. La migración `0008_asistente_tokens.py` agrega los campos de consumo; debe revisarse y ejecutarse por el responsable del despliegue, nunca desde esta tarea.
