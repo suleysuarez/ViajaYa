@@ -78,7 +78,7 @@ def test_stream_emite_texto_y_fin() -> None:
 
     eventos = recolectar(servicio)
 
-    assert [e["tipo"] for e in eventos] == ["token", "token", "fin"]
+    assert [e["tipo"] for e in eventos] == ["token", "token", "uso", "fin"]
     assert eventos[-1]["respuesta"] == "Hola viajero"
 
 
@@ -92,7 +92,7 @@ def test_stream_ejecuta_herramientas_permitidas(monkeypatch) -> None:
         settings=Settings(gemini_api_key="clave-de-prueba"),
         client=cliente_falso(
             [
-                FlujoFalso([lote_llamada("get_my_trips", {})]),
+                FlujoFalso([lote_llamada("search_routes", {"origen": "Bogotá", "destino": "Cali"})]),
                 FlujoFalso([lote_texto("No tienes viajes.")]),
             ]
         ),
@@ -100,7 +100,7 @@ def test_stream_ejecuta_herramientas_permitidas(monkeypatch) -> None:
 
     eventos = recolectar(servicio)
 
-    assert [e["tipo"] for e in eventos] == ["herramienta", "token", "fin"]
+    assert [e["tipo"] for e in eventos] == ["herramienta", "token", "uso", "fin"]
     assert eventos[0]["nombre"] == "get_my_trips"
     assert eventos[0]["estado"] == "ok"
 
@@ -128,7 +128,7 @@ def test_demasiadas_rondas_de_herramientas(monkeypatch) -> None:
         lambda nombre, args, db, usuario: {"ok": True, "datos": []},
     )
     flujos = [
-        FlujoFalso([lote_llamada("get_my_trips", {})])
+        FlujoFalso([lote_llamada("search_routes", {"origen": "Bogotá", "destino": "Cali"})])
         for _ in range(gemini_service.MAX_RONDAS_HERRAMIENTAS)
     ]
     servicio = GeminiService(
@@ -140,3 +140,32 @@ def test_demasiadas_rondas_de_herramientas(monkeypatch) -> None:
         recolectar(servicio)
 
     assert exc.value.status_code == 502
+
+
+
+def test_configuracion_gemini_excluye_herramientas_personales() -> None:
+    servicio = GeminiService(settings=Settings(gemini_api_key="clave"), client=object())
+    config = servicio._config(id_usuario=10)
+    nombres = {
+        declaracion.name
+        for herramienta in config.tools
+        for declaracion in herramienta.function_declarations
+    }
+    assert nombres == {"search_routes", "get_cancellation_policy", "get_payment_methods"}
+    assert config.max_output_tokens == 600
+
+
+def test_recorte_contexto_preserva_mensaje_actual_y_limita_historial() -> None:
+    configuracion = Settings(
+        gemini_api_key="clave",
+        asistente_max_tokens_entrada_publico=350,
+    )
+    servicio = GeminiService(settings=configuracion, client=object())
+    historial = [
+        {"role": "user", "parts": [{"text": "ANTIGUO " * 300}]},
+        {"role": "model", "parts": [{"text": "RESPUESTA " * 300}]},
+        {"role": "user", "parts": [{"text": "PREGUNTA ACTUAL"}]},
+    ]
+    contenidos, estimados = servicio._limitar_contenidos(historial, None)
+    assert contenidos[-1]["parts"][0]["text"] == "PREGUNTA ACTUAL"
+    assert estimados <= 350
