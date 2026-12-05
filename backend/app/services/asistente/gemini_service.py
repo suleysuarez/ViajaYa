@@ -1,6 +1,11 @@
-"""Comunicación con Gemini: streaming, function calling y errores controlados."""
+"""Comunicación con Gemini: Function Calling público y métricas de tokens.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
 
 import asyncio
+import json
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -13,9 +18,10 @@ from app.core.config import Settings
 from app.core.config import settings as app_settings
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.tool_runner import execute
-from app.services.asistente.tools import PUBLIC_TOOL_NAMES, TOOL_NAMES, TOOLS
+from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
 
 MAX_RONDAS_HERRAMIENTAS = 3
+MAX_RESULTADO_HERRAMIENTA = 1800
 
 
 class GeminiError(Exception):
@@ -27,8 +33,13 @@ class GeminiError(Exception):
         self.mensaje = mensaje
 
 
+def estimar_tokens(texto: str) -> int:
+    """Estimación conservadora sin llamadas adicionales al proveedor."""
+    return max(1, (len(texto) + 3) // 4) if texto else 0
+
+
 class GeminiService:
-    """Orquesta el modelo con herramientas locales de solo lectura."""
+    """Orquesta Gemini sin exponer al proveedor datos personales de compras o tiquetes."""
 
     def __init__(
         self,
@@ -47,20 +58,95 @@ class GeminiService:
         )
 
     def _config(self, id_usuario: int | None = None) -> types.GenerateContentConfig:
-        permitidas = sorted(TOOL_NAMES if id_usuario is not None else PUBLIC_TOOL_NAMES)
+        _ = id_usuario
+        declaraciones_publicas = [
+            declaracion
+            for declaracion in FUNCTION_DECLARATIONS
+            if declaracion.name in PUBLIC_TOOL_NAMES
+        ]
+        limite_salida = (
+            self.settings.asistente_max_tokens_salida_registrado
+            if id_usuario is not None
+            else self.settings.asistente_max_tokens_salida_publico
+        )
         return types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT,
-            tools=TOOLS,
+            tools=[types.Tool(function_declarations=declaraciones_publicas)],
             tool_config=types.ToolConfig(
                 function_calling_config=types.FunctionCallingConfig(
                     mode=types.FunctionCallingConfigMode.AUTO,
-                    allowed_function_names=permitidas,
+                    allowed_function_names=sorted(PUBLIC_TOOL_NAMES),
                 )
             ),
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             temperature=0.2,
-            max_output_tokens=800,
+            max_output_tokens=limite_salida,
         )
+
+    def _limitar_contenidos(
+        self, contents: list[Any], id_usuario: int | None
+    ) -> tuple[list[Any], int]:
+        """Recorta primero historial antiguo; conserva siempre el mensaje actual."""
+        maximo = (
+            self.settings.asistente_max_tokens_entrada_registrado
+            if id_usuario is not None
+            else self.settings.asistente_max_tokens_entrada_publico
+        )
+        sistema_tokens = estimar_tokens(SYSTEM_PROMPT)
+        herramientas_tokens = estimar_tokens(
+            json.dumps(
+                [declaracion.model_dump(exclude_none=True) for declaracion in FUNCTION_DECLARATIONS
+                 if declaracion.name in PUBLIC_TOOL_NAMES],
+                ensure_ascii=False,
+                default=str,
+            )
+        )
+        presupuesto = max(1, maximo - sistema_tokens - herramientas_tokens)
+        contenido = list(contents)
+        # El mensaje actual siempre se conserva. Se eliminan primero mensajes de historial
+        # anteriores, sin tocar las respuestas de herramientas de la ronda en curso.
+        def es_resultado_herramienta(item: Any) -> bool:
+            return any(
+                getattr(parte, "function_response", None) is not None
+                for parte in getattr(getattr(item, "content", item), "parts", []) or []
+            )
+
+        def texto_item(item: Any) -> str:
+            return str(item)
+
+        def tokens_actuales() -> int:
+            return estimar_tokens("".join(texto_item(item) for item in contenido))
+
+        while tokens_actuales() > presupuesto and len(contenido) > 1:
+            indice = next(
+                (
+                    i for i, item in enumerate(contenido[:-1])
+                    if not es_resultado_herramienta(item)
+                ),
+                None,
+            )
+            if indice is None:
+                break
+            contenido.pop(indice)
+
+        # Si todavía excede, reduce únicamente el resultado público de herramientas.
+        if tokens_actuales() > presupuesto:
+            for item in contenido:
+                partes = getattr(getattr(item, "content", item), "parts", []) or []
+                for parte in partes:
+                    llamada = getattr(parte, "function_response", None)
+                    if llamada is not None:
+                        respuesta = llamada.response
+                        serializado = json.dumps(respuesta, ensure_ascii=False, default=str)
+                        max_chars = max(256, presupuesto * 4 // max(1, len(partes)))
+                        if len(serializado) > max_chars:
+                            llamada.response = {
+                                "ok": False,
+                                "error": "Resultado resumido por límite de contexto.",
+                                "resumen": serializado[: max_chars - 3] + "...",
+                            }
+        estimacion = estimar_tokens(SYSTEM_PROMPT + "".join(texto_item(i) for i in contenido))
+        return contenido, min(maximo, estimacion)
 
     async def stream(
         self,
@@ -68,17 +154,26 @@ class GeminiService:
         db: Connection,
         id_usuario: int | None,
     ) -> AsyncIterator[dict]:
-        """Emite deltas de texto y eventos de herramientas al router SSE."""
+        """Emite texto, herramientas y tokens agregados de cada llamada al modelo."""
         contents: list[Any] = [dict(mensaje) for mensaje in historial]
+        tokens_entrada_total = 0
+        tokens_salida_total = 0
+        estimacion_entrada_total = 0
+        estimacion_salida_total = 0
         try:
             for _ in range(MAX_RONDAS_HERRAMIENTAS):
+                contenidos, estimacion_entrada = self._limitar_contenidos(contents, id_usuario)
                 texto: list[str] = []
                 llamadas: list[types.FunctionCall] = []
+                uso_sdk = None
                 async for chunk in self._client.aio.models.generate_content_stream(
                     model=self.settings.gemini_model,
-                    contents=contents,
+                    contents=contenidos,
                     config=self._config(id_usuario),
                 ):
+                    metadatos = getattr(chunk, "usage_metadata", None)
+                    if metadatos is not None:
+                        uso_sdk = metadatos
                     for candidato in chunk.candidates or []:
                         for parte in candidato.content.parts or []:
                             if parte.text:
@@ -86,8 +181,32 @@ class GeminiService:
                                 yield {"tipo": "token", "texto": parte.text}
                             if parte.function_call:
                                 llamadas.append(parte.function_call)
+
+                salida_texto = "".join(texto)
+                if uso_sdk is not None:
+                    entrada = int(
+                        getattr(uso_sdk, "prompt_token_count", 0)
+                        or getattr(uso_sdk, "input_token_count", 0)
+                        or 0
+                    )
+                    salida = int(
+                        getattr(uso_sdk, "candidates_token_count", 0)
+                        or getattr(uso_sdk, "output_token_count", 0)
+                        or 0
+                    )
+                    tokens_entrada_total += entrada or estimacion_entrada
+                    tokens_salida_total += salida or estimar_tokens(salida_texto)
+                else:
+                    estimacion_entrada_total += estimacion_entrada
+                    estimacion_salida_total += estimar_tokens(salida_texto)
+
                 if not llamadas:
-                    yield {"tipo": "fin", "respuesta": "".join(texto)}
+                    yield {
+                        "tipo": "fin",
+                        "respuesta": salida_texto,
+                        "tokens_entrada": tokens_entrada_total + estimacion_entrada_total,
+                        "tokens_salida": tokens_salida_total + estimacion_salida_total,
+                    }
                     return
 
                 contents.append(
@@ -99,7 +218,19 @@ class GeminiService:
                 respuestas: list[types.Part] = []
                 for llamada in llamadas:
                     nombre = llamada.name or ""
-                    resultado = execute(nombre, dict(llamada.args or {}), db, id_usuario)
+                    if nombre not in PUBLIC_TOOL_NAMES:
+                        resultado = {"ok": False, "error": "Herramienta no disponible."}
+                    else:
+                        resultado = execute(
+                            nombre, dict(llamada.args or {}), db, id_usuario
+                        )
+                    # Nunca se adjuntan al prompt datos de compras, documentos o tiquetes.
+                    serializado = json.dumps(resultado, ensure_ascii=False, default=str)
+                    if len(serializado) > MAX_RESULTADO_HERRAMIENTA:
+                        resultado = {
+                            "ok": False,
+                            "error": "Resultado demasiado extenso; consulta la plataforma.",
+                        }
                     yield {
                         "tipo": "herramienta",
                         "nombre": nombre,
@@ -115,13 +246,15 @@ class GeminiService:
                         )
                     )
                 contents.append(types.Content(role="user", parts=respuestas))
+
             raise GeminiError(502, "No se pudo completar la respuesta del asistente.")
         except asyncio.TimeoutError as exc:
             raise GeminiError(504, "El proveedor de IA tardó demasiado.") from exc
         except genai_errors.APIError as exc:
             if exc.code == 429:
-                mensaje = "El proveedor de IA agotó su cuota. Intenta más tarde."
-                raise GeminiError(503, mensaje) from exc
+                raise GeminiError(
+                    503, "El proveedor de IA agotó su cuota. Intenta más tarde."
+                ) from exc
             raise GeminiError(502, "El proveedor de IA no está disponible.") from exc
         except GeminiError:
             raise
