@@ -1200,3 +1200,10 @@
   .home-shell .benefits > div { transition: none; }
   .home-shell .benefits > div:hover { transform: none; }
 }
+
+.home-shell .hero {
+  grid-template-columns: minmax(0, 1fr);
+}
+.home-shell .hero > div:first-child {
+  max-width: 560px;
+}
