@@ -5,7 +5,7 @@ import { esES } from '@clerk/localizations'
 import type { Member } from '../types/travel'
 import { Notice } from '../components/UI'
 import { apiRequest, ApiError, type Token } from '../services/api'
-import logo from '../assets/images/viajaya-logo.svg'
+import logo from '../assets/images/viajaya-logo.webp'
 import '../pages/auth-premium.css'
 
 type AuthenticatedUser = {
@@ -250,9 +250,13 @@ export function AuthPage({
         <div className="auth-premium-grid">
           <section className="auth-brand">
             <p className="auth-premium-eyebrow">Transporte intermunicipal</p>
-            <div className="auth-brand-logo" aria-label="ViajaYa">
-              Viaja<span>Ya</span>
-            </div>
+            <img
+              className="auth-brand-logo"
+              src={logo}
+              alt="ViajaYa"
+              width={600}
+              height={201}
+            />
             <h1 className="auth-brand-title">
               Comienza una nueva
               <strong>aventura.</strong>

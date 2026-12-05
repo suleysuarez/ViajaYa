@@ -169,7 +169,7 @@
 }
 #root:has(.pf) .site-header .logo {
   width: 150px;
-  content: url("../assets/images/viajaya-logo.svg");
+  content: url("../assets/images/viajaya-logo.webp");
   mix-blend-mode: normal;
 }
 #root:has(.pf) .site-header .nav nav {
