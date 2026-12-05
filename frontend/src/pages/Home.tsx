@@ -529,7 +529,7 @@ export function Home({
                   <button
                     type="button"
                     className="vy-empty-primary"
-                    onClick={() => document.getElementById('vy-search-date')?.focus()}
+                    onClick={() => setCalendarOpen(true)}
                   >
                     <CalendarDays size={16} />
                     Probar otra fecha
