@@ -92,7 +92,9 @@ def test_stream_ejecuta_herramientas_permitidas(monkeypatch) -> None:
         settings=Settings(gemini_api_key="clave-de-prueba"),
         client=cliente_falso(
             [
-                FlujoFalso([lote_llamada("search_routes", {"origen": "Bogotá", "destino": "Cali"})]),
+                FlujoFalso([
+                    lote_llamada("search_routes", {"origen": "Bogotá", "destino": "Cali"})
+                ]),
                 FlujoFalso([lote_texto("No tienes viajes.")]),
             ]
         ),
