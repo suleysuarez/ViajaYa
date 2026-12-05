@@ -171,12 +171,20 @@ def resumen_dia(db: Connection, inicio_dia: datetime) -> dict:
             """SELECT
             count(*) FILTER (WHERE tipo='PUBLICO' AND rechazada=false) AS consultas_publico,
             count(*) FILTER (WHERE tipo='REGISTRADO' AND rechazada=false) AS consultas_registrado,
-            count(*) FILTER (WHERE tipo='PUBLICO' AND uso_modelo=true AND rechazada=false) AS modelo_publico,
-            count(*) FILTER (WHERE tipo='REGISTRADO' AND uso_modelo=true AND rechazada=false) AS modelo_registrado,
+            count(*) FILTER (
+                WHERE tipo='PUBLICO' AND uso_modelo=true AND rechazada=false
+            ) AS modelo_publico,
+            count(*) FILTER (
+                WHERE tipo='REGISTRADO' AND uso_modelo=true AND rechazada=false
+            ) AS modelo_registrado,
             count(*) FILTER (WHERE rechazada=true AND tipo='PUBLICO') AS rechazadas_publico,
             count(*) FILTER (WHERE rechazada=true AND tipo='REGISTRADO') AS rechazadas_registrado,
-            COALESCE(SUM(tokens_entrada+tokens_salida) FILTER (WHERE tipo='PUBLICO'),0) AS tokens_publico,
-            COALESCE(SUM(tokens_entrada+tokens_salida) FILTER (WHERE tipo='REGISTRADO'),0) AS tokens_registrado
+            COALESCE(
+                SUM(tokens_entrada+tokens_salida) FILTER (WHERE tipo='PUBLICO'),0
+            ) AS tokens_publico,
+            COALESCE(
+                SUM(tokens_entrada+tokens_salida) FILTER (WHERE tipo='REGISTRADO'),0
+            ) AS tokens_registrado
             FROM uso_asistente WHERE fecha_hora>=:inicio"""
         ),
         {"inicio": inicio_dia},
