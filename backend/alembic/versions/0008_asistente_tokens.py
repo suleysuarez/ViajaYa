@@ -7,7 +7,7 @@ Tarea: Historial de chats y control de tokens del asistente.
 from alembic import op
 
 revision = "0008_asistente_tokens"
-down_revision = "0007_asistente_limites"
+down_revision = "0004_correo_unico"
 branch_labels = None
 depends_on = None
 
