@@ -66,7 +66,7 @@ describe('Home: presentación', () => {
     setup()
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Tu próximo viaje\s*empieza aquí\./)
-    expect(screen.queryByText('Transporte intermunicipal')).not.toBeInTheDocument()
+    expect(screen.getByText('Transporte intermunicipal')).toBeInTheDocument()
     expect(screen.queryByText(/Encuentra rutas, compara horarios/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Busca tu viaje/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Descubre tu próximo destino' })).toBeInTheDocument()
