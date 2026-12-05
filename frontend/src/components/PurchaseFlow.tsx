@@ -48,6 +48,9 @@ import {
   type SeatCategory,
 } from '../utils/purchase'
 
+import authBackground from '../assets/images/auth-background-hd.webp'
+import authBackground768 from '../assets/images/auth-background-hd-768.webp'
+import authBackground1200 from '../assets/images/auth-background-hd-1200.webp'
 import './PurchaseFlow.css'
 
 type SeatKind = 'vip' | 'std'
@@ -302,8 +305,8 @@ function TripCard({
     <aside className="ev-card ev-up ev-d1" aria-label="Resumen de tu viaje">
       <div className="ev-photo" aria-hidden="true">
         <img
-            src="/auth-background-hd.webp"
-            srcSet="/auth-background-hd-768.webp 768w, /auth-background-hd-1200.webp 1200w, /auth-background-hd.webp 1672w"
+            src={authBackground}
+            srcSet={`${authBackground768} 768w, ${authBackground1200} 1200w, ${authBackground} 1672w`}
             sizes="100vw"
             alt=""
             loading="lazy"
@@ -969,8 +972,8 @@ export function PurchaseFlow({
       <div className="ev-page">
         <div className="ev-bg" aria-hidden="true">
           <img
-            src="/auth-background-hd.webp"
-            srcSet="/auth-background-hd-768.webp 768w, /auth-background-hd-1200.webp 1200w, /auth-background-hd.webp 1672w"
+            src={authBackground}
+            srcSet={`${authBackground768} 768w, ${authBackground1200} 1200w, ${authBackground} 1672w`}
             sizes="100vw"
             alt=""
             decoding="async"

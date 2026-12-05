@@ -1,19 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
-
-import {
-  ClerkProvider,
-  SignIn,
-  SignUp,
-  UserButton,
-  useAuth,
-  useUser,
-} from '@clerk/react'
-
+import { AlertCircle, ArrowLeft, Headset, RefreshCw, ShieldAlert } from 'lucide-react'
+import { ClerkProvider, SignIn, SignUp, UserButton, useAuth, useUser } from '@clerk/react'
 import { esES } from '@clerk/localizations'
 import type { Member } from '../types/travel'
 import { Notice } from '../components/UI'
 import { apiRequest, ApiError, type Token } from '../services/api'
-
+import logo from '../assets/images/viajaya-logo.svg'
 import '../pages/auth-premium.css'
 
 type AuthenticatedUser = {
@@ -21,8 +13,7 @@ type AuthenticatedUser = {
   rol: 'ADMINISTRADOR' | 'CLIENTE'
 }
 
-const key =
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 export type Access = {
   member: Member | null
@@ -37,210 +28,179 @@ function verificationMessage(error: unknown): string {
   if (error instanceof ApiError) {
     switch (error.status) {
       case 401:
-        return 'Tu sesi\u00f3n no es v\u00e1lida o ha vencido. Cierra sesi\u00f3n e ingresa nuevamente.'
+        return 'Tu sesión ha expirado o ya no es válida. Vuelve a iniciar sesión para continuar.'
       case 403:
-        return 'No tienes permisos para acceder a la plataforma.'
+        return 'Tu cuenta no tiene permisos para acceder a esta sección.'
+      case 409:
+        return 'Este correo está asociado a otra cuenta. Ingresa con tu cuenta original.'
       case 429:
-        return 'Demasiados intentos. Espera unos minutos antes de reintentar.'
+        return 'Has realizado demasiados intentos. Espera unos minutos y vuelve a intentarlo.'
+      default:
+        if (error.status >= 500) {
+          return 'El servidor presenta dificultades en este momento. Inténtalo de nuevo en unos minutos.'
+        }
     }
   }
-
-  return 'No se pudo verificar la sesi\u00f3n con el servidor.'
+  return 'No pudimos conectar con el servidor para validar tu sesión. Comprueba tu conexión e inténtalo de nuevo.'
 }
 
-
-/* =========================================
-   VERIFICACION DE SESION CON EL BACKEND
-   ========================================= */
-
-function ClerkSession({
-  render,
-}: {
-  render: Render
-}) {
-  const {
-    isLoaded,
-    isSignedIn,
-    getToken,
-    signOut,
-    sessionId,
-  } = useAuth()
-
+function ClerkSession({ render }: { render: Render }) {
+  const { isLoaded, isSignedIn, getToken, signOut, sessionId } = useAuth()
   const { user } = useUser()
-
-  const [verification, setVerification] =
-    useState<{
-      sessionId: string
-      data: AuthenticatedUser | null
-      error?: string
-      conflict?: boolean
-    } | null>(null)
+  const [retryAttempt, setRetryAttempt] = useState(0)
+  const [verification, setVerification] = useState<{
+    sessionId: string
+    data: AuthenticatedUser | null
+    error?: string
+    status?: number
+    conflict?: boolean
+  } | null>(null)
 
   useEffect(() => {
-
-    if (
-      !isLoaded ||
-      !isSignedIn ||
-      !sessionId
-    ) {
+    if (!isLoaded || !isSignedIn || !sessionId) {
       setVerification(null)
       return
     }
 
-    const controller =
-      new AbortController()
-
-    apiRequest<AuthenticatedUser>(
-      '/acceso/me',
-      () => getToken({ skipCache: true }),
-    )
+    const controller = new AbortController()
+    apiRequest<AuthenticatedUser>('/acceso/me', () => getToken({ skipCache: true }))
       .then((data) => {
-
-        if (!controller.signal.aborted) {
-          setVerification({
-            sessionId,
-            data,
-          })
-        }
-
+        if (!controller.signal.aborted) setVerification({ sessionId, data })
       })
       .catch((error: unknown) => {
-
         if (!controller.signal.aborted) {
           setVerification({
             sessionId,
             data: null,
-            conflict:
-              error instanceof ApiError &&
-              error.status === 409,
+            conflict: error instanceof ApiError && error.status === 409,
+            status: error instanceof ApiError ? error.status : undefined,
             error: verificationMessage(error),
           })
         }
-
       })
 
     return () => controller.abort()
+  }, [isLoaded, isSignedIn, sessionId, getToken, retryAttempt])
 
-  }, [
-    isLoaded,
-    isSignedIn,
-    sessionId,
-    getToken,
-  ])
+  const retryVerification = () => {
+    setVerification(null)
+    setRetryAttempt((attempt) => attempt + 1)
+  }
 
-  /* =========================================
-     VERIFICANDO SESION
-     ========================================= */
-
-  if (
-    !isLoaded ||
-    (
-      isSignedIn &&
-      (
-        !user ||
-        !verification ||
-        verification.sessionId !== sessionId
-      )
-    )
-  ) {
+  if (!isLoaded || (isSignedIn && (
+    !user || !verification || verification.sessionId !== sessionId
+  ))) {
     return (
-      <main
-        className="wrap section"
-        role="status"
-      >
-        Verificando sesión...
+      <main className="session-state" role="status" aria-live="polite">
+        <div className="session-state__spinner" aria-hidden="true" />
+        <p>Verificando tu sesión de forma segura…</p>
       </main>
     )
   }
 
-  /* =========================================
-     ERROR DE AUTENTICACION
-     ========================================= */
+  const invalidRole = Boolean(
+    isSignedIn && verification?.data &&
+    verification.data.clerk_user_id === user?.id &&
+    verification.data.rol !== 'ADMINISTRADOR' &&
+    verification.data.rol !== 'CLIENTE'
+  )
+  const mismatchedUser = Boolean(
+    isSignedIn && verification?.data &&
+    verification.data.clerk_user_id !== user?.id
+  )
 
-  if (
-    isSignedIn &&
-    (
-      verification?.error ||
-      verification?.data?.clerk_user_id !== user?.id ||
-      (
-        verification?.data?.rol !== 'ADMINISTRADOR' &&
-        verification?.data?.rol !== 'CLIENTE'
-      )
+  if (isSignedIn && (verification?.error || invalidRole || mismatchedUser)) {
+    const isUnauthorized = verification?.status === 401 || mismatchedUser
+    const message = verification?.error ?? (
+      invalidRole
+        ? 'Tu cuenta todavía no tiene un perfil habilitado en ViajaYa.'
+        : 'No pudimos asociar tu sesión con tu cuenta. Inicia sesión nuevamente.'
     )
-  ) {
+
     return (
-      <main className="wrap section">
+      <main className="session-error-page">
+        <section className="session-error-card" role="alert" aria-labelledby="session-error-title">
+          <a className="session-error-brand" href="#inicio" aria-label="ViajaYa, ir al inicio">
+            <img src={logo} alt="ViajaYa" />
+          </a>
 
-        {verification?.conflict ? (
-          <div role="alert" className="stack">
-            <h2>Conflicto con tu correo electr&oacute;nico</h2>
-
-            <Notice>
-              Este correo puede estar asociado a otra cuenta.
-              Cierra sesi&oacute;n e intenta ingresar con tu cuenta original.
-            </Notice>
-
-            <p>
-              Si no recuerdas tu contrase&ntilde;a,
-              utiliza la opci&oacute;n de recuperaci&oacute;n de Clerk.
-              Si el problema contin&uacute;a, contacta con el
-              administrador de ViajaYa.
-            </p>
+          <div className="session-error-icon" aria-hidden="true">
+            <ShieldAlert size={34} strokeWidth={1.7} />
           </div>
-        ) : (
-          <div role="alert">
-            <Notice>
-              {verification?.error ??
-                'No se pudo verificar la sesi\u00f3n con el servidor.'}
-            </Notice>
+
+          <p className="session-error-eyebrow">Acceso seguro</p>
+          <h1 id="session-error-title">
+            {verification?.conflict
+              ? 'No pudimos vincular tu cuenta'
+              : isUnauthorized
+                ? 'Tu sesión necesita renovarse'
+                : 'No pudimos verificar tu sesión'}
+          </h1>
+          <p className="session-error-description">
+            {verification?.conflict
+              ? 'Parece que este correo pertenece a una cuenta diferente. Cierra la sesión e ingresa con tu cuenta original.'
+              : message}
+          </p>
+
+          <div className="session-error-notice">
+            <AlertCircle size={19} aria-hidden="true" />
+            <span>
+              {verification?.status === 429
+                ? 'Por seguridad, debes esperar antes de volver a intentarlo.'
+                : verification?.status === 403 || invalidRole
+                  ? 'Tu cuenta está identificada, pero el acceso no está autorizado.'
+                  : 'No se ha confirmado tu identidad. Tus datos permanecen protegidos.'}
+            </span>
           </div>
-        )}
 
-        {verification?.conflict ? (
-          <button
-            type="button"
-            onClick={() => void signOut({ redirectUrl: '/ingresar' })}
-          >
-            Cerrar sesi&oacute;n e ingresar con otra cuenta
-          </button>
-        ) : (
-          <button
-            onClick={() => window.location.reload()}
-          >
-            Reintentar
-          </button>
-        )}
+          {verification?.conflict || isUnauthorized || invalidRole ? (
+            <button
+              className="session-error-primary"
+              type="button"
+              onClick={() => void signOut({ redirectUrl: '/#ingresar' })}
+            >
+              <ArrowLeft size={17} />
+              Volver al inicio de sesión
+            </button>
+          ) : (
+            <button
+              className="session-error-primary"
+              type="button"
+              onClick={retryVerification}
+              disabled={verification?.status === 429}
+            >
+              <RefreshCw size={17} />
+              Reintentar conexión
+            </button>
+          )}
 
-        <UserButton />
+          {!verification?.conflict && !isUnauthorized && !invalidRole && (
+            <button
+              className="session-error-secondary"
+              type="button"
+              onClick={() => void signOut({ redirectUrl: '/#ingresar' })}
+            >
+              <ArrowLeft size={16} />
+              Volver al inicio de sesión
+            </button>
+          )}
 
+          <p className="session-error-help">
+            <Headset size={15} aria-hidden="true" />
+            ¿Necesitas ayuda? Contacta con el administrador de ViajaYa.
+          </p>
+        </section>
       </main>
     )
   }
-
-  /* =========================================
-     VALIDACION DEL ROL DESDE EL BACKEND
-     ========================================= */
 
   const member: Member | null =
-    isSignedIn &&
-    user &&
-    verification?.data
-
+    isSignedIn && user && verification?.data
       ? {
-          name:
-            user.fullName ||
-            user.firstName ||
-            'Viajero',
-
-          email:
-            user.primaryEmailAddress?.emailAddress,
-
-          role:
-            verification.data.rol === 'ADMINISTRADOR'
-              ? 'admin'
-              : 'cliente',
+          name: user.fullName || user.firstName || 'Viajero',
+          email: user.primaryEmailAddress?.emailAddress,
+          role: verification.data.rol === 'ADMINISTRADOR' ? 'admin' : 'cliente',
         }
-
       : null
 
   return render({
@@ -251,54 +211,30 @@ function ClerkSession({
   })
 }
 
-/* =========================================
-   PROVEEDOR DE AUTENTICACION CLERK
-   ========================================= */
-
-export function AccessProvider({
-  render,
-}: {
-  render: Render
-}) {
-
+export function AccessProvider({ render }: { render: Render }) {
   if (key) {
-
     return (
       <ClerkProvider
         publishableKey={key}
         localization={esES}
-
         appearance={{
           variables: {
             colorPrimary: '#e4002b',
             colorForeground: '#132e43',
             borderRadius: '0.85rem',
-
-            fontFamily:
-              'Manrope Variable, sans-serif',
+            fontFamily: 'Manrope Variable, sans-serif',
           },
         }}
-
         signInFallbackRedirectUrl="/#sesion"
         signUpFallbackRedirectUrl="/#sesion"
       >
-
         <ClerkSession render={render} />
-
       </ClerkProvider>
     )
   }
 
-  return render({
-    member: null,
-    configured: false,
-    controls: null,
-  })
+  return render({ member: null, configured: false, controls: null })
 }
-
-/* =========================================
-   VIAJAYA - AUTENTICACION CINEMATOGRAFICA
-   ========================================= */
 
 export function AuthPage({
   access,
@@ -307,122 +243,47 @@ export function AuthPage({
   access: Access
   register: boolean
 }) {
-
   return (
     <main className="auth-premium-page">
-
-      {/* FONDO PANORAMICO HD */}
-
-      <div
-        className="auth-landscape"
-        aria-hidden="true"
-      />
-
+      <div className="auth-landscape" aria-hidden="true" />
       <div className="auth-premium-wrap">
-
         <div className="auth-premium-grid">
-
-          {/* =====================================
-              IDENTIDAD VISUAL IZQUIERDA
-              ===================================== */}
-
           <section className="auth-brand">
-
-            <p className="auth-premium-eyebrow">
-              Transporte intermunicipal
-            </p>
-
-            {/* MARCA VIAJAYA */}
-
-            <div
-              className="auth-brand-logo"
-              aria-label="ViajaYa"
-            >
+            <p className="auth-premium-eyebrow">Transporte intermunicipal</p>
+            <div className="auth-brand-logo" aria-label="ViajaYa">
               Viaja<span>Ya</span>
             </div>
-
-            {/* ESLOGAN */}
-
             <h1 className="auth-brand-title">
               Comienza una nueva
-
-              <strong>
-                aventura.
-              </strong>
+              <strong>aventura.</strong>
             </h1>
-
             <p className="auth-brand-description">
-              Descubre Colombia, elige tu destino
-              y disfruta cada kilómetro con ViajaYa.
+              Descubre Colombia, elige tu destino y disfruta cada kilómetro con ViajaYa.
             </p>
-
-            <div
-              className="auth-brand-line"
-              aria-hidden="true"
-            />
-
+            <div className="auth-brand-line" aria-hidden="true" />
           </section>
-
-          {/* =====================================
-              FORMULARIO DE CRISTAL COMPACTO
-              ===================================== */}
 
           <section
             className="auth-premium-panel"
-            aria-label={
-              register
-                ? 'Crear cuenta'
-                : 'Iniciar sesión'
-            }
+            aria-label={register ? 'Crear cuenta' : 'Iniciar sesión'}
           >
-
             <div className="auth-premium-card">
-
               {access.configured ? (
-
                 register ? (
-
-                  /* REGISTRO REAL CON CLERK */
-
-                  <SignUp
-                    routing="path"
-                    path="/registro"
-                    signInUrl="/ingresar"
-                  />
-
+                  <SignUp routing="path" path="/registro" signInUrl="/ingresar" />
                 ) : (
-
-                  /* LOGIN REAL CON CLERK */
-
-                  <SignIn
-                    routing="path"
-                    path="/ingresar"
-                    signUpUrl="/registro"
-                  />
-
+                  <SignIn routing="path" path="/ingresar" signUpUrl="/registro" />
                 )
-
               ) : (
-
-                /* CLERK SIN CONFIGURAR */
-
                 <Notice>
-                  El acceso con Clerk requiere
-                  configurar VITE_CLERK_PUBLISHABLE_KEY.
-
+                  El acceso con Clerk requiere configurar VITE_CLERK_PUBLISHABLE_KEY.
                   La consulta pública sigue disponible.
                 </Notice>
-
               )}
-
             </div>
-
           </section>
-
         </div>
-
       </div>
-
     </main>
   )
 }
