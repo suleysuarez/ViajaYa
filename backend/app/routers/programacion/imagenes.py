@@ -8,10 +8,15 @@ Modificado por:
 from fastapi import APIRouter, Depends
 
 from app.core.clerk import administrador
-from app.schemas.programacion.imagen import AsociarImagenIn, FirmaImagenIn, FirmaImagenOut
+from app.schemas.programacion.imagen import (
+    AsociarImagenIn,
+    FirmaImagenIn,
+    FirmaImagenOut,
+)
 from app.services.programacion import imagenes_service
 
 router = APIRouter(
+    prefix="/programacion",
     tags=["imágenes"],
     dependencies=[Depends(administrador)],
 )

@@ -36,7 +36,12 @@ class AlmacenamientoCloudinary(AlmacenamientoImagenes):
     """Implementación del contrato mediante el SDK oficial de Cloudinary."""
 
     def _configurar(self) -> None:
-        if not all((settings.cloudinary_cloud_name, settings.cloudinary_api_key, settings.cloudinary_api_secret)):
+        credenciales = (
+            settings.cloudinary_cloud_name,
+            settings.cloudinary_api_key,
+            settings.cloudinary_api_secret,
+        )
+        if not all(credenciales):
             raise RuntimeError("Cloudinary no está configurado.")
         cloudinary.config(
             cloud_name=settings.cloudinary_cloud_name,
@@ -47,11 +52,18 @@ class AlmacenamientoCloudinary(AlmacenamientoImagenes):
 
     def generar_firma(self, parametros: dict[str, Any]) -> str:
         self._configurar()
-        return cloudinary.utils.api_sign_request(parametros, settings.cloudinary_api_secret)
+        return cloudinary.utils.api_sign_request(
+            parametros,
+            settings.cloudinary_api_secret,
+        )
 
     def obtener_recurso(self, public_id: str) -> dict[str, Any]:
         self._configurar()
-        return cloudinary.api.resource(public_id, resource_type="image", type="upload")
+        return cloudinary.api.resource(
+            public_id,
+            resource_type="image",
+            type="upload",
+        )
 
     def eliminar_recurso(self, public_id: str) -> None:
         self._configurar()

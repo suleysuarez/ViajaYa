@@ -60,9 +60,36 @@ def test_firma_rechaza_tipo_invalido(cliente_admin, cloudinary_config):
 @pytest.mark.parametrize(
     "recurso, mensaje",
     [
-        ({"asset_folder": "otra", "format": "jpg", "bytes": 100, "secure_url": "https://res.cloudinary.com/demo/image/upload/a.jpg", "public_id": "a"}, "carpeta"),
-        ({"asset_folder": "ViajaYa", "format": "gif", "bytes": 100, "secure_url": "https://res.cloudinary.com/demo/image/upload/a.gif", "public_id": "a"}, "Formato"),
-        ({"asset_folder": "ViajaYa", "format": "jpg", "bytes": 3 * 1024 * 1024, "secure_url": "https://res.cloudinary.com/demo/image/upload/a.jpg", "public_id": "a"}, "2 MB"),
+        (
+            {
+                "asset_folder": "otra",
+                "format": "jpg",
+                "bytes": 100,
+                "secure_url": "https://res.cloudinary.com/demo/image/upload/a.jpg",
+                "public_id": "a",
+            },
+            "carpeta",
+        ),
+        (
+            {
+                "asset_folder": "ViajaYa",
+                "format": "gif",
+                "bytes": 100,
+                "secure_url": "https://res.cloudinary.com/demo/image/upload/a.gif",
+                "public_id": "a",
+            },
+            "Formato",
+        ),
+        (
+            {
+                "asset_folder": "ViajaYa",
+                "format": "jpg",
+                "bytes": 3 * 1024 * 1024,
+                "secure_url": "https://res.cloudinary.com/demo/image/upload/a.jpg",
+                "public_id": "a",
+            },
+            "2 MB",
+        ),
     ],
 )
 def test_recurso_invalido_se_elimina(recurso, mensaje, cloudinary_config, monkeypatch):
@@ -113,10 +140,16 @@ def test_reemplazo_confirma_db_antes_de_borrar_anterior(cloudinary_config, monke
 
 def test_recurso_dinamico_no_admite_subcarpetas(cloudinary_config):
     with pytest.raises(HTTPException):
-        service._validar_recurso({
-            "public_id": "subcarpeta/foto",
-            "asset_folder": "ViajaYa",
-            "format": "jpg",
-            "bytes": 100,
-            "secure_url": "https://res.cloudinary.com/demo/image/upload/subcarpeta/foto.jpg",
-        }, "subcarpeta/foto")
+        service._validar_recurso(
+            {
+                "public_id": "subcarpeta/foto",
+                "asset_folder": "ViajaYa",
+                "format": "jpg",
+                "bytes": 100,
+                "secure_url": (
+                    "https://res.cloudinary.com/demo/image/upload/"
+                    "subcarpeta/foto.jpg"
+                ),
+            },
+            "subcarpeta/foto",
+        )

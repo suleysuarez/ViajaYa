@@ -23,8 +23,15 @@ FORMATOS_PERMITIDOS = ("jpg", "jpeg", "png", "webp")
 
 
 def _configuracion_disponible() -> None:
-    if not all((settings.cloudinary_cloud_name, settings.cloudinary_api_key, settings.cloudinary_api_secret)):
+    credenciales = (
+        settings.cloudinary_cloud_name,
+        settings.cloudinary_api_key,
+        settings.cloudinary_api_secret,
+    )
+    if not all(credenciales):
         raise HTTPException(503, "El almacenamiento de imágenes no está configurado.")
+    if settings.cloudinary_carpeta != "ViajaYa":
+        raise HTTPException(503, "La carpeta de Cloudinary debe ser ViajaYa.")
 
 
 def generar_firma(tipo: TipoImagen) -> dict[str, Any]:
@@ -33,7 +40,11 @@ def generar_firma(tipo: TipoImagen) -> dict[str, Any]:
     if tipo not in ("destino", "bus"):
         raise HTTPException(422, "Tipo de imagen no permitido.")
     timestamp = int(time.time())
-    parametro_carpeta = "asset_folder" if settings.cloudinary_modo_carpetas == "dinamico" else "folder"
+    parametro_carpeta = (
+        "asset_folder"
+        if settings.cloudinary_modo_carpetas == "dinamico"
+        else "folder"
+    )
     parametros = {
         "timestamp": timestamp,
         parametro_carpeta: settings.cloudinary_carpeta,
@@ -56,19 +67,24 @@ def generar_firma(tipo: TipoImagen) -> dict[str, Any]:
     }
 
 
+def _pertenece_a_carpeta(recurso: dict[str, Any], public_id: str) -> bool:
+    """Comprueba que el recurso está en la única carpeta permitida."""
+    if settings.cloudinary_modo_carpetas == "dinamico":
+        return (
+            recurso.get("asset_folder") == settings.cloudinary_carpeta
+            and "/" not in public_id
+        )
+    return (
+        public_id.startswith(f"{settings.cloudinary_carpeta}/")
+        and len(public_id.split("/")) == 2
+    )
+
+
 def _validar_recurso(recurso: dict[str, Any], public_id: str) -> tuple[str, str]:
     """Verifica propiedad de carpeta, formato y tamaño del recurso remoto."""
     if recurso.get("public_id") != public_id:
         raise HTTPException(422, "El identificador de imagen no coincide.")
-    if settings.cloudinary_modo_carpetas == "dinamico":
-        carpeta_valida = recurso.get("asset_folder") == settings.cloudinary_carpeta
-    else:
-        carpeta_valida = public_id.startswith(f"{settings.cloudinary_carpeta}/")
-    if settings.cloudinary_modo_carpetas == "dinamico":
-        carpeta_valida = carpeta_valida and "/" not in public_id
-    else:
-        carpeta_valida = carpeta_valida and len(public_id.split("/")) == 2
-    if not carpeta_valida:
+    if not _pertenece_a_carpeta(recurso, public_id):
         raise HTTPException(422, "La imagen debe estar directamente en la carpeta ViajaYa.")
     formato = str(recurso.get("format", "")).lower()
     if formato not in FORMATOS_PERMITIDOS:
@@ -101,6 +117,13 @@ def asociar_imagen(tipo: TipoImagen, identificador: int, public_id: str) -> dict
     except Exception as exc:
         logger.warning("No fue posible consultar el recurso de Cloudinary.")
         raise HTTPException(502, "No fue posible verificar la imagen cargada.") from exc
+    if recurso.get("public_id") != public_id or not _pertenece_a_carpeta(
+        recurso, public_id
+    ):
+        raise HTTPException(
+            422,
+            "La imagen debe estar directamente en la carpeta ViajaYa.",
+        )
     try:
         nuevo_public_id, url = _validar_recurso(recurso, public_id)
     except HTTPException:
