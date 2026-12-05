@@ -2820,3 +2820,44 @@
     padding: 19px;
   }
 }
+
+
+/* Alinear destinos y beneficios al mismo ancho y acercarlos a los bordes. */
+.home-shell.wrap {
+  width: calc(100% - 48px);
+  max-width: 1640px;
+}
+
+.home-shell #destinos .featured-destinations {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  gap: 16px;
+}
+
+.home-shell .benefits {
+  padding-inline: 24px;
+}
+
+/* Igual ancho útil que el bloque de destinos: los bordes coinciden. */
+.home-shell .benefits > .benefits-list {
+  width: min(1640px, calc(100% - 0px));
+  max-width: 1640px;
+  margin-inline: auto;
+  gap: 20px;
+}
+
+@media (max-width: 700px) {
+  .home-shell.wrap {
+    width: calc(100% - 28px);
+  }
+
+  .home-shell .benefits {
+    padding-inline: 14px;
+  }
+
+  .home-shell .benefits > .benefits-list {
+    width: 100%;
+    gap: 14px;
+  }
+}
