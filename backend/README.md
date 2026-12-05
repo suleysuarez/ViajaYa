@@ -16,3 +16,22 @@ Los límites visibles de consultas se mantienen en 20 por día para registrados 
 Si se supera el límite diario individual de tokens, la API responde HTTP 429 con `tipo_limite: TOKENS_DIA`. Si se agota el presupuesto global de tokens, el asistente cambia al proveedor local de reglas hasta el siguiente día de Colombia. El proveedor Gemini solo recibe herramientas públicas de rutas y políticas; las herramientas que consultan compras, tiquetes o viajes personales quedan excluidas del prompt.
 
 La API expone el aviso `No compartas datos personales con el asistente` en el evento SSE `inicio`. La retención automática elimina conversaciones sin actividad durante el número de días definido por `ASISTENTE_RETENCION_DIAS` (30 por defecto), con eliminación en cascada de mensajes. La migración `0008_asistente_tokens.py` agrega los campos de consumo; debe revisarse y ejecutarse por el responsable del despliegue, nunca desde esta tarea.
+
+## Instalación de dependencias — B8
+
+Desde el directorio backend.
+
+Para producción:
+
+    python -m pip install -r requirements.txt
+    python -m pip check
+
+Para desarrollo y pruebas:
+
+    python -m pip install -r requirements-dev.txt
+    python -m pip check
+    python -m ruff check app tests scripts alembic
+
+Las pruebas de integración deben utilizar una base de datos exclusiva para pruebas, nunca Neon.
+
+Consulta la [documentación técnica de B8](../docs/b8-dependencies-ci.md).
