@@ -53,13 +53,14 @@ El contrato ejecutable está en /docs y /openapi.json. Las rutas públicas consu
 
 Variables opcionales: RESERVA_MINUTOS=10, PASARELA_MODO=simulado, PUNTOS_POR_PESOS=1000, ASISTENTE_LIMITE_REGISTRADO=30, ASISTENTE_CONTEXTO_MENSAJES=10, ASISTENTE_LIMITE_DIA_PUBLICO=7, ASISTENTE_LIMITE_DIA_REGISTRADO=20, ASISTENTE_MAX_CONVERSACIONES=20, ASISTENTE_CONFIAR_PROXY=false, GEMINI_MODEL=gemini-2.5-flash y GEMINI_TIMEOUT_SECONDS=20. Las cancelaciones y los reembolsos se atribuyen a la fecha de cancelación. La ocupación baja se calcula sobre viajes del período y un umbral del 30 %.
 
-## Asistente con Gemini
+## Asistente con respaldo Gemini y Groq
 
-1. Crea una clave en Google AI Studio y configúrala solo en el backend como `GEMINI_API_KEY`. Nunca la expongas en el frontend ni la escribas en el repositorio.
-2. Ajusta `GEMINI_MODEL` al modelo habilitado en tu cuenta. `GEMINI_TIMEOUT_SECONDS` limita la espera y `ASISTENTE_CONTEXTO_MENSAJES` define cuántos mensajes previos se envían al modelo.
-3. Aplica la migración no destructiva `0003_asistente_conversaciones` con `alembic upgrade head`. Crea las tablas `conversacion_asistente` y `mensaje_asistente`; no modifica tablas existentes.
-4. El asistente usa `google-genai` con Function Calling manual y herramientas de solo lectura. Los usuarios registrados guardan automáticamente conversaciones, mensajes y respuestas en PostgreSQL y pueden consultar su historial. Los visitantes no guardan historial y tienen 7 consultas diarias; los registrados, 20.
-5. Sin `GEMINI_API_KEY`, `POST /asistente/chat` responde HTTP 503; el resto de la aplicación sigue funcionando.
+1. Configura `GEMINI_API_KEY` desde Google AI Studio y `GROQ_API_KEY` desde Groq Console, exclusivamente en el entorno del backend.
+2. La secuencia es `GEMINI_MODEL` (por defecto `gemini-2.5-flash`), `GEMINI_FALLBACK_MODEL` (por defecto `gemini-2.5-flash-lite`) y `GROQ_MODEL` (por defecto `openai/gpt-oss-20b`).
+3. El cambio automático se activa ante cuota agotada, timeout o indisponibilidad. Los errores de autenticación/configuración no se ocultan con reintentos. Cada intento se registra con proveedor y modelo.
+4. Groq utiliza Function Calling con las mismas herramientas públicas de solo lectura. No se exponen herramientas privadas de compras ni tiquetes.
+5. Para evitar respuestas duplicadas, cada intento se completa y valida antes de emitir sus fragmentos al cliente; esto puede hacer que el primer token tarde un poco más. Si todos los proveedores fallan, se devuelve un error controlado.
+6. `GEMINI_TIMEOUT_SECONDS` y `GROQ_TIMEOUT_SECONDS` limitan el tiempo de espera. Las claves nunca deben estar en el frontend ni en el repositorio.
 
 Verificación con el equipo: abre dos sesiones distintas, intenta reservar la misma silla, simula un pago aprobado y recarga la cuenta. Comprueba el tiquete, el reembolso y los indicadores del período con la sesión de administración.
 
