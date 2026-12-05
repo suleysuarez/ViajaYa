@@ -144,6 +144,8 @@ def cliente(monkeypatch) -> TestClient:
         ),
     )
     monkeypatch.setattr(limites_service, "registrar_intento_modelo", lambda *args, **kwargs: None)
+    monkeypatch.setattr(limites_service, "verificar_presupuesto_tokens", lambda *args: "modelo")
+    monkeypatch.setattr(limites_service, "registrar_consumo_tokens", lambda *args: None)
     ConversacionFalsa.ultimo = None
     ConversacionFalsa.eliminado = None
     ConversacionFalsa.cupo = None
