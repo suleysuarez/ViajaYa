@@ -2034,14 +2034,6 @@
   margin: 0 auto;
 }
 
-.home-shell .benefits-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  width: min(1152px, 100%);
-  margin: 0 auto;
-}
-
 .home-shell .benefit-card {
   position: relative;
   display: flex;
