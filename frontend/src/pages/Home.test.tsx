@@ -67,14 +67,11 @@ describe('Home: presentación', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tu próximo viaje')
     expect(screen.getByRole('heading', { name: /Busca tu viaje/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Destinos destacados' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Descubre tu próximo destino' })).toBeInTheDocument()
+    expect(screen.getByText(/Rutas populares, nuevos lugares/)).toBeInTheDocument()
+    expect(screen.queryByText(/Viaja por Colombia de manera sencilla/)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/Origen/)).toBeRequired()
     expect(screen.getByLabelText(/Destino/)).toBeRequired()
-  })
-
-  it('la imagen del bus tiene texto alternativo', () => {
-    setup()
-    expect(screen.getByAltText('Bus intermunicipal ViajaYa')).toBeInTheDocument()
   })
 
   it('muestra el acceso a la página completa de destinos', () => {
