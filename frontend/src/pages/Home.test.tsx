@@ -200,7 +200,7 @@ describe('Home: búsqueda con la API', () => {
 
     fireEvent.click((await screen.findAllByRole('button', { name: /Intercambiar origen y destino/ })).at(-1)!)
 
-    expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
+    expect(await screen.findByText((_, element) => element?.textContent?.trim() === '1 viaje encontrado')).toBeInTheDocument()
     expect(mocks.search).toHaveBeenLastCalledWith({
       origin: 'Medellín',
       destination: 'Bogotá',
