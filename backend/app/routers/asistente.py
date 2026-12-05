@@ -184,11 +184,15 @@ async def consultar_asistente(
                     texto.append(parte["texto"])
                 elif parte["tipo"] == "herramienta":
                     herramientas.append({"nombre": parte["nombre"], "estado": parte["estado"]})
+                elif parte["tipo"] == "uso":
+                    tokens_entrada += int(parte.get("tokens_entrada", 0))
+                    tokens_salida += int(parte.get("tokens_salida", 0))
+                    limites_service.registrar_consumo_tokens(
+                        db, id_registro, parte.get("tokens_entrada", 0),
+                        parte.get("tokens_salida", 0)
+                    )
                 elif parte["tipo"] == "fin":
                     respuesta = parte["respuesta"] or "".join(texto)
-                    tokens_entrada, tokens_salida = _registrar_tokens(
-                        db, id_registro, parte
-                    )
                     break
         except GeminiError as exc:
             raise HTTPException(exc.status_code, exc.mensaje) from exc
@@ -256,6 +260,8 @@ async def chat(
     async def stream() -> AsyncIterator[str]:
         texto: list[str] = []
         herramientas: list[dict] = []
+        tokens_entrada_total = 0
+        tokens_salida_total = 0
         yield evento(
             "inicio",
             {
@@ -274,13 +280,17 @@ async def chat(
                 elif tipo == "herramienta":
                     herramientas.append({"nombre": parte["nombre"], "estado": parte["estado"]})
                     yield evento("herramienta", herramientas[-1])
+                elif tipo == "uso":
+                    tokens_entrada_total += int(parte.get("tokens_entrada", 0))
+                    tokens_salida_total += int(parte.get("tokens_salida", 0))
+                    limites_service.registrar_consumo_tokens(
+                        db, id_registro, parte.get("tokens_entrada", 0),
+                        parte.get("tokens_salida", 0)
+                    )
                 elif tipo == "fin":
                     respuesta = parte["respuesta"] or "".join(texto)
-                    tokens_entrada = tokens_salida = 0
-                    if not modo_basico:
-                        tokens_entrada, tokens_salida = _registrar_tokens(
-                            db, id_registro, parte
-                        )
+                    tokens_entrada = tokens_entrada_total
+                    tokens_salida = tokens_salida_total
                     mensaje_id: int | None = None
                     if id_conversacion is not None:
                         mensaje = conversacion.guardar_respuesta(
