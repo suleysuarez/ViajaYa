@@ -123,7 +123,7 @@ describe('Autenticación ViajaYa', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesión/)
+      await screen.findByText(/No pudimos verificar tu sesión/)
     ).toBeInTheDocument()
 
     expect(
@@ -140,7 +140,7 @@ describe('Autenticación ViajaYa', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesión/)
+      await screen.findByText(/No pudimos verificar tu sesión/)
     ).toBeInTheDocument()
 
     expect(screen.queryByText('admin')).not.toBeInTheDocument()
@@ -180,7 +180,7 @@ describe('M4 - Conflicto de correo', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: /Conflicto con tu correo/,
+        name: /No pudimos vincular tu cuenta/,
       })
     ).toBeInTheDocument()
 
@@ -208,7 +208,7 @@ describe('M4 - Conflicto de correo', () => {
     fireEvent.click(button)
 
     expect(mocks.signOut).toHaveBeenCalledWith({
-      redirectUrl: '/ingresar',
+      redirectUrl: '/#ingresar',
     })
   })
 
@@ -226,7 +226,7 @@ describe('M4 - Conflicto de correo', () => {
     ).toBeInTheDocument()
 
     expect(screen.queryByText(
-      /Conflicto con tu correo/
+      /No pudimos vincular tu cuenta/
     )).not.toBeInTheDocument()
   })
 })
@@ -234,9 +234,9 @@ describe('M4 - Conflicto de correo', () => {
 
 describe('Estados de error de autenticacion', () => {
   it.each([
-    [401, /ha vencido/],
-    [403, /No tienes permisos/],
-    [429, /Demasiados intentos/],
+    [401, /ha expirado/],
+    [403, /no tiene permisos/],
+    [429, /demasiados intentos/],
   ] as const)(
     'presenta el mensaje correspondiente a HTTP %s',
     async (status, message) => {
