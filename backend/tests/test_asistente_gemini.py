@@ -100,9 +100,9 @@ def test_stream_ejecuta_herramientas_permitidas(monkeypatch) -> None:
 
     eventos = recolectar(servicio)
 
-    assert [e["tipo"] for e in eventos] == ["herramienta", "token", "uso", "fin"]
-    assert eventos[0]["nombre"] == "get_my_trips"
-    assert eventos[0]["estado"] == "ok"
+    assert [e["tipo"] for e in eventos] == ["uso", "herramienta", "token", "uso", "fin"]
+    assert eventos[1]["nombre"] == "search_routes"
+    assert eventos[1]["estado"] == "ok"
 
 
 def test_cuota_agotada_se_traduce_a_503() -> None:
