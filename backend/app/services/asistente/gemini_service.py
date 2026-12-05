@@ -122,7 +122,21 @@ class GeminiService:
             )
 
         def texto_item(item: Any) -> str:
-            return json.dumps(item, ensure_ascii=False, default=str)
+            rol = item.get("role", "") if isinstance(item, dict) else getattr(item, "role", "")
+            fragmentos = [str(rol)]
+            for parte in partes(item):
+                if isinstance(parte, dict):
+                    fragmentos.append(str(parte.get("text", "")))
+                    llamada = parte.get("function_call") or parte.get("function_response")
+                else:
+                    fragmentos.append(str(getattr(parte, "text", "") or ""))
+                    llamada = (
+                        getattr(parte, "function_call", None)
+                        or getattr(parte, "function_response", None)
+                    )
+                if llamada is not None:
+                    fragmentos.append(json.dumps(llamada, ensure_ascii=False, default=str))
+            return "".join(fragmentos)
 
         def tokens_actuales() -> int:
             return estimar_tokens("".join(texto_item(item) for item in contenido))
