@@ -1902,3 +1902,107 @@
     min-height: 46px;
   }
 }
+
+
+/* Destinos: tarjetas fotográficas opcionales y nombre como único contenido. */
+.home-shell .featured-heading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0 0 14px;
+}
+
+.home-shell .featured-heading h2 {
+  margin: 0;
+  color: #132e43;
+  font-size: clamp(23px, 2.2vw, 29px);
+  font-weight: 850;
+  letter-spacing: -.7px;
+}
+
+.home-shell .featured-destinations {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0 12px;
+}
+
+.home-shell .featured-destination {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 148px;
+  padding: 17px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  text-align: left;
+  background: linear-gradient(145deg, #9cc6e0 0%, #356d91 100%);
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 17px;
+  box-shadow: 0 7px 20px rgba(19,46,67,.10);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.home-shell .featured-destination::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(9,31,48,.72) 100%);
+  content: "";
+}
+
+.home-shell .featured-destination-photo {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms ease;
+}
+
+.home-shell .featured-destination-name {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  font-size: clamp(16px, 1.35vw, 19px);
+  font-weight: 800;
+  letter-spacing: -.25px;
+  text-shadow: 0 1px 8px rgba(0,0,0,.22);
+}
+
+.home-shell .featured-destination:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 25px rgba(19,46,67,.17);
+}
+
+.home-shell .featured-destination:hover .featured-destination-photo {
+  transform: scale(1.045);
+}
+
+.home-shell .featured-destination:focus-visible {
+  outline: 3px solid #356d91;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .home-shell .featured-destinations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .home-shell .featured-destinations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .home-shell .featured-destination {
+    min-height: 126px;
+    padding: 13px;
+  }
+}
