@@ -169,3 +169,26 @@ def test_recorte_contexto_preserva_mensaje_actual_y_limita_historial() -> None:
     contenidos, estimados = servicio._limitar_contenidos(historial, None)
     assert contenidos[-1]["parts"][0]["text"] == "PREGUNTA ACTUAL"
     assert estimados <= 350
+
+
+
+def test_registra_tokens_reales_del_sdk() -> None:
+    chunk = lote_texto("respuesta")
+    chunk.usage_metadata = SimpleNamespace(
+        prompt_token_count=123,
+        candidates_token_count=17,
+    )
+    servicio = GeminiService(
+        settings=Settings(gemini_api_key="clave"),
+        client=cliente_falso([FlujoFalso([chunk])]),
+    )
+
+    eventos = recolectar(servicio)
+    uso = next(evento for evento in eventos if evento["tipo"] == "uso")
+
+    assert uso == {"tipo": "uso", "tokens_entrada": 123, "tokens_salida": 17}
+
+
+def test_configuracion_publica_respeta_tokens_de_salida() -> None:
+    servicio = GeminiService(settings=Settings(gemini_api_key="clave"), client=object())
+    assert servicio._config(id_usuario=None).max_output_tokens == 400
