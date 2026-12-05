@@ -26,11 +26,8 @@ from app.schemas.asistente import (
 from app.services.acceso import auth_service
 from app.services.asistente import limites_service
 from app.services.asistente.conversation_service import ConversationService
-from app.services.asistente.gemini_service import (
-    GeminiError,
-    GeminiService,
-    estimar_tokens,
-)
+from app.services.asistente.gemini_service import GeminiError, estimar_tokens
+from app.services.asistente.provider_manager import ProviderManager
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.rules_service import RulesService
 from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
@@ -174,6 +171,8 @@ async def consultar_asistente(
     herramientas: list[dict] = []
     texto: list[str] = []
     respuesta = ""
+    proveedor_usado: str | None = None
+    modelo_usado: str | None = None
 
     if origen == "reglas":
         async for parte in RulesService().stream(data.mensaje, db, id_usuario):
@@ -187,15 +186,20 @@ async def consultar_asistente(
         if not respuesta:
             respuesta = "".join(texto)
     else:
-        if not settings.gemini_api_key:
-            raise HTTPException(503, "El asistente de IA no está configurado.")
+        manager = ProviderManager(settings)
+        primer_intento = True
         try:
-            gemini = GeminiService()
-            limites_service.registrar_intento_modelo(
-                db, solicitante, settings.gemini_model, id_registro_base=id_registro
-            )
-            async for parte in gemini.stream(historial, db, id_usuario):
-                if parte["tipo"] == "token":
+            async for parte in manager.stream(historial, db, id_usuario):
+                if parte["tipo"] == "intento":
+                    limites_service.registrar_intento_modelo(
+                        db, solicitante, f'{parte["proveedor"]}:{parte["modelo"]}',
+                        id_registro_base=id_registro if primer_intento else None,
+                    )
+                    primer_intento = False
+                elif parte["tipo"] == "proveedor":
+                    proveedor_usado = parte["proveedor"]
+                    modelo_usado = parte["modelo"]
+                elif parte["tipo"] == "token":
                     texto.append(parte["texto"])
                 elif parte["tipo"] == "herramienta":
                     herramientas.append({"nombre": parte["nombre"], "estado": parte["estado"]})
@@ -208,7 +212,6 @@ async def consultar_asistente(
                     )
                 elif parte["tipo"] == "fin":
                     respuesta = parte["respuesta"] or "".join(texto)
-                    break
         except GeminiError as exc:
             raise HTTPException(exc.status_code, exc.mensaje) from exc
 
@@ -219,13 +222,14 @@ async def consultar_asistente(
             respuesta,
             {
                 "herramientas": herramientas,
-                "modelo": None if origen == "reglas" else settings.gemini_model,
+                "modelo": None if origen == "reglas" else modelo_usado,
+                "proveedor": proveedor_usado,
                 "origen": origen,
                 "modo_basico": origen == "reglas",
             },
             tokens_entrada,
             tokens_salida,
-            None if origen == "reglas" else settings.gemini_model,
+            None if origen == "reglas" else f"{proveedor_usado}:{modelo_usado}",
             origen,
         )
         mensaje_id = mensaje["id_mensaje"]
@@ -265,22 +269,16 @@ async def chat(
     if modo_basico:
         proveedor_stream = RulesService().stream(data.mensaje, db, id_usuario)
     else:
-        if not settings.gemini_api_key:
-            raise HTTPException(503, "El asistente de IA no está configurado.")
-        try:
-            gemini = GeminiService()
-        except GeminiError as exc:
-            raise HTTPException(exc.status_code, exc.mensaje) from exc
-        limites_service.registrar_intento_modelo(
-            db, solicitante, settings.gemini_model, id_registro_base=id_registro
-        )
-        proveedor_stream = gemini.stream(historial, db, id_usuario)
+        proveedor_stream = ProviderManager(settings).stream(historial, db, id_usuario)
 
     async def stream() -> AsyncIterator[str]:
         texto: list[str] = []
         herramientas: list[dict] = []
         tokens_entrada_total = 0
         tokens_salida_total = 0
+        proveedor_usado: str | None = None
+        modelo_usado: str | None = None
+        primer_intento = True
         yield evento(
             "inicio",
             {
@@ -293,7 +291,16 @@ async def chat(
         try:
             async for parte in proveedor_stream:
                 tipo = parte["tipo"]
-                if tipo == "token":
+                if tipo == "intento":
+                    limites_service.registrar_intento_modelo(
+                        db, solicitante, f'{parte["proveedor"]}:{parte["modelo"]}',
+                        id_registro_base=id_registro if primer_intento else None,
+                    )
+                    primer_intento = False
+                elif tipo == "proveedor":
+                    proveedor_usado = parte["proveedor"]
+                    modelo_usado = parte["modelo"]
+                elif tipo == "token":
                     texto.append(parte["texto"])
                     yield evento("token", {"texto": parte["texto"]})
                 elif tipo == "herramienta":
@@ -317,13 +324,14 @@ async def chat(
                             respuesta,
                             {
                                 "herramientas": herramientas,
-                                "modelo": None if modo_basico else settings.gemini_model,
+                                "modelo": None if modo_basico else modelo_usado,
+                                "proveedor": proveedor_usado,
                                 "origen": origen,
                                 "modo_basico": modo_basico,
                             },
                             tokens_entrada,
                             tokens_salida,
-                            None if modo_basico else settings.gemini_model,
+                            None if modo_basico else f"{proveedor_usado}:{modelo_usado}",
                             origen,
                         )
                         mensaje_id = mensaje["id_mensaje"]
@@ -333,6 +341,8 @@ async def chat(
                             "mensaje_id": mensaje_id,
                             "texto": respuesta,
                             "origen": origen,
+                            "proveedor": proveedor_usado,
+                            "modelo": modelo_usado,
                             "modo_basico": modo_basico,
                             "tokens_entrada": tokens_entrada,
                             "tokens_salida": tokens_salida,
