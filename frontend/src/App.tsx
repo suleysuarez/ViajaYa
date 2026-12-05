@@ -433,12 +433,12 @@ function Platform({ access }: { access: Access }) {
         </Suspense>
       </div>
 
-      {/* PIE DE PÁGINA: marca, descripción y accesos útiles. */}
+      {/* PIE DE PÁGINA: identidad de marca y enlaces útiles. */}
       <footer className={page === 'inicio' ? 'home-footer' : 'wrap'}>
         <div className="home-footer-brand">
           <a href="#top" className="home-footer-wordmark" aria-label="ViajaYa, volver al inicio">
-            <span aria-hidden="true" />
-            ViajaYa
+            <span className="home-footer-brand-dot" aria-hidden="true" />
+            <img src={logo} alt="ViajaYa" width={112} height={38} />
           </a>
           <span className="home-footer-divider" aria-hidden="true" />
           <p>Transporte intermunicipal claro, cómodo y sin sorpresas</p>
@@ -446,20 +446,15 @@ function Platform({ access }: { access: Access }) {
 
         <nav className="home-footer-nav" aria-label="Enlaces útiles">
           <a href="#buscar">Horarios</a>
-          <a href="#destinos">Destinos</a>
-          <a href="#buscar">Buscar viajes</a>
+          <a href="#condiciones">Condiciones</a>
+          <a href="#ayuda">Ayuda</a>
         </nav>
-
-        <div className="home-footer-meta">
-          <span>© {new Date().getFullYear()} ViajaYa</span>
-        </div>
       </footer>
 
       {/* ASISTENTE PARA CLIENTES Y VISITANTES */}
 
       {!isAdmin &&
-        (page === 'inicio' ||
-          page === 'destinos' ||
+        (page === 'destinos' ||
           page === 'cuenta') && (
                   <Suspense fallback={null}>
             <Assistant
