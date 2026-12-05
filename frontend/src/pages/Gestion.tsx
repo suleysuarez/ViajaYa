@@ -1655,7 +1655,11 @@ export function Gestion({ token }: { token: Token }) {
                       : `Imagen del bus ${String(edit.placa)}`
                   }
                   onSaved={(imagen) => {
-                    setEdit((current) => current ? { ...current, ...imagen } : current)
+                    setEdit((current) => current ? {
+                      ...current,
+                      imagen_public_id: imagen.imagen_public_id ?? '',
+                      imagen_url: imagen.imagen_url ?? '',
+                    } : current)
                     V((n) => n + 1)
                   }}
                 />
