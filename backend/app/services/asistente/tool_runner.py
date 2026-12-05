@@ -9,6 +9,7 @@ from sqlalchemy.engine import Connection
 
 from app.repositories.programacion.cartelera import consultar
 from app.repositories.venta.operaciones import filas, porcentaje, primero
+from app.services.asistente.sesiones import SesionBajoDemanda, con_sesion
 from app.services.asistente.tools import PUBLIC_TOOL_NAMES, TOOL_NAMES
 
 
@@ -118,7 +119,30 @@ def _metodos_pago() -> dict:
     }
 
 
-def execute(name: str, args: dict, db: Connection, id_usuario: int | None) -> dict:
+def _consultar_bd(
+    name: str, args: dict, db: Connection, id_usuario: int | None
+) -> object:
+    """Herramientas que necesitan leer de la base de datos."""
+    if name == "get_my_trips":
+        return _mis_viajes(db, id_usuario, False, 20)  # type: ignore[arg-type]
+    if name == "get_upcoming_trips":
+        limite = min(max(_entero(args.get("limite", 5), "limite"), 1), 10)
+        return _mis_viajes(db, id_usuario, True, limite)  # type: ignore[arg-type]
+    if name == "get_trip_details":
+        return _detalle_viaje(
+            db, id_usuario, _entero(args.get("id_viaje"), "id_viaje")
+        )  # type: ignore[arg-type]
+    if name == "get_ticket_details":
+        return _tiquetes(db, id_usuario, args.get("id_tiquete"))  # type: ignore[arg-type]
+    return _buscar_rutas(db, args)
+
+
+def execute(
+    name: str,
+    args: dict,
+    db: Connection | SesionBajoDemanda,
+    id_usuario: int | None,
+) -> dict:
     """Devuelve siempre una respuesta estructurada y sin datos internos sensibles."""
     if name not in TOOL_NAMES:
         return {"ok": False, "error": "Herramienta no disponible."}
@@ -128,21 +152,17 @@ def execute(name: str, args: dict, db: Connection, id_usuario: int | None) -> di
             "error": "Inicia sesión para consultar tus viajes o tiquetes personales.",
         }
     try:
-        if name == "get_my_trips":
-            datos = _mis_viajes(db, id_usuario, False, 20)  # type: ignore[arg-type]
-        elif name == "get_upcoming_trips":
-            limite = min(max(_entero(args.get("limite", 5), "limite"), 1), 10)
-            datos = _mis_viajes(db, id_usuario, True, limite)  # type: ignore[arg-type]
-        elif name == "get_trip_details":
-            datos = _detalle_viaje(db, id_usuario, _entero(args.get("id_viaje"), "id_viaje"))  # type: ignore[arg-type]
-        elif name == "get_ticket_details":
-            datos = _tiquetes(db, id_usuario, args.get("id_tiquete"))  # type: ignore[arg-type]
-        elif name == "search_routes":
-            datos = _buscar_rutas(db, args)
-        elif name == "get_cancellation_policy":
+        if name == "get_cancellation_policy":
             datos = _politica()
-        else:
+        elif name == "get_payment_methods":
             datos = _metodos_pago()
+        else:
+            # Durante el streaming ``db`` puede ser una sesión bajo demanda:
+            # cada herramienta abre y cierra su propio contexto.
+            datos = con_sesion(
+                db,
+                lambda conexion: _consultar_bd(name, args, conexion, id_usuario),
+            )
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}
     except HTTPException as exc:

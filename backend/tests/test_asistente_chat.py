@@ -6,7 +6,7 @@ Tarea: Historial de chats y control de tokens.
 
 import json
 from datetime import datetime
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -158,6 +158,7 @@ def cliente(monkeypatch) -> TestClient:
     monkeypatch.setattr(limites_service, "registrar_intento_modelo", lambda *args, **kwargs: None)
     monkeypatch.setattr(limites_service, "verificar_presupuesto_tokens", lambda *args: "modelo")
     monkeypatch.setattr(limites_service, "registrar_consumo_tokens", lambda *args: None)
+    monkeypatch.setattr(router_mod, "sesion_stream", lambda: MagicMock())
     ConversacionFalsa.ultimo = None
     ConversacionFalsa.eliminado = None
     ConversacionFalsa.cupo = None
@@ -291,6 +292,7 @@ def test_chat_registrado_en_modo_basico_persiste_origen_reglas(cliente, monkeypa
 
 def test_chat_sin_configuracion_responde_503(cliente, monkeypatch) -> None:
     monkeypatch.setattr(router_mod.settings, "gemini_api_key", None)
+    monkeypatch.setattr(router_mod.settings, "groq_api_key", None)
 
     respuesta = cliente.post("/asistente/chat", json={"mensaje": "hola"})
 
@@ -322,6 +324,12 @@ def test_chat_transmite_eventos_sse(cliente) -> None:
 
 def test_chat_traduce_error_de_gemini_a_evento(cliente, monkeypatch) -> None:
     monkeypatch.setattr(router_mod, "GeminiService", GeminiConError)
+    monkeypatch.setattr(router_mod.settings, "groq_api_key", None)
+    monkeypatch.setattr(
+        router_mod.settings,
+        "gemini_fallback_model",
+        router_mod.settings.gemini_model,
+    )
 
     respuesta = cliente.post("/asistente/chat", json={"mensaje": "hola"})
 
