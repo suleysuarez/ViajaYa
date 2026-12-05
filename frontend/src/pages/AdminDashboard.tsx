@@ -1,3 +1,4 @@
+import { IndicadoresHistogramas } from './IndicadoresHistogramas'
 import { IndicadoresViajes } from './IndicadoresViajes'
 import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
@@ -730,6 +731,7 @@ export function AdminDashboard({
               }}
             />
             <IndicadoresEstadisticas metrics={metrics} />
+            <IndicadoresHistogramas metrics={metrics} />
             <IndicadoresTablas metrics={metrics} />
             </>
           )}

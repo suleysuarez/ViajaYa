@@ -72,7 +72,29 @@ export type IndicatorParetoRoute = {
   acumulado: IndicatorDecimal
 }
 
+export type DescriptiveStatistics = {
+  n: number
+  media: IndicatorDecimal | null
+  mediana: IndicatorDecimal | null
+  desviacion_estandar: IndicatorDecimal | null
+  minimo: IndicatorDecimal | null
+  maximo: IndicatorDecimal | null
+  p25: IndicatorDecimal | null
+  p75: IndicatorDecimal | null
+  p90: IndicatorDecimal | null
+  muestra_insuficiente: boolean
+  histograma: {
+    desde: IndicatorDecimal
+    hasta: IndicatorDecimal
+    cantidad: number
+  }[]
+}
+
 export type AdminIndicators = IndicatorAmounts & {
+  estadisticas_descriptivas?: Record<
+    string, DescriptiveStatistics | null
+  >
+
   ticket_promedio?: IndicatorDecimal | null
   estadisticas_ventas?: {
     pasajeros_promedio: IndicatorDecimal | null

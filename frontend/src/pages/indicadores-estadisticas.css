@@ -196,3 +196,48 @@
   align-items: center;
   gap: 8px;
 }
+
+.a1-histogram {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.a1-hist-row {
+  display: grid;
+  grid-template-columns: minmax(95px, 1fr) minmax(60px, 2fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.a1-hist-row > span {
+  overflow-wrap: anywhere;
+}
+
+.a1-hist-track {
+  height: 16px;
+  border-radius: 4px;
+  background: #e5edf5;
+  overflow: hidden;
+}
+
+.a1-hist-bar {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 4px;
+}
+
+.a1-hist-note {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.a1-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
