@@ -16,3 +16,16 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+
+# Security - local credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+
+# Local security reports
+gitleaks-report.json
+gitleaks-report.sarif
