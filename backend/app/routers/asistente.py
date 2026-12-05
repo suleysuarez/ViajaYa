@@ -102,8 +102,13 @@ def _estimar_entrada(historial: list[dict], registrado: bool) -> int:
         if registrado
         else settings.asistente_max_tokens_entrada_publico
     )
+    maximo_salida = (
+        settings.asistente_max_tokens_salida_registrado
+        if registrado
+        else settings.asistente_max_tokens_salida_publico
+    )
     texto = SYSTEM_PROMPT + json.dumps(historial, ensure_ascii=False)
-    return min(maximo, estimar_tokens(texto))
+    return min(maximo, estimar_tokens(texto)) + maximo_salida
 
 
 def _registrar_tokens(
