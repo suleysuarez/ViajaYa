@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { Home } from './Home'
 import { day } from '../utils/format'
@@ -142,11 +142,11 @@ describe('Home: buscador', () => {
     setup()
     fill('Bogotá', 'Medellín')
     submit()
-    await screen.findByText('1 viaje encontrado')
+    await screen.findByText((_, element) => element?.textContent?.trim() === '1 viaje encontrado')
 
     fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'Cali' } })
 
-    expect(screen.queryByText('1 viaje encontrado')).not.toBeInTheDocument()
+    expect(screen.queryByText((_, element) => element?.textContent?.trim() === '1 viaje encontrado')).not.toBeInTheDocument()
   })
 })
 
@@ -175,7 +175,7 @@ describe('Home: búsqueda con la API', () => {
 
     submit()
 
-    expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
+    expect(await screen.findByText((_, element) => element?.textContent?.trim() === '1 viaje encontrado')).toBeInTheDocument()
   })
 
   it('muestra un mensaje cuando no hay viajes', async () => {
@@ -189,7 +189,7 @@ describe('Home: búsqueda con la API', () => {
     expect(screen.getByText('0 viajes encontrados')).toBeInTheDocument()
     expect(screen.getByText(/Prueba otra fecha o intercambia el origen y el destino/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Probar otra fecha/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Intercambiar origen y destino/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('status')).getByRole('button', { name: /Intercambiar origen y destino/ })).toBeInTheDocument()
   })
 
   it('intercambia la ruta desde el estado vacío y vuelve a consultar', async () => {
