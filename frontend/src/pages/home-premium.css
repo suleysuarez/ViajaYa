@@ -10,7 +10,7 @@
   --home-red: #e4002b;
   --home-navy: #132e43;
 
-  --home-hero-height: clamp(350px, 31vw, 470px);
+  --home-hero-height: clamp(300px, 25vw, 390px);
 
   position: relative;
   isolation: isolate;
@@ -39,7 +39,7 @@
 
   background-image: url('../assets/images/auth-background-hd-1200.webp');
   background-size: cover;
-  background-position: center 54%;
+  background-position: center bottom;
   background-repeat: no-repeat;
 
   pointer-events: none;
@@ -1719,7 +1719,7 @@
 
 /* En pantallas medianas se evita comprimir los campos. */
 @media (max-width: 1100px) {
-  #contenido:has(.home-shell) { --home-hero-height: 620px; }
+  #contenido:has(.home-shell) { --home-hero-height: 500px; }
   .home-shell .hero { padding: 64px 28px 170px; }
   .home-shell .finder { margin: -65px 10px 0; }
   .home-shell .search-form {
@@ -1729,7 +1729,7 @@
   .home-shell .search-form button[type="submit"] { grid-column: 3; }
 }
 @media (max-width: 700px) {
-  #contenido:has(.home-shell) { --home-hero-height: 480px; }
+  #contenido:has(.home-shell) { --home-hero-height: 370px; }
   #contenido:has(.home-shell)::before { background-position: 68% bottom; }
   .home-shell .hero { min-height: var(--home-hero-height); padding: 48px 12px 145px; }
   .home-shell .hero h1 { font-size: clamp(34px, 8vw, 43px); letter-spacing: -1.4px; }
