@@ -33,6 +33,22 @@ export type Access = {
 
 type Render = (access: Access) => ReactNode
 
+function verificationMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 401:
+        return 'Tu sesi\u00f3n no es v\u00e1lida o ha vencido. Cierra sesi\u00f3n e ingresa nuevamente.'
+      case 403:
+        return 'No tienes permisos para acceder a la plataforma.'
+      case 429:
+        return 'Demasiados intentos. Espera unos minutos antes de reintentar.'
+    }
+  }
+
+  return 'No se pudo verificar la sesi\u00f3n con el servidor.'
+}
+
+
 /* =========================================
    VERIFICACION DE SESION CON EL BACKEND
    ========================================= */
@@ -97,8 +113,7 @@ function ClerkSession({
             conflict:
               error instanceof ApiError &&
               error.status === 409,
-            error:
-              'No se pudo verificar la sesión con el servidor.',
+            error: verificationMessage(error),
           })
         }
 
@@ -173,10 +188,12 @@ function ClerkSession({
             </p>
           </div>
         ) : (
-          <Notice>
-            No se pudo verificar la sesi&oacute;n
-            con el servidor.
-          </Notice>
+          <div role="alert">
+            <Notice>
+              {verification?.error ??
+                'No se pudo verificar la sesi\u00f3n con el servidor.'}
+            </Notice>
+          </div>
         )}
 
         {verification?.conflict ? (

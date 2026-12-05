@@ -1,9 +1,11 @@
-﻿import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 import './ErrorBoundary.css'
 
 type Props = {
   children: ReactNode
+  onReload?: () => void
+  onHome?: () => void
 }
 
 type State = {
@@ -28,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <main className="error-boundary" role="alert">
           <section className="error-boundary-card">
-            <img src="/viajaya.jpg" alt="ViajaYa" />
+            <img src="/viajaya-420.webp" alt="ViajaYa" />
 
             <div className="error-boundary-icon">
               <AlertTriangle size={36} />
@@ -42,14 +44,14 @@ export class ErrorBoundary extends Component<Props, State> {
             </p>
 
             <div className="error-boundary-actions">
-              <button onClick={() => window.location.reload()}>
+              <button onClick={this.props.onReload ?? (() => window.location.reload())}>
                 <RefreshCw size={18} />
                 Recargar página
               </button>
 
               <button
                 className="secondary"
-                onClick={() => window.location.assign('/')}
+                onClick={this.props.onHome ?? (() => window.location.assign('/'))}
               >
                 <Home size={18} />
                 Volver al inicio

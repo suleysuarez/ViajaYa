@@ -379,3 +379,50 @@ describe('A5 - Desactivacion administrativa', () => {
     })
   })
 })
+
+
+describe('Integracion de endpoints administrativos', () => {
+  it.each([
+    ['Rutas', '/programacion/admin/listados/rutas?'],
+    ['Buses', '/programacion/admin/listados/buses?'],
+    ['Conductores', '/programacion/admin/listados/conductores?'],
+    ['Programaci\u00f3n', '/programacion/admin/listados/viajes?'],
+    ['Despachos', '/programacion/admin/listados/viajes?'],
+    ['Compras', '/venta/admin/compras?'],
+    ['Pagos', '/venta/admin/pagos?'],
+    ['Tiquetes', '/venta/admin/tiquetes?'],
+    ['Cancelaciones', '/venta/admin/cancelaciones?'],
+  ])('conecta el modulo %s con su endpoint', async (tab, endpoint) => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/venta/admin/indicadores?')) {
+        return indicatorsFixture
+      }
+
+      if (path.startsWith('/programacion/admin/listados/')) {
+        return {
+          registros: [],
+          total: 0,
+          estados: [],
+          page: 1,
+          size: 20,
+          total_paginas: 1,
+        }
+      }
+
+      return []
+    })
+
+    render(<Gestion token={token} />)
+
+    fireEvent.click(screen.getByRole('button', {
+      name: new RegExp('^' + tab + '$', 'i'),
+    }))
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining(endpoint),
+        token
+      )
+    })
+  })
+})

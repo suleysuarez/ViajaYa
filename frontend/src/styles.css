@@ -135,14 +135,6 @@ button:disabled {
 .menu {
   display: none;
 }
-.demo-strip {
-  text-align: center;
-  background: #dcebf4;
-  font-size: 0.76rem;
-  padding: 5px;
-  color: var(--ink);
-  font-weight: 650;
-}
 h1,
 h2,
 h3,
