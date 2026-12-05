@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
-import logo from '../assets/images/viajaya-logo.svg'
+import logo from '../assets/images/viajaya-logo.webp'
 import './ErrorBoundary.css'
 
 type Props = {
