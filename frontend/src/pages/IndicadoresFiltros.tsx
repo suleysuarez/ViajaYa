@@ -39,17 +39,17 @@ type DriverOption = {
 
 export function IndicadoresFiltros({
   token,
-  grouping = 'dia',
+  applied = emptyFilters,
   onApply,
   busy = false,
 }: {
   token: Token
-  grouping?: IndicatorGrouping
-  onApply?: (value: IndicatorGrouping) => void
+  applied?: IndicatorFilters
+  onApply?: (value: IndicatorFilters) => void
   busy?: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const [filters, setFilters] = useState({ ...emptyFilters, agrupacion: grouping })
+  const [filters, setFilters] = useState(applied)
 
   const [routes, setRoutes] = useState<RouteOption[]>([])
   const [buses, setBuses] = useState<BusOption[]>([])
@@ -121,7 +121,7 @@ export function IndicadoresFiltros({
               Ruta
               <select
                 value={filters.id_ruta}
-                disabled
+                disabled={loading || !loaded || busy}
                 onChange={e => update('id_ruta', e.target.value)}
               >
                 <option value="">Todas las rutas</option>
@@ -137,7 +137,7 @@ export function IndicadoresFiltros({
               Bus
               <select
                 value={filters.id_bus}
-                disabled
+                disabled={loading || !loaded || busy}
                 onChange={e => update('id_bus', e.target.value)}
               >
                 <option value="">Todos los buses</option>
@@ -153,7 +153,7 @@ export function IndicadoresFiltros({
               Conductor
               <select
                 value={filters.id_conductor}
-                disabled
+                disabled={loading || !loaded || busy}
                 onChange={e => update('id_conductor', e.target.value)}
               >
                 <option value="">Todos los conductores</option>
@@ -213,7 +213,11 @@ export function IndicadoresFiltros({
             <button
               type="button"
               className="gestion-secondary"
-              onClick={() => setFilters(emptyFilters)}
+              disabled={busy}
+              onClick={() => {
+                setFilters(emptyFilters)
+                onApply?.(emptyFilters)
+              }}
             >
               Limpiar filtros
             </button>
@@ -222,18 +226,17 @@ export function IndicadoresFiltros({
               type="button"
               className="gestion-primary"
               disabled={!onApply || busy}
-              onClick={() => onApply?.(
-                filters.agrupacion
-              )}
+              onClick={() => onApply?.(filters)}
             >
               Aplicar filtros
             </button>
           </div>
 
           <p className="a1-filter-note">
-            La agrupaci&oacute;n temporal est&aacute; disponible.
-            Los dem&aacute;s filtros requieren completar
-            su soporte en el backend.
+            Los filtros de ruta, bus, conductor y agrupaci&oacute;n
+            est&aacute;n disponibles. Los filtros de estado a&uacute;n
+            no tienen soporte.
+            Las alertas de calidad son globales.
           </p>
         </div>
       )}

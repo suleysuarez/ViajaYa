@@ -80,6 +80,12 @@ def _mimar_todo(
 
     monkeypatch.setattr(
         repo,
+        "tiquetes_vendidos_periodo",
+        Mock(return_value=sum(r["vendidos"] for r in demanda)),
+    )
+
+    monkeypatch.setattr(
+        repo,
         "embudo_pagos_periodo",
         Mock(return_value={
             "creadas": 7,
@@ -303,6 +309,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
         "ingresos_netos",
         "ingreso_promedio_por_viaje",
         "vendidos",
+        "tiquetes_vendidos",
         "ocupacion_porcentaje",
         "capacidad_total",
         "asientos_ocupados",
@@ -312,6 +319,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
         "cancelaciones",
         "porcentaje_cancelaciones",
         "demanda_por_ruta",
+        "pareto_rutas",
         "demanda_horaria",
         "compras_creadas",
         "compras_pagadas",
@@ -557,3 +565,130 @@ def test_embudo_sin_compras(monkeypatch):
         item.cantidad == 0
         for item in result.embudo_pagos
     )
+
+
+
+def test_cancelaciones_sobre_tiquetes_vendidos(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    repo.tiquetes_vendidos_periodo.return_value = 6
+    repo.cancelaciones_periodo.return_value = {
+        "cancelaciones": 4,
+        "reembolsos": Decimal("112600"),
+    }
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    assert result.vendidos == 2
+    assert result.tiquetes_vendidos == 6
+    assert result.cancelaciones == 4
+    assert result.porcentaje_cancelaciones == Decimal("66.67")
+
+
+def test_tasa_cancelacion_sin_ventas(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    repo.tiquetes_vendidos_periodo.return_value = 0
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    assert result.tiquetes_vendidos == 0
+    assert result.porcentaje_cancelaciones == Decimal("0")
+
+
+
+def test_pareto_rutas_acumulado(monkeypatch):
+    _mimar_todo(monkeypatch, demanda=[
+        {"origen": "A", "destino": "B", "vendidos": 2},
+        {"origen": "C", "destino": "D", "vendidos": 6},
+        {"origen": "E", "destino": "F", "vendidos": 3},
+    ])
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    assert [
+        r.vendidos for r in result.pareto_rutas
+    ] == [6, 3, 2]
+
+    assert [
+        r.acumulado for r in result.pareto_rutas
+    ] == [
+        Decimal("54.55"),
+        Decimal("81.82"),
+        Decimal("100.00"),
+    ]
+
+
+def test_pareto_top_diez(monkeypatch):
+    _mimar_todo(monkeypatch, demanda=[
+        {
+            "origen": str(i),
+            "destino": "Destino",
+            "vendidos": 1,
+        }
+        for i in range(12)
+    ])
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    assert len(result.pareto_rutas) == 10
+    assert result.pareto_rutas[-1].acumulado == Decimal("83.33")
+
+
+def test_pareto_sin_ventas(monkeypatch):
+    _mimar_todo(monkeypatch)
+    repo.demanda_periodo.return_value = []
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    assert result.pareto_rutas == []
+
+
+
+def test_filtros_cancelaciones_ocupacion_y_rutas(monkeypatch):
+    _mimar_todo(monkeypatch)
+    db = Mock()
+
+    service.indicadores_avanzados(
+        db, DESDE, HASTA,
+        id_ruta=1,
+        id_bus=2,
+        id_conductor=3,
+    )
+
+    repo.cancelaciones_periodo.assert_called_once_with(
+        db, DESDE, HASTA, 1, 2, 3
+    )
+
+    repo.ocupacion_periodo.assert_called_once_with(
+        db, DESDE, HASTA, 1, 2, 3
+    )
+
+    repo.desglose_ventas_por_ruta.assert_called_once_with(
+        db, DESDE, HASTA, 2, 3, 1
+    )
+
+
+def test_d4_consulta_reservas_confirmadas(monkeypatch):
+    consulta = Mock(return_value={"d4": 0})
+    monkeypatch.setattr(repo, "primero", consulta)
+
+    assert repo.d4_reservas_confirmadas_de_tiquetes_cancelados(Mock()) == 0
+
+    sql = consulta.call_args.args[1]
+
+    assert "reserva_silla" in sql
+    assert "rs.estado = 'CONFIRMADA'" in sql
+    assert "rs.id_compra = t.id_compra" in sql
+    assert "rs.id_viaje = t.id_viaje" in sql
+    assert "rs.id_silla = t.id_silla" in sql

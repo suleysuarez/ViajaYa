@@ -23,6 +23,7 @@ const indicatorsFixture = {
   vendidos: 5,
   cancelaciones: 1,
   ocupacion_porcentaje: '50.00',
+  tiquetes_vendidos: 6,
   capacidad_total: 80,
   asientos_ocupados: 40,
   ocupacion_por_viaje: [
@@ -34,6 +35,14 @@ const indicatorsFixture = {
   porcentaje_cancelaciones: '20.00',
   ingreso_promedio_por_viaje: '75000.00',
   demanda_por_ruta: [],
+  pareto_rutas: [
+    {
+      origen: 'Pamplona',
+      destino: 'Cucuta',
+      vendidos: 2,
+      acumulado: '100.00',
+    },
+  ],
   compras_creadas: 7,
   compras_pagadas: 3,
   conversion_compras: '42.86',

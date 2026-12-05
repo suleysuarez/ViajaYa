@@ -273,7 +273,7 @@ class CalidadDatosOut(BaseModel):
     )
     D4: int = Field(
         ge=0,
-        description="Tiquetes cancelados (reservas confirmadas anuladas).",
+        description="Tiquetes cancelados con reservas que siguen confirmadas.",
     )
     D5: int = Field(
         ge=0,
@@ -368,6 +368,15 @@ class EtapaPagoOut(BaseModel):
     cantidad: int = Field(ge=0)
 
 
+class ParetoRutaOut(BaseModel):
+    origen: str
+    destino: str
+    vendidos: int = Field(ge=0)
+    acumulado: Decimal = Field(
+        ge=0, le=100, max_digits=5, decimal_places=2,
+    )
+
+
 class IndicadoresOut(BaseModel):
     """Respuesta completa de indicadores del período (GET /venta/admin/indicadores).
 
@@ -417,6 +426,8 @@ class IndicadoresOut(BaseModel):
         description="Viajes con ocupación por debajo del umbral configurado.",
     )
 
+    tiquetes_vendidos: int = Field(ge=0)
+
     capacidad_total: int = Field(ge=0)
     asientos_ocupados: int = Field(ge=0)
     ocupacion_por_viaje: list[OcupacionViajeOut] = Field(
@@ -432,6 +443,10 @@ class IndicadoresOut(BaseModel):
     )
 
     # Desgloses.
+    pareto_rutas: list[ParetoRutaOut] = Field(
+        default_factory=list,
+    )
+
     compras_creadas: int = Field(ge=0)
     compras_pagadas: int = Field(ge=0)
     conversion_compras: Decimal = Field(

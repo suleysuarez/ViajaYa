@@ -229,7 +229,7 @@ def indicadores_avanzados(
     ventas_brutas = repo.ventas_brutas_periodo(
         db, desde, hasta, id_ruta, id_bus, id_conductor
     ) or Decimal(0)
-    cancelaciones_periodo = repo.cancelaciones_periodo(db, desde, hasta)
+    cancelaciones_periodo = repo.cancelaciones_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
     reembolsos = cancelaciones_periodo.get("reembolsos") or Decimal(0)
     ingresos_netos = ventas_brutas - reembolsos
     viajes_con_ventas = (
@@ -243,7 +243,11 @@ def indicadores_avanzados(
     # Demanda y ocupación.
     demanda = repo.demanda_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
     vendidos = sum(r["vendidos"] for r in demanda)
-    ocup = repo.ocupacion_periodo(db, desde, hasta)
+
+    tiquetes_vendidos = repo.tiquetes_vendidos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+    ocup = repo.ocupacion_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
     capacidad_total = sum(x["capacidad"] for x in ocup)
     ocupadas_total = sum(x["ocupadas"] for x in ocup)
     ocupacion_porcentaje = (
@@ -258,7 +262,8 @@ def indicadores_avanzados(
     # Cancelaciones.
     cancelaciones_count = cancelaciones_periodo.get("cancelaciones") or 0
     porcentaje_cancelaciones = (
-        Decimal(100) * cancelaciones_count / vendidos if vendidos else Decimal(0)
+        Decimal(100) * cancelaciones_count / tiquetes_vendidos
+        if tiquetes_vendidos else Decimal(0)
     )
 
     # Desgloses.
@@ -271,7 +276,7 @@ def indicadores_avanzados(
             "ingresos_netos": r.get("ingresos_netos", Decimal(0)),
             "vendidos": r.get("vendidos", 0),
         }
-        for r in repo.desglose_ventas_por_ruta(db, desde, hasta, id_bus, id_conductor)
+        for r in repo.desglose_ventas_por_ruta(db, desde, hasta, id_bus, id_conductor, id_ruta)
     ]
 
     desglose_temporal = []
@@ -359,7 +364,36 @@ def indicadores_avanzados(
         {"etapa": "Compras pagadas", "cantidad": pagadas},
     ]
 
+    pareto_rutas = []
+    acumulado = 0
+
+    rutas_ordenadas = sorted(
+        demanda,
+        key=lambda r: (
+            -r["vendidos"],
+            r.get("origen", ""),
+            r.get("destino", ""),
+        ),
+    )
+
+    if vendidos > 0:
+        for ruta in rutas_ordenadas[:10]:
+            acumulado += ruta["vendidos"]
+
+            porcentaje = (
+                Decimal(100) * acumulado / vendidos
+            ).quantize(Decimal("0.01"))
+
+            pareto_rutas.append({
+                "origen": ruta.get("origen", ""),
+                "destino": ruta.get("destino", ""),
+                "vendidos": ruta["vendidos"],
+                "acumulado": porcentaje,
+            })
+
     return IndicadoresOut(
+        pareto_rutas=pareto_rutas,
+        tiquetes_vendidos=tiquetes_vendidos,
         compras_creadas=creadas,
         compras_pagadas=pagadas,
         conversion_compras=conversion,

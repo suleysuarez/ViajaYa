@@ -78,9 +78,6 @@ describe('A1 - Filtros avanzados', () => {
     await openFilters()
 
     for (const label of [
-      'Ruta',
-      'Bus',
-      'Conductor',
       'Estado del viaje',
       'Estado de compra',
     ]) {
@@ -127,7 +124,9 @@ describe('A1 - Filtros avanzados', () => {
       name: /Aplicar filtros/i,
     }))
 
-    expect(onApply).toHaveBeenCalledWith('semana')
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({ agrupacion: 'semana' })
+    )
   })
 
   it('deshabilita aplicar mientras se cargan indicadores', () => {
@@ -157,4 +156,41 @@ describe('A1 - Filtros avanzados', () => {
 
     expect(screen.queryByLabelText('Ruta')).not.toBeInTheDocument()
   })
+})
+
+
+
+it('aplica los filtros de ruta bus y conductor', async () => {
+  const onApply = await openFilters()
+
+  for (const label of ['Ruta', 'Bus', 'Conductor']) {
+    const select = screen.getByLabelText(label)
+    expect(select).toBeEnabled()
+    fireEvent.change(select, { target: { value: '1' } })
+  }
+
+  fireEvent.click(screen.getByRole('button', {
+    name: /Aplicar filtros/i,
+  }))
+
+  expect(onApply).toHaveBeenCalledWith(
+    expect.objectContaining({
+      id_ruta: '1',
+      id_bus: '1',
+      id_conductor: '1',
+    })
+  )
+
+  fireEvent.click(screen.getByRole('button', {
+    name: /Limpiar filtros/i,
+  }))
+
+  expect(onApply).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      id_ruta: '',
+      id_bus: '',
+      id_conductor: '',
+      agrupacion: 'dia',
+    })
+  )
 })

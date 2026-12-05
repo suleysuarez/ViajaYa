@@ -63,9 +63,17 @@ export type IndicatorPaymentStage = {
   cantidad: number
 }
 
+export type IndicatorParetoRoute = {
+  origen: string
+  destino: string
+  vendidos: number
+  acumulado: IndicatorDecimal
+}
+
 export type AdminIndicators = IndicatorAmounts & {
   ingreso_promedio_por_viaje: IndicatorDecimal
   ocupacion_porcentaje: IndicatorDecimal
+  tiquetes_vendidos: number
   capacidad_total: number
   asientos_ocupados: number
   ocupacion_por_viaje: IndicatorTrip[]
@@ -74,6 +82,7 @@ export type AdminIndicators = IndicatorAmounts & {
   cancelaciones: number
   porcentaje_cancelaciones: IndicatorDecimal
   demanda_por_ruta: IndicatorRoute[]
+  pareto_rutas: IndicatorParetoRoute[]
   demanda_horaria: IndicatorHourlyDemand[]
   distribucion_reembolsos: IndicatorRefund[]
   compras_creadas: number

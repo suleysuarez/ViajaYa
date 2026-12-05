@@ -1,8 +1,8 @@
 import { IndicadoresViajes } from './IndicadoresViajes'
-import type { AdminIndicators, IndicatorGrouping } from '../utils/adminIndicators'
+import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
-import { IndicadoresFiltros } from './IndicadoresFiltros'
+import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
 import type { Token } from '../services/api'
 import { IndicadoresAlertas } from './IndicadoresAlertas'
 import { IndicadoresGraficas } from './IndicadoresGraficas'
@@ -157,7 +157,7 @@ const primary = [
     tone: 'blue',
   },
   {
-    key: 'vendidos',
+    key: 'tiquetes_vendidos',
     label: 'Tiquetes vendidos',
     icon: Ticket,
     format: 'number',
@@ -169,6 +169,13 @@ const primary = [
     icon: Undo2,
     format: 'money',
     tone: 'neutral',
+  },
+  {
+    key: 'conversion_compras',
+    label: 'Conversión de compras',
+    icon: Percent,
+    format: 'percent',
+    tone: 'blue',
   },
   {
     key: 'cancelaciones',
@@ -260,11 +267,24 @@ function MetricCard({
 
   const value = num(metrics[item.key])
 
+  const notApplicable =
+    (item.key === 'porcentaje_cancelaciones' &&
+      metrics.tiquetes_vendidos === 0) ||
+    (item.key === 'conversion_compras' &&
+      metrics.compras_creadas === 0) ||
+    (item.key === 'ocupacion_porcentaje' &&
+      metrics.capacidad_total === 0)
+
   const display =
-    item.format === 'money'
-      ? money(value)
-      : count(value) +
-        (item.format === 'percent' ? ' %' : '')
+    notApplicable
+      ? 'No aplica'
+      : item.format === 'money'
+        ? money(value)
+        : item.format === 'percent'
+          ? value.toLocaleString('es-CO', {
+              maximumFractionDigits: 2,
+            }) + ' %'
+          : count(value)
 
   return (
 
@@ -309,8 +329,8 @@ type DashboardProps = {
 
   setFrom: (value: string) => void
   setUntil: (value: string) => void
-  grouping: IndicatorGrouping
-  setGrouping: (value: IndicatorGrouping) => void
+  indicatorFilters: IndicatorFilters
+  setIndicatorFilters: (value: IndicatorFilters) => void
 
   busy: boolean
   error: string
@@ -329,8 +349,8 @@ export function AdminDashboard({
   until,
   setFrom,
   setUntil,
-  grouping,
-  setGrouping,
+  indicatorFilters,
+  setIndicatorFilters,
   busy,
   error,
   refresh,
@@ -546,8 +566,8 @@ export function AdminDashboard({
 
       <IndicadoresFiltros
         token={token}
-        grouping={grouping}
-        onApply={setGrouping}
+        applied={indicatorFilters}
+        onApply={setIndicatorFilters}
         busy={busy}
       />
 
@@ -622,15 +642,12 @@ function DashboardContent({
   const occupied = metrics.asientos_ocupados
   const free = Math.max(0, total - occupied)
 
-  const routes = metrics.demanda_por_ruta.map(route => {
-    const [origen, ...rest] = route.nombre.split(' - ')
-
-    return {
-      origen,
-      destino: rest.join(' - '),
-      vendidos: route.vendidos,
-    }
-  })
+  const routes = metrics.pareto_rutas.map(route => ({
+    origen: route.origen,
+    destino: route.destino,
+    vendidos: route.vendidos,
+    acumulado: Number(route.acumulado),
+  }))
 
   return (
 

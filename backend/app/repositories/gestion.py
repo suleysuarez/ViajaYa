@@ -202,12 +202,15 @@ def ventas_brutas_periodo(
         SELECT coalesce(sum(t.valor), 0) AS ventas_brutas
         FROM tiquete t
         JOIN compra c ON c.id_compra = t.id_compra
-        JOIN pago p ON p.id_compra = c.id_compra
         JOIN viaje v ON v.id_viaje = t.id_viaje
         WHERE t.estado IN ('ACTIVO', 'CANCELADO')
           AND c.estado = 'PAGADA'
-          AND p.estado = 'APROBADO'
-          AND p.fecha::date BETWEEN :d AND :h{where}
+          AND EXISTS (
+              SELECT 1 FROM pago p
+              WHERE p.id_compra = c.id_compra
+                AND p.estado = 'APROBADO'
+                AND p.fecha::date BETWEEN :d AND :h
+          ){where}
         """,
         d=desde,
         h=hasta,
@@ -305,13 +308,31 @@ def actualizar_despacho(db: Connection, id: int, estado: str, anterior: str) -> 
     )
 
 
-def cancelaciones_periodo(db: Connection, desde: date, hasta: date) -> dict:
+def cancelaciones_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> dict:
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
     return primero(
         db,
-        "SELECT count(*) AS cancelaciones,coalesce(sum(monto_reembolso),0) AS reembolsos "
-        "FROM cancelacion WHERE fecha_cancelacion::date BETWEEN :d AND :h",
+        f"""
+        SELECT count(*) AS cancelaciones,
+               coalesce(sum(x.monto_reembolso), 0) AS reembolsos
+        FROM cancelacion x
+        JOIN tiquete t ON t.id_tiquete = x.id_tiquete
+        JOIN viaje v ON v.id_viaje = t.id_viaje
+        WHERE x.fecha_cancelacion::date BETWEEN :d AND :h{where}
+        """,
         d=desde,
         h=hasta,
+        **params,
     )
 
 
@@ -351,23 +372,44 @@ def demanda_periodo(
     )
 
 
-def ocupacion_periodo(db: Connection, desde: date, hasta: date) -> list[dict]:
+def ocupacion_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> list[dict]:
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
     return filas(
         db,
-        """SELECT v.id_viaje,b.capacidad,count(t.id_tiquete) AS ocupadas,
-        v.estado='PROGRAMADO' AND v.fecha_salida+v.hora_salida
-            BETWEEN timezone('America/Bogota',now())
-        AND timezone('America/Bogota',now())+interval '1 day' AS proximo
+        f"""
+        SELECT v.id_viaje, b.capacidad,
+               count(t.id_tiquete) AS ocupadas,
+               v.estado='PROGRAMADO'
+               AND v.fecha_salida+v.hora_salida
+               BETWEEN timezone('America/Bogota',now())
+               AND timezone('America/Bogota',now())
+                   + interval '1 day' AS proximo
         FROM viaje v JOIN bus b USING(id_bus)
-        LEFT JOIN tiquete t ON t.id_viaje=v.id_viaje AND t.estado='ACTIVO'
-        WHERE v.estado<>'CANCELADO' AND v.fecha_salida BETWEEN :d AND :h
-        GROUP BY v.id_viaje,b.capacidad""",
+        LEFT JOIN tiquete t
+          ON t.id_viaje=v.id_viaje
+          AND t.estado='ACTIVO'
+        WHERE v.estado<>'CANCELADO'
+          AND v.fecha_salida BETWEEN :d AND :h{where}
+        GROUP BY v.id_viaje, b.capacidad
+        """,
         d=desde,
         h=hasta,
+        **params,
     )
 
 
 # Reglas de calidad de datos D1-D6 (tarea A1).
+
 
 
 def d1_compras_pendientes_con_pago_aprobado(db: Connection) -> int:
@@ -412,11 +454,24 @@ def d3_tiquetes_duplicados_por_viaje_y_silla(db: Connection) -> int:
     )["d3"]
 
 
-def d4_reservas_confirmadas_de_tiquetes_cancelados(db: Connection) -> int:
-    """Tiquetes en estado CANCELADO (reservas confirmadas anuladas)."""
+def d4_reservas_confirmadas_de_tiquetes_cancelados(
+    db: Connection,
+) -> int:
     return primero(
         db,
-        "SELECT count(*) AS d4 FROM tiquete WHERE estado = 'CANCELADO'",
+        """
+        SELECT count(*) AS d4
+        FROM tiquete t
+        WHERE t.estado = 'CANCELADO'
+          AND EXISTS (
+              SELECT 1
+              FROM reserva_silla rs
+              WHERE rs.id_compra = t.id_compra
+                AND rs.id_viaje = t.id_viaje
+                AND rs.id_silla = t.id_silla
+                AND rs.estado = 'CONFIRMADA'
+          )
+        """,
     )["d4"]
 
 
@@ -502,17 +557,12 @@ def desglose_ventas_por_ruta(
     hasta: date,
     id_bus: int | None = None,
     id_conductor: int | None = None,
+    id_ruta: int | None = None,
 ) -> list[dict]:
     """Ventas brutas, reembolsos e ingresos netos agrupados por ruta."""
-    condiciones = []
-    params: dict = {}
-    if id_bus is not None:
-        condiciones.append("v.id_bus = :id_bus")
-        params["id_bus"] = id_bus
-    if id_conductor is not None:
-        condiciones.append("v.id_conductor = :id_conductor")
-        params["id_conductor"] = id_conductor
-    where = " AND " + " AND ".join(condiciones) if condiciones else ""
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
     return filas(
         db,
         f"""
@@ -956,3 +1006,39 @@ def embudo_pagos_periodo(
         h=hasta,
         **params,
     )
+
+
+
+def tiquetes_vendidos_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> int:
+    """Tiquetes vendidos, incluyendo cancelaciones posteriores."""
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
+    return primero(
+        db,
+        f"""
+        SELECT count(DISTINCT t.id_tiquete) AS total
+        FROM tiquete t
+        JOIN compra c ON c.id_compra = t.id_compra
+        JOIN viaje v ON v.id_viaje = t.id_viaje
+        WHERE t.estado IN ('ACTIVO', 'CANCELADO')
+          AND c.estado = 'PAGADA'
+          AND EXISTS (
+              SELECT 1 FROM pago p
+              WHERE p.id_compra = c.id_compra
+                AND p.estado = 'APROBADO'
+                AND p.fecha::date BETWEEN :d AND :h
+          ){where}
+        """,
+        d=desde,
+        h=hasta,
+        **params,
+    )["total"]

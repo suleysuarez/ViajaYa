@@ -1,3 +1,4 @@
+import type { IndicatorFilters } from './IndicadoresFiltros'
 import {
   useState,
   forwardRef,
@@ -35,7 +36,7 @@ import { apiRequest, ApiError, type Token } from '../services/api'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
 import { PAGE_SIZE } from '../utils/pagination'
-import { indicatorsPath, type AdminIndicators, type IndicatorGrouping } from '../utils/adminIndicators'
+import { indicatorsPath, type AdminIndicators } from '../utils/adminIndicators'
 import { validateAdminForm, type FieldErrors } from '../utils/adminValidation'
 
 import {
@@ -297,7 +298,15 @@ export function Gestion({ token }: { token: Token }) {
 
   const [from, F] = useState(day())
   const [until, U] = useState(day())
-  const [grouping, setGrouping] = useState<IndicatorGrouping>('dia')
+  const [indicatorFilters, setIndicatorFilters] =
+    useState<IndicatorFilters>({
+      id_ruta: '',
+      id_bus: '',
+      id_conductor: '',
+      estado_viaje: '',
+      estado_compra: '',
+      agrupacion: 'dia',
+    })
 
   const [catalogs, C] = useState<Record<string, Row[]>>({})
 
@@ -348,7 +357,10 @@ export function Gestion({ token }: { token: Token }) {
           indicatorsPath({
             desde: from,
             hasta: until,
-            agrupacion: grouping,
+            agrupacion: indicatorFilters.agrupacion,
+            id_ruta: indicatorFilters.id_ruta,
+            id_bus: indicatorFilters.id_bus,
+            id_conductor: indicatorFilters.id_conductor,
           }),
           token,
         )
@@ -447,7 +459,7 @@ export function Gestion({ token }: { token: Token }) {
     return () => {
       active = false
     }
-  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, search, statusFilter, grouping])
+  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, search, statusFilter, indicatorFilters])
 
   /* =========================================
      GUARDAR CAMBIOS
@@ -979,8 +991,8 @@ export function Gestion({ token }: { token: Token }) {
             until={until}
             setFrom={F}
             setUntil={U}
-            grouping={grouping}
-            setGrouping={setGrouping}
+            indicatorFilters={indicatorFilters}
+            setIndicatorFilters={setIndicatorFilters}
             busy={busy}
             error={error}
             refresh={() => V((n) => n + 1)}
