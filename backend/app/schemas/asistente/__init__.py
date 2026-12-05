@@ -1,4 +1,8 @@
-"""Esquemas de transferencia del asistente."""
+"""Esquemas de transferencia del asistente.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
 
 from app.schemas.asistente.chat import ChatRequest as ChatRequest
 from app.schemas.asistente.chat import MensajeEfimero as MensajeEfimero
