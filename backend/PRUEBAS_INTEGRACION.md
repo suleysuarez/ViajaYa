@@ -33,7 +33,8 @@ Implementar una infraestructura reutilizable de pruebas de integración con Post
 - `tests/integration/test_asistente_cupo.py`: pruebas de cupo concurrente del asistente.
 - `tests/integration/test_asistente_uso.py`: pruebas de purga de uso del asistente.
 - `tests/integration/test_aislamiento.py`: pruebas de aislamiento entre conexiones.
-- `requirements-test.txt`: dependencias adicionales de pruebas.
+- `requirements-dev.txt`: dependencias de desarrollo y pruebas.
+- `requirements-test.txt`: archivo de compatibilidad con las instrucciones anteriores.
 - `pyproject.toml`: registro del marcador integration.
 - `.github/workflows/ci.yml`: automatización de pruebas con PostgreSQL.
 
@@ -66,7 +67,8 @@ Desde la carpeta backend, activar el entorno virtual:
 Instalar dependencias:
 
 ```powershell
-python -m pip install -r requirements.txt -r requirements-test.txt
+python -m pip install -r requirements-dev.txt
+python -m pip check
 ```
 
 Configurar las variables de entorno exclusivamente para la sesión de pruebas:
@@ -164,7 +166,7 @@ python -m coverage report --include="*/cancelacion_service.py" --fail-under=71
 Validación estática:
 
 ```powershell
-python -m ruff check tests/integration
+python -m ruff check app tests scripts alembic
 ```
 
 ## 8. Resultados locales
@@ -207,10 +209,10 @@ El workflow de GitHub Actions está configurado para:
 
 1. Iniciar PostgreSQL 16.
 2. Verificar su disponibilidad.
-3. Instalar las dependencias.
+3. Instalar las dependencias mediante requirements-dev.txt.
 4. Aplicar las migraciones.
-5. Ejecutar las pruebas existentes.
-6. Validar el código de integración con Ruff.
+5. Validar todo el backend con Ruff.
+6. Ejecutar las pruebas unitarias.
 7. Ejecutar las pruebas de integración.
 8. Comprobar la cobertura conjunta e individual.
 

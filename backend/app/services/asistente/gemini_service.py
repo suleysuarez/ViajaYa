@@ -14,7 +14,8 @@ from google.genai import errors as genai_errors
 from google.genai import types
 from sqlalchemy.engine import Connection
 
-from app.core.config import Settings, settings as app_settings
+from app.core.config import Settings
+from app.core.config import settings as app_settings
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.tool_runner import execute
 from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
@@ -330,9 +331,13 @@ class GeminiService:
             raise GeminiError(504, "El proveedor de IA tardó demasiado.") from exc
         except genai_errors.APIError as exc:
             if exc.code == 429:
-                raise GeminiError(503, "El proveedor de IA agotó su cuota. Intenta más tarde.") from exc
+                raise GeminiError(
+                    503, "El proveedor de IA agotó su cuota. Intenta más tarde."
+                ) from exc
             if exc.code in (400, 401, 403, 404):
-                raise GeminiError(int(exc.code), "La configuración del proveedor de IA no es válida.") from exc
+                raise GeminiError(
+                    int(exc.code), "La configuración del proveedor de IA no es válida."
+                ) from exc
             raise GeminiError(502, "El proveedor de IA no está disponible.") from exc
         except GeminiError:
             raise

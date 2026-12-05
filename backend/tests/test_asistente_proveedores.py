@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services.asistente.gemini_service import GeminiError
 from app.services.asistente import provider_manager
+from app.services.asistente.gemini_service import GeminiError
 
 
 def _settings(**overrides):

@@ -202,8 +202,14 @@ ni de carga de datos de desarrollo.
 HTTPS y el despliegue público requieren configuración
 adicional en la plataforma de alojamiento.
 
-Las dependencias de desarrollo presentes en
-requirements.txt serán revisadas durante B8.
+Durante B8 se separaron las dependencias de producción y desarrollo.
+El Dockerfile de producción instala exclusivamente requirements.txt,
+mientras que el Dockerfile de desarrollo utiliza requirements-dev.txt.
+
+Pytest, Pytest-cov y Ruff quedan excluidos de producción.
+HTTPX se conserva por su uso en la autenticación con Clerk.
+
+Consulta la [documentación técnica de B8](docs/b8-dependencies-ci.md).
 
 La automatización del despliegue y las migraciones
 corresponde a M11.

@@ -159,7 +159,10 @@ class GroqService:
                             argumentos = json.loads(llamada.function.arguments or "{}")
                             resultado = execute(nombre, argumentos, db, id_usuario)
                         except (TypeError, ValueError):
-                            resultado = {"ok": False, "error": "Argumentos de herramienta inválidos."}
+                            resultado = {
+                                "ok": False,
+                                "error": "Argumentos de herramienta inválidos.",
+                            }
                     serializado = json.dumps(resultado, ensure_ascii=False, default=str)
                     if len(serializado) > MAX_RESULTADO_HERRAMIENTA:
                         resultado = {
@@ -186,9 +189,13 @@ class GroqService:
             raise GeminiError(504, "El proveedor de IA tardó demasiado.") from exc
         except APIStatusError as exc:
             if exc.status_code in (400, 401, 403, 404):
-                raise GeminiError(exc.status_code, "La configuración del proveedor de IA no es válida.") from exc
+                raise GeminiError(
+                    exc.status_code, "La configuración del proveedor de IA no es válida."
+                ) from exc
             raise GeminiError(502, "El proveedor de IA no está disponible.") from exc
         except APIConnectionError as exc:
             raise GeminiError(502, "No se pudo contactar con el proveedor de IA.") from exc
         except Exception as exc:
-            raise GeminiError(502, "No se pudo completar la respuesta con el proveedor de respaldo.") from exc
+            raise GeminiError(
+                502, "No se pudo completar la respuesta con el proveedor de respaldo."
+            ) from exc
