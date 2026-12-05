@@ -230,3 +230,28 @@ describe('M4 - Conflicto de correo', () => {
     )).not.toBeInTheDocument()
   })
 })
+
+
+describe('Estados de error de autenticacion', () => {
+  it.each([
+    [401, /ha vencido/],
+    [403, /No tienes permisos/],
+    [429, /Demasiados intentos/],
+  ] as const)(
+    'presenta el mensaje correspondiente a HTTP %s',
+    async (status, message) => {
+      const { ApiError } = await import('../services/api')
+
+      mocks.apiRequest.mockRejectedValue(
+        new ApiError('Error de autenticacion', status)
+      )
+
+      await renderAccess()
+
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      expect(screen.queryByText('admin')).not.toBeInTheDocument()
+      expect(screen.queryByText('cliente')).not.toBeInTheDocument()
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    }
+  )
+})
