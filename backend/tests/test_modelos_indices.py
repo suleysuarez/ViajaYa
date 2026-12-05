@@ -1,4 +1,8 @@
-"""Verifica que los modelos SQLAlchemy declaren los índices de las migraciones."""
+"""Verifica que los modelos SQLAlchemy declaren los índices de las migraciones.
+
+Autor: Suley.
+Tarea: Índices para control de tokens del asistente.
+"""
 
 from sqlalchemy.dialects import postgresql
 
@@ -22,6 +26,11 @@ INDICES_ESPERADOS = {
     },
     ("uso_asistente", "ix_uso_asistente_tipo_fecha"): {
         "columnas": ["tipo", "fecha_hora"],
+        "unique": False,
+        "where": None,
+    },
+    ("uso_asistente", "ix_uso_asistente_tokens_fecha"): {
+        "columnas": ["fecha_hora", "tipo"],
         "unique": False,
         "where": None,
     },
@@ -105,7 +114,7 @@ INDICES_ESPERADOS = {
 
 
 def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
-    """Verifica los 19 índices definidos en las migraciones."""
+    """Verifica los 20 índices definidos en las migraciones."""
     dialecto_pg = postgresql.dialect()
 
     indices_actuales = {

@@ -1,3 +1,9 @@
+"""Punto de entrada FastAPI y tareas programadas de ViajaYa.
+
+Autor: Suley.
+Tarea: Retención del historial del asistente.
+"""
+
 from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -11,7 +17,7 @@ from app.core.database import motor
 from app.core.exceptions import error_controlado, error_integridad, error_validacion
 from app.core.security_headers import error_interno_seguro, security_headers
 from app.core.tiempo import ahora
-from app.repositories.asistente import uso_repo
+from app.repositories.asistente import conversacion_repo, uso_repo
 from app.repositories.venta.operaciones import expirar
 from app.routers.acceso import router as acceso_router
 from app.routers.asistente import router as asistente_router
@@ -32,6 +38,15 @@ def limpiar_uso_asistente() -> None:
         uso_repo.limpiar_antiguos(db, ahora(), horas=24)
 
 
+def limpiar_conversaciones_asistente() -> None:
+    """Elimina conversaciones sin actividad según la retención configurada."""
+    from datetime import timedelta
+
+    corte = ahora() - timedelta(days=settings.asistente_retencion_dias)
+    with motor().begin() as db:
+        conversacion_repo.limpiar_inactivas(db, corte)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     scheduler = BackgroundScheduler(timezone="America/Bogota")
@@ -48,6 +63,13 @@ async def lifespan(app: FastAPI):
             "cron",
             hour=3,
             minute=0,
+            max_instances=1,
+        )
+        scheduler.add_job(
+            limpiar_conversaciones_asistente,
+            "cron",
+            hour=3,
+            minute=15,
             max_instances=1,
         )
         scheduler.start()

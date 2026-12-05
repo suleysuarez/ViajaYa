@@ -1,4 +1,8 @@
-"""Servicio de conversaciones: propiedad, contexto y cupo."""
+"""Servicio de conversaciones: propiedad, contexto y cupo.
+
+Autor: Suley.
+Tarea: Historial de chats del asistente.
+"""
 
 from unittest.mock import Mock
 
@@ -240,3 +244,29 @@ def test_crear_conversacion_bajo_el_limite(monkeypatch) -> None:
     assert servicio.crear("nueva") == {"id_conversacion": 11}
     contar.assert_called_once_with(servicio.db, 5)
     crear.assert_called_once_with(servicio.db, 5, "nueva")
+
+
+
+def test_listar_conversaciones_respeta_paginacion(monkeypatch) -> None:
+    listar = Mock(return_value=[{"id_conversacion": 4}])
+    monkeypatch.setattr(conversacion_repo, "listar", listar)
+    servicio = conversation_service.ConversationService(Mock(), 12)
+
+    assert servicio.listar(10, 20) == [{"id_conversacion": 4}]
+    listar.assert_called_once_with(servicio.db, 12, 10, 20)
+
+
+def test_eliminar_todas_solo_usuario_autenticado(monkeypatch) -> None:
+    eliminar = Mock(return_value=3)
+    monkeypatch.setattr(conversacion_repo, "eliminar_todas", eliminar)
+    servicio = conversation_service.ConversationService(Mock(), 12)
+
+    assert servicio.eliminar_todas() == 3
+    eliminar.assert_called_once_with(servicio.db, 12)
+
+
+def test_visitante_no_puede_crear_historial_persistente() -> None:
+    servicio = conversation_service.ConversationService(Mock(), None)
+    with pytest.raises(HTTPException) as exc:
+        servicio.preparar("hola", None)
+    assert exc.value.status_code == 401

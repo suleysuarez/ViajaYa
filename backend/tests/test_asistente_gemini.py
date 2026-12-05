@@ -1,7 +1,12 @@
-"""Orquestación de Gemini sin llamar a la API real."""
+"""Orquestación de Gemini sin llamar a la API real.
+
+Autor: Suley.
+Tarea: Control de tokens y privacidad del asistente.
+"""
 
 import asyncio
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from google.genai import errors as genai_errors
@@ -78,7 +83,7 @@ def test_stream_emite_texto_y_fin() -> None:
 
     eventos = recolectar(servicio)
 
-    assert [e["tipo"] for e in eventos] == ["token", "token", "fin"]
+    assert [e["tipo"] for e in eventos] == ["token", "token", "uso", "fin"]
     assert eventos[-1]["respuesta"] == "Hola viajero"
 
 
@@ -92,7 +97,9 @@ def test_stream_ejecuta_herramientas_permitidas(monkeypatch) -> None:
         settings=Settings(gemini_api_key="clave-de-prueba"),
         client=cliente_falso(
             [
-                FlujoFalso([lote_llamada("get_my_trips", {})]),
+                FlujoFalso([
+                    lote_llamada("search_routes", {"origen": "Bogotá", "destino": "Cali"})
+                ]),
                 FlujoFalso([lote_texto("No tienes viajes.")]),
             ]
         ),
@@ -100,9 +107,9 @@ def test_stream_ejecuta_herramientas_permitidas(monkeypatch) -> None:
 
     eventos = recolectar(servicio)
 
-    assert [e["tipo"] for e in eventos] == ["herramienta", "token", "fin"]
-    assert eventos[0]["nombre"] == "get_my_trips"
-    assert eventos[0]["estado"] == "ok"
+    assert [e["tipo"] for e in eventos] == ["uso", "herramienta", "token", "uso", "fin"]
+    assert eventos[1]["nombre"] == "search_routes"
+    assert eventos[1]["estado"] == "ok"
 
 
 def test_cuota_agotada_se_traduce_a_503() -> None:
@@ -128,7 +135,7 @@ def test_demasiadas_rondas_de_herramientas(monkeypatch) -> None:
         lambda nombre, args, db, usuario: {"ok": True, "datos": []},
     )
     flujos = [
-        FlujoFalso([lote_llamada("get_my_trips", {})])
+        FlujoFalso([lote_llamada("search_routes", {"origen": "Bogotá", "destino": "Cali"})])
         for _ in range(gemini_service.MAX_RONDAS_HERRAMIENTAS)
     ]
     servicio = GeminiService(
@@ -140,3 +147,77 @@ def test_demasiadas_rondas_de_herramientas(monkeypatch) -> None:
         recolectar(servicio)
 
     assert exc.value.status_code == 502
+
+
+
+def test_configuracion_gemini_excluye_herramientas_personales() -> None:
+    servicio = GeminiService(settings=Settings(gemini_api_key="clave"), client=object())
+    config = servicio._config(id_usuario=10)
+    nombres = {
+        declaracion.name
+        for herramienta in config.tools
+        for declaracion in herramienta.function_declarations
+    }
+    assert nombres == {"search_routes", "get_cancellation_policy", "get_payment_methods"}
+    assert config.max_output_tokens == 600
+
+
+def test_recorte_contexto_preserva_mensaje_actual_y_limita_historial() -> None:
+    configuracion = Settings(
+        gemini_api_key="clave",
+        asistente_max_tokens_entrada_publico=350,
+    )
+    servicio = GeminiService(settings=configuracion, client=object())
+    historial = [
+        {"role": "user", "parts": [{"text": "ANTIGUO " * 300}]},
+        {"role": "model", "parts": [{"text": "RESPUESTA " * 300}]},
+        {"role": "user", "parts": [{"text": "PREGUNTA ACTUAL"}]},
+    ]
+    contenidos, estimados = servicio._limitar_contenidos(historial, None)
+    assert contenidos[-1]["parts"][0]["text"] == "PREGUNTA ACTUAL"
+    assert estimados <= 350
+
+
+
+def test_registra_tokens_reales_del_sdk() -> None:
+    chunk = lote_texto("respuesta")
+    chunk.usage_metadata = SimpleNamespace(
+        prompt_token_count=123,
+        candidates_token_count=17,
+    )
+    servicio = GeminiService(
+        settings=Settings(gemini_api_key="clave"),
+        client=cliente_falso([FlujoFalso([chunk])]),
+    )
+
+    eventos = recolectar(servicio)
+    uso = next(evento for evento in eventos if evento["tipo"] == "uso")
+
+    assert uso == {"tipo": "uso", "tokens_entrada": 123, "tokens_salida": 17}
+
+
+def test_configuracion_publica_respeta_tokens_de_salida() -> None:
+    servicio = GeminiService(settings=Settings(gemini_api_key="clave"), client=object())
+    assert servicio._config(id_usuario=None).max_output_tokens == 400
+
+
+
+def test_herramienta_personal_no_se_ejecuta_ni_se_envia_a_gemini(monkeypatch) -> None:
+    ejecutar = Mock()
+    monkeypatch.setattr(gemini_service, "execute", ejecutar)
+    servicio = GeminiService(
+        settings=Settings(gemini_api_key="clave"),
+        client=cliente_falso(
+            [
+                FlujoFalso([lote_llamada("get_my_trips", {})]),
+                FlujoFalso([lote_texto("Consulta tus viajes en la sección Mis viajes.")]),
+            ]
+        ),
+    )
+
+    eventos = recolectar(servicio)
+    herramienta = next(evento for evento in eventos if evento["tipo"] == "herramienta")
+
+    assert herramienta["nombre"] == "get_my_trips"
+    assert herramienta["estado"] == "error"
+    ejecutar.assert_not_called()

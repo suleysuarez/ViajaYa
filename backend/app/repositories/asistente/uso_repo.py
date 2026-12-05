@@ -1,8 +1,7 @@
-"""
-Módulo: uso_repo
-Autor: [pendiente]
-Descripción: Consultas y registros transaccionales de uso y límites del asistente en uso_asistente.
-Modificado por:
+"""Persistencia de contadores, presupuestos y consumo de tokens del asistente.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
 """
 
 from datetime import datetime, timedelta
@@ -22,15 +21,15 @@ def saldo(db: Connection, clave: str, limite: int) -> dict:
     """Consulta el saldo horario heredado para compatibilidad."""
     row = (
         db.execute(
-            text("""SELECT count(*) AS usadas,
-        greatest(0,ceil(extract(epoch FROM min(fecha_hora)+interval '1 hour'
-            - timezone('America/Bogota',now())))) AS espera
-        FROM uso_asistente WHERE clave=:clave AND rechazada=false
-        AND fecha_hora>timezone('America/Bogota',now())-interval '1 hour'"""),
+            text(
+                """SELECT count(*) AS usadas,
+                greatest(0,ceil(extract(epoch FROM min(fecha_hora)+interval '1 hour'
+                    - timezone('America/Bogota',now())))) AS espera
+                FROM uso_asistente WHERE clave=:clave AND rechazada=false
+                AND fecha_hora>timezone('America/Bogota',now())-interval '1 hour'"""
+            ),
             {"clave": clave},
-        )
-        .mappings()
-        .one()
+        ).mappings().one()
     )
     return {
         "usadas": row["usadas"],
@@ -41,16 +40,15 @@ def saldo(db: Connection, clave: str, limite: int) -> dict:
 
 
 def usadas_hoy(db: Connection, tipo: str | None = None) -> int:
-    """Cuenta las llamadas al modelo registradas en el día actual (America/Bogota)."""
+    """Cuenta las llamadas al modelo del día en America/Bogota."""
     actual = ahora()
-    inicio_dia = actual.replace(hour=0, minute=0, second=0, microsecond=0)
-    return contar_modelo_dia(db, inicio_dia, tipo)
+    inicio = actual.replace(hour=0, minute=0, second=0, microsecond=0)
+    return contar_modelo_dia(db, inicio, tipo)
 
 
 def bloquear_clave(db: Connection, clave: str) -> None:
     """Toma un bloqueo transaccional por clave en PostgreSQL para evitar carreras."""
-    dialecto = getattr(getattr(db, "dialect", None), "name", "")
-    if dialecto == "postgresql":
+    if getattr(getattr(db, "dialect", None), "name", "") == "postgresql":
         db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:clave))"), {"clave": clave})
 
 
@@ -63,21 +61,13 @@ def registrar_uso(
     modelo: str | None = None,
     rechazada: bool = False,
 ) -> int:
-    """Inserta un registro en uso_asistente y devuelve su id."""
+    """Inserta un registro de uso y devuelve su identificador."""
     res = db.execute(
         text(
-            """INSERT INTO uso_asistente(clave, tipo, fecha_hora, uso_modelo, modelo, rechazada)
-            VALUES (:c, :t, :f, :um, :m, :r)
-            RETURNING id"""
+            """INSERT INTO uso_asistente(clave,tipo,fecha_hora,uso_modelo,modelo,rechazada)
+            VALUES (:c,:t,:f,:um,:m,:r) RETURNING id"""
         ),
-        {
-            "c": clave,
-            "t": tipo,
-            "f": fecha_hora,
-            "um": uso_modelo,
-            "m": modelo,
-            "r": rechazada,
-        },
+        {"c": clave, "t": tipo, "f": fecha_hora, "um": uso_modelo, "m": modelo, "r": rechazada},
     )
     return int(res.scalar_one())
 
@@ -85,108 +75,127 @@ def registrar_uso(
 def actualizar_uso_modelo(db: Connection, id_registro: int, modelo: str | None) -> None:
     """Marca un registro aceptado como consumo efectivo del modelo."""
     db.execute(
-        text("UPDATE uso_asistente SET uso_modelo = true, modelo = :m WHERE id = :id"),
+        text("UPDATE uso_asistente SET uso_modelo=true,modelo=:m WHERE id=:id"),
         {"id": id_registro, "m": modelo},
     )
 
 
+def registrar_tokens(
+    db: Connection, id_registro: int, tokens_entrada: int, tokens_salida: int
+) -> None:
+    """Acumula tokens de cada ronda/reintento sin guardar contenido del prompt."""
+    db.execute(
+        text(
+            """UPDATE uso_asistente SET
+            tokens_entrada=tokens_entrada+:entrada,
+            tokens_salida=tokens_salida+:salida
+            WHERE id=:id"""
+        ),
+        {
+            "id": id_registro,
+            "entrada": max(0, int(tokens_entrada)),
+            "salida": max(0, int(tokens_salida)),
+        },
+    )
+
+
 def eliminar_registro(db: Connection, id_registro: int) -> None:
-    """Elimina un registro tentativo cuando la solicitud supera el límite."""
-    db.execute(text("DELETE FROM uso_asistente WHERE id = :id"), {"id": id_registro})
+    db.execute(text("DELETE FROM uso_asistente WHERE id=:id"), {"id": id_registro})
 
 
 def contar_ventana(db: Connection, clave: str, desde: datetime) -> dict:
-    """Cuenta consultas aceptadas de una clave desde una fecha dada y devuelve la más antigua."""
     row = (
         db.execute(
             text(
-                """SELECT count(*) AS usadas, min(fecha_hora) AS primera
-                FROM uso_asistente
-                WHERE clave = :clave AND rechazada = false AND fecha_hora > :desde"""
+                """SELECT count(*) AS usadas,min(fecha_hora) AS primera
+                FROM uso_asistente WHERE clave=:clave AND rechazada=false AND fecha_hora>:desde"""
             ),
             {"clave": clave, "desde": desde},
-        )
-        .mappings()
-        .one()
+        ).mappings().one()
     )
     return {"usadas": int(row["usadas"] or 0), "primera": row["primera"]}
 
 
 def contar_dia(db: Connection, clave: str, inicio_dia: datetime) -> int:
-    """Cuenta consultas aceptadas de una clave en el día calendario actual."""
-    row = (
-        db.execute(
-            text(
-                """SELECT count(*) AS usadas
-                FROM uso_asistente
-                WHERE clave = :clave AND rechazada = false AND fecha_hora >= :inicio"""
-            ),
-            {"clave": clave, "inicio": inicio_dia},
-        )
-        .mappings()
-        .one()
-    )
+    row = db.execute(
+        text(
+            """SELECT count(*) AS usadas FROM uso_asistente
+            WHERE clave=:clave AND rechazada=false AND fecha_hora>=:inicio"""
+        ),
+        {"clave": clave, "inicio": inicio_dia},
+    ).mappings().one()
     return int(row["usadas"] or 0)
 
 
 def contar_modelo_dia(db: Connection, inicio_dia: datetime, tipo: str | None = None) -> int:
-    """Cuenta llamadas al modelo aceptadas en el día actual (opcionalmente por tipo)."""
-    if tipo is None:
-        sql = """SELECT count(*) AS total
-        FROM uso_asistente
-        WHERE uso_modelo = true AND rechazada = false AND fecha_hora >= :inicio"""
-        params: dict[str, object] = {"inicio": inicio_dia}
-    else:
-        sql = """SELECT count(*) AS total
-        FROM uso_asistente
-        WHERE tipo = :tipo AND uso_modelo = true AND rechazada = false AND fecha_hora >= :inicio"""
-        params = {"tipo": tipo, "inicio": inicio_dia}
-    row = db.execute(text(sql), params).mappings().one()
+    condicion = "AND tipo=:tipo" if tipo is not None else ""
+    parametros: dict[str, object] = {"inicio": inicio_dia}
+    if tipo is not None:
+        parametros["tipo"] = tipo
+    row = db.execute(
+        text(
+            f"""SELECT count(*) AS total FROM uso_asistente
+            WHERE uso_modelo=true AND rechazada=false AND fecha_hora>=:inicio {condicion}"""
+        ),
+        parametros,
+    ).mappings().one()
+    return int(row["total"] or 0)
+
+
+def contar_tokens_dia(
+    db: Connection, inicio_dia: datetime, clave: str | None = None, tipo: str | None = None
+) -> int:
+    """Suma entrada y salida por solicitante, tipo o globalmente."""
+    condiciones = ["fecha_hora>=:inicio"]
+    parametros: dict[str, object] = {"inicio": inicio_dia}
+    if clave is not None:
+        condiciones.append("clave=:clave")
+        parametros["clave"] = clave
+    if tipo is not None:
+        condiciones.append("tipo=:tipo")
+        parametros["tipo"] = tipo
+    row = db.execute(
+        text(
+            "SELECT COALESCE(SUM(tokens_entrada+tokens_salida),0) AS total "
+            "FROM uso_asistente WHERE " + " AND ".join(condiciones)
+        ),
+        parametros,
+    ).mappings().one()
     return int(row["total"] or 0)
 
 
 def resumen_dia(db: Connection, inicio_dia: datetime) -> dict:
-    """Agrega el consumo diario para monitoreo sin exponer claves ni datos personales."""
-    row = (
-        db.execute(
-            text(
-                """SELECT
-                count(*) FILTER (WHERE tipo = 'PUBLICO' AND rechazada = false)
-                    AS consultas_publico,
-                count(*) FILTER (WHERE tipo = 'REGISTRADO' AND rechazada = false)
-                    AS consultas_registrado,
-                count(*) FILTER (WHERE tipo = 'PUBLICO' AND uso_modelo = true AND rechazada = false)
-                    AS modelo_publico,
-                count(*) FILTER (
-                    WHERE tipo = 'REGISTRADO' AND uso_modelo = true AND rechazada = false
-                ) AS modelo_registrado,
-                count(*) FILTER (WHERE rechazada = true AND tipo = 'PUBLICO')
-                    AS rechazadas_publico,
-                count(*) FILTER (WHERE rechazada = true AND tipo = 'REGISTRADO')
-                    AS rechazadas_registrado
-                FROM uso_asistente
-                WHERE fecha_hora >= :inicio"""
-            ),
-            {"inicio": inicio_dia},
-        )
-        .mappings()
-        .one()
-    )
-    return {
-        "consultas_publico": int(row["consultas_publico"] or 0),
-        "consultas_registrado": int(row["consultas_registrado"] or 0),
-        "modelo_publico": int(row["modelo_publico"] or 0),
-        "modelo_registrado": int(row["modelo_registrado"] or 0),
-        "rechazadas_publico": int(row["rechazadas_publico"] or 0),
-        "rechazadas_registrado": int(row["rechazadas_registrado"] or 0),
-    }
+    """Agrega consumo sin exponer claves, prompts ni datos personales."""
+    row = db.execute(
+        text(
+            """SELECT
+            count(*) FILTER (WHERE tipo='PUBLICO' AND rechazada=false) AS consultas_publico,
+            count(*) FILTER (WHERE tipo='REGISTRADO' AND rechazada=false) AS consultas_registrado,
+            count(*) FILTER (
+                WHERE tipo='PUBLICO' AND uso_modelo=true AND rechazada=false
+            ) AS modelo_publico,
+            count(*) FILTER (
+                WHERE tipo='REGISTRADO' AND uso_modelo=true AND rechazada=false
+            ) AS modelo_registrado,
+            count(*) FILTER (WHERE rechazada=true AND tipo='PUBLICO') AS rechazadas_publico,
+            count(*) FILTER (WHERE rechazada=true AND tipo='REGISTRADO') AS rechazadas_registrado,
+            COALESCE(
+                SUM(tokens_entrada+tokens_salida) FILTER (WHERE tipo='PUBLICO'),0
+            ) AS tokens_publico,
+            COALESCE(
+                SUM(tokens_entrada+tokens_salida) FILTER (WHERE tipo='REGISTRADO'),0
+            ) AS tokens_registrado
+            FROM uso_asistente WHERE fecha_hora>=:inicio"""
+        ),
+        {"inicio": inicio_dia},
+    ).mappings().one()
+    return {k: int(v or 0) for k, v in row.items()}
 
 
 def limpiar_antiguos(db: Connection, fecha_actual: datetime, horas: int = 24) -> int:
-    """Elimina registros de uso_asistente con más de `horas` de antigüedad."""
-    corte = fecha_actual - timedelta(hours=horas)
+    """Elimina registros de uso con más de las horas indicadas."""
     res = db.execute(
-        text("DELETE FROM uso_asistente WHERE fecha_hora < :corte"),
-        {"corte": corte},
+        text("DELETE FROM uso_asistente WHERE fecha_hora<:corte"),
+        {"corte": fecha_actual - timedelta(hours=horas)},
     )
     return int(res.rowcount or 0)

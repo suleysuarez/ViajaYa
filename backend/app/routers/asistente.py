@@ -1,9 +1,13 @@
-"""Asistente conversacional de ViajaYa: SSE, historial y herramientas de lectura."""
+"""Asistente de ViajaYa: consultas, privacidad, tokens e historial.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
 
 import json
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.engine import Connection
 
@@ -22,8 +26,14 @@ from app.schemas.asistente import (
 from app.services.acceso import auth_service
 from app.services.asistente import limites_service
 from app.services.asistente.conversation_service import ConversationService
-from app.services.asistente.gemini_service import GeminiError, GeminiService
+from app.services.asistente.gemini_service import (
+    GeminiError,
+    GeminiService,
+    estimar_tokens,
+)
+from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.rules_service import RulesService
+from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
 
 router = APIRouter(prefix="/asistente", tags=["asistente"])
 
@@ -32,6 +42,7 @@ CABECERAS_SSE = {
     "Connection": "keep-alive",
     "X-Accel-Buffering": "no",
 }
+AVISO_PRIVACIDAD = "No compartas datos personales con el asistente"
 
 
 def evento(nombre: str, datos: dict) -> str:
@@ -43,9 +54,7 @@ def servicio(db: Connection, user: dict) -> ConversationService:
 
 
 def _contexto_solicitante(
-    request: Request,
-    info: dict | None,
-    db: Connection,
+    request: Request, info: dict | None, db: Connection
 ) -> tuple[limites_service.Solicitante, int | None, ConversationService]:
     if info is not None:
         user = auth_service.obtener_o_crear_usuario(db, info)
@@ -58,13 +67,76 @@ def _contexto_solicitante(
     return solicitante, id_usuario, conversacion
 
 
+def _validar_mensaje(mensaje: str, registrado: bool) -> None:
+    limite = (
+        settings.asistente_max_caracteres_mensaje_registrado
+        if registrado
+        else settings.asistente_max_caracteres_mensaje_publico
+    )
+    if len(mensaje) > limite:
+        raise HTTPException(
+            422,
+            detail={
+                "codigo": "MENSAJE_DEMASIADO_LARGO",
+                "mensaje": f"El mensaje no puede superar {limite} caracteres.",
+            },
+        )
+
+
+def _historial_modelo(
+    data: ChatRequest, id_usuario: int | None, conversacion: ConversationService
+) -> tuple[int | None, list[dict]]:
+    if id_usuario is not None:
+        return conversacion.preparar(data.mensaje, data.conversacion_id)
+    limite = max(0, settings.asistente_max_historial_publico - 1)
+    anteriores = [
+        {"role": item.role, "parts": [{"text": item.texto}]}
+        for item in data.historial[-limite:]
+    ] if limite else []
+    anteriores.append({"role": "user", "parts": [{"text": data.mensaje}]})
+    return None, anteriores
+
+
+def _estimar_entrada(historial: list[dict], registrado: bool) -> int:
+    maximo = (
+        settings.asistente_max_tokens_entrada_registrado
+        if registrado
+        else settings.asistente_max_tokens_entrada_publico
+    )
+    maximo_salida = (
+        settings.asistente_max_tokens_salida_registrado
+        if registrado
+        else settings.asistente_max_tokens_salida_publico
+    )
+    herramientas = [
+        declaracion.model_dump(exclude_none=True)
+        for declaracion in FUNCTION_DECLARATIONS
+        if declaracion.name in PUBLIC_TOOL_NAMES
+    ]
+    texto = (
+        SYSTEM_PROMPT
+        + json.dumps(herramientas, ensure_ascii=False, default=str)
+        + json.dumps(historial, ensure_ascii=False)
+    )
+    return min(maximo, estimar_tokens(texto)) + maximo_salida
+
+
+def _registrar_tokens(
+    db: Connection, id_registro: int, evento_fin: dict
+) -> tuple[int, int]:
+    entrada = max(0, int(evento_fin.get("tokens_entrada", 0)))
+    salida = max(0, int(evento_fin.get("tokens_salida", 0)))
+    limites_service.registrar_consumo_tokens(db, id_registro, entrada, salida)
+    return entrada, salida
+
+
 @router.get("/cupo", response_model=CupoOut)
 def obtener_cupo(
     request: Request,
     info: dict | None = Depends(claims),
     db: Connection = Depends(conexion),
 ) -> dict:
-    """Devuelve el cupo por hora, por día y el modo vigente sin consumir cuota."""
+    """Devuelve el cupo por hora, día y tokens sin consumir cuota."""
     solicitante, _, _ = _contexto_solicitante(request, info, db)
     return limites_service.consultar_cupo(db, solicitante)
 
@@ -74,7 +146,7 @@ def obtener_uso_admin(
     _admin: dict = Depends(administrador),
     db: Connection = Depends(conexion),
 ) -> dict:
-    """Devuelve métricas agregadas del consumo diario del asistente para administradores."""
+    """Devuelve métricas agregadas sin claves, prompts ni datos personales."""
     return limites_service.obtener_resumen_admin(db)
 
 
@@ -85,19 +157,23 @@ async def consultar_asistente(
     info: dict | None = Depends(claims),
     db: Connection = Depends(conexion),
 ) -> dict:
-    """Ejecuta una consulta síncrona al asistente aplicando límites, modo y cupo."""
+    """Ejecuta una consulta y persiste historial solo para usuarios registrados."""
     solicitante, id_usuario, conversacion = _contexto_solicitante(request, info, db)
+    _validar_mensaje(data.mensaje, id_usuario is not None)
     id_registro, modo, cupo = limites_service.verificar_y_reservar(db, solicitante)
+    id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
-    if id_usuario is not None:
-        id_conversacion, historial = conversacion.preparar(data.mensaje, data.conversacion_id)
-    else:
-        id_conversacion = None
-        historial = [{"role": "user", "parts": [{"text": data.mensaje}]}]
+    tokens_entrada = tokens_salida = 0
+    if modo == "modelo":
+        estimacion = _estimar_entrada(historial, id_usuario is not None)
+        modo = limites_service.verificar_presupuesto_tokens(
+            db, solicitante, estimacion
+        )
 
     origen = "reglas" if modo == "basico" else "modelo"
     herramientas: list[dict] = []
     texto: list[str] = []
+    respuesta = ""
 
     if origen == "reglas":
         async for parte in RulesService().stream(data.mensaje, db, id_usuario):
@@ -108,7 +184,7 @@ async def consultar_asistente(
             elif parte["tipo"] == "fin":
                 respuesta = parte["respuesta"] or "".join(texto)
                 break
-        else:
+        if not respuesta:
             respuesta = "".join(texto)
     else:
         if not settings.gemini_api_key:
@@ -123,11 +199,16 @@ async def consultar_asistente(
                     texto.append(parte["texto"])
                 elif parte["tipo"] == "herramienta":
                     herramientas.append({"nombre": parte["nombre"], "estado": parte["estado"]})
+                elif parte["tipo"] == "uso":
+                    tokens_entrada += int(parte.get("tokens_entrada", 0))
+                    tokens_salida += int(parte.get("tokens_salida", 0))
+                    limites_service.registrar_consumo_tokens(
+                        db, id_registro, parte.get("tokens_entrada", 0),
+                        parte.get("tokens_salida", 0)
+                    )
                 elif parte["tipo"] == "fin":
                     respuesta = parte["respuesta"] or "".join(texto)
                     break
-            else:
-                respuesta = "".join(texto)
         except GeminiError as exc:
             raise HTTPException(exc.status_code, exc.mensaje) from exc
 
@@ -142,9 +223,15 @@ async def consultar_asistente(
                 "origen": origen,
                 "modo_basico": origen == "reglas",
             },
+            tokens_entrada,
+            tokens_salida,
+            None if origen == "reglas" else settings.gemini_model,
+            origen,
         )
         mensaje_id = mensaje["id_mensaje"]
 
+    cupo["modo"] = modo
+    cupo["tokens"] = limites_service.consultar_tokens(db, solicitante)
     return {
         "conversacion_id": id_conversacion,
         "mensaje_id": mensaje_id,
@@ -152,6 +239,7 @@ async def consultar_asistente(
         "origen": origen,
         "modo": modo,
         "cupo": cupo,
+        "aviso_privacidad": AVISO_PRIVACIDAD,
     }
 
 
@@ -162,16 +250,15 @@ async def chat(
     info: dict | None = Depends(claims),
     db: Connection = Depends(conexion),
 ) -> StreamingResponse:
-    """Transmite la respuesta del modelo o del proveedor de reglas y persiste si hay sesión."""
+    """Transmite respuesta SSE; visitantes no generan registros de conversaciones."""
     solicitante, id_usuario, conversacion = _contexto_solicitante(request, info, db)
+    _validar_mensaje(data.mensaje, id_usuario is not None)
     id_registro, modo, _cupo = limites_service.verificar_y_reservar(db, solicitante)
+    id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
-    if id_usuario is not None:
-        id_conversacion: int | None
-        id_conversacion, historial = conversacion.preparar(data.mensaje, data.conversacion_id)
-    else:
-        id_conversacion = None
-        historial = [{"role": "user", "parts": [{"text": data.mensaje}]}]
+    if modo == "modelo":
+        estimacion = _estimar_entrada(historial, id_usuario is not None)
+        modo = limites_service.verificar_presupuesto_tokens(db, solicitante, estimacion)
 
     modo_basico = modo == "basico"
     origen = "reglas" if modo_basico else "modelo"
@@ -192,12 +279,15 @@ async def chat(
     async def stream() -> AsyncIterator[str]:
         texto: list[str] = []
         herramientas: list[dict] = []
+        tokens_entrada_total = 0
+        tokens_salida_total = 0
         yield evento(
             "inicio",
             {
                 "conversacion_id": id_conversacion,
                 "origen": origen,
                 "modo_basico": modo_basico,
+                "aviso_privacidad": AVISO_PRIVACIDAD,
             },
         )
         try:
@@ -209,8 +299,17 @@ async def chat(
                 elif tipo == "herramienta":
                     herramientas.append({"nombre": parte["nombre"], "estado": parte["estado"]})
                     yield evento("herramienta", herramientas[-1])
+                elif tipo == "uso":
+                    tokens_entrada_total += int(parte.get("tokens_entrada", 0))
+                    tokens_salida_total += int(parte.get("tokens_salida", 0))
+                    limites_service.registrar_consumo_tokens(
+                        db, id_registro, parte.get("tokens_entrada", 0),
+                        parte.get("tokens_salida", 0)
+                    )
                 elif tipo == "fin":
                     respuesta = parte["respuesta"] or "".join(texto)
+                    tokens_entrada = tokens_entrada_total
+                    tokens_salida = tokens_salida_total
                     mensaje_id: int | None = None
                     if id_conversacion is not None:
                         mensaje = conversacion.guardar_respuesta(
@@ -222,6 +321,10 @@ async def chat(
                                 "origen": origen,
                                 "modo_basico": modo_basico,
                             },
+                            tokens_entrada,
+                            tokens_salida,
+                            None if modo_basico else settings.gemini_model,
+                            origen,
                         )
                         mensaje_id = mensaje["id_mensaje"]
                     yield evento(
@@ -231,6 +334,8 @@ async def chat(
                             "texto": respuesta,
                             "origen": origen,
                             "modo_basico": modo_basico,
+                            "tokens_entrada": tokens_entrada,
+                            "tokens_salida": tokens_salida,
                         },
                     )
         except GeminiError as exc:
@@ -244,10 +349,13 @@ async def chat(
 
 @router.get("/conversaciones", response_model=list[ConversacionOut])
 def listar_conversaciones(
+    limit: int = Query(default=20, ge=1, le=50),
+    offset: int = Query(default=0, ge=0),
     user: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
-    return servicio(db, user).listar()
+    """Lista conversaciones propias, de más recientes a más antiguas, con paginación."""
+    return servicio(db, user).listar(limit, offset)
 
 
 @router.post("/conversaciones", response_model=ConversacionCreateOut, status_code=201)
@@ -264,9 +372,7 @@ def obtener_conversacion(
     user: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
-    conversacion = servicio(db, user)
-    conversacion.obtener(id_conversacion)
-    return conversacion.mensajes(id_conversacion)
+    return servicio(db, user).mensajes(id_conversacion)
 
 
 @router.delete("/conversaciones/{id_conversacion}", status_code=204)
@@ -274,5 +380,16 @@ def eliminar_conversacion(
     id_conversacion: int,
     user: dict = Depends(usuario),
     db: Connection = Depends(conexion),
-) -> None:
+) -> Response:
     servicio(db, user).eliminar(id_conversacion)
+    return Response(status_code=204)
+
+
+@router.delete("/conversaciones", status_code=204)
+def eliminar_todas_conversaciones(
+    user: dict = Depends(usuario),
+    db: Connection = Depends(conexion),
+) -> Response:
+    """Elimina únicamente el historial del usuario autenticado."""
+    servicio(db, user).eliminar_todas()
+    return Response(status_code=204)
