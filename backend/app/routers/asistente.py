@@ -226,6 +226,7 @@ async def consultar_asistente(
         "origen": origen,
         "modo": modo,
         "cupo": cupo,
+        "aviso_privacidad": AVISO_PRIVACIDAD,
     }
 
 
