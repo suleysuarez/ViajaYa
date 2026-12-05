@@ -5,12 +5,14 @@ Tarea: Historial de chats y control de tokens.
 """
 
 import json
-from collections.abc import AsyncIterator
+import logging
+from collections.abc import AsyncIterator, Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.engine import Connection
 
+from app.core import database
 from app.core.clerk import administrador, claims, usuario
 from app.core.config import settings
 from app.routers.programacion.viajes import conexion
@@ -30,9 +32,12 @@ from app.services.asistente.gemini_service import GeminiError, GeminiService, es
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.provider_manager import ProviderManager
 from app.services.asistente.rules_service import RulesService
+from app.services.asistente.sesiones import SesionBajoDemanda
 from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
 
 router = APIRouter(prefix="/asistente", tags=["asistente"])
+
+logger = logging.getLogger(__name__)
 
 CABECERAS_SSE = {
     "Cache-Control": "no-cache, no-transform",
@@ -59,6 +64,57 @@ def evento(nombre: str, datos: dict) -> str:
 
 def servicio(db: Connection, user: dict) -> ConversationService:
     return ConversationService(db, user["id_usuario"])
+
+
+def sesion_stream():
+    """Sesión nueva para el trabajo que ocurre después de responder.
+
+    FastAPI cierra la dependencia ``conexion`` antes de consumir el
+    ``StreamingResponse``; por eso el generador nunca debe reutilizarla.
+    """
+    return database.sesion()
+
+
+def _registrar_seguro(descripcion: str, operacion: Callable[[Connection], None]) -> None:
+    """Ejecuta una escritura sin permitir que un fallo corte el stream."""
+    try:
+        with sesion_stream() as db:
+            operacion(db)
+    except Exception:
+        logger.exception(
+            "No se pudo %s durante el streaming del asistente", descripcion
+        )
+
+
+def _guardar_respuesta_segura(
+    id_conversacion: int,
+    id_usuario: int | None,
+    respuesta: str,
+    metadatos: dict,
+    tokens_entrada: int,
+    tokens_salida: int,
+    modelo: str | None,
+    origen: str,
+) -> int | None:
+    """Persiste la respuesta en su propia sesión y nunca interrumpe el stream."""
+    try:
+        with sesion_stream() as db:
+            conversacion = ConversationService(db, id_usuario)
+            mensaje = conversacion.guardar_respuesta(
+                id_conversacion,
+                respuesta,
+                metadatos,
+                tokens_entrada,
+                tokens_salida,
+                modelo,
+                origen,
+            )
+            return mensaje["id_mensaje"]
+    except Exception:
+        logger.exception(
+            "No se pudo guardar el historial de la conversación %s", id_conversacion
+        )
+        return None
 
 
 def _contexto_solicitante(
@@ -282,12 +338,15 @@ async def chat(
             detail="El asistente no tiene proveedores de IA configurados.",
         )
     origen = "reglas" if modo_basico else "modelo"
+    # El generador se ejecuta después de que FastAPI cerró ``db``. Se entrega
+    # una fábrica de sesiones para que cada herramienta abra la suya.
+    db_proveedor = SesionBajoDemanda(sesion_stream)
     if modo_basico:
-        proveedor_stream = RulesService().stream(data.mensaje, db, id_usuario)
+        proveedor_stream = RulesService().stream(data.mensaje, db_proveedor, id_usuario)
     else:
         proveedor_stream = ProviderManager(
             settings, gemini_service_factory=_crear_gemini_para_manager
-        ).stream(historial, db, id_usuario)
+        ).stream(historial, db_proveedor, id_usuario)
 
     async def stream() -> AsyncIterator[str]:
         texto: list[str] = []
@@ -310,9 +369,16 @@ async def chat(
             async for parte in proveedor_stream:
                 tipo = parte["tipo"]
                 if tipo == "intento":
-                    limites_service.registrar_intento_modelo(
-                        db, solicitante, f'{parte["proveedor"]}:{parte["modelo"]}',
-                        id_registro_base=id_registro if primer_intento else None,
+                    modelo_intento = f'{parte["proveedor"]}:{parte["modelo"]}'
+                    id_base = id_registro if primer_intento else None
+
+                    def registrar_intento(db, modelo=modelo_intento, base=id_base):
+                        limites_service.registrar_intento_modelo(
+                            db, solicitante, modelo, id_registro_base=base
+                        )
+
+                    _registrar_seguro(
+                        "registrar el intento del modelo", registrar_intento
                     )
                     primer_intento = False
                 elif tipo == "proveedor":
@@ -325,11 +391,16 @@ async def chat(
                     herramientas.append({"nombre": parte["nombre"], "estado": parte["estado"]})
                     yield evento("herramienta", herramientas[-1])
                 elif tipo == "uso":
-                    tokens_entrada_total += int(parte.get("tokens_entrada", 0))
-                    tokens_salida_total += int(parte.get("tokens_salida", 0))
-                    limites_service.registrar_consumo_tokens(
-                        db, id_registro, parte.get("tokens_entrada", 0),
-                        parte.get("tokens_salida", 0)
+                    entrada = int(parte.get("tokens_entrada", 0))
+                    salida = int(parte.get("tokens_salida", 0))
+                    tokens_entrada_total += entrada
+                    tokens_salida_total += salida
+
+                    def registrar_tokens(db, e=entrada, s=salida):
+                        limites_service.registrar_consumo_tokens(db, id_registro, e, s)
+
+                    _registrar_seguro(
+                        "registrar el consumo de tokens", registrar_tokens
                     )
                 elif tipo == "fin":
                     respuesta = parte["respuesta"] or "".join(texto)
@@ -337,8 +408,9 @@ async def chat(
                     tokens_salida = tokens_salida_total
                     mensaje_id: int | None = None
                     if id_conversacion is not None:
-                        mensaje = conversacion.guardar_respuesta(
+                        mensaje_id = _guardar_respuesta_segura(
                             id_conversacion,
+                            id_usuario,
                             respuesta,
                             {
                                 "herramientas": herramientas,
@@ -352,7 +424,6 @@ async def chat(
                             None if modo_basico else f"{proveedor_usado}:{modelo_usado}",
                             origen,
                         )
-                        mensaje_id = mensaje["id_mensaje"]
                     yield evento(
                         "fin",
                         {
