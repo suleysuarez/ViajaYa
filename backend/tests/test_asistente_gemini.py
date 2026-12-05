@@ -1,4 +1,8 @@
-"""Orquestación de Gemini sin llamar a la API real."""
+"""Orquestación de Gemini sin llamar a la API real.
+
+Autor: Suley.
+Tarea: Control de tokens y privacidad del asistente.
+"""
 
 import asyncio
 from types import SimpleNamespace
