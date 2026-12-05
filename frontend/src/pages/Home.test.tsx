@@ -69,28 +69,27 @@ describe('Home: presentación', () => {
     expect(screen.getByText('Transporte intermunicipal')).toBeInTheDocument()
     expect(screen.queryByText(/Encuentra rutas, compara horarios/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Busca tu viaje/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Descubre tu próximo destino' })).toBeInTheDocument()
-    expect(screen.getByText(/Rutas populares, nuevos lugares/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Destinos' })).toBeInTheDocument()
+    expect(screen.queryByText('Explora Colombia')).not.toBeInTheDocument()
+    expect(screen.queryByText('Explorar destinos')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Rutas populares, nuevos lugares/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Viaja por Colombia de manera sencilla/)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/Origen/)).toBeRequired()
     expect(screen.getByLabelText(/Destino/)).toBeRequired()
   })
 
-  it('muestra el acceso a la página completa de destinos', () => {
-    setup()
-    expect(screen.getByRole('link', { name: /Explorar destinos/ })).toHaveAttribute('href', '#destinos')
-  })
-
   it('elegir un destino destacado llena el formulario', () => {
     setup()
-    const card = screen.getAllByText(/^Desde /)[0].closest('button') as HTMLButtonElement
-    const origin = card.querySelector('small')!.textContent!.replace('Desde ', '')
-    const destination = card.querySelector('strong')!.textContent!
+    const card = screen.getByRole('button', { name: 'Medellín' })
+    const origin = 'Bogotá'
+    const destination = 'Medellín'
 
     fireEvent.click(card)
 
     expect(screen.getByLabelText(/Origen/)).toHaveValue(origin)
     expect(screen.getByLabelText(/Destino/)).toHaveValue(destination)
+    expect(card).toHaveTextContent('Medellín')
+    expect(card).not.toHaveTextContent('Desde Bogotá')
   })
 })
 
