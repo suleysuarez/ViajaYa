@@ -1,8 +1,8 @@
 """
 Módulo: limites_service
-Autor: [pendiente]
+Autor: Suley
 Descripción: Control de límites por hora/día, presupuestos globales y huella de visitantes.
-Modificado por:
+Modificado por: Suley
 """
 
 import hashlib
