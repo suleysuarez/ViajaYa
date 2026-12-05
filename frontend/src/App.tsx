@@ -23,6 +23,7 @@ import type { Trip } from './types/travel'
 import { go } from './utils/format'
 
 import './admin-layout.css'
+import logo from './assets/images/viajaya-logo.svg'
 
 
 /* =========================================
@@ -291,7 +292,7 @@ function Platform({ access }: { access: Access }) {
           >
              <img
               className="logo"
-              src="/viajaya-420.webp"
+              src={logo}
               alt="ViajaYa"
               width={420}
               height={140}
