@@ -42,6 +42,8 @@ def consultar(
     sql = f"""SELECT v.id_viaje,r.origen,r.destino,v.fecha_salida,v.hora_salida,
         v.fecha_salida + v.hora_salida AS salida,v.fecha_llegada_estimada,v.precio,
         b.placa,b.capacidad,v.estado,
+        b.imagen_public_id AS bus_imagen_public_id,
+        b.imagen_url AS bus_imagen_url,
         (SELECT count(*) FROM silla s WHERE s.id_bus=b.id_bus AND {LIBRE}) AS sillas_disponibles
         FROM viaje v JOIN ruta r USING(id_ruta) JOIN bus b USING(id_bus)
         WHERE {" AND ".join(filtros)}
