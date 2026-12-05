@@ -1,4 +1,8 @@
-"""Contrato HTTP del asistente: autenticación, SSE y CRUD de conversaciones."""
+"""Contrato HTTP del asistente: autenticación, SSE y CRUD de conversaciones.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
 
 import json
 from datetime import datetime
