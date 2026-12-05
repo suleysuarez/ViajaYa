@@ -59,6 +59,8 @@ class RepositorioMemoria:
                     "uso_modelo": uso_modelo,
                     "modelo": modelo,
                     "rechazada": rechazada,
+                    "tokens_entrada": 0,
+                    "tokens_salida": 0,
                 }
             )
             return id_reg
@@ -70,6 +72,22 @@ class RepositorioMemoria:
                     reg["uso_modelo"] = True
                     reg["modelo"] = modelo
                     return
+
+    def registrar_tokens(self, db, id_registro: int, entrada: int, salida: int) -> None:
+        for registro in self.registros:
+            if registro["id"] == id_registro:
+                registro["tokens_entrada"] += entrada
+                registro["tokens_salida"] += salida
+                return
+
+    def contar_tokens_dia(self, db, inicio_dia, clave=None, tipo=None) -> int:
+        return sum(
+            r["tokens_entrada"] + r["tokens_salida"]
+            for r in self.registros
+            if r["fecha_hora"] >= inicio_dia
+            and (clave is None or r["clave"] == clave)
+            and (tipo is None or r["tipo"] == tipo)
+        )
 
     def eliminar_registro(self, db, id_registro: int) -> None:
         with self.lock:
@@ -132,6 +150,14 @@ class RepositorioMemoria:
                 "rechazadas_registrado": sum(
                     1 for r in dia if r["tipo"] == "REGISTRADO" and r["rechazada"]
                 ),
+                "tokens_publico": sum(
+                    r["tokens_entrada"] + r["tokens_salida"]
+                    for r in dia if r["tipo"] == "PUBLICO"
+                ),
+                "tokens_registrado": sum(
+                    r["tokens_entrada"] + r["tokens_salida"]
+                    for r in dia if r["tipo"] == "REGISTRADO"
+                ),
             }
 
 
@@ -161,6 +187,8 @@ def entorno_limites(monkeypatch):
         "contar_dia",
         "contar_modelo_dia",
         "resumen_dia",
+        "registrar_tokens",
+        "contar_tokens_dia",
     ):
         monkeypatch.setattr(uso_repo, nombre, getattr(repo, nombre))
 
@@ -438,3 +466,38 @@ def test_limites_diarios_por_defecto() -> None:
     assert limites_service.settings.asistente_limite_dia_publico == 7
     assert limites_service.settings.asistente_limite_dia_registrado == 20
     assert limites_service.settings.asistente_confiar_proxy is False
+
+
+
+def test_limite_diario_tokens_por_solicitante_retorna_429(entorno_limites, monkeypatch) -> None:
+    reloj, repo = entorno_limites
+    sol = _visitante()
+    monkeypatch.setattr(limites_service.settings, "asistente_tokens_dia_publico", 10)
+    registro = repo.registrar_uso(
+        Mock(), sol.clave, sol.tipo_bd, reloj["actual"], uso_modelo=True
+    )
+    repo.registrar_tokens(Mock(), registro, 8, 1)
+
+    with pytest.raises(HTTPException) as exc:
+        limites_service.verificar_presupuesto_tokens(Mock(), sol, 2)
+
+    assert exc.value.status_code == 429
+    assert exc.value.detail["detalle"]["tipo_limite"] == "TOKENS_DIA"
+
+
+def test_presupuesto_global_tokens_activa_modo_basico(entorno_limites, monkeypatch) -> None:
+    reloj, repo = entorno_limites
+    sol = _visitante()
+    monkeypatch.setattr(
+        limites_service.settings, "asistente_presupuesto_tokens_dia_publico", 10
+    )
+    monkeypatch.setattr(
+        limites_service.settings, "asistente_presupuesto_tokens_dia_total", 100
+    )
+    registro = repo.registrar_uso(
+        Mock(), sol.clave, sol.tipo_bd, reloj["actual"], uso_modelo=True
+    )
+    repo.registrar_tokens(Mock(), registro, 6, 2)
+
+    assert limites_service.verificar_presupuesto_tokens(Mock(), sol, 2) == "modelo"
+    assert limites_service.verificar_presupuesto_tokens(Mock(), sol, 3) == "basico"
