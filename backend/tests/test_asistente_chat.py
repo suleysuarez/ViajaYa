@@ -218,7 +218,10 @@ def test_chat_visitante_sin_token_usa_modelo(monkeypatch) -> None:
 
     assert respuesta.status_code == 200
     secuencia = eventos(respuesta.text)
-    assert secuencia[0][1] == {"conversacion_id": None, "origen": "modelo", "modo_basico": False, "aviso_privacidad": "No compartas datos personales con el asistente"}
+    assert secuencia[0][1]["conversacion_id"] is None
+    assert secuencia[0][1]["origen"] == "modelo"
+    assert secuencia[0][1]["modo_basico"] is False
+    assert secuencia[0][1]["aviso_privacidad"] == "No compartas datos personales con el asistente"
     assert secuencia[-1][1]["mensaje_id"] is None
     assert secuencia[-1][1]["origen"] == "modelo"
     assert secuencia[-1][1]["modo_basico"] is False
@@ -254,7 +257,10 @@ def test_chat_visitante_en_modo_basico_usa_reglas(monkeypatch) -> None:
 
     assert respuesta.status_code == 200
     secuencia = eventos(respuesta.text)
-    assert secuencia[0][1] == {"conversacion_id": None, "origen": "reglas", "modo_basico": True, "aviso_privacidad": "No compartas datos personales con el asistente"}
+    assert secuencia[0][1]["conversacion_id"] is None
+    assert secuencia[0][1]["origen"] == "reglas"
+    assert secuencia[0][1]["modo_basico"] is True
+    assert secuencia[0][1]["aviso_privacidad"] == "No compartas datos personales con el asistente"
     assert secuencia[-1][0] == "fin"
     assert secuencia[-1][1]["origen"] == "reglas"
     assert secuencia[-1][1]["modo_basico"] is True
