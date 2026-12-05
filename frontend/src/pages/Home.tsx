@@ -7,7 +7,6 @@ import {
   BusFront,
   CalendarDays,
   Clock3,
-  Compass,
   MapPin,
   Search as SearchIcon,
   ShieldCheck,
