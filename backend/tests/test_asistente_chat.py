@@ -79,6 +79,7 @@ class ConversacionFalsa:
         return {"id_conversacion": 5}
 
     def mensajes(self, id_conversacion: int):
+        self.obtener(id_conversacion)
         return [
             {
                 "id_mensaje": 1,
@@ -305,7 +306,7 @@ def test_chat_transmite_eventos_sse(cliente) -> None:
     assert ConversacionFalsa.ultimo[0] == 5
     assert ConversacionFalsa.ultimo[1] == "Tienes un viaje."
     assert ConversacionFalsa.ultimo[2]["herramientas"] == [
-        {"nombre": "get_my_trips", "estado": "ok"}
+        {"nombre": "search_routes", "estado": "ok"}
     ]
 
 
