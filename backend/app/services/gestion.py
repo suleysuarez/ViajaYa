@@ -806,3 +806,12 @@ def listar_paginado(
         "size": size,
         "total_paginas": (resultado["total"] + size - 1) // size,
     }
+
+
+def impacto_retiro(db: Connection, recurso: str, id: int) -> dict:
+    datos = repo.impacto_retiro(db, recurso, id)
+    return {
+        "viajes": datos["viajes"],
+        "tiquetes": datos["tiquetes"],
+        "bloqueado": datos["viajes"] > 0,
+    }

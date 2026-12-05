@@ -255,3 +255,29 @@ describe('Estados de error de autenticacion', () => {
     }
   )
 })
+
+
+describe('Session retry after rate limit', () => {
+  it('allows a successful retry after HTTP 429', async () => {
+    const { ApiError } = await import('../services/api')
+
+    mocks.apiRequest
+      .mockRejectedValueOnce(new ApiError('Rate limit', 429))
+      .mockResolvedValueOnce({
+        clerk_user_id: 'user-test',
+        rol: 'ADMINISTRADOR',
+      })
+
+    await renderAccess()
+
+    const retry = await screen.findByRole('button', {
+      name: /Reintentar conexi.n/,
+    })
+
+    expect(retry).toBeEnabled()
+    fireEvent.click(retry)
+
+    expect(await screen.findByText('admin')).toBeInTheDocument()
+    expect(mocks.apiRequest).toHaveBeenCalledTimes(2)
+  })
+})

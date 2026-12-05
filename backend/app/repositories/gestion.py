@@ -2128,3 +2128,38 @@ def _consultas_estadisticas_agrupadas(db, consultas, argumentos):
     )
 
     return {nombre: json.loads(fila[nombre], parse_float=Decimal) for nombre in consultas}
+
+
+def impacto_retiro(db: Connection, recurso: str, id: int) -> dict:
+    if recurso not in ("rutas", "buses"):
+        raise ValueError("Recurso no permitido.")
+
+    campo = "id_ruta" if recurso == "rutas" else "id_bus"
+    params = {"id": id}
+    filtro = ""
+
+    if recurso == "buses":
+        ahora = ahora_local(db)
+        params.update(hoy=ahora.date(), hora=ahora.time())
+        filtro = """
+            AND v.estado <> 'CANCELADO'
+            AND (
+                v.fecha_salida > :hoy
+                OR (v.fecha_salida = :hoy AND v.hora_salida > :hora)
+            )
+        """
+
+    return primero(
+        db,
+        f"""
+        SELECT
+            COUNT(DISTINCT v.id_viaje) AS viajes,
+            COUNT(DISTINCT t.id_tiquete) AS tiquetes
+        FROM viaje v
+        JOIN tiquete t ON t.id_viaje = v.id_viaje
+        WHERE v.{campo} = :id
+          AND t.estado IN ('ACTIVO', 'CANCELADO', 'PENDIENTE')
+          {filtro}
+        """,
+        **params,
+    )

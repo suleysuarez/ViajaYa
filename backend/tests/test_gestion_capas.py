@@ -18,9 +18,10 @@ from app.schemas.gestion import Asignar, Bus, Categoria, Ruta, Salida
 from app.services import gestion as service
 
 
-def test_router_conserva_26_endpoints():
+def test_router_conserva_endpoints_administrativos():
     expected = {
         ("GET", "/programacion/admin/rutas"),
+        ("GET", "/programacion/admin/impacto-retiro/{recurso}/{id}"),
         ("GET", "/programacion/admin/listados/{recurso}"),
         ("POST", "/programacion/rutas"),
         ("PUT", "/programacion/rutas/{id}"),
@@ -318,3 +319,34 @@ def test_cancelar_viaje_sin_ventas_permitido(monkeypatch):
     resultado = service.cancelar_viaje(db, 1)
     assert resultado == {"id_viaje": 1, "estado": "CANCELADO"}
     guardar.assert_called_once_with(db, "viaje", {"estado": "CANCELADO"}, 1)
+
+
+@pytest.mark.parametrize("recurso", ["rutas", "buses"])
+@pytest.mark.parametrize("viajes,tiquetes", [(0, 0), (2, 5)])
+def test_impacto_retiro(cliente_admin, monkeypatch, recurso, viajes, tiquetes):
+    client, db = cliente_admin
+    consultar = Mock(return_value={
+        "viajes": viajes,
+        "tiquetes": tiquetes,
+    })
+    monkeypatch.setattr(repo, "impacto_retiro", consultar)
+
+    response = client.get(
+        f"/programacion/admin/impacto-retiro/{recurso}/1"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "viajes": viajes,
+        "tiquetes": tiquetes,
+        "bloqueado": viajes > 0,
+    }
+    consultar.assert_called_once_with(db, recurso, 1)
+
+
+def test_impacto_retiro_recurso_invalido(cliente_admin):
+    client, _ = cliente_admin
+    response = client.get(
+        "/programacion/admin/impacto-retiro/conductores/1"
+    )
+    assert response.status_code == 422

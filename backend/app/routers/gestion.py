@@ -298,3 +298,12 @@ def exportar_indicadores(
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.get("/programacion/admin/impacto-retiro/{recurso}/{id}")
+def impacto_retiro(
+    recurso: Literal["rutas", "buses"],
+    id: int,
+    db: Connection = Depends(conexion),
+) -> dict:
+    return service.impacto_retiro(db, recurso, id)
