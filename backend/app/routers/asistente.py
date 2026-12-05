@@ -197,7 +197,7 @@ async def consultar_asistente(
         if not respuesta:
             respuesta = "".join(texto)
     else:
-        manager = ProviderManager(settings)
+        manager = ProviderManager(settings, gemini_service_factory=_crear_gemini_para_manager)
         primer_intento = True
         try:
             async for parte in manager.stream(historial, db, id_usuario):
@@ -280,7 +280,9 @@ async def chat(
     if modo_basico:
         proveedor_stream = RulesService().stream(data.mensaje, db, id_usuario)
     else:
-        proveedor_stream = ProviderManager(settings, gemini_service_factory=_crear_gemini_para_manager).stream(historial, db, id_usuario)
+        proveedor_stream = ProviderManager(
+            settings, gemini_service_factory=_crear_gemini_para_manager
+        ).stream(historial, db, id_usuario)
 
     async def stream() -> AsyncIterator[str]:
         texto: list[str] = []
