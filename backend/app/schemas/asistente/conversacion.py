@@ -1,8 +1,12 @@
-"""Respuestas de conversaciones y mensajes del asistente."""
+"""Respuestas de conversaciones y mensajes del asistente.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ConversacionOut(BaseModel):
@@ -25,3 +29,7 @@ class MensajeOut(BaseModel):
     contenido: str
     creado_en: datetime
     metadatos: dict
+    tokens_entrada: int = Field(default=0, ge=0)
+    tokens_salida: int = Field(default=0, ge=0)
+    modelo: str | None = None
+    origen: str | None = None
