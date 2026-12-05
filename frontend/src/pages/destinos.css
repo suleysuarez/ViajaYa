@@ -183,3 +183,36 @@
 @media (max-width: 650px) {
   .destination-route-photo { margin: -16px -16px 14px; }
 }
+
+
+/* Aprovechar mejor el ancho de pantalla y reducir el padding de las rutas. */
+.destinations-page {
+  width: calc(100% - 48px);
+  max-width: 1600px;
+}
+
+.destinations-grid {
+  gap: 18px;
+}
+
+.destination-route-card {
+  padding: 16px;
+}
+
+.destination-route-photo {
+  margin: -16px -16px 15px;
+}
+
+@media (max-width: 650px) {
+  .destinations-page {
+    width: calc(100% - 28px);
+  }
+
+  .destination-route-card {
+    padding: 15px;
+  }
+
+  .destination-route-photo {
+    margin: -15px -15px 14px;
+  }
+}
