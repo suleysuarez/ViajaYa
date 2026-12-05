@@ -121,7 +121,7 @@ describe('Home: buscador', () => {
     setup()
     fill('Bogotá', 'Medellín')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Intercambiar origen y destino' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Intercambiar origen y destino' })[0])
 
     expect(screen.getByLabelText(/Origen/)).toHaveValue('Medellín')
     expect(screen.getByLabelText(/Destino/)).toHaveValue('Bogotá')
@@ -198,7 +198,7 @@ describe('Home: búsqueda con la API', () => {
     fill('Bogotá', 'Medellín')
     submit()
 
-    fireEvent.click(await screen.findByRole('button', { name: /Intercambiar origen y destino/ }))
+    fireEvent.click((await screen.findAllByRole('button', { name: /Intercambiar origen y destino/ })).at(-1)!)
 
     expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
     expect(mocks.search).toHaveBeenLastCalledWith({
