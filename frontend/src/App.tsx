@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Menu, X, ArrowUpRight, ArrowUp } from 'lucide-react'
+import { Menu, X, ArrowUpRight } from 'lucide-react'
 
 import {
   AccessProvider,
@@ -433,40 +433,28 @@ function Platform({ access }: { access: Access }) {
         </Suspense>
       </div>
 
-      {/* PIE DE PÁGINA */}
+      {/* PIE DE PÁGINA: identidad de marca y enlaces útiles. */}
       <footer className={page === 'inicio' ? 'home-footer' : 'wrap'}>
         <div className="home-footer-brand">
-          <a className="home-footer-logo" href="#contenido" aria-label="ViajaYa, volver al inicio">
-            <img src={logo} alt="ViajaYa" />
+          <a href="#top" className="home-footer-wordmark" aria-label="ViajaYa, volver al inicio">
+            <span className="home-footer-brand-dot" aria-hidden="true" />
+            <img src={logo} alt="ViajaYa" width={112} height={38} />
           </a>
-          <p>Conectamos destinos, acercamos caminos.</p>
+          <span className="home-footer-divider" aria-hidden="true" />
+          <p>Transporte intermunicipal claro, cómodo y sin sorpresas</p>
         </div>
 
-        <nav className="home-footer-nav" aria-label="Navegación del pie de página">
-          <a href="#destinos">Destinos</a>
-          <a href="#buscar">Buscar viajes</a>
+        <nav className="home-footer-nav" aria-label="Enlaces útiles">
+          <a href="#buscar">Horarios</a>
+          <a href="#condiciones">Condiciones</a>
+          <a href="#ayuda">Ayuda</a>
         </nav>
-
-        <div className="home-footer-meta">
-          <span>Transporte intermunicipal · Colombia</span>
-          <span>© {new Date().getFullYear()} ViajaYa</span>
-        </div>
-
-        <button
-          className="home-footer-top"
-          type="button"
-          aria-label="Volver arriba"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        >
-          <ArrowUp size={17} />
-        </button>
       </footer>
 
       {/* ASISTENTE PARA CLIENTES Y VISITANTES */}
 
       {!isAdmin &&
-        (page === 'inicio' ||
-          page === 'destinos' ||
+        (page === 'destinos' ||
           page === 'cuenta') && (
                   <Suspense fallback={null}>
             <Assistant

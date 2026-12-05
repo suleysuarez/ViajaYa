@@ -511,35 +511,39 @@ export function Home({
 
       </section>
 
-      {/* BENEFICIOS: información breve, agrupada para lectura rápida. */}
-      <section className="benefits" aria-labelledby="benefits-title">
-        <div className="benefits-heading">
-          <h2 id="benefits-title">Viaja con tranquilidad</h2>
-          <p>Lo esencial para organizar tu viaje, en un solo lugar.</p>
-        </div>
-
+      {/* Beneficios: tarjetas claras con etiquetas de valor y lectura rápida. */}
+      <section className="benefits" aria-label="Beneficios de ViajaYa">
         <div className="benefits-list">
-          <article className="benefit-item">
-            <span className="benefit-icon" aria-hidden="true"><SearchIcon size={20} /></span>
+          <article className="benefit-card">
+            <div className="benefit-card-top">
+              <span className="benefit-icon" aria-hidden="true"><SearchIcon size={20} /></span>
+              <span className="benefit-tag">Sin registro</span>
+            </div>
             <div>
               <h3>Consulta libre</h3>
-              <p>Revisa rutas y horarios sin registrarte.</p>
+              <p>Explora los horarios y destinos disponibles antes de iniciar sesión.</p>
             </div>
           </article>
 
-          <article className="benefit-item">
-            <span className="benefit-icon" aria-hidden="true"><Ticket size={20} /></span>
+          <article className="benefit-card">
+            <div className="benefit-card-top">
+              <span className="benefit-icon" aria-hidden="true"><Ticket size={20} /></span>
+              <span className="benefit-tag">Hasta 5 sillas</span>
+            </div>
             <div>
-              <h3>Elige tus asientos</h3>
-              <p>Ubica hasta cinco pasajeros en una compra.</p>
+              <h3>Tu silla, a tu gusto</h3>
+              <p>Elige la ubicación de hasta cinco pasajeros en una misma compra.</p>
             </div>
           </article>
 
-          <article className="benefit-item">
-            <span className="benefit-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
+          <article className="benefit-card">
+            <div className="benefit-card-top">
+              <span className="benefit-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
+              <span className="benefit-tag">Total claridad</span>
+            </div>
             <div>
               <h3>Compra informada</h3>
-              <p>Consulta precios y condiciones antes de pagar.</p>
+              <p>Revisa los valores y las condiciones antes de realizar el pago.</p>
             </div>
           </article>
         </div>
