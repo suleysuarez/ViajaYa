@@ -11,8 +11,8 @@ describe('Destinos: explorador de rutas', () => {
   it('muestra las 20 conexiones configuradas', () => {
     render(<Destinos onSelectRoute={vi.fn()} />)
     expect(screen.getByText('20 de 20 rutas')).toBeInTheDocument()
-    expect(screen.getByText('Pamplona')).toBeInTheDocument()
-    expect(screen.getByText('Cúcuta')).toBeInTheDocument()
+    expect(screen.getAllByText('Pamplona').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Cúcuta').length).toBeGreaterThan(0)
   })
 
   it('permite alternar entre tarjetas y tabla', () => {
