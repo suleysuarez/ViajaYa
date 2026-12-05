@@ -361,6 +361,8 @@ export function Gestion({ token }: { token: Token }) {
             id_ruta: indicatorFilters.id_ruta,
             id_bus: indicatorFilters.id_bus,
             id_conductor: indicatorFilters.id_conductor,
+            estado_viaje: indicatorFilters.estado_viaje,
+            estado_compra: indicatorFilters.estado_compra,
           }),
           token,
         )
