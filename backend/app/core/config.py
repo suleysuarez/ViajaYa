@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     clerk_issuer: str = ""
     clerk_jwks_url: str = ""
     clerk_authorized_parties: list[str] = []
+    clerk_audience: str = ""
+    clerk_require_email_verified: bool = False
+    clerk_secret_key: str = ""
     cors_origins: str | None = None
 
     reserva_minutos: int = 10

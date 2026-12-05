@@ -76,3 +76,8 @@ Normal ofrece la silla estándar. Premium representa una silla más amplia y rec
 3. En Sessions → Customize session token añade el claim firmado `"email": "{{user.primary_email_address}}"`. Usa el correo principal verificado.
 4. Configura CLERK_AUTHORIZED_PARTIES y CORS_ORIGINS con el origen exacto del frontend. Selecciona VITE_DEMO_MODE=false y configura la URL del backend. Reinicia o reconstruye el frontend tras cambiar las variables.
 5. Prueba registro, ingreso y recuperación con una cuenta de desarrollo. Confirma que /acceso/me retorna el perfil antes de conceder el rol de administración.
+## Validación reforzada de autenticación JWT — B3
+
+Consulta la [documentación técnica de B3](../../docs/b3-jwt-validation.md)
+para configurar la audiencia JWT, la verificación del correo principal
+y el procedimiento de activación coordinada con Clerk.
