@@ -7,6 +7,7 @@ import {
   BusFront,
   CalendarDays,
   Clock3,
+  Compass,
   MapPin,
   Search as SearchIcon,
   ShieldCheck,
@@ -27,7 +28,7 @@ import {
 
 import { travelApi } from '../services/api'
 import { cloudinaryUrl } from '../utils/cloudinary'
-import { Empty, Notice } from '../components/UI'
+import { Notice } from '../components/UI'
 
 import './home-premium.css'
 
@@ -173,11 +174,22 @@ export function Home({
      BUSCAR VIAJES
      ========================================= */
 
-  async function search(e: FormEvent) {
-    e.preventDefault()
-
+  async function executeSearch(criteria: Search) {
     setError('')
     setResult(null)
+    setLoading(true)
+
+    try {
+      setResult(await travelApi.search(criteria))
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function search(e: FormEvent) {
+    e.preventDefault()
 
     if (
       query.origin.trim().toLocaleLowerCase() ===
@@ -187,15 +199,17 @@ export function Home({
       return
     }
 
-    setLoading(true)
+    await executeSearch(query)
+  }
 
-    try {
-      setResult(await travelApi.search(query))
-    } catch (err) {
-      setError((err as Error).message)
-    } finally {
-      setLoading(false)
+  function swapSearchRoute() {
+    const next: Search = {
+      ...query,
+      origin: query.destination,
+      destination: query.origin,
     }
+    setQuery(next)
+    void executeSearch(next)
   }
 
   return (
@@ -328,6 +342,7 @@ export function Home({
             </span>
 
             <input
+              id="vy-search-date"
               required
               type="date"
               min={day()}
@@ -392,10 +407,39 @@ export function Home({
 
           {result.length === 0 ? (
 
-            <Empty title="Sin viajes disponibles">
-              Prueba otra fecha o intercambia
-              el origen y el destino.
-            </Empty>
+            <div className="vy-empty-results" role="status">
+              <div className="vy-empty-results-glow vy-empty-results-glow-left" aria-hidden="true" />
+              <div className="vy-empty-results-glow vy-empty-results-glow-right" aria-hidden="true" />
+              <div className="vy-empty-results-glow vy-empty-results-glow-center" aria-hidden="true" />
+              <div className="vy-empty-results-content">
+                <div className="vy-empty-results-icon" aria-hidden="true">
+                  <Compass size={29} strokeWidth={1.8} />
+                </div>
+                <h3>Sin viajes disponibles</h3>
+                <p>
+                  Prueba otra fecha o intercambia el origen y el destino para ver nuevas salidas intermunicipales.
+                </p>
+                <div className="vy-empty-results-actions">
+                  <button
+                    type="button"
+                    className="vy-empty-primary"
+                    onClick={() => document.getElementById('vy-search-date')?.focus()}
+                  >
+                    <CalendarDays size={16} />
+                    Probar otra fecha
+                  </button>
+                  <button
+                    type="button"
+                    className="vy-empty-secondary"
+                    onClick={swapSearchRoute}
+                    disabled={loading}
+                  >
+                    <ArrowDownUp size={16} />
+                    Intercambiar origen y destino
+                  </button>
+                </div>
+              </div>
+            </div>
 
           ) : (
 
