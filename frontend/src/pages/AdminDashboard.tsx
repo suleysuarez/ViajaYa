@@ -3,7 +3,9 @@ import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
 import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
-import type { Token } from '../services/api'
+import { apiBase, type Token } from '../services/api'
+import { indicatorsPath } from '../utils/adminIndicators'
+import { Download } from 'lucide-react'
 import { IndicadoresAlertas } from './IndicadoresAlertas'
 import { IndicadoresGraficas } from './IndicadoresGraficas'
 import { IndicadoresEstadisticas } from './IndicadoresEstadisticas'
@@ -385,6 +387,71 @@ export function AdminDashboard({
     'resumen' | 'analisis' | 'alertas'
   >('resumen')
 
+  const [exporting, setExporting] = useState('')
+  const [exportError, setExportError] = useState('')
+
+  async function exportIndicators(format: 'pdf' | 'xlsx') {
+    if (exporting || busy || !metrics || error) return
+
+    setExporting(format)
+    setExportError('')
+
+    try {
+      const jwt = await token()
+
+      if (!jwt) throw new Error('Inicia sesion nuevamente.')
+      if (!apiBase) throw new Error('Backend no configurado.')
+
+      const path = indicatorsPath({
+        desde: from,
+        hasta: until,
+        ...indicatorFilters,
+      }).replace(
+        '/indicadores?',
+        '/indicadores/exportar?',
+      )
+
+      const response = await fetch(
+        apiBase + path + '&formato=' + format,
+        {
+          headers: { Authorization: 'Bearer ' + jwt },
+          cache: 'no-store',
+        },
+      )
+
+      if (!response.ok) {
+        throw new Error('No se pudo generar el informe.')
+      }
+
+      const expected = format === 'pdf'
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+      if (!response.headers.get('Content-Type')?.includes(expected)) {
+        throw new Error('El servidor no devolvio un archivo valido.')
+      }
+
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+
+      link.href = url
+      link.download =
+        'ViajaYa-Indicadores-' + from + '-' + until + '.' + format
+
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (e) {
+      setExportError(
+        e instanceof Error ? e.message : 'Error de exportacion.'
+      )
+    } finally {
+      setExporting('')
+    }
+  }
+
   const today = day()
 
   /* CALCULAR FECHA DE HACE 12 MESES */
@@ -595,6 +662,30 @@ export function AdminDashboard({
         onApply={setIndicatorFilters}
         busy={busy}
       />
+
+      <div className="a1-export-actions">
+        <button
+          type="button"
+          className="gestion-secondary"
+          disabled={busy || !!exporting || !metrics || !!error}
+          onClick={() => void exportIndicators('xlsx')}
+        >
+          <Download size={17} />
+          {exporting === 'xlsx' ? 'Generando...' : 'Exportar Excel'}
+        </button>
+
+        <button
+          type="button"
+          className="gestion-secondary"
+          disabled={busy || !!exporting || !metrics || !!error}
+          onClick={() => void exportIndicators('pdf')}
+        >
+          <Download size={17} />
+          {exporting === 'pdf' ? 'Generando...' : 'Exportar PDF'}
+        </button>
+
+        {exportError && <p role="alert">{exportError}</p>}
+      </div>
 
       {/* MOSTRAR INDICADORES REALES */}
 

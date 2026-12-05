@@ -236,3 +236,64 @@ def listar_paginado(
     return service.listar_paginado(
         db, recurso, buscar, estado, page, size
     )
+
+
+
+@router.get("/venta/admin/indicadores/exportar")
+def exportar_indicadores(
+    formato: Literal["pdf", "xlsx"],
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = Query(None, ge=1),
+    id_bus: int | None = Query(None, ge=1),
+    id_conductor: int | None = Query(None, ge=1),
+    agrupacion: Literal["dia", "semana", "mes"] = "dia",
+    estado_viaje: Literal[
+        "PROGRAMADO", "EN_CURSO", "FINALIZADO", "CANCELADO"
+    ] | None = None,
+    estado_compra: Literal[
+        "PENDIENTE", "PAGADA", "EXPIRADA", "RECHAZADA"
+    ] | None = None,
+    db: Connection = Depends(conexion),
+):
+    from fastapi import Response
+    from app.services.indicadores_export import generar_indicadores
+
+    resultado = service.indicadores_avanzados(
+        db, desde, hasta, id_ruta, id_bus,
+        id_conductor, agrupacion,
+        estado_viaje=estado_viaje,
+        estado_compra=estado_compra,
+    )
+
+    filtros = {
+        "Desde": str(desde),
+        "Hasta": str(hasta),
+        "Ruta": id_ruta or "Todas",
+        "Bus": id_bus or "Todos",
+        "Conductor": id_conductor or "Todos",
+        "Estado viaje": estado_viaje or "Todos",
+        "Estado compra": estado_compra or "Todos",
+        "Agrupacion": agrupacion,
+        "Alcance": "Calidad de datos y asistente globales",
+    }
+
+    content = generar_indicadores(resultado, formato, filtros)
+
+    media = (
+        "application/pdf"
+        if formato == "pdf"
+        else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+    filename = f"ViajaYa-Indicadores-{desde}-{hasta}.{formato}"
+
+    return Response(
+        content,
+        media_type=media,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
