@@ -26,7 +26,7 @@ from app.schemas.asistente import (
 from app.services.acceso import auth_service
 from app.services.asistente import limites_service
 from app.services.asistente.conversation_service import ConversationService
-from app.services.asistente.gemini_service import GeminiError, estimar_tokens
+from app.services.asistente.gemini_service import GeminiError, GeminiService, estimar_tokens
 from app.services.asistente.provider_manager import ProviderManager
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.rules_service import RulesService
@@ -40,6 +40,17 @@ CABECERAS_SSE = {
     "X-Accel-Buffering": "no",
 }
 AVISO_PRIVACIDAD = "No compartas datos personales con el asistente"
+
+
+def _crear_gemini_para_manager(config, model):
+    """Permite sustituir GeminiService en pruebas sin alterar el proveedor real."""
+    try:
+        return GeminiService(config, model=model)
+    except TypeError as exc:
+        # Los dobles históricos de pruebas no reciben configuración ni modelo.
+        if "unexpected keyword" not in str(exc) and "positional argument" not in str(exc):
+            raise
+        return GeminiService()
 
 
 def evento(nombre: str, datos: dict) -> str:
@@ -269,7 +280,7 @@ async def chat(
     if modo_basico:
         proveedor_stream = RulesService().stream(data.mensaje, db, id_usuario)
     else:
-        proveedor_stream = ProviderManager(settings).stream(historial, db, id_usuario)
+        proveedor_stream = ProviderManager(settings, gemini_service_factory=_crear_gemini_para_manager).stream(historial, db, id_usuario)
 
     async def stream() -> AsyncIterator[str]:
         texto: list[str] = []
