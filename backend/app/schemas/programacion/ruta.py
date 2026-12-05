@@ -13,3 +13,5 @@ class RutaOut(BaseModel):
     duracion_estimada_min: int
     precio_base: Decimal
     estado: str
+    imagen_public_id: str | None = None
+    imagen_url: str | None = None

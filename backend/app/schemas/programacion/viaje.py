@@ -19,3 +19,5 @@ class ViajeOut(BaseModel):
     capacidad: int
     estado: str
     sillas_disponibles: int
+    bus_imagen_public_id: str | None = None
+    bus_imagen_url: str | None = None

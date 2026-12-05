@@ -35,3 +35,21 @@ Para desarrollo y pruebas:
 Las pruebas de integración deben utilizar una base de datos exclusiva para pruebas, nunca Neon.
 
 Consulta la [documentación técnica de B8](../docs/b8-dependencies-ci.md).
+
+
+## Imágenes de destinos y buses — Cloudinary
+
+El backend firma cargas directas desde el navegador. El secreto de Cloudinary permanece exclusivamente en el servidor; el frontend recibe únicamente el nombre de nube, la API key pública, la marca de tiempo y la firma temporal.
+
+Configura en el entorno del backend:
+
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
+- `CLOUDINARY_CARPETA=ViajaYa`
+- `CLOUDINARY_MODO_CARPETAS=dinamico` (recomendado) o `fijo`
+- `CLOUDINARY_MAX_BYTES=2097152` (2 MB)
+
+Todas las imágenes de destinos y buses se guardan directamente en la carpeta raíz `ViajaYa`; no se crean subcarpetas. El modo `dinamico` firma el parámetro `asset_folder`, que organiza el recurso sin incluir la carpeta en el `public_id`. El modo `fijo` firma `folder`, por lo que Cloudinary incluye `ViajaYa/` en el `public_id`. El backend valida la carpeta, el formato JPG/JPEG/PNG/WEBP y el tamaño real consultando el recurso en Cloudinary después de la carga.
+
+Los endpoints administrativos son `POST /programacion/imagenes/firma`, `PATCH|DELETE /programacion/rutas/{id}/imagen` y `PATCH|DELETE /programacion/buses/{id}/imagen`. Solo el rol administrador puede utilizarlos. La migración `0009_imagenes_cloudinary.py` agrega referencias opcionales a rutas y buses; debe revisarse y ejecutarse por el responsable del despliegue, no desde esta tarea.
