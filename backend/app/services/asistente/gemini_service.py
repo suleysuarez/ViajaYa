@@ -221,6 +221,11 @@ class GeminiService:
                                 llamadas.append(parte.function_call)
 
                 salida_texto = "".join(texto)
+                salida_estimable = salida_texto + json.dumps(
+                    [{"name": llamada.name, "args": dict(llamada.args or {})} for llamada in llamadas],
+                    ensure_ascii=False,
+                    default=str,
+                )
                 if uso_sdk is not None:
                     entrada = int(
                         getattr(uso_sdk, "prompt_token_count", 0)
@@ -233,17 +238,17 @@ class GeminiService:
                         or 0
                     )
                     tokens_entrada_total += entrada or estimacion_entrada
-                    tokens_salida_total += salida or estimar_tokens(salida_texto)
+                    tokens_salida_total += salida or estimar_tokens(salida_estimable)
                 else:
                     estimacion_entrada_total += estimacion_entrada
-                    estimacion_salida_total += estimar_tokens(salida_texto)
+                    estimacion_salida_total += estimar_tokens(salida_estimable)
 
                 if uso_sdk is not None:
                     entrada_ronda = entrada or estimacion_entrada
-                    salida_ronda = salida or estimar_tokens(salida_texto)
+                    salida_ronda = salida or estimar_tokens(salida_estimable)
                 else:
                     entrada_ronda = estimacion_entrada
-                    salida_ronda = estimar_tokens(salida_texto)
+                    salida_ronda = estimar_tokens(salida_estimable)
                 yield {
                     "tipo": "uso",
                     "tokens_entrada": entrada_ronda,
