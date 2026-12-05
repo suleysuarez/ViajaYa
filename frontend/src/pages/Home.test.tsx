@@ -217,14 +217,14 @@ describe('Home: búsqueda con la API', () => {
     expect(choose).toHaveBeenCalledWith(t)
   })
 
-  it('carga las ciudades sugeridas desde la API', async () => {
+  it('muestra sugerencias de ciudades filtradas al enfocar el origen', async () => {
     mocks.cities.mockResolvedValue(['Bogotá', 'Cali'])
-    const { container } = render(
-      <Home choose={() => {}} />,
-    )
+    render(<Home choose={() => {}} />)
 
-    await waitFor(() =>
-      expect(container.querySelectorAll('#ciudades option')).toHaveLength(2),
-    )
+    const origin = screen.getByLabelText(/Origen/)
+    fireEvent.focus(origin)
+
+    expect(await screen.findByRole('option', { name: /Bogotá/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Cali/ })).toBeInTheDocument()
   })
 })
