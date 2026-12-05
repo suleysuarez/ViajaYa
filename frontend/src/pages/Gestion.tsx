@@ -298,6 +298,21 @@ export function Gestion({ token }: { token: Token }) {
   const [remoteStates, setRemoteStates] = useState<string[]>([])
 
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+
+  useEffect(() => {
+    if (!search) {
+      setDebouncedSearch('')
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim())
+    }, 300)
+
+    return () => window.clearTimeout(timer)
+  }, [search])
+
   const [statusFilter, setStatusFilter] = useState('')
 
   const [bus, S] = useState<number | null>(null)
@@ -379,7 +394,7 @@ export function Gestion({ token }: { token: Token }) {
         const params = new URLSearchParams({
           page: String(remotePage),
           size: String(PAGE_SIZE),
-          buscar: search.trim(),
+          buscar: debouncedSearch,
           estado: statusFilter,
         })
 
@@ -459,7 +474,16 @@ export function Gestion({ token }: { token: Token }) {
 
     load()
       .catch((e) => {
-        if (active) E(e.message)
+        if (active) {
+          E(e instanceof Error ? e.message : 'No se pudieron cargar los registros.')
+
+          if (tab !== 'Indicadores') {
+            R([])
+            setTotalRecords(0)
+            setRemoteStates([])
+            setHasNextRemote(false)
+          }
+        }
       })
       .finally(() => {
         if (active) B(false)
@@ -468,7 +492,7 @@ export function Gestion({ token }: { token: Token }) {
     return () => {
       active = false
     }
-  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, search, statusFilter, indicatorFilters])
+  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, debouncedSearch, statusFilter, indicatorFilters])
 
   /* =========================================
      GUARDAR CAMBIOS
@@ -523,6 +547,7 @@ export function Gestion({ token }: { token: Token }) {
     P(1)
 
     setSearch('')
+    setDebouncedSearch('')
     setStatusFilter('')
     setEdit(null)
 
@@ -883,7 +908,13 @@ export function Gestion({ token }: { token: Token }) {
                   aria-invalid={Boolean(errors[id])}
                   aria-describedby={errors[id] ? (record ? 'edit-' : 'create-') + id + '-error' : undefined}
                 >
-                  {(catalogs[k] || []).map((r) => (
+                  {(catalogs[k] || []).filter((r) => {
+                     if (record && r[id] === record[id]) return true
+                     if (k === 'rutas') return r.estado === 'ACTIVA'
+                     if (k === 'buses') return r.estado === 'DISPONIBLE'
+                     if (k === 'conductores') return r.estado === 'ACTIVO'
+                     return true
+                   }).map((r) => (
                     <option key={r[id]} value={r[id]}>
                       {r.placa ||
                         r.nombre ||
