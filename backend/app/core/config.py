@@ -31,7 +31,11 @@ class Settings(BaseSettings):
 
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
+    gemini_fallback_model: str = "gemini-2.5-flash-lite"
     gemini_timeout_seconds: float = 20.0
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_timeout_seconds: float = 20.0
     asistente_contexto_mensajes: int = 10
     asistente_limite_registrado: int = 30
     asistente_limite_hora_publico: int = Field(default=2, ge=0)
