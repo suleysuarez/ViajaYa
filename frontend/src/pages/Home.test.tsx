@@ -47,7 +47,11 @@ function setup(over: Overrides = {}) {
 function fill(origin: string, destination: string, date = day(departure)) {
   fireEvent.change(screen.getByLabelText(/Origen/), { target: { value: origin } })
   fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: destination } })
-  fireEvent.change(screen.getByLabelText(/Fecha de salida/), { target: { value: date } })
+  fireEvent.click(screen.getByRole('button', { name: /Fecha de salida:/ }))
+  const selected = new Date(`${date}T00:00:00`)
+  fireEvent.click(screen.getByRole('button', {
+    name: selected.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }),
+  }))
 }
 
 const submit = () => fireEvent.click(screen.getByRole('button', { name: /Buscar viajes/ }))
@@ -212,11 +216,9 @@ describe('Home: búsqueda con la API', () => {
     fill('Bogotá', 'Medellín')
     submit()
 
-    const dateInput = screen.getByLabelText(/Fecha de salida/)
-    const focusSpy = vi.spyOn(dateInput, 'focus')
     fireEvent.click(await screen.findByRole('button', { name: /Probar otra fecha/ }))
 
-    expect(focusSpy).toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'Seleccionar fecha de viaje' })).toBeInTheDocument()
   })
 
   it('muestra el error de la API', async () => {
