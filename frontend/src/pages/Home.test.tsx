@@ -96,6 +96,23 @@ describe('Home: presentación', () => {
 })
 
 describe('Home: buscador', () => {
+  it('abre el calendario de cristal y permite seleccionar una fecha', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: /Fecha de salida:/ }))
+    expect(screen.getByRole('dialog', { name: 'Seleccionar fecha de viaje' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mañana' })).toBeInTheDocument()
+
+    const futureDate = new Date()
+    futureDate.setDate(futureDate.getDate() + 2)
+    const dateLabel = futureDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
+    fireEvent.click(screen.getByRole('button', { name: dateLabel }))
+
+    expect(screen.queryByRole('dialog', { name: 'Seleccionar fecha de viaje' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Fecha de salida:/ })).toHaveTextContent(
+      futureDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }),
+    )
+  })
+
   it('intercambia origen y destino', () => {
     setup()
     fill('Bogotá', 'Medellín')
