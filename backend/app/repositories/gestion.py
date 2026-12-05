@@ -268,7 +268,8 @@ def viajes_con_ventas_periodo(
         WHERE t.estado IN ('ACTIVO', 'CANCELADO')
           AND c.estado = 'PAGADA'
           AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
+          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date
+            BETWEEN :d AND :h{where}
         """,
         d=desde,
         h=hasta,
@@ -413,7 +414,8 @@ def demanda_periodo(
         WHERE t.estado = 'ACTIVO'
           AND c.estado = 'PAGADA'
           AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
+          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date
+            BETWEEN :d AND :h{where}
         GROUP BY r.origen, r.destino
         ORDER BY vendidos DESC
         """,
@@ -618,7 +620,8 @@ def desglose_temporal_periodo(
         WHERE t.estado IN ('ACTIVO', 'CANCELADO')
           AND c.estado = 'PAGADA'
           AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
+          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date
+            BETWEEN :d AND :h{where}
         GROUP BY date_trunc('{trunc}', p.fecha)
         ORDER BY periodo
         """,
@@ -665,7 +668,8 @@ def desglose_ventas_por_ruta(
         WHERE t.estado IN ('ACTIVO', 'CANCELADO')
           AND c.estado = 'PAGADA'
           AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
+          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date
+            BETWEEN :d AND :h{where}
         GROUP BY r.id_ruta, r.origen, r.destino
         ORDER BY ventas_brutas DESC
         """,
@@ -707,7 +711,8 @@ def desglose_ventas_por_bus(
         WHERE t.estado IN ('ACTIVO', 'CANCELADO')
           AND c.estado = 'PAGADA'
           AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
+          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date
+            BETWEEN :d AND :h{where}
         GROUP BY b.id_bus, b.placa
         ORDER BY ventas_brutas DESC
         """,
@@ -749,7 +754,8 @@ def desglose_ventas_por_conductor(
         WHERE t.estado IN ('ACTIVO', 'CANCELADO')
           AND c.estado = 'PAGADA'
           AND p.estado = 'APROBADO'
-          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date BETWEEN :d AND :h{where}
+          AND ((p.fecha AT TIME ZONE 'America/Bogota') AT TIME ZONE 'UTC')::date
+            BETWEEN :d AND :h{where}
         GROUP BY c.id_conductor, c.nombre
         ORDER BY ventas_brutas DESC
         """,

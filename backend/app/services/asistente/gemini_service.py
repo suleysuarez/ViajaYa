@@ -14,7 +14,8 @@ from google.genai import errors as genai_errors
 from google.genai import types
 from sqlalchemy.engine import Connection
 
-from app.core.config import Settings, settings as app_settings
+from app.core.config import Settings
+from app.core.config import settings as app_settings
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.tool_runner import execute
 from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES

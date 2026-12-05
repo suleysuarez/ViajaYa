@@ -330,11 +330,15 @@ def indicadores_avanzados(
     ventas_brutas = repo.ventas_brutas_periodo(
         db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
     ) or Decimal(0)
-    cancelaciones_periodo = repo.cancelaciones_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado)
+    cancelaciones_periodo = repo.cancelaciones_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
     reembolsos = cancelaciones_periodo.get("reembolsos") or Decimal(0)
     ingresos_netos = ventas_brutas - reembolsos
     viajes_con_ventas = (
-        repo.viajes_con_ventas_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado)
+        repo.viajes_con_ventas_periodo(
+            db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+        )
         or 0
     )
     ingreso_promedio = (
@@ -342,7 +346,9 @@ def indicadores_avanzados(
     )
 
     # Demanda y ocupación.
-    demanda = repo.demanda_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado)
+    demanda = repo.demanda_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor, **filtros_estado
+    )
     vendidos = sum(r["vendidos"] for r in demanda)
 
     tiquetes_vendidos = repo.tiquetes_vendidos_periodo(
@@ -377,7 +383,9 @@ def indicadores_avanzados(
             "ingresos_netos": r.get("ingresos_netos", Decimal(0)),
             "vendidos": r.get("vendidos", 0),
         }
-        for r in repo.desglose_ventas_por_ruta(db, desde, hasta, id_bus, id_conductor, id_ruta, **filtros_estado)
+        for r in repo.desglose_ventas_por_ruta(
+            db, desde, hasta, id_bus, id_conductor, id_ruta, **filtros_estado
+        )
     ]
 
     desglose_temporal = []

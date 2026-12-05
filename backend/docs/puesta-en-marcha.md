@@ -8,7 +8,6 @@ Desde la raíz del repositorio, copia `.env.example` como `.env`. La responsable
 
 ```sh
 docker compose build
-docker compose run --rm backend python -m pytest -q
 docker compose run --rm backend alembic upgrade head --sql
 ```
 
@@ -81,3 +80,17 @@ Normal ofrece la silla estándar. Premium representa una silla más amplia y rec
 Consulta la [documentación técnica de B3](../../docs/b3-jwt-validation.md)
 para configurar la audiencia JWT, la verificación del correo principal
 y el procedimiento de activación coordinada con Clerk.
+
+## Dependencias de producción y desarrollo — B8
+
+Desde el directorio backend, instalar las dependencias de desarrollo:
+
+    python -m pip install -r requirements-dev.txt
+    python -m pip check
+
+Las instalaciones de producción utilizan únicamente requirements.txt.
+
+Las pruebas de integración deben utilizar una base PostgreSQL local exclusiva para pruebas, nunca Neon.
+
+Consulta la [documentación técnica de B8](../../docs/b8-dependencies-ci.md)
+y la [guía de pruebas de integración](../PRUEBAS_INTEGRACION.md).
