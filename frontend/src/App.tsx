@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Menu, X, ArrowUpRight, ArrowUp } from 'lucide-react'
+import { Menu, X, ArrowUpRight } from 'lucide-react'
 
 import {
   AccessProvider,
