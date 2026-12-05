@@ -56,6 +56,7 @@ class ConsultaOut(BaseModel):
     origen: Literal["modelo", "reglas", "cache"]
     modo: Literal["modelo", "basico"]
     cupo: CupoOut
+    aviso_privacidad: str = "No compartas datos personales con el asistente"
 
 
 class UsoAdminOut(BaseModel):
