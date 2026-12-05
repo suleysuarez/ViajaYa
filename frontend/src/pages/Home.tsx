@@ -87,6 +87,39 @@ export function Home({
   const [result, setResult] = useState<Trip[] | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [activeCityField, setActiveCityField] = useState<'origin' | 'destination' | null>(null)
+
+  function citySuggestions(field: 'origin' | 'destination') {
+    const value = query[field].trim().toLocaleLowerCase()
+    const matches = cities
+      .filter((city) => city.toLocaleLowerCase().includes(value))
+      .slice(0, 8)
+
+    if (activeCityField !== field || cities.length === 0) return null
+
+    return (
+      <div className="vy-city-suggestions" role="listbox" aria-label={field === 'origin' ? 'Ciudades de origen' : 'Ciudades de destino'}>
+        {matches.length > 0 ? matches.map((city) => (
+          <button
+            type="button"
+            role="option"
+            aria-selected={false}
+            key={city}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              change({ ...query, [field]: city })
+              setActiveCityField(null)
+            }}
+          >
+            <MapPin size={15} />
+            <span>{city}</span>
+          </button>
+        )) : (
+          <p className="vy-city-empty">No encontramos esa ciudad</p>
+        )}
+      </div>
+    )
+  }
 
   useEffect(() => {
     if (!initialRoute) return
@@ -149,14 +182,13 @@ export function Home({
 
       <section className="hero">
 
-        <div>
-
+        <div className="hero-copy">
+          <p className="eyebrow"><span aria-hidden="true" />Transporte intermunicipal</p>
           <h1>
             Tu próximo viaje
             <br />
             <em>empieza aquí.</em>
           </h1>
-
         </div>
 
 
@@ -190,18 +222,25 @@ export function Home({
               Origen
             </span>
 
-            <input
-              list="ciudades"
-              required
-              placeholder="Ciudad de salida"
-              value={query.origin}
-              onChange={(e) =>
-                change({
-                  ...query,
-                  origin: e.target.value,
-                })
-              }
-            />
+            <div className="vy-city-input-wrapper">
+              <input
+                className="vy-city-input"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={activeCityField === 'origin' && cities.length > 0}
+                aria-controls="vy-origin-suggestions"
+                required
+                placeholder="¿Desde qué ciudad viajas?"
+                value={query.origin}
+                onFocus={() => setActiveCityField('origin')}
+                onBlur={() => setActiveCityField(null)}
+                onChange={(e) => {
+                  change({ ...query, origin: e.target.value })
+                  setActiveCityField('origin')
+                }}
+              />
+              {citySuggestions('origin')}
+            </div>
 
           </label>
 
@@ -232,30 +271,27 @@ export function Home({
               Destino
             </span>
 
-            <input
-              required
-              list="ciudades"
-              placeholder="Ciudad de llegada"
-              value={query.destination}
-              onChange={(e) =>
-                change({
-                  ...query,
-                  destination: e.target.value,
-                })
-              }
-            />
+            <div className="vy-city-input-wrapper">
+              <input
+                className="vy-city-input"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={activeCityField === 'destination' && cities.length > 0}
+                aria-controls="vy-destination-suggestions"
+                required
+                placeholder="¿A dónde quieres ir?"
+                value={query.destination}
+                onFocus={() => setActiveCityField('destination')}
+                onBlur={() => setActiveCityField(null)}
+                onChange={(e) => {
+                  change({ ...query, destination: e.target.value })
+                  setActiveCityField('destination')
+                }}
+              />
+              {citySuggestions('destination')}
+            </div>
 
           </label>
-
-          {/* CIUDADES DISPONIBLES */}
-
-          <datalist id="ciudades">
-
-            {cities.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-
-          </datalist>
 
           {/* FECHA DE SALIDA */}
 
