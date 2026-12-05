@@ -1226,3 +1226,35 @@ input[type="reset"]:disabled {
     transition: none !important;
   }
 }
+
+/* Ajustes de especificidad frente a las reglas base de navegación. */
+.nav .site-navigation {
+  gap: clamp(14px, 2vw, 30px);
+}
+.nav .site-navigation-links {
+  gap: 7px;
+}
+.nav .site-navigation-actions {
+  gap: 10px;
+}
+.nav .site-nav-link:hover {
+  text-decoration: none;
+  text-underline-offset: initial;
+}
+@media (max-width: 920px) {
+  .nav .site-navigation {
+    gap: 10px;
+  }
+  .nav .site-navigation-links {
+    gap: 5px;
+  }
+}
+@media (max-width: 700px) {
+  .nav .site-navigation.open {
+    gap: 12px;
+  }
+  .nav .site-navigation-links,
+  .nav .site-navigation-actions {
+    gap: 6px;
+  }
+}
