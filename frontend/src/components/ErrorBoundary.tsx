@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
+import logo from '../assets/images/viajaya-logo.svg'
 import './ErrorBoundary.css'
 
 type Props = {
@@ -30,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <main className="error-boundary" role="alert">
           <section className="error-boundary-card">
-            <img src="/viajaya-420.webp" alt="ViajaYa" />
+            <img src={logo} alt="ViajaYa" />
 
             <div className="error-boundary-icon">
               <AlertTriangle size={36} />
