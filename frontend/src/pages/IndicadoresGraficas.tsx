@@ -3,6 +3,8 @@ import { money } from '../utils/format'
 type TrendPoint = {
   periodo: string
   ingresos: number
+  ventas?: number
+  reembolsos?: number
 }
 
 type HeatPoint = {
@@ -38,61 +40,137 @@ function EmptyChart({ pending }: { pending: boolean }) {
   )
 }
 
+
 function SalesTrend({ data }: { data?: TrendPoint[] }) {
   const values = data ?? []
-  const min = Math.min(0, ...values.map(v => v.ingresos))
-  const max = Math.max(0, ...values.map(v => v.ingresos))
+
+  const series = [
+    { key: 'ventas', label: 'Ventas brutas', color: '#397db4' },
+    { key: 'reembolsos', label: 'Reembolsos', color: '#c45b5b' },
+    { key: 'ingresos', label: 'Ingresos netos', color: '#27866a' },
+  ] as const
+
+  const numbers = values.flatMap(v =>
+    series.map(item => v[item.key] ?? 0)
+  )
+
+  const min = Math.min(0, ...numbers)
+  const max = Math.max(0, ...numbers)
   const range = max - min || 1
 
-  const points = values.map((v, i) => ({
-    x: 25 + i * 550 / Math.max(1, values.length - 1),
-    y: 170 - (v.ingresos - min) * 140 / range,
-  }))
+  const x = (i: number) =>
+    90 + i * 480 / Math.max(1, values.length - 1)
+
+  const y = (value: number) =>
+    170 - (value - min) * 140 / range
 
   return (
     <section className="card a1-chart">
       <h3>Evoluci&oacute;n de ventas</h3>
-      <p>Ingresos netos durante el per&iacute;odo.</p>
+      <p>Ventas brutas, reembolsos e ingresos netos.</p>
 
       {!values.length ? (
         <EmptyChart pending={!data} />
       ) : (
         <>
-          <svg viewBox="0 0 600 200" aria-hidden="true">
-            {[30, 65, 100, 135, 170].map(y => (
-              <line key={y} x1="25" x2="575"
-                y1={y} y2={y} stroke="#dce5ed" />
+          <svg viewBox="0 0 600 210" role="img"
+            aria-label="Evolucion financiera por periodo">
+
+            {[0, 1, 2, 3, 4].map(i => {
+              const value = min + range * i / 4
+
+              return (
+                <g key={i}>
+                  <line x1="90" x2="570"
+                    y1={y(value)} y2={y(value)}
+                    stroke="#dce5ed" />
+                  <text x="82" y={y(value) + 4}
+                    textAnchor="end" fontSize="10"
+                    fill="currentColor">
+                    {money(value)}
+                  </text>
+                </g>
+              )
+            })}
+
+            {series.map(item => (
+              <g key={item.key}>
+                <polyline
+                  points={values.map((v, i) =>
+                    `${x(i)},${y(v[item.key] ?? 0)}`
+                  ).join(' ')}
+                  fill="none"
+                  stroke={item.color}
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                />
+
+                {values.map((v, i) => (
+                  <circle key={i}
+                    cx={x(i)}
+                    cy={y(v[item.key] ?? 0)}
+                    r="3" fill={item.color}>
+                    <title>
+                      {v.periodo}: {item.label}: {money(v[item.key] ?? 0)}
+                    </title>
+                  </circle>
+                ))}
+              </g>
             ))}
 
-            <polyline
-              points={points.map(p => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke="#397db4"
-              strokeWidth="3"
-              strokeLinejoin="round"
-            />
-
-            {points.map((p, i) => (
-              <circle key={i} cx={p.x} cy={p.y}
-                r="3" fill="#397db4" />
-            ))}
+            {values.map((v, i) =>
+              (i === 0 || i === values.length - 1 ||
+                i % Math.max(1, Math.ceil(values.length / 5)) === 0) && (
+                <text key={i}
+                  x={x(i)} y="192"
+                  fontSize="9"
+                  textAnchor="middle"
+                  fill="currentColor">
+                  {v.periodo}
+                </text>
+              )
+            )}
           </svg>
+
+          <div className="a1-pareto-legend">
+            {series.map(item => (
+              <span key={item.key}>
+                <i style={{
+                  display: 'inline-block',
+                  width: 10,
+                  height: 10,
+                  background: item.color,
+                  borderRadius: 3,
+                }} />
+                {item.label}
+              </span>
+            ))}
+          </div>
 
           <details>
             <summary>Ver tabla de datos</summary>
-            <table>
-              <thead>
-                <tr><th>Per&iacute;odo</th><th>Ingresos</th></tr>
-              </thead>
-              <tbody>
-                {values.map((v, i) => (
-                  <tr key={i}>
-                    <td>{v.periodo}</td>
-                    <td>{money(v.ingresos)}</td>
+            <div className="a1-table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Periodo</th>
+                    <th>Ventas brutas</th>
+                    <th>Reembolsos</th>
+                    <th>Ingresos netos</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {values.map((v, i) => (
+                    <tr key={i}>
+                      <td>{v.periodo}</td>
+                      <td>{money(v.ventas ?? 0)}</td>
+                      <td>{money(v.reembolsos ?? 0)}</td>
+                      <td>{money(v.ingresos)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </details>
         </>
       )}

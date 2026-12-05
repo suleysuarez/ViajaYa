@@ -22,8 +22,8 @@ export function IndicadoresPareto({
 
   const max = Math.max(1, ...routes.map(r => Number(r.vendidos)))
 
-  const width = Math.max(340, routes.length * 110 + 40)
-  const step = (width - 40) / Math.max(1, routes.length)
+  const width = Math.max(340, routes.length * 110 + 100)
+  const step = (width - 100) / Math.max(1, routes.length)
 
   const hasAccumulated = routes.length > 0 && routes.every(
     r => typeof r.acumulado === 'number'
@@ -66,20 +66,45 @@ export function IndicadoresPareto({
                 </linearGradient>
               </defs>
 
-              {[40, 85, 130, 175].map(y => (
+
+              {[0, 25, 50, 75, 100].map(value => {
+                const y = 175 - value * 1.35
+
+                return (
+                  <g key={value}>
+                    <line
+                      x1="45" x2={width - 45}
+                      y1={y} y2={y}
+                      stroke="#dce5ed"
+                      strokeDasharray="4 5"
+                    />
+                    <text x="39" y={y + 4}
+                      textAnchor="end"
+                      fontSize="10" fill="#536779">
+                      {Number((max * value / 100).toFixed(2))}
+                    </text>
+
+                    {hasAccumulated && (
+                      <text x={width - 39} y={y + 4}
+                        fontSize="10" fill="#397f86">
+                        {value}%
+                      </text>
+                    )}
+                  </g>
+                )
+              })}
+
+              {hasAccumulated && (
                 <line
-                  key={y}
-                  x1="15"
-                  x2={width - 15}
-                  y1={y}
-                  y2={y}
-                  stroke="#dce5ed"
-                  strokeDasharray="4 5"
+                  x1="45" x2={width - 45}
+                  y1="67" y2="67"
+                  stroke="#d97736"
+                  strokeDasharray="5 4"
                 />
-              ))}
+              )}
 
               {routes.map((route, i) => {
-                const x = 20 + step * (i + 0.5)
+                const x = 50 + step * (i + 0.5)
                 const height = Number(route.vendidos) / max * 135
                 const barWidth = Math.min(42, step * 0.6)
 
@@ -132,7 +157,7 @@ export function IndicadoresPareto({
                 <>
                   <polyline
                     points={routes.map((r, i) =>
-                      `${20 + step * (i + 0.5)},${175 - r.acumulado! * 1.45}`
+                      `${50 + step * (i + 0.5)},${175 - r.acumulado! * 1.35}`
                     ).join(' ')}
                     fill="none"
                     stroke="#397f86"
@@ -143,8 +168,8 @@ export function IndicadoresPareto({
                   {routes.map((r, i) => (
                     <circle
                       key={i}
-                      cx={20 + step * (i + 0.5)}
-                      cy={175 - r.acumulado! * 1.45}
+                      cx={50 + step * (i + 0.5)}
+                      cy={175 - r.acumulado! * 1.35}
                       r="4"
                       fill="#397f86"
                       stroke="white"
