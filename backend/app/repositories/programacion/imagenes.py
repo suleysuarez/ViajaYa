@@ -7,7 +7,6 @@ Modificado por:
 
 import sqlalchemy
 
-
 _TABLAS = {
     "destino": ("ruta", "id_ruta"),
     "bus": ("bus", "id_bus"),
