@@ -1025,7 +1025,7 @@
 #root:has(.ev) .site-header .logo {
   width: 150px;
   /* Logo con fondo transparente para que el vidrio se vea detrás */
-  content: url("/viajaya-logo.png");
+  content: url("/viajaya-logo-450.webp");
   mix-blend-mode: normal;
 }
 #root:has(.ev) .site-header .nav nav {
