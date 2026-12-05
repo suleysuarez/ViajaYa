@@ -1,4 +1,8 @@
-"""Modelo persistente UsoAsistente de ViajaYa."""
+"""Modelo persistente UsoAsistente de ViajaYa.
+
+Autor: Suley.
+Tarea: Control diario de tokens del asistente.
+"""
 
 from datetime import datetime
 
