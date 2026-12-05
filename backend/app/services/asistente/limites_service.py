@@ -395,7 +395,10 @@ def verificar_presupuesto_tokens(
     actual = tiempo.ahora()
     inicio = _inicio_dia(actual)
     estimados = max(0, int(tokens_estimados))
+    uso_repo.bloquear_clave(db, f"tokens:{inicio.date()}:global")
     uso_repo.bloquear_clave(db, f"tokens:{inicio.date()}:{solicitante.clave}")
+    if solicitante.tipo_bd == "PUBLICO":
+        uso_repo.bloquear_clave(db, f"tokens:{inicio.date()}:publico")
     usados_solicitante = uso_repo.contar_tokens_dia(
         db, inicio, clave=solicitante.clave
     )
