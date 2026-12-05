@@ -123,11 +123,11 @@ describe('Autenticación ViajaYa', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesión/)
+      await screen.findByText(/No pudimos verificar tu sesión/)
     ).toBeInTheDocument()
 
     expect(
-      screen.getByRole('button', { name: 'Reintentar' })
+      screen.getByRole('button', { name: 'Reintentar conexión' })
     ).toBeInTheDocument()
   })
 
@@ -140,7 +140,7 @@ describe('Autenticación ViajaYa', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesión/)
+      await screen.findByRole('heading', { name: /Tu sesión necesita renovarse/ })
     ).toBeInTheDocument()
 
     expect(screen.queryByText('admin')).not.toBeInTheDocument()
@@ -159,7 +159,7 @@ describe('Validacion de roles B1', () => {
       await renderAccess()
 
       expect(
-        await screen.findByText(/No se pudo verificar la sesi.n/)
+        await screen.findByText(/No pudimos verificar tu sesi.n/)
       ).toBeInTheDocument()
 
       expect(screen.queryByText('admin')).not.toBeInTheDocument()
@@ -180,7 +180,7 @@ describe('M4 - Conflicto de correo', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: /Conflicto con tu correo/,
+        name: /No pudimos vincular tu cuenta/,
       })
     ).toBeInTheDocument()
 
@@ -202,13 +202,13 @@ describe('M4 - Conflicto de correo', () => {
     await renderAccess()
 
     const button = await screen.findByRole('button', {
-      name: /Cerrar sesi.n e ingresar con otra cuenta/,
+      name: /Volver al inicio de sesi.n/,
     })
 
     fireEvent.click(button)
 
     expect(mocks.signOut).toHaveBeenCalledWith({
-      redirectUrl: '/ingresar',
+      redirectUrl: '/#ingresar',
     })
   })
 
@@ -222,11 +222,11 @@ describe('M4 - Conflicto de correo', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesi.n/)
+      await screen.findByText(/No pudimos verificar tu sesi.n/)
     ).toBeInTheDocument()
 
     expect(screen.queryByText(
-      /Conflicto con tu correo/
+      /No pudimos vincular tu cuenta/
     )).not.toBeInTheDocument()
   })
 })
@@ -234,9 +234,9 @@ describe('M4 - Conflicto de correo', () => {
 
 describe('Estados de error de autenticacion', () => {
   it.each([
-    [401, /ha vencido/],
-    [403, /No tienes permisos/],
-    [429, /Demasiados intentos/],
+    [401, /ha expirado/],
+    [403, /no tiene permisos/],
+    [429, /demasiados intentos/],
   ] as const)(
     'presenta el mensaje correspondiente a HTTP %s',
     async (status, message) => {

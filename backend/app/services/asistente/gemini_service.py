@@ -45,8 +45,10 @@ class GeminiService:
         self,
         settings: Settings | None = None,
         client: Any | None = None,
+        model: str | None = None,
     ) -> None:
         self.settings = settings or app_settings
+        self.model = model or self.settings.gemini_model
         self._client = client or self._crear_cliente()
 
     def _crear_cliente(self) -> Any:
@@ -224,7 +226,7 @@ class GeminiService:
                 llamadas: list[types.FunctionCall] = []
                 uso_sdk = None
                 async for chunk in self._client.aio.models.generate_content_stream(
-                    model=self.settings.gemini_model,
+                    model=self.model,
                     contents=contenidos,
                     config=self._config(id_usuario),
                 ):
@@ -331,6 +333,10 @@ class GeminiService:
             if exc.code == 429:
                 raise GeminiError(
                     503, "El proveedor de IA agotó su cuota. Intenta más tarde."
+                ) from exc
+            if exc.code in (400, 401, 403, 404):
+                raise GeminiError(
+                    int(exc.code), "La configuración del proveedor de IA no es válida."
                 ) from exc
             raise GeminiError(502, "El proveedor de IA no está disponible.") from exc
         except GeminiError:

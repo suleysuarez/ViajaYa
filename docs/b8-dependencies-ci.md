@@ -8,7 +8,7 @@ Separar las dependencias de producción y desarrollo, fortalecer las comprobacio
 
 ### requirements.txt
 
-Contiene las 12 dependencias directas necesarias para ejecutar el backend, incluyendo las relacionadas con:
+Contiene las 13 dependencias directas necesarias para ejecutar el backend, incluyendo las relacionadas con:
 
 - FastAPI y Uvicorn.
 - PostgreSQL, SQLAlchemy y Alembic.
@@ -109,8 +109,8 @@ Se comprobó en imágenes Docker nuevas que HTTPX está disponible en producció
 
 | Indicador | Desarrollo | Producción |
 |---|---:|---:|
-| Espacio en disco | 463 MB | 405 MB |
-| Tamaño del contenido | 109 MB | 93.8 MB |
+| Espacio en disco | 488 MB | 430 MB |
+| Tamaño del contenido | 112 MB | 96.4 MB |
 | Pip check | Aprobado | Aprobado |
 
 La imagen de producción presenta una diferencia de 58 MB respecto a la imagen de desarrollo construida durante las validaciones de B8.
@@ -143,6 +143,7 @@ Resultados:
 | Pytest-cov | 7.1.0 |
 | Ruff | 0.17.6 |
 | HTTPX | 0.29.0 |
+| OpenAI | 2.54.0 |
 | Node | 24 |
 | Vitest | 5.1.2 |
 | Vite | 6.4.6 |
@@ -153,10 +154,10 @@ Se conservaron los rangos de versiones de las dependencias directas de Python pa
 
 | Indicador | Resultado |
 |---|---:|
-| Backend completo | 656/656 |
+| Backend completo | 667/667 |
 | Integración PostgreSQL | 66/66 |
-| Frontend | 225/225 |
-| Total de pruebas | 881/881 |
+| Frontend | 241/241 |
+| Total de pruebas | 908/908 |
 | Cobertura de compra | 96% |
 | Cobertura de cancelación | 93.33% |
 | Cobertura combinada | 94.29% |
@@ -164,9 +165,9 @@ Se conservaron los rangos de versiones de las dependencias directas de Python pa
 | Vulnerabilidades npm detectadas | 0 |
 | Actionlint | Código de salida 0 |
 | ESLint | 0 errores, 1 advertencia |
-| Compilación frontend | 2.63 segundos |
+| Compilación frontend | 3.02 segundos |
 
-Las 66 pruebas de integración están incluidas en las 656 pruebas del backend.
+Las 66 pruebas de integración están incluidas en las 667 pruebas del backend.
 
 Las validaciones del backend se realizaron utilizando entornos virtuales nuevos y una base de datos PostgreSQL local.
 
@@ -184,3 +185,24 @@ Alembic se encuentra en la revisión 0008_asistente_tokens, sin operaciones de a
 - No se modificó la base de datos Neon ni la configuración de producción compartida.
 
 Estado: implementación y validaciones locales completadas. Pendiente de revisión final, publicación del Pull Request y aprobación del CI remoto.
+
+## 11. Sincronización final con develop
+
+Se incorporaron los cambios de develop hasta el commit 8bd60d1.
+
+Durante la integración:
+
+- Se resolvieron dos conflictos en los archivos de gestión, conservando las funcionalidades actualizadas del equipo.
+- Se conservó la dependencia openai utilizada por el proveedor Groq.
+- Se corrigieron siete errores de Ruff presentes en la versión integrada.
+- Se verificaron las tres pruebas específicas de proveedores del asistente.
+- Se ejecutaron nuevamente todas las pruebas del backend y frontend.
+- Se reconstruyeron y verificaron ambas imágenes Docker.
+
+La regresión pasó de 881 a 908 pruebas aprobadas debido a las nuevas pruebas incorporadas por el equipo.
+
+La imagen de producción ocupa 58 MB menos en disco que la de desarrollo, una diferencia del 11.89%.
+
+No se realizaron conexiones reales con los proveedores de inteligencia artificial ni despliegues en producción.
+
+La validación remota de GitHub Actions permanece pendiente de la publicación del Pull Request.

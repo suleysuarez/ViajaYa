@@ -52,7 +52,7 @@ function downloadCsv(
   ]
 
   const blob = new Blob(
-    ['\\uFEFF' + lines.join('\\r\\n')],
+    ['\uFEFF' + lines.join('\r\n')],
     { type: 'text/csv;charset=utf-8;' },
   )
 

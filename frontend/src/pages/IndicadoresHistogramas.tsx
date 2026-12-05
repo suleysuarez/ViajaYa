@@ -1,3 +1,4 @@
+import { IndicadoresBoxplot } from './IndicadoresBoxplot'
 import type {
   AdminIndicators,
   IndicatorDecimal,
@@ -115,6 +116,14 @@ export function IndicadoresHistogramas({
                       </div>
                     ))}
                   </dl>
+
+                  {(key === 'valor_tiquete' ||
+                    key === 'ocupacion_viaje') && (
+                    <IndicadoresBoxplot
+                      stats={stats}
+                      title={title}
+                    />
+                  )}
 
                   <h4>Histograma de frecuencia</h4>
 
