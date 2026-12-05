@@ -2286,3 +2286,40 @@
     transform: none !important;
   }
 }
+
+/* Aislar la lista actual de los estilos heredados de .benefits > div. */
+.home-shell .benefits > .benefits-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  width: min(1152px, 100%);
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.home-shell .benefits > .benefits-list::before {
+  content: none;
+}
+
+.home-shell .benefits > .benefits-list:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .home-shell .benefits > .benefits-list {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-shell .benefits > .benefits-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
