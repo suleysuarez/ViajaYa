@@ -5,8 +5,7 @@ Descripción: Persistencia de asociaciones de imágenes con rutas y buses.
 Modificado por:
 """
 
-from sqlalchemy import text
-from sqlalchemy.engine import Connection
+from sqlalchemy import engine, text
 
 
 _TABLAS = {
@@ -16,7 +15,7 @@ _TABLAS = {
 
 
 def actualizar_imagen(
-    db: Connection,
+    db: engine.Connection,
     tipo: str,
     identificador: int,
     public_id: str | None,
