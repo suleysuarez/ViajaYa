@@ -290,7 +290,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
     assert body["ventas_brutas"] == "100000"
     assert body["reembolsos"] == "10000"
     assert body["ingresos_netos"] == "90000"
-    assert body["ingreso_promedio_por_viaje"] == "45000"
+    assert Decimal(body["ingreso_promedio_por_viaje"]) == Decimal("45000")
     assert body["vendidos"] == 2
     assert body["cancelaciones"] == 1
 
@@ -345,3 +345,52 @@ def test_endpoint_indicadores_requiere_admin():
         "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
     )
     assert response.status_code == 403
+
+
+
+def test_precision_decimal_indicadores(monkeypatch):
+    _mimar_todo(
+        monkeypatch,
+        viajes_con_ventas=7,
+        demanda=[{"vendidos": 3}],
+        ocupacion=[
+            {"capacidad": 1600, "ocupadas": 1, "proximo": False}
+        ],
+    )
+
+    kpis = service.indicadores_avanzados(Mock(), DESDE, HASTA)
+
+    assert kpis.ocupacion_porcentaje == Decimal("0.06")
+    assert kpis.ingreso_promedio_por_viaje == Decimal("12857.14")
+    assert kpis.porcentaje_cancelaciones == Decimal("33.33")
+
+
+def test_endpoint_indicadores_precision_decimal(monkeypatch):
+    _mimar_todo(
+        monkeypatch,
+        viajes_con_ventas=7,
+        demanda=[{"vendidos": 3}],
+        ocupacion=[
+            {"capacidad": 1600, "ocupadas": 1, "proximo": False}
+        ],
+    )
+
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[administrador] = lambda: {
+        "rol": "ADMINISTRADOR"
+    }
+    app.dependency_overrides[conexion] = lambda: Mock()
+    app.dependency_overrides[conexion_viajes] = lambda: Mock()
+
+    client = TestClient(app)
+    response = client.get(
+        "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+
+    assert Decimal(body["ocupacion_porcentaje"]) == Decimal("0.06")
+    assert Decimal(body["porcentaje_cancelaciones"]) == Decimal("33.33")
+    assert Decimal(body["ingreso_promedio_por_viaje"]) == Decimal("12857.14")

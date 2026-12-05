@@ -1,4 +1,4 @@
-import { IndicadoresViajes } from './IndicadoresViajes'
+import type { AdminIndicators, IndicatorGrouping } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
 import { IndicadoresFiltros } from './IndicadoresFiltros'
@@ -24,19 +24,7 @@ import {
 
 import { money, day } from '../utils/format'
 
-type MetricRow = Record<string, string | number>
-
-type DashboardMetrics = {
-  demanda: {
-    origen: string
-    destino: string
-    vendidos: number
-  }[]
-
-  ocupacion_por_viaje: MetricRow[]
-
-  [key: string]: unknown
-}
+type DashboardMetrics = AdminIndicators
 
 /* =========================================
    MENU LATERAL ADMINISTRATIVO
@@ -154,7 +142,14 @@ export function AdminNavigation({
 
 const primary = [
   {
-    key: 'ingresos',
+    key: 'ventas_brutas',
+    label: 'Ventas brutas',
+    icon: Banknote,
+    format: 'money',
+    tone: 'neutral',
+  },
+  {
+    key: 'ingresos_netos',
     label: 'Ingresos netos',
     icon: Banknote,
     format: 'money',
@@ -190,7 +185,7 @@ const primary = [
 const secondary = [
   {
     key: 'ocupacion_porcentaje',
-    label: 'Ocupación promedio',
+    label: 'Ocupación ponderada',
     icon: Bus,
     format: 'percent',
     tone: 'blue',
@@ -313,6 +308,8 @@ type DashboardProps = {
 
   setFrom: (value: string) => void
   setUntil: (value: string) => void
+  grouping: IndicatorGrouping
+  setGrouping: (value: IndicatorGrouping) => void
 
   busy: boolean
   error: string
@@ -331,6 +328,8 @@ export function AdminDashboard({
   until,
   setFrom,
   setUntil,
+  grouping,
+  setGrouping,
   busy,
   error,
   refresh,
@@ -544,7 +543,12 @@ export function AdminDashboard({
 
       </section>
 
-      <IndicadoresFiltros token={token} />
+      <IndicadoresFiltros
+        token={token}
+        grouping={grouping}
+        onApply={setGrouping}
+        busy={busy}
+      />
 
       {/* MOSTRAR INDICADORES REALES */}
 
@@ -576,11 +580,18 @@ export function AdminDashboard({
           )}
 
           {section === 'analisis' && (
-            <IndicadoresGraficas />
+            <IndicadoresGraficas
+              metrics={{
+                tendencia: metrics.desglose_temporal.map(item => ({
+                  periodo: item.periodo,
+                  ingresos: Number(item.ingresos_netos),
+                })),
+              }}
+            />
           )}
 
           {section === 'alertas' && (
-            <IndicadoresAlertas />
+            <IndicadoresAlertas metrics={metrics.calidad_datos} />
           )}
         </>
 
@@ -600,40 +611,18 @@ function DashboardContent({
   metrics: DashboardMetrics
 }) {
 
-  /* ORDENAR DEMANDA POR RUTA */
 
+  const rate = num(metrics.ocupacion_porcentaje)
 
-  /* CALCULAR OCUPACION REAL */
+  const routes = metrics.demanda_por_ruta.map(route => {
+    const [origen, ...rest] = route.nombre.split(' - ')
 
-  const total =
-    metrics.ocupacion_por_viaje.reduce(
-      (sum, v) => sum + num(v.capacidad),
-      0,
-    )
-
-  const occupied =
-    metrics.ocupacion_por_viaje.reduce(
-      (sum, v) => sum + num(v.ocupadas),
-      0,
-    )
-
-  const rate =
-    total > 0
-
-      ? Math.min(
-          100,
-          Math.max(
-            0,
-            (occupied / total) * 100,
-          ),
-        )
-
-      : 0
-
-  const free = Math.max(
-    0,
-    total - occupied,
-  )
+    return {
+      origen,
+      destino: rest.join(' - '),
+      vendidos: route.vendidos,
+    }
+  })
 
   return (
 
@@ -665,7 +654,7 @@ function DashboardContent({
 
         {/* DEMANDA POR RUTA */}
 
-        <IndicadoresPareto data={metrics.demanda} />
+        <IndicadoresPareto data={routes} />
 
         {/* =====================================
             OCUPACION DE BUSES
@@ -692,97 +681,29 @@ function DashboardContent({
 
           </div>
 
+
           <div className="gestion-occupancy">
-
-            {/* GRAFICO CIRCULAR */}
-
             <div
               className="gestion-ring"
-
               style={{
                 background: `conic-gradient(
-                  #4d8eb5 0% ${rate}%,
-                  #dce8ef ${rate}% 100%
+                  #4d8eb5 0% ${Math.min(100, Math.max(0, rate))}%,
+                  #dce8ef ${Math.min(100, Math.max(0, rate))}% 100%
                 )`,
               }}
             >
-
               <div>
-
-                <strong>
-
-                  {total
-                    ? count(rate) + ' %'
-                    : '—'}
-
-                </strong>
-
-                <small>
-
-                  {total
-                    ? 'Ocupación'
-                    : 'Sin viajes'}
-
-                </small>
-
+                <strong>{count(rate)} %</strong>
+                <small>Ocupaci&oacute;n ponderada</small>
               </div>
-
             </div>
-
-            {/* LEYENDA DE OCUPACION */}
-
-            <div className="gestion-ring-legend">
-
-              <span>
-
-                <i className="gestion-dot occupied" />
-
-                Asientos ocupados
-
-                <strong>
-                  {count(occupied)}
-                </strong>
-
-              </span>
-
-              <span>
-
-                <i className="gestion-dot" />
-
-                Sin tiquete activo
-
-                <strong>
-                  {count(free)}
-                </strong>
-
-              </span>
-
-              <span className="gestion-capacity">
-
-                Capacidad total
-
-                <strong>
-                  {count(total)}
-                </strong>
-
-              </span>
-
-            </div>
-
           </div>
 
-          {!total && (
+          <p className="gestion-chart-note">
+            El detalle por viaje est&aacute; pendiente de
+            disponibilidad en el nuevo servicio.
+          </p>
 
-            <p className="gestion-chart-note">
-
-              Amplía el período para consultar
-              la ocupación de otros viajes.
-
-            </p>
-
-          )}
-
-        <IndicadoresViajes data={metrics.ocupacion_por_viaje} />
 
         </section>
 

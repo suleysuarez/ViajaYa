@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
+import type { IndicatorGrouping } from '../utils/adminIndicators'
 import { apiRequest, type Token } from '../services/api'
 
 export type IndicatorFilters = {
@@ -8,7 +9,7 @@ export type IndicatorFilters = {
   id_conductor: string
   estado_viaje: string
   estado_compra: string
-  agrupacion: string
+  agrupacion: IndicatorGrouping
 }
 
 const emptyFilters: IndicatorFilters = {
@@ -36,9 +37,19 @@ type DriverOption = {
   nombre: string
 }
 
-export function IndicadoresFiltros({ token }: { token: Token }) {
+export function IndicadoresFiltros({
+  token,
+  grouping = 'dia',
+  onApply,
+  busy = false,
+}: {
+  token: Token
+  grouping?: IndicatorGrouping
+  onApply?: (value: IndicatorGrouping) => void
+  busy?: boolean
+}) {
   const [open, setOpen] = useState(false)
-  const [filters, setFilters] = useState(emptyFilters)
+  const [filters, setFilters] = useState({ ...emptyFilters, agrupacion: grouping })
 
   const [routes, setRoutes] = useState<RouteOption[]>([])
   const [buses, setBuses] = useState<BusOption[]>([])
@@ -79,7 +90,7 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
     return () => { active = false }
   }, [open, loaded, token])
 
-  function update(key: keyof IndicatorFilters, value: string) {
+  function update<K extends keyof IndicatorFilters>(key: K, value: IndicatorFilters[K]) {
     setFilters(previous => ({
       ...previous,
       [key]: value,
@@ -110,7 +121,7 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
               Ruta
               <select
                 value={filters.id_ruta}
-                disabled={loading || !loaded}
+                disabled
                 onChange={e => update('id_ruta', e.target.value)}
               >
                 <option value="">Todas las rutas</option>
@@ -126,7 +137,7 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
               Bus
               <select
                 value={filters.id_bus}
-                disabled={loading || !loaded}
+                disabled
                 onChange={e => update('id_bus', e.target.value)}
               >
                 <option value="">Todos los buses</option>
@@ -142,7 +153,7 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
               Conductor
               <select
                 value={filters.id_conductor}
-                disabled={loading || !loaded}
+                disabled
                 onChange={e => update('id_conductor', e.target.value)}
               >
                 <option value="">Todos los conductores</option>
@@ -157,6 +168,7 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
             <label>
               Estado del viaje
               <select
+                disabled
                 value={filters.estado_viaje}
                 onChange={e => update('estado_viaje', e.target.value)}
               >
@@ -171,6 +183,7 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
             <label>
               Estado de compra
               <select
+                disabled
                 value={filters.estado_compra}
                 onChange={e => update('estado_compra', e.target.value)}
               >
@@ -187,7 +200,7 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
               Agrupar por
               <select
                 value={filters.agrupacion}
-                onChange={e => update('agrupacion', e.target.value)}
+                onChange={e => update('agrupacion', e.target.value as IndicatorGrouping)}
               >
                 <option value="dia">D&iacute;a</option>
                 <option value="semana">Semana</option>
@@ -208,16 +221,19 @@ export function IndicadoresFiltros({ token }: { token: Token }) {
             <button
               type="button"
               className="gestion-primary"
-              disabled
-              title="Pendiente de integracion con el backend"
+              disabled={!onApply || busy}
+              onClick={() => onApply?.(
+                filters.agrupacion
+              )}
             >
               Aplicar filtros
             </button>
           </div>
 
           <p className="a1-filter-note">
-            Los filtros avanzados se habilitar&aacute;n al integrar
-            el nuevo servicio de indicadores.
+            La agrupaci&oacute;n temporal est&aacute; disponible.
+            Los dem&aacute;s filtros requieren completar
+            su soporte en el backend.
           </p>
         </div>
       )}

@@ -35,6 +35,7 @@ import { apiRequest, ApiError, type Token } from '../services/api'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
 import { PAGE_SIZE } from '../utils/pagination'
+import { indicatorsPath, type AdminIndicators, type IndicatorGrouping } from '../utils/adminIndicators'
 import { validateAdminForm, type FieldErrors } from '../utils/adminValidation'
 
 import {
@@ -183,17 +184,7 @@ const camposMoneda = [
   'recargo_aplicado',
 ]
 
-type KPI = {
-  demanda: {
-    origen: string
-    destino: string
-    vendidos: number
-  }[]
-
-  ocupacion_por_viaje: Row[]
-
-  [s: string]: unknown
-}
+type KPI = AdminIndicators
 
 /* =========================================
    VENTANA EMERGENTE REUTILIZABLE
@@ -306,6 +297,7 @@ export function Gestion({ token }: { token: Token }) {
 
   const [from, F] = useState(day())
   const [until, U] = useState(day())
+  const [grouping, setGrouping] = useState<IndicatorGrouping>('dia')
 
   const [catalogs, C] = useState<Record<string, Row[]>>({})
 
@@ -353,10 +345,11 @@ export function Gestion({ token }: { token: Token }) {
     async function load() {
       if (tab === 'Indicadores') {
         const k = await apiRequest<KPI>(
-          '/venta/admin/kpis?desde=' +
-            from +
-            '&hasta=' +
-            until,
+          indicatorsPath({
+            desde: from,
+            hasta: until,
+            agrupacion: grouping,
+          }),
           token,
         )
 
@@ -454,7 +447,7 @@ export function Gestion({ token }: { token: Token }) {
     return () => {
       active = false
     }
-  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, search, statusFilter])
+  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, search, statusFilter, grouping])
 
   /* =========================================
      GUARDAR CAMBIOS
@@ -986,6 +979,8 @@ export function Gestion({ token }: { token: Token }) {
             until={until}
             setFrom={F}
             setUntil={U}
+            grouping={grouping}
+            setGrouping={setGrouping}
             busy={busy}
             error={error}
             refresh={() => V((n) => n + 1)}
