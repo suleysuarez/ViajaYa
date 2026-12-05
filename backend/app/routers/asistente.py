@@ -33,6 +33,7 @@ from app.services.asistente.gemini_service import (
 )
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.rules_service import RulesService
+from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
 
 router = APIRouter(prefix="/asistente", tags=["asistente"])
 
@@ -107,7 +108,16 @@ def _estimar_entrada(historial: list[dict], registrado: bool) -> int:
         if registrado
         else settings.asistente_max_tokens_salida_publico
     )
-    texto = SYSTEM_PROMPT + json.dumps(historial, ensure_ascii=False)
+    herramientas = [
+        declaracion.model_dump(exclude_none=True)
+        for declaracion in FUNCTION_DECLARATIONS
+        if declaracion.name in PUBLIC_TOOL_NAMES
+    ]
+    texto = (
+        SYSTEM_PROMPT
+        + json.dumps(herramientas, ensure_ascii=False, default=str)
+        + json.dumps(historial, ensure_ascii=False)
+    )
     return min(maximo, estimar_tokens(texto)) + maximo_salida
 
 
