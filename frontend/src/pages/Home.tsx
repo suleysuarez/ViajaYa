@@ -514,38 +514,39 @@ export function Home({
       {/* Beneficios: tarjetas claras con etiquetas de valor y lectura rápida. */}
       <section className="benefits" aria-label="Beneficios de ViajaYa">
         <div className="benefits-list">
-          <article className="benefit-card">
-            <div className="benefit-card-top">
-              <span className="benefit-icon" aria-hidden="true"><SearchIcon size={20} /></span>
-              <span className="benefit-tag">Sin registro</span>
-            </div>
-            <div>
-              <h3>Consulta libre</h3>
-              <p>Explora los horarios y destinos disponibles antes de iniciar sesión.</p>
-            </div>
-          </article>
-
-          <article className="benefit-card">
-            <div className="benefit-card-top">
-              <span className="benefit-icon" aria-hidden="true"><Ticket size={20} /></span>
-              <span className="benefit-tag">Hasta 5 sillas</span>
-            </div>
-            <div>
-              <h3>Tu silla, a tu gusto</h3>
-              <p>Elige la ubicación de hasta cinco pasajeros en una misma compra.</p>
-            </div>
-          </article>
-
-          <article className="benefit-card">
-            <div className="benefit-card-top">
-              <span className="benefit-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
-              <span className="benefit-tag">Total claridad</span>
-            </div>
-            <div>
-              <h3>Compra informada</h3>
-              <p>Revisa los valores y las condiciones antes de realizar el pago.</p>
-            </div>
-          </article>
+          {[
+            {
+              icon: SearchIcon,
+              tag: 'Sin registro',
+              title: 'Consulta libre',
+              description: 'Explora los horarios y destinos disponibles antes de iniciar sesión.',
+            },
+            {
+              icon: Ticket,
+              tag: 'Hasta 5 sillas',
+              title: 'Tu silla, a tu gusto',
+              description: 'Elige la ubicación de hasta cinco pasajeros en una misma compra.',
+            },
+            {
+              icon: ShieldCheck,
+              tag: 'Total claridad',
+              title: 'Compra informada',
+              description: 'Revisa los valores y las condiciones antes de realizar el pago.',
+            },
+          ].map(({ icon: BenefitIcon, tag, title, description }) => (
+            <article className="benefit-card" key={title}>
+              <div className="benefit-card-top">
+                <span className="benefit-icon" aria-hidden="true">
+                  <BenefitIcon size={20} />
+                </span>
+                <span className="benefit-tag">{tag}</span>
+              </div>
+              <div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
