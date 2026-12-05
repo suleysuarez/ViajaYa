@@ -276,6 +276,11 @@ async def chat(
         modo = limites_service.verificar_presupuesto_tokens(db, solicitante, estimacion)
 
     modo_basico = modo == "basico"
+    if not modo_basico and not settings.gemini_api_key and not settings.groq_api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="El asistente no tiene proveedores de IA configurados.",
+        )
     origen = "reglas" if modo_basico else "modelo"
     if modo_basico:
         proveedor_stream = RulesService().stream(data.mensaje, db, id_usuario)
