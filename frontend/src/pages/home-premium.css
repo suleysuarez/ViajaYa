@@ -1207,3 +1207,89 @@
 .home-shell .hero > div:first-child {
   max-width: 560px;
 }
+
+
+/* HOME HERO: copy positioned in the open sky, clear of the bus */
+#contenido:has(.home-shell)::before {
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(241, 243, 244, .48) 0%,
+      rgba(241, 243, 244, .22) 34%,
+      rgba(241, 243, 244, 0) 64%
+    ),
+    url('../assets/images/auth-background-hd-1200.webp');
+  background-size: cover;
+  background-position: center 62%;
+  background-repeat: no-repeat;
+}
+
+.home-shell .hero {
+  min-height: clamp(390px, 34vw, 500px);
+  align-items: start;
+  padding: clamp(38px, 4.5vw, 66px) 40px 0;
+}
+
+.home-shell .hero > div:first-child {
+  max-width: 520px;
+  margin: 0;
+}
+
+.home-shell .hero > div:first-child::before {
+  inset: -22px -28px -18px;
+  background: radial-gradient(
+    ellipse at 24% 22%,
+    rgba(255, 255, 255, .74) 0%,
+    rgba(255, 255, 255, .42) 48%,
+    rgba(255, 255, 255, 0) 78%
+  );
+}
+
+.home-shell .hero h1 {
+  max-width: 500px;
+  font-size: clamp(38px, 4vw, 58px);
+  line-height: 1.04;
+  letter-spacing: -1.9px;
+}
+
+.home-shell .hero > div > p:last-child {
+  max-width: 430px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1000px) {
+  #contenido:has(.home-shell) {
+    --home-hero-height: 430px;
+  }
+  .home-shell .hero {
+    min-height: 430px;
+    padding: 38px 26px 0;
+  }
+  .home-shell .hero > div:first-child {
+    max-width: 470px;
+  }
+}
+
+@media (max-width: 700px) {
+  #contenido:has(.home-shell)::before {
+    background-position: 43% bottom;
+  }
+  .home-shell .hero {
+    min-height: 390px;
+    padding: 30px 12px 0;
+    align-items: start;
+  }
+  .home-shell .hero > div:first-child {
+    max-width: min(100%, 370px);
+  }
+  .home-shell .hero h1 {
+    max-width: 350px;
+    font-size: clamp(30px, 8vw, 38px);
+    line-height: 1.08;
+  }
+  .home-shell .hero > div > p:last-child {
+    max-width: 310px;
+    font-size: 12px;
+  }
+}
