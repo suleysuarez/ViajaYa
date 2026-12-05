@@ -537,8 +537,8 @@ def test_presupuesto_tokens_total_activa_reglas_para_todos(entorno_limites, monk
     repo.registrar_tokens(Mock(), registro, 6, 2)
 
     assert limites_service.verificar_presupuesto_tokens(
-        Mock(), _visitante(), 1
+        Mock(), _visitante(), 3
     ) == "basico"
     assert limites_service.verificar_presupuesto_tokens(
-        Mock(), _registrado(45), 1
+        Mock(), _registrado(45), 3
     ) == "basico"
