@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 /* =========================================
    VIAJAYA - CINEMATIC HOME EXPERIENCE
    ========================================= */
@@ -2649,3 +2650,173 @@
   .home-shell .vy-calendar-popover { left:0; right:auto; width:min(336px,calc(100vw - 58px)); padding:18px; }
 }
 @media (prefers-reduced-motion:reduce) { .home-shell .vy-calendar-popover { animation:none; } }
+
+
+/* Ajuste de amplitud: tarjetas de beneficios y destinos con menos relleno. */
+.home-shell.wrap {
+  width: calc(100% - 48px);
+  max-width: 1600px;
+}
+
+.home-shell .featured-destinations {
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.home-shell .featured-destination {
+  min-height: 156px;
+  padding: 14px;
+}
+
+.home-shell .benefits {
+  padding: 34px 18px 42px;
+}
+
+.home-shell .benefits-list {
+  max-width: 1600px;
+  gap: 20px;
+}
+
+.home-shell .benefit-card {
+  min-height: 184px;
+  padding: 20px;
+}
+
+@media (max-width: 900px) {
+  .home-shell .benefits-list { gap: 15px; }
+  .home-shell .benefit-card { padding: 18px; }
+}
+
+@media (max-width: 700px) {
+  .home-shell.wrap { width: calc(100% - 28px); }
+  .home-shell .benefits { padding: 28px 14px 34px; }
+  .home-shell .benefit-card { min-height: 160px; padding: 18px; }
+  .home-shell .featured-destination { min-height: 132px; padding: 13px; }
+}
+
+/* Calendario de viaje: glass 60-30-10 con lectura centrada. */
+.home-shell .vy-calendar-popover {
+  width: min(360px, calc(100vw - 36px));
+  padding: 22px;
+  background: rgba(255, 255, 255, .92);
+  border: 1.5px solid rgba(156, 198, 224, .82);
+  border-radius: 24px;
+  box-shadow: 0 20px 48px rgba(19, 46, 67, .14), inset 0 1px 0 #fff;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.home-shell .vy-calendar-header strong {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.45px;
+  text-transform: capitalize;
+}
+
+.home-shell .vy-calendar-kicker {
+  color: #526a7c;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+
+.home-shell .search-form .vy-calendar-navigation button {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  color: #315f7d;
+  background: rgba(156, 198, 224, .2);
+  border: 1px solid rgba(156, 198, 224, .7);
+}
+
+.home-shell .search-form .vy-calendar-navigation button:hover:not(:disabled) {
+  background: rgba(156, 198, 224, .42);
+}
+
+.home-shell .vy-calendar-weekdays span,
+.home-shell .vy-calendar-day {
+  font-family: 'Inter', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-shell .vy-calendar-weekdays span {
+  color: #61798a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.home-shell .vy-calendar-day {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-shell .vy-calendar-day:disabled {
+  color: #d3dce2;
+  background: transparent;
+}
+
+.home-shell .vy-calendar-day.is-today:not(.is-selected) {
+  box-shadow: inset 0 0 0 1.8px #9cc6e0;
+}
+
+.home-shell .vy-calendar-footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(156, 198, 224, .42);
+  font-family: 'Inter', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-shell .vy-calendar-selected-date {
+  min-width: 0;
+  color: #29465b;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.home-shell .search-form .vy-calendar-footer button {
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.home-shell .search-form .vy-calendar-footer .vy-calendar-clear {
+  color: #607789;
+  background: transparent;
+}
+
+.home-shell .search-form .vy-calendar-footer .vy-calendar-clear:hover {
+  color: #173e58;
+  background: rgba(156, 198, 224, .18);
+}
+
+.home-shell .search-form .vy-calendar-footer .vy-calendar-today {
+  color: #e4002b;
+  background: rgba(228, 0, 43, .07);
+}
+
+.home-shell .search-form .vy-calendar-footer .vy-calendar-today:hover {
+  color: #fff;
+  background: #e4002b;
+}
+
+@media (max-width: 700px) {
+  .home-shell .vy-calendar-popover {
+    left: 0;
+    right: auto;
+    width: min(360px, calc(100vw - 58px));
+    padding: 19px;
+  }
+}
