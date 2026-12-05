@@ -517,6 +517,28 @@ class EstadisticasAsistenteOut(BaseModel):
     historial_limitado: bool = True
 
 
+class IntervaloHistogramaOut(BaseModel):
+    desde: Decimal
+    hasta: Decimal
+    cantidad: int = Field(ge=0)
+
+
+class EstadisticaDescriptivaOut(BaseModel):
+    n: int = Field(ge=0)
+    media: Decimal | None = None
+    mediana: Decimal | None = None
+    desviacion_estandar: Decimal | None = None
+    minimo: Decimal | None = None
+    maximo: Decimal | None = None
+    p25: Decimal | None = None
+    p75: Decimal | None = None
+    p90: Decimal | None = None
+    muestra_insuficiente: bool = True
+    histograma: list[IntervaloHistogramaOut] = Field(
+        default_factory=list,
+    )
+
+
 class IndicadoresOut(BaseModel):
     """Respuesta completa de indicadores del período (GET /venta/admin/indicadores).
 
@@ -568,6 +590,10 @@ class IndicadoresOut(BaseModel):
 
     tiquetes_vendidos: int = Field(ge=0)
     ticket_promedio: Decimal | None = None
+    estadisticas_descriptivas: dict[
+        str, EstadisticaDescriptivaOut | None
+    ] = Field(default_factory=dict)
+
     estadisticas_clientes: EstadisticasClientesOut = Field(
         default_factory=EstadisticasClientesOut,
     )

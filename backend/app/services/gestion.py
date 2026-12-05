@@ -539,7 +539,35 @@ def indicadores_avanzados(
         extras_asistente["conversaciones"] if extras_asistente else {}
     )
 
+    from app.services.estadistica import describir
+
+    observaciones = repo.observaciones_estadisticas_periodo(
+        db,
+        desde,
+        hasta,
+        id_ruta,
+        id_bus,
+        id_conductor,
+        estado_viaje=estado_viaje,
+        estado_compra=estado_compra,
+        asistente_disponible=extras_asistente is not None,
+    )
+
+    observaciones["ocupacion_viaje"] = [
+        Decimal(100) * Decimal(v["ocupadas"])
+        / Decimal(v["capacidad"])
+        for v in ocup
+        if v["capacidad"] > 0
+    ]
+
+    descriptivas = {
+        nombre: describir(valores)
+        if valores is not None else None
+        for nombre, valores in observaciones.items()
+    }
+
     return IndicadoresOut(
+        estadisticas_descriptivas=descriptivas,
         estadisticas_clientes={
             "activos": clientes["activos"],
             "compras_pagadas": clientes["compras_pagadas"],

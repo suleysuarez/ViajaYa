@@ -1664,3 +1664,162 @@ def estadisticas_asistente_periodo(
         "distribucion": distribucion,
         "conversaciones": conversaciones,
     }
+
+
+
+def observaciones_estadisticas_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+    estado_viaje: str | None = None,
+    estado_compra: str | None = None,
+    asistente_disponible: bool = False,
+) -> dict:
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor, estado_viaje
+    )
+
+    filtro_estado = ""
+
+    if estado_compra is not None:
+        filtro_estado = " AND c.estado = :estado_compra"
+        params["estado_compra"] = estado_compra
+
+    filtro_viaje = ""
+
+    if where:
+        filtro_viaje = f'''
+            AND EXISTS (
+                SELECT 1
+                FROM tiquete t
+                JOIN viaje v ON v.id_viaje = t.id_viaje
+                WHERE t.id_compra = c.id_compra{where}
+            )
+        '''
+
+    argumentos = {"d": desde, "h": hasta, **params}
+
+    observaciones = filas(
+        db,
+        f'''
+        WITH ventas AS (
+            SELECT t.id_tiquete, t.id_compra, t.valor
+            FROM tiquete t
+            JOIN compra c ON c.id_compra = t.id_compra
+            JOIN viaje v ON v.id_viaje = t.id_viaje
+            WHERE c.estado = 'PAGADA'{filtro_estado}
+              AND t.estado IN ('ACTIVO', 'CANCELADO')
+              AND EXISTS (
+                  SELECT 1 FROM pago p
+                  WHERE p.id_compra = c.id_compra
+                    AND p.estado = 'APROBADO'
+                    AND p.fecha::date BETWEEN :d AND :h
+              ){where}
+        ),
+        pasajeros AS (
+            SELECT count(*) AS cantidad
+            FROM ventas
+            GROUP BY id_compra
+        ),
+        tiempos AS (
+            SELECT extract(epoch FROM (
+                p.fecha - c.fecha_compra
+            )) / 60 AS minutos
+            FROM pago p
+            JOIN compra c ON c.id_compra = p.id_compra
+            WHERE p.estado = 'APROBADO'
+              AND p.fecha::date BETWEEN :d AND :h
+              AND p.fecha >= c.fecha_compra
+              {filtro_estado}
+              {filtro_viaje}
+        ),
+        puntos AS (
+            SELECT c.puntos_ganados
+            FROM compra c
+            JOIN (
+                SELECT id_compra, min(fecha) AS fecha_pago
+                FROM pago
+                WHERE estado = 'APROBADO'
+                GROUP BY id_compra
+            ) p ON p.id_compra = c.id_compra
+            WHERE c.estado = 'PAGADA'
+              AND p.fecha_pago::date BETWEEN :d AND :h
+              {filtro_estado}
+              {filtro_viaje}
+        ),
+        anticipacion AS (
+            SELECT x.horas_anticipacion
+            FROM cancelacion x
+            JOIN tiquete t ON t.id_tiquete = x.id_tiquete
+            JOIN compra c ON c.id_compra = t.id_compra
+            JOIN viaje v ON v.id_viaje = t.id_viaje
+            WHERE x.fecha_cancelacion::date
+                BETWEEN :d AND :h
+                {filtro_estado}{where}
+        )
+
+        SELECT 'valor_tiquete' AS variable,
+               valor::numeric AS valor
+        FROM ventas
+
+        UNION ALL
+
+        SELECT 'pasajeros_compra', cantidad::numeric
+        FROM pasajeros
+
+        UNION ALL
+
+        SELECT 'tiempo_pago', minutos::numeric
+        FROM tiempos
+
+        UNION ALL
+
+        SELECT 'puntos_compra', puntos_ganados::numeric
+        FROM puntos
+
+        UNION ALL
+
+        SELECT 'anticipacion_cancelacion',
+               horas_anticipacion::numeric
+        FROM anticipacion
+        ''',
+        **argumentos,
+    )
+
+    resultado = {
+        "valor_tiquete": [],
+        "pasajeros_compra": [],
+        "tiempo_pago": [],
+        "puntos_compra": [],
+        "anticipacion_cancelacion": [],
+        "consultas_usuario": None,
+    }
+
+    for row in observaciones:
+        resultado[row["variable"]].append(row["valor"])
+
+    if asistente_disponible:
+        resultado["consultas_usuario"] = [
+            row["cantidad"]
+            for row in filas(
+                db,
+                '''
+                SELECT count(*) AS cantidad
+                FROM uso_asistente
+                WHERE fecha_hora::date BETWEEN :d AND :h
+                  AND uso_modelo = false
+                  AND rechazada = false
+                  AND fecha_hora >=
+                      timezone('America/Bogota', now())
+                      - interval '24 hours'
+                GROUP BY clave
+                ''',
+                d=desde,
+                h=hasta,
+            )
+        ]
+
+    return resultado

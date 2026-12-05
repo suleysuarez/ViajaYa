@@ -221,6 +221,24 @@ def _mimar_todo(
         repo, "d6_compras_pagadas_sin_pago_aprobado", Mock(return_value=d6)
     )
 
+    monkeypatch.setattr(
+        repo,
+        "observaciones_estadisticas_periodo",
+        Mock(side_effect=lambda *args, **kwargs: {
+            "valor_tiquete": [20000, 30000, 50000],
+            "pasajeros_compra": [1, 2],
+            "tiempo_pago": [2, 5, 8],
+            "anticipacion_cancelacion": [12, 24],
+            "puntos_compra": [10, 20],
+            "consultas_usuario": (
+                [1, 2, 3]
+                if kwargs.get("asistente_disponible")
+                else None
+            ),
+        }),
+    )
+
+
 
 # --- Fórmula oficial de ingresos ---
 
@@ -408,6 +426,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
         "pareto_rutas",
         "operacion",
         "ticket_promedio",
+        "estadisticas_descriptivas",
         "estadisticas_clientes",
         "estadisticas_asistente",
         "estadisticas_ventas",
@@ -990,3 +1009,28 @@ def test_asistente_columnas_no_disponibles(monkeypatch):
 
     assert resultado is None
     assert consulta.call_count == 1
+
+
+
+def test_indicadores_estadisticas_descriptivas(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    repo.estadisticas_asistente_periodo.return_value = None
+
+    resultado = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    datos = resultado.estadisticas_descriptivas
+
+    assert len(datos) == 7
+    assert datos["valor_tiquete"].n == 3
+    assert datos["valor_tiquete"].minimo == Decimal("20000")
+    assert datos["valor_tiquete"].maximo == Decimal("50000")
+    assert datos["valor_tiquete"].muestra_insuficiente is True
+    assert datos["consultas_usuario"] is None
+
+    assert sum(
+        h.cantidad
+        for h in datos["valor_tiquete"].histograma
+    ) == 3
