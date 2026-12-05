@@ -1,7 +1,7 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { ErrorBoundary } from './ErrorBoundary'
 
@@ -56,5 +56,42 @@ describe('ErrorBoundary', () => {
     expect(
       screen.getByRole('button', { name: 'Volver al inicio' })
     ).toBeInTheDocument()
+  })
+})
+
+
+describe('Acciones de recuperacion', () => {
+  it('ejecuta la accion de recargar', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const reload = vi.fn()
+
+    render(
+      <ErrorBoundary onReload={reload}>
+        <BrokenComponent />
+      </ErrorBoundary>
+    )
+
+    fireEvent.click(screen.getByRole('button', {
+      name: /Recargar p.gina/,
+    }))
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('ejecuta la accion de volver al inicio', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const home = vi.fn()
+
+    render(
+      <ErrorBoundary onHome={home}>
+        <BrokenComponent />
+      </ErrorBoundary>
+    )
+
+    fireEvent.click(screen.getByRole('button', {
+      name: 'Volver al inicio',
+    }))
+
+    expect(home).toHaveBeenCalledTimes(1)
   })
 })
