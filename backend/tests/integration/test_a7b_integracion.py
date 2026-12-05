@@ -26,12 +26,6 @@ from app.services.venta import cancelacion_service, reserva_service
 
 pytestmark = pytest.mark.integration
 
-def fecha_bogota(db):
-    """Obtiene la fecha colombiana desde PostgreSQL."""
-    return db.scalar(
-        text("SELECT timezone('America/Bogota', clock_timestamp())::date")
-    )
-
 
 # --- KPIs / indicadores ---
 
@@ -42,7 +36,9 @@ def test_indicadores_ventas_sin_duplicacion_por_pago_repetido(
     """Una compra con pago APROBADO cuenta una sola vez (uq_pago_aprobado evita duplicados)."""
     compra = compra_pagada
 
-    desde = fecha_bogota(db)
+    desde = db.scalar(text(
+        "SELECT timezone('America/Bogota', clock_timestamp())::date"
+    ))
     hasta = desde + timedelta(days=1)
 
     indicadores = gestion_service.indicadores_avanzados(
@@ -57,7 +53,9 @@ def test_indicadores_ventas_sin_duplicacion_por_pago_repetido(
 
 def test_indicadores_compra_pendiente_no_suma(db, compra_pendiente):
     """Las compras PENDIENTE no aportan ventas brutas."""
-    desde = fecha_bogota(db)
+    desde = db.scalar(text(
+        "SELECT timezone('America/Bogota', clock_timestamp())::date"
+    ))
     hasta = desde + timedelta(days=1)
 
     indicadores = gestion_service.indicadores_avanzados(
@@ -74,7 +72,9 @@ def test_indicadores_tiquete_pendiente_no_suma(db, crear_compra, viaje):
     _ = crear_compra(pagada=True)  # tiquete ACTIVO
     crear_compra(pagada=False)  # tiquete PENDIENTE
 
-    desde = fecha_bogota(db)
+    desde = db.scalar(text(
+        "SELECT timezone('America/Bogota', clock_timestamp())::date"
+    ))
     hasta = desde + timedelta(days=1)
 
     indicadores = gestion_service.indicadores_avanzados(
@@ -107,7 +107,9 @@ def test_indicadores_con_reembolso(db, compra_pagada, crear_compra, viaje):
         },
     )
 
-    desde = fecha_bogota(db)
+    desde = db.scalar(text(
+        "SELECT timezone('America/Bogota', clock_timestamp())::date"
+    ))
     hasta = desde + timedelta(days=1)
 
     indicadores = gestion_service.indicadores_avanzados(
@@ -123,7 +125,9 @@ def test_indicadores_filtros_ruta_bus_conductor(
     db, compra_pagada, crear_compra, viaje, ruta, bus, conductor
 ):
     """Los filtros id_ruta, id_bus e id_conductor se aplican correctamente."""
-    desde = fecha_bogota(db)
+    desde = db.scalar(text(
+        "SELECT timezone('America/Bogota', clock_timestamp())::date"
+    ))
     hasta = desde + timedelta(days=1)
 
     sin_filtros = gestion_service.indicadores_avanzados(db, desde, hasta)

@@ -229,7 +229,7 @@ def indicadores_avanzados(
     ventas_brutas = repo.ventas_brutas_periodo(
         db, desde, hasta, id_ruta, id_bus, id_conductor
     ) or Decimal(0)
-    cancelaciones_periodo = repo.cancelaciones_periodo(db, desde, hasta)
+    cancelaciones_periodo = repo.cancelaciones_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
     reembolsos = cancelaciones_periodo.get("reembolsos") or Decimal(0)
     ingresos_netos = ventas_brutas - reembolsos
     viajes_con_ventas = (
@@ -243,7 +243,11 @@ def indicadores_avanzados(
     # Demanda y ocupación.
     demanda = repo.demanda_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
     vendidos = sum(r["vendidos"] for r in demanda)
-    ocup = repo.ocupacion_periodo(db, desde, hasta)
+
+    tiquetes_vendidos = repo.tiquetes_vendidos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+    ocup = repo.ocupacion_periodo(db, desde, hasta, id_ruta, id_bus, id_conductor)
     capacidad_total = sum(x["capacidad"] for x in ocup)
     ocupadas_total = sum(x["ocupadas"] for x in ocup)
     ocupacion_porcentaje = (
@@ -258,7 +262,8 @@ def indicadores_avanzados(
     # Cancelaciones.
     cancelaciones_count = cancelaciones_periodo.get("cancelaciones") or 0
     porcentaje_cancelaciones = (
-        Decimal(100) * cancelaciones_count / vendidos if vendidos else Decimal(0)
+        Decimal(100) * cancelaciones_count / tiquetes_vendidos
+        if tiquetes_vendidos else Decimal(0)
     )
 
     # Desgloses.
@@ -271,7 +276,7 @@ def indicadores_avanzados(
             "ingresos_netos": r.get("ingresos_netos", Decimal(0)),
             "vendidos": r.get("vendidos", 0),
         }
-        for r in repo.desglose_ventas_por_ruta(db, desde, hasta, id_bus, id_conductor)
+        for r in repo.desglose_ventas_por_ruta(db, desde, hasta, id_bus, id_conductor, id_ruta)
     ]
 
     desglose_temporal = []
@@ -323,17 +328,91 @@ def indicadores_avanzados(
                 }
             )
 
+    demanda_horaria = repo.demanda_horaria_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+
+    distribucion = repo.distribucion_reembolsos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+
+    conteos = {
+        item["tramo"]: item["cantidad"]
+        for item in distribucion
+    }
+
+    distribucion_reembolsos = [
+        {"tramo": tramo, "cantidad": conteos.get(tramo, 0)}
+        for tramo in ("90%", "50%", "0%")
+    ]
+
+    pagos = repo.embudo_pagos_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+
+    creadas = pagos["creadas"]
+    pagadas = pagos["pagadas"]
+
+    conversion = (
+        Decimal(100) * pagadas / creadas
+        if creadas else Decimal(0)
+    ).quantize(Decimal("0.01"))
+
+    embudo = [
+        {"etapa": "Compras creadas", "cantidad": creadas},
+        {"etapa": "Con intento de pago", "cantidad": pagos["con_intento"]},
+        {"etapa": "Compras pagadas", "cantidad": pagadas},
+    ]
+
+    pareto_rutas = []
+    acumulado = 0
+
+    rutas_ordenadas = sorted(
+        demanda,
+        key=lambda r: (
+            -r["vendidos"],
+            r.get("origen", ""),
+            r.get("destino", ""),
+        ),
+    )
+
+    if vendidos > 0:
+        for ruta in rutas_ordenadas[:10]:
+            acumulado += ruta["vendidos"]
+
+            porcentaje = (
+                Decimal(100) * acumulado / vendidos
+            ).quantize(Decimal("0.01"))
+
+            pareto_rutas.append({
+                "origen": ruta.get("origen", ""),
+                "destino": ruta.get("destino", ""),
+                "vendidos": ruta["vendidos"],
+                "acumulado": porcentaje,
+            })
+
     return IndicadoresOut(
+        pareto_rutas=pareto_rutas,
+        tiquetes_vendidos=tiquetes_vendidos,
+        compras_creadas=creadas,
+        compras_pagadas=pagadas,
+        conversion_compras=conversion,
+        embudo_pagos=embudo,
+        distribucion_reembolsos=distribucion_reembolsos,
+        demanda_horaria=demanda_horaria,
+        capacidad_total=capacidad_total,
+        asientos_ocupados=ocupadas_total,
+        ocupacion_por_viaje=ocup,
         ventas_brutas=ventas_brutas,
         reembolsos=reembolsos,
         ingresos_netos=ingresos_netos,
-        ingreso_promedio_por_viaje=ingreso_promedio,
+        ingreso_promedio_por_viaje=ingreso_promedio.quantize(Decimal("0.01")),
         vendidos=vendidos,
-        ocupacion_porcentaje=ocupacion_porcentaje,
+        ocupacion_porcentaje=ocupacion_porcentaje.quantize(Decimal("0.01")),
         viajes_proximos=viajes_proximos,
         baja_ocupacion=baja_ocupacion,
         cancelaciones=cancelaciones_count,
-        porcentaje_cancelaciones=porcentaje_cancelaciones,
+        porcentaje_cancelaciones=porcentaje_cancelaciones.quantize(Decimal("0.01")),
         demanda_por_ruta=demanda_por_ruta,
         desglose_temporal=desglose_temporal,
         calidad_datos=calidad,
