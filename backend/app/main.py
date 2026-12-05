@@ -1,3 +1,9 @@
+"""Punto de entrada FastAPI y tareas programadas de ViajaYa.
+
+Autor: Suley.
+Tarea: Retención del historial del asistente.
+"""
+
 from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.background import BackgroundScheduler
