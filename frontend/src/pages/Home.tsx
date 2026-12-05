@@ -151,21 +151,11 @@ export function Home({
 
         <div>
 
-          <p className="eyebrow">
-            <span />
-            Transporte intermunicipal
-          </p>
-
           <h1>
             Tu próximo viaje
             <br />
             <em>empieza aquí.</em>
           </h1>
-
-          <p>
-            Encuentra rutas, compara horarios y
-            elige el viaje que mejor se adapta a ti.
-          </p>
 
         </div>
 
