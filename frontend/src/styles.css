@@ -107,9 +107,10 @@ button:disabled {
 }
 .logo {
   display: block;
-  width: 139px;
+  width: 180px;
   height: auto;
-  mix-blend-mode: multiply;
+  object-fit: contain;
+  mix-blend-mode: normal;
 }
 .nav nav,
 .inline,
@@ -749,7 +750,7 @@ footer span:first-child {
     position: relative;
   }
   .logo {
-    width: 116px;
+    width: 140px;
   }
   .menu {
     display: flex;
