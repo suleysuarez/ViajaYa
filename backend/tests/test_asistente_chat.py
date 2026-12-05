@@ -205,6 +205,8 @@ def test_chat_visitante_sin_token_usa_modelo(monkeypatch) -> None:
         ),
     )
     monkeypatch.setattr(limites_service, "registrar_intento_modelo", lambda *args, **kwargs: None)
+    monkeypatch.setattr(limites_service, "verificar_presupuesto_tokens", lambda *args: "modelo")
+    monkeypatch.setattr(limites_service, "registrar_consumo_tokens", lambda *args: None)
     ConversacionFalsa.origen_siguiente = "modelo"
     ConversacionFalsa.ultimo = None
 
