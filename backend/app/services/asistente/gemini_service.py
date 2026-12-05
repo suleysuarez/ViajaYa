@@ -111,7 +111,10 @@ class GeminiService:
         def es_protocolo(item: Any) -> bool:
             return any(
                 (
-                    (parte.get("function_call") is not None or parte.get("function_response") is not None)
+                    (
+                        parte.get("function_call") is not None
+                        or parte.get("function_response") is not None
+                    )
                     if isinstance(parte, dict)
                     else (
                         getattr(parte, "function_call", None) is not None
@@ -238,7 +241,10 @@ class GeminiService:
 
                 salida_texto = "".join(texto)
                 salida_estimable = salida_texto + json.dumps(
-                    [{"name": llamada.name, "args": dict(llamada.args or {})} for llamada in llamadas],
+                    [
+                        {"name": llamada.name, "args": dict(llamada.args or {})}
+                        for llamada in llamadas
+                    ],
                     ensure_ascii=False,
                     default=str,
                 )
