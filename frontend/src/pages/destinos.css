@@ -157,3 +157,29 @@
 @media (prefers-reduced-motion: reduce) {
   .destination-route-card { transition: none; }
 }
+
+
+/* Imágenes opcionales procedentes del catálogo Cloudinary. */
+.destination-route-photo {
+  height: 142px;
+  margin: -18px -18px 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #dcebf4, #f1f3f4 55%, #c6deed);
+  border-radius: 17px 17px 0 0;
+}
+.destination-route-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.destination-route-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(ellipse at 75% 20%, #ffffffb5, transparent 42%),
+    linear-gradient(135deg, #d5e7f1, #9cc6e0 55%, #e9f1f5);
+}
+@media (max-width: 650px) {
+  .destination-route-photo { margin: -16px -16px 14px; }
+}

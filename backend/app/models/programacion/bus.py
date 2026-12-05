@@ -26,3 +26,5 @@ class Bus(Base):
     modelo: Mapped[str] = mapped_column(String(30))
     capacidad: Mapped[int] = mapped_column(SmallInteger)
     estado: Mapped[str] = mapped_column(String(24), server_default="DISPONIBLE")
+    imagen_public_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    imagen_url: Mapped[str | None] = mapped_column(String(500), nullable=True)

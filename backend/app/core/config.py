@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     clerk_secret_key: str = ""
     cors_origins: str | None = None
 
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
+    cloudinary_carpeta: str = "ViajaYa"
+    cloudinary_modo_carpetas: Literal["dinamico", "fijo"] = "dinamico"
+    cloudinary_max_bytes: int = Field(default=2097152, ge=1)
+
     reserva_minutos: int = 10
     max_compras_pendientes_usuario: int = Field(default=2, ge=1)
     max_sillas_reservadas_usuario: int = Field(default=5, ge=1)

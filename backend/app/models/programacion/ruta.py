@@ -35,3 +35,5 @@ class Ruta(Base):
     duracion_estimada_min: Mapped[int] = mapped_column(SmallInteger)
     precio_base: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     estado: Mapped[str] = mapped_column(String(20), server_default="ACTIVA")
+    imagen_public_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    imagen_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
