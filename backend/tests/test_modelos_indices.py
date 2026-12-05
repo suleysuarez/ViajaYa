@@ -25,6 +25,11 @@ INDICES_ESPERADOS = {
         "unique": False,
         "where": None,
     },
+    ("uso_asistente", "ix_uso_asistente_tokens_fecha"): {
+        "columnas": ["fecha_hora", "tipo"],
+        "unique": False,
+        "where": None,
+    },
     ("viaje", "ix_viaje_fecha"): {
         "columnas": ["fecha_salida", "id_ruta"],
         "unique": False,
@@ -105,7 +110,7 @@ INDICES_ESPERADOS = {
 
 
 def test_modelos_declaran_todos_los_indices_de_migraciones() -> None:
-    """Verifica los 19 índices definidos en las migraciones."""
+    """Verifica los 20 índices definidos en las migraciones."""
     dialecto_pg = postgresql.dialect()
 
     indices_actuales = {
