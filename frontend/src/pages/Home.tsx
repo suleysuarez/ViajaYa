@@ -540,7 +540,7 @@ export function Home({
           onClick={() => setAllRoutes(!allRoutes)}
         >
           <Compass size={17} />
-          {allRoutes ? 'Ocultar conexiones' : 'Ver las 20 conexiones'}
+          {allRoutes ? 'Ver destacados' : 'Ver las 20 conexiones'}
         </button>
 
         {allRoutes && (
@@ -558,7 +558,7 @@ export function Home({
                   document.getElementById('buscar')?.scrollIntoView({ behavior: 'smooth' })
                 }}
               >
-                <span>{route.origin}</span>
+                <span>Desde {route.origin}</span>
                 <ArrowRight size={15} />
                 <strong>{route.destination}</strong>
               </button>
