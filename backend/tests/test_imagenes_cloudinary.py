@@ -62,16 +62,6 @@ def test_firma_rechaza_tipo_invalido(cliente_admin, cloudinary_config):
     [
         (
             {
-                "asset_folder": "otra",
-                "format": "jpg",
-                "bytes": 100,
-                "secure_url": "https://res.cloudinary.com/demo/image/upload/a.jpg",
-                "public_id": "a",
-            },
-            "carpeta",
-        ),
-        (
-            {
                 "asset_folder": "ViajaYa",
                 "format": "gif",
                 "bytes": 100,
@@ -101,6 +91,24 @@ def test_recurso_invalido_se_elimina(recurso, mensaje, cloudinary_config, monkey
         service.asociar_imagen("destino", 1, "a")
     assert mensaje.lower() in str(exc.value.detail).lower()
     eliminar.assert_called_once_with("a")
+
+
+
+def test_recurso_fuera_de_carpeta_no_se_elimina(cloudinary_config, monkeypatch):
+    proveedor = almacenamiento_imagenes.almacenamiento_imagenes
+    recurso = {
+        "public_id": "a",
+        "asset_folder": "otra",
+        "format": "jpg",
+        "bytes": 100,
+        "secure_url": "https://res.cloudinary.com/demo/image/upload/a.jpg",
+    }
+    monkeypatch.setattr(proveedor, "obtener_recurso", Mock(return_value=recurso))
+    eliminar = Mock()
+    monkeypatch.setattr(proveedor, "eliminar_recurso", eliminar)
+    with pytest.raises(HTTPException):
+        service.asociar_imagen("destino", 1, "a")
+    eliminar.assert_not_called()
 
 
 def test_reemplazo_confirma_db_antes_de_borrar_anterior(cloudinary_config, monkeypatch):
