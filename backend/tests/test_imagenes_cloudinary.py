@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from app.core.clerk import administrador
+from app.core.clerk import administrador, usuario
 from app.core.config import settings
 from app.integraciones import almacenamiento_imagenes
 from app.routers.programacion.imagenes import router
@@ -30,6 +30,42 @@ def cloudinary_config(monkeypatch):
     monkeypatch.setattr(settings, "cloudinary_carpeta", "ViajaYa")
     monkeypatch.setattr(settings, "cloudinary_modo_carpetas", "dinamico")
     monkeypatch.setattr(settings, "cloudinary_max_bytes", 2 * 1024 * 1024)
+
+
+
+def test_sin_sesion_retorna_401():
+    app = FastAPI()
+    app.include_router(router)
+    response = TestClient(app).post(
+        "/programacion/imagenes/firma",
+        json={"tipo": "destino"},
+    )
+    assert response.status_code == 401
+
+
+def test_cliente_no_puede_generar_firma():
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[usuario] = lambda: {"rol": "CLIENTE"}
+    response = TestClient(app).post(
+        "/programacion/imagenes/firma",
+        json={"tipo": "destino"},
+    )
+    assert response.status_code == 403
+
+
+def test_modo_fijo_acepta_solo_archivo_directo_en_raiz(cloudinary_config, monkeypatch):
+    monkeypatch.setattr(settings, "cloudinary_modo_carpetas", "fijo")
+    recurso = {
+        "public_id": "ViajaYa/foto",
+        "format": "jpg",
+        "bytes": 100,
+        "secure_url": "https://res.cloudinary.com/demo/image/upload/ViajaYa/foto.jpg",
+    }
+    assert service._validar_recurso(recurso, "ViajaYa/foto")[0] == "ViajaYa/foto"
+    recurso["public_id"] = "ViajaYa/subcarpeta/foto"
+    with pytest.raises(HTTPException):
+        service._validar_recurso(recurso, "ViajaYa/subcarpeta/foto")
 
 
 def test_router_exige_dependencia_de_administrador():
