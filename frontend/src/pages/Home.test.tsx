@@ -198,9 +198,11 @@ describe('Home: búsqueda con la API', () => {
     fill('Bogotá', 'Medellín')
     submit()
 
-    fireEvent.click((await screen.findAllByRole('button', { name: /Intercambiar origen y destino/ })).at(-1)!)
+    const emptyState = await screen.findByRole('status')
+    fireEvent.click(within(emptyState).getByRole('button', { name: /Intercambiar origen y destino/ }))
 
-    expect(await screen.findByText((_, element) => element?.textContent?.trim() === '1 viaje encontrado')).toBeInTheDocument()
+    await waitFor(() => expect(mocks.search).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
     expect(mocks.search).toHaveBeenLastCalledWith({
       origin: 'Medellín',
       destination: 'Bogotá',
