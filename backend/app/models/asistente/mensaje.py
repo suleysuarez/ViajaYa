@@ -27,7 +27,7 @@ class MensajeAsistente(Base):
     contenido: Mapped[str] = mapped_column(Text)
     creado_en: Mapped[datetime] = mapped_column(DateTime)
     metadatos: Mapped[dict] = mapped_column(JSONB, default=dict)
-    tokens_entrada: Mapped[int] = mapped_column(BigInteger, default=0)
+    tokens_entrada: Mapped[int] = mapped_column(BigInteger, default=0, server_default=text("0"))
     tokens_salida: Mapped[int] = mapped_column(BigInteger, default=0)
     modelo: Mapped[str | None] = mapped_column(String(64), nullable=True)
     origen: Mapped[str | None] = mapped_column(String(16), nullable=True)
