@@ -88,7 +88,7 @@ def _historial_modelo(
 ) -> tuple[int | None, list[dict]]:
     if id_usuario is not None:
         return conversacion.preparar(data.mensaje, data.conversacion_id)
-    limite = settings.asistente_max_historial_publico
+    limite = max(0, settings.asistente_max_historial_publico - 1)
     anteriores = [
         {"role": item.role, "parts": [{"text": item.texto}]}
         for item in data.historial[-limite:]
