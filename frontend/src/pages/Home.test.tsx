@@ -31,8 +31,6 @@ const trip = (over: Partial<Trip> = {}): Trip => ({
 })
 
 type Overrides = Partial<{
-  demo: boolean
-  trips: Trip[]
   choose: (t: Trip) => void
 }>
 
@@ -40,9 +38,6 @@ function setup(over: Overrides = {}) {
   const choose = over.choose ?? vi.fn()
   render(
     <Home
-      demo={over.demo ?? false}
-      trips={over.trips ?? []}
-      orders={[]}
       choose={choose}
     />,
   )
@@ -234,40 +229,11 @@ describe('Home: búsqueda con la API', () => {
   it('carga las ciudades sugeridas desde la API', async () => {
     mocks.cities.mockResolvedValue(['Bogotá', 'Cali'])
     const { container } = render(
-      <Home demo={false} trips={[]} orders={[]} choose={() => {}} />,
+      <Home choose={() => {}} />,
     )
 
     await waitFor(() =>
       expect(container.querySelectorAll('#ciudades option')).toHaveLength(2),
     )
-  })
-})
-
-describe('Home: modo demostración', () => {
-  it('filtra los viajes de ejemplo sin tocar la API y sin importar tildes', async () => {
-    setup({ demo: true, trips: [trip()] })
-    fill('bogota', 'MEDELLIN')
-
-    submit()
-
-    expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
-    expect(mocks.search).not.toHaveBeenCalled()
-    expect(mocks.cities).not.toHaveBeenCalled()
-  })
-
-  it('no muestra viajes cancelados, pasados ni de otra fecha', async () => {
-    setup({
-      demo: true,
-      trips: [
-        trip({ id: 'a', cancelled: true }),
-        trip({ id: 'b', departure: Date.now() - HOUR, arrival: Date.now() }),
-        trip({ id: 'c', departure: departure + 3 * 86400000, arrival: departure + 3 * 86400000 + HOUR }),
-      ],
-    })
-    fill('Bogotá', 'Medellín')
-
-    submit()
-
-    expect(await screen.findByText('Sin viajes disponibles')).toBeInTheDocument()
   })
 })

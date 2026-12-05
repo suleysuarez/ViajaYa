@@ -1,6 +1,6 @@
 # Preparar la cartelera de ViajaYa
 
-Esta rama incorpora una migración inicial de PostgreSQL, la búsqueda pública por origen, destino y fecha y el mapa de sillas. La demo del frontend sigue seleccionándose con VITE_DEMO_MODE=true.
+Esta rama incorpora una migración inicial de PostgreSQL, la búsqueda pública por origen, destino y fecha y el mapa de sillas.
 
 ## Configuración local
 
@@ -32,7 +32,7 @@ Las pruebas de contrato sustituyen la conexión por un doble. La verificación d
 
 ## Inicio con ventas, administración y asistente
 
-Configura una instancia de Clerk de desarrollo con correo y contraseña. La sesión debe incluir el claim firmado `email` con el correo principal verificado, y opcionalmente `given_name` y `family_name`. En el backend configura CLERK_ISSUER, CLERK_JWKS_URL y los orígenes de CLERK_AUTHORIZED_PARTIES. En el frontend configura VITE_CLERK_PUBLISHABLE_KEY y VITE_DEMO_MODE=false. Los permisos se leen de usuario.rol. En una instalación real, restringe el acceso directo a la API si delegas la identificación de visitantes a un proxy.
+Configura una instancia de Clerk de desarrollo con correo y contraseña. La sesión debe incluir el claim firmado `email` con el correo principal verificado, y opcionalmente `given_name` y `family_name`. En el backend configura CLERK_ISSUER, CLERK_JWKS_URL y los orígenes de CLERK_AUTHORIZED_PARTIES. En el frontend configura VITE_CLERK_PUBLISHABLE_KEY. Los permisos se leen de usuario.rol. En una instalación real, restringe el acceso directo a la API si delegas la identificación de visitantes a un proxy.
 
 Desde la raíz, después de revisar y aplicar la migración al entorno de desarrollo:
 
@@ -74,7 +74,7 @@ Normal ofrece la silla estándar. Premium representa una silla más amplia y rec
 1. En https://dashboard.clerk.com crea la aplicación ViajaYa. Habilita correo y contraseña con verificación del correo.
 2. En Development → API keys copia la Publishable key a VITE_CLERK_PUBLISHABLE_KEY. En el backend configura CLERK_ISSUER con la URL de la Frontend API y CLERK_JWKS_URL con esa misma URL seguida de /.well-known/jwks.json.
 3. En Sessions → Customize session token añade el claim firmado `"email": "{{user.primary_email_address}}"`. Usa el correo principal verificado.
-4. Configura CLERK_AUTHORIZED_PARTIES y CORS_ORIGINS con el origen exacto del frontend. Selecciona VITE_DEMO_MODE=false y configura la URL del backend. Reinicia o reconstruye el frontend tras cambiar las variables.
+4. Configura CLERK_AUTHORIZED_PARTIES y CORS_ORIGINS con el origen exacto del frontend. Configura la URL del backend. Reinicia o reconstruye el frontend tras cambiar las variables.
 5. Prueba registro, ingreso y recuperación con una cuenta de desarrollo. Confirma que /acceso/me retorna el perfil antes de conceder el rol de administración.
 ## Validación reforzada de autenticación JWT — B3
 

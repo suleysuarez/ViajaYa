@@ -35,7 +35,7 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 async function abrir() {
-  render(<Assistant demo={false} registered={false} />)
+  render(<Assistant registered={false} />)
   fireEvent.click(screen.getByRole('button', { name: /Asistente/ }))
   await waitFor(() => expect(mocks.cupo).toHaveBeenCalled())
 }
@@ -73,7 +73,7 @@ describe('Assistant · visitantes y cupo', () => {
       dia: { usadas: 0, limite: 20, restantes: 20, reinicia_en_segundos: 0 },
     })
 
-    render(<Assistant demo={false} registered token={token} />)
+    render(<Assistant registered token={token} />)
     fireEvent.click(screen.getByRole('button', { name: /Asistente/ }))
     await waitFor(() => expect(mocks.conversaciones).toHaveBeenCalledWith(token))
 

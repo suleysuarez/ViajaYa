@@ -10,7 +10,7 @@ import {
 } from '@clerk/react'
 
 import { esES } from '@clerk/localizations'
-import type { Member, Role } from '../types/travel'
+import type { Member } from '../types/travel'
 import { Notice } from '../components/UI'
 import { apiRequest, ApiError, type Token } from '../services/api'
 
@@ -21,20 +21,14 @@ type AuthenticatedUser = {
   rol: 'ADMINISTRADOR' | 'CLIENTE'
 }
 
-const demoEnabled =
-  import.meta.env.VITE_DEMO_MODE === 'true'
-
 const key =
   import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 export type Access = {
   member: Member | null
-  demo: boolean
   configured: boolean
   token?: Token
   controls: ReactNode
-  enter?: (role: Role) => void
-  exit?: () => void
 }
 
 type Render = (access: Access) => ReactNode
@@ -234,7 +228,6 @@ function ClerkSession({
 
   return render({
     member,
-    demo: false,
     configured: true,
     token: getToken,
     controls: member ? <UserButton /> : null,
@@ -251,10 +244,7 @@ export function AccessProvider({
   render: Render
 }) {
 
-  const [role, setRole] =
-    useState<Role | null>(null)
-
-  if (!demoEnabled && key) {
+  if (key) {
 
     return (
       <ClerkProvider
@@ -283,33 +273,9 @@ export function AccessProvider({
   }
 
   return render({
-
-    member: role
-
-      ? {
-          name:
-            role === 'admin'
-              ? 'Administración demo'
-              : 'Viajero demo',
-
-          role,
-        }
-
-      : null,
-
-    demo: demoEnabled,
-
+    member: null,
     configured: false,
-
     controls: null,
-
-    enter:
-      demoEnabled
-        ? setRole
-        : undefined,
-
-    exit: () => setRole(null),
-
   })
 }
 
@@ -395,31 +361,7 @@ export function AuthPage({
 
             <div className="auth-premium-card">
 
-              {/* MODO DEMOSTRACION */}
-
-              {access.demo ? (
-
-                <div className="stack">
-
-                  <Notice>
-                    Entorno de demostración.
-                    Usa perfiles ficticios para
-                    recorrer la plataforma.
-                  </Notice>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      access.enter?.('cliente')
-                      location.hash = 'cuenta'
-                    }}
-                  >
-                    Entrar como cliente de prueba
-                  </button>
-
-                </div>
-
-              ) : access.configured ? (
+              {access.configured ? (
 
                 register ? (
 
