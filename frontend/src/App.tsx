@@ -445,11 +445,11 @@ function Platform({ access }: { access: Access }) {
             <p>Transporte intermunicipal claro, cómodo y sin sorpresas</p>
           </div>
 
-          <nav className="home-footer-nav" aria-label="Enlaces útiles">
-            <a href="#buscar">Horarios</a>
-            <a href="#condiciones">Condiciones</a>
-            <a href="#ayuda">Ayuda</a>
-          </nav>
+          <div className="home-footer-nav" aria-label="Información de ViajaYa">
+            <span>Explora destinos</span>
+            <span>Compara horarios</span>
+            <span>Viaja a tu manera</span>
+          </div>
         </footer>
       )}
 
