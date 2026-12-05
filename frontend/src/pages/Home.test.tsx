@@ -7,10 +7,10 @@ import { Home } from './Home'
 import { day } from '../utils/format'
 import type { Trip } from '../types/travel'
 
-const mocks = vi.hoisted(() => ({ search: vi.fn(), cities: vi.fn() }))
+const mocks = vi.hoisted(() => ({ search: vi.fn(), cities: vi.fn(), routes: vi.fn() }))
 
 vi.mock('../services/api', () => ({
-  travelApi: { search: mocks.search, cities: mocks.cities },
+  travelApi: { search: mocks.search, cities: mocks.cities, routes: mocks.routes },
 }))
 
 const HOUR = 3600000
@@ -56,6 +56,8 @@ beforeEach(() => {
   mocks.search.mockReset()
   mocks.cities.mockReset()
   mocks.cities.mockResolvedValue([])
+  mocks.routes.mockReset()
+  mocks.routes.mockResolvedValue([])
   Element.prototype.scrollIntoView = vi.fn()
 })
 
