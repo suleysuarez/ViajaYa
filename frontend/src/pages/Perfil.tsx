@@ -205,9 +205,9 @@ export function Perfil({ token }: { token: Token }) {
                 Tu cuenta
               </div>
 
-              <h2 className="mc__title" id="pf-titulo">
+              <h1 className="mc__title" id="pf-titulo">
                 Mi perfil
-              </h2>
+              </h1>
             </div>
 
             <div className="mc__actions">
@@ -225,9 +225,9 @@ export function Perfil({ token }: { token: Token }) {
           <div className="pf__grid">
             <article className="mc-order mc-order--ok" aria-labelledby="pf-datos">
               <div>
-                <h3 className="pf__h" id="pf-datos">
+                <h2 className="pf__h" id="pf-datos">
                   Mis datos
-                </h3>
+                </h2>
                 <p className="mc-order__meta">
                   {user.nombre} {user.apellido} · {user.correo}
                 </p>
@@ -320,9 +320,9 @@ export function Perfil({ token }: { token: Token }) {
 
             <article className="mc-order" aria-labelledby="pf-puntos">
               <div>
-                <h3 className="pf__h" id="pf-puntos">
+                <h2 className="pf__h" id="pf-puntos">
                   Mis puntos
-                </h3>
+                </h2>
                 <p className="mc-order__meta">
                   Sumas puntos cuando pagas una compra y se ajustan si cancelas un
                   tiquete. El saldo nunca baja de 0.

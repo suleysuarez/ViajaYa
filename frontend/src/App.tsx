@@ -725,7 +725,7 @@ function Platform({ access }: { access: Access }) {
       {/* Indicador de modo demostración */}
 
       {access.demo && (
-        <div className="demo-strip">
+        <div className="demo-strip" role="region" aria-label="Modo demostración">
           Modo demostración · Datos ficticios de esta sesión
         </div>
       )}

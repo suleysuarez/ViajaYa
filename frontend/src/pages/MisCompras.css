@@ -106,7 +106,7 @@
   background: var(--mc-scarlet);
   display: block;
 }
-.mc h2.mc__title {
+.mc .mc__title {
   font-family: var(--body, "Manrope Variable", "Plus Jakarta Sans", system-ui, sans-serif);
   font-weight: 850;
   font-size: clamp(26px, 5vw, 32px);
