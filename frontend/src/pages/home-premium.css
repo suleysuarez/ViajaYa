@@ -43,7 +43,7 @@
       #f1f3f435,
       transparent 48%
     ),
-    url('/auth-background-hd.webp');
+    url('../assets/images/auth-background-hd.webp');
 
   background-size: cover;
   background-position: center bottom;
