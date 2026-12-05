@@ -964,3 +964,29 @@ def test_estadisticas_asistente_sin_uso(monkeypatch):
     assert result.tasa_limite is None
     assert result.consultas_media is None
     assert result.muestra_insuficiente is True
+
+
+
+def test_asistente_sin_migracion(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    repo.estadisticas_asistente_periodo.return_value = None
+
+    resultado = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    )
+
+    assert resultado.estadisticas_asistente is None
+    assert resultado.ventas_brutas == Decimal("100000")
+
+
+def test_asistente_columnas_no_disponibles(monkeypatch):
+    consulta = Mock(return_value={"cantidad": 0})
+    monkeypatch.setattr(repo, "primero", consulta)
+
+    resultado = repo.estadisticas_asistente_periodo(
+        Mock(), DESDE, HASTA
+    )
+
+    assert resultado is None
+    assert consulta.call_count == 1

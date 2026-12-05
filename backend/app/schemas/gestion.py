@@ -571,9 +571,7 @@ class IndicadoresOut(BaseModel):
     estadisticas_clientes: EstadisticasClientesOut = Field(
         default_factory=EstadisticasClientesOut,
     )
-    estadisticas_asistente: EstadisticasAsistenteOut = Field(
-        default_factory=EstadisticasAsistenteOut,
-    )
+    estadisticas_asistente: EstadisticasAsistenteOut | None = None
     estadisticas_ventas: EstadisticasVentasOut = Field(
         default_factory=EstadisticasVentasOut,
     )

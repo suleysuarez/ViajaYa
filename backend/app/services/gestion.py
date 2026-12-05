@@ -519,9 +519,15 @@ def indicadores_avanzados(
     recurrentes = extras_clientes["recurrencia"]
     saldos = extras_clientes["saldos"]
 
-    uso_asistente = extras_asistente["uso"]
-    consultas_usuario = extras_asistente["distribucion"]
-    conversaciones = extras_asistente["conversaciones"]
+    uso_asistente = (
+        extras_asistente["uso"] if extras_asistente else {}
+    )
+    consultas_usuario = (
+        extras_asistente["distribucion"] if extras_asistente else {}
+    )
+    conversaciones = (
+        extras_asistente["conversaciones"] if extras_asistente else {}
+    )
 
     return IndicadoresOut(
         estadisticas_clientes={
@@ -566,7 +572,7 @@ def indicadores_avanzados(
             "mensajes": conversaciones["mensajes"],
             "mensajes_promedio": conversaciones["mensajes_promedio"],
             "muestra_insuficiente": uso_asistente["usuarios"] < 5,
-        },
+        } if extras_asistente is not None else None,
         estadisticas_ventas={
             "pasajeros_promedio": (
                 Decimal(total_pasajeros) / total_compras

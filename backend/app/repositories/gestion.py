@@ -1424,7 +1424,21 @@ def estadisticas_asistente_periodo(
     db: Connection,
     desde: date,
     hasta: date,
-) -> dict:
+) -> dict | None:
+    columnas = primero(
+        db,
+        """
+        SELECT count(DISTINCT column_name) AS cantidad
+        FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'uso_asistente'
+          AND column_name IN ('rechazada', 'uso_modelo')
+        """,
+    )
+
+    if columnas["cantidad"] != 2:
+        return None
+
     argumentos = {"d": desde, "h": hasta}
 
     base = """
