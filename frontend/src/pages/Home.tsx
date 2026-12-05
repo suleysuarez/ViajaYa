@@ -14,11 +14,6 @@ import {
   Compass,
   MapPin,
   Search as SearchIcon,
-  Building2,
-  Church,
-  Waves,
-  Mountain,
-  Landmark,
   ShieldCheck,
   Ticket,
 } from 'lucide-react'
@@ -48,35 +43,30 @@ const featuredDestinations = [
     origin: 'Bogotá',
     destination: 'Medellín',
     description: 'Montañas, cultura y ciudad de la eterna primavera.',
-    Icon: Building2,
   },
   {
     name: 'Cali',
     origin: 'Bogotá',
     destination: 'Cali',
     description: 'Sabor, música y tradición del Valle.',
-    Icon: Church,
   },
   {
     name: 'Cartagena',
     origin: 'Medellín',
     destination: 'Cartagena',
     description: 'Historia, murallas y mar Caribe.',
-    Icon: Waves,
   },
   {
     name: 'Bogotá',
     origin: 'Medellín',
     destination: 'Bogotá',
     description: 'Cultura, gastronomía y grandes planes.',
-    Icon: Landmark,
   },
   {
     name: 'Bucaramanga',
     origin: 'Bogotá',
     destination: 'Bucaramanga',
     description: 'Paisajes de montaña y naturaleza.',
-    Icon: Mountain,
   },
 ] as const
 
@@ -493,7 +483,7 @@ export function Home({
 
         <div className="featured-destinations">
 
-          {featuredDestinations.map(({ name, origin, destination, description, Icon }) => (
+          {featuredDestinations.map(({ name, origin, destination, description }) => (
             <button
               type="button"
               key={name}
@@ -514,11 +504,6 @@ export function Home({
                   ?.focus({ preventScroll: true })
               }}
             >
-              <span className="featured-destination-art" aria-hidden="true">
-                <Icon size={48} strokeWidth={1.55} />
-                <span className="featured-destination-horizon" />
-              </span>
-
               <span className="featured-destination-copy">
                 <small>Desde {origin}</small>
                 <strong>{name}</strong>
