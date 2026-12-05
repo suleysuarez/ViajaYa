@@ -940,3 +940,289 @@ input[type="reset"]:disabled {
   font-weight: 600;
 }
 }
+
+
+/* =========================================
+   ENCABEZADO GLOBAL VIAJAYA · GLASS NAV
+   ========================================= */
+.site-header {
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+  overflow: visible;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(156, 198, 224, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 28px -12px rgba(15, 23, 42, 0.08);
+}
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 190px 72px at 27% 0%, rgba(156, 198, 224, 0.2), transparent 75%),
+    radial-gradient(ellipse 180px 68px at 68% 0%, rgba(156, 198, 224, 0.16), transparent 75%);
+}
+.site-header-glow {
+  position: absolute;
+  z-index: -1;
+  top: -26px;
+  width: 150px;
+  height: 58px;
+  border-radius: 999px;
+  filter: blur(28px);
+  pointer-events: none;
+}
+.site-header-glow--blue {
+  left: 38%;
+  background: rgba(156, 198, 224, 0.24);
+}
+.site-header-glow--red {
+  right: 8%;
+  width: 100px;
+  background: rgba(228, 0, 43, 0.07);
+}
+.site-nav {
+  position: relative;
+  min-height: 76px;
+  gap: 24px;
+}
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 4px 0;
+}
+.site-nav .logo {
+  width: 164px;
+  height: auto;
+  max-height: 54px;
+  object-fit: contain;
+}
+.site-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(14px, 2vw, 30px);
+  min-width: 0;
+  flex: 1;
+}
+.site-navigation-links,
+.site-navigation-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.site-navigation-links {
+  margin-inline: auto;
+  padding: 4px;
+  border: 1px solid rgba(156, 198, 224, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 15px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #334155;
+  font: 700 0.82rem/1.2 var(--body);
+  white-space: nowrap;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.site-nav-link:hover {
+  color: #0f172a;
+  background: rgba(156, 198, 224, 0.2);
+}
+.site-nav-link-active {
+  color: #0f172a;
+  background: rgba(156, 198, 224, 0.28);
+  border-color: rgba(156, 198, 224, 0.65);
+}
+.site-nav-indicator {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.site-navigation-actions {
+  flex: 0 0 auto;
+  gap: 10px;
+}
+.site-login-link,
+.site-register-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  font: 800 0.82rem/1.2 var(--body);
+  white-space: nowrap;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.site-login-link {
+  color: #1e293b;
+  border: 1px solid rgba(156, 198, 224, 0.75);
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.site-login-link:hover {
+  background: rgba(156, 198, 224, 0.18);
+  border-color: var(--blue);
+}
+.site-login-icon {
+  display: inline-flex;
+  color: #475569;
+}
+.site-register-link {
+  min-height: 42px;
+  padding-inline: 18px;
+  color: #fff;
+  background: var(--red);
+  box-shadow: 0 6px 16px -4px rgba(228, 0, 43, 0.42);
+}
+.site-register-link:hover {
+  color: #fff;
+  background: #c90026;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -4px rgba(228, 0, 43, 0.5);
+}
+.site-account-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-account-controls > * {
+  max-width: 100%;
+}
+.site-menu-toggle {
+  display: none;
+}
+@media (max-width: 920px) {
+  .site-nav {
+    gap: 14px;
+  }
+  .site-nav .logo {
+    width: 145px;
+  }
+  .site-navigation {
+    gap: 10px;
+  }
+  .site-nav-link {
+    padding-inline: 11px;
+    font-size: 0.78rem;
+  }
+  .site-navigation-actions {
+    gap: 7px;
+  }
+  .site-login-link,
+  .site-register-link {
+    padding-inline: 12px;
+    font-size: 0.77rem;
+  }
+}
+@media (max-width: 700px) {
+  .site-nav {
+    min-height: 66px;
+    position: relative;
+  }
+  .site-nav .logo {
+    width: 138px;
+    max-height: 48px;
+  }
+  .site-menu-toggle {
+    display: inline-flex;
+    width: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0;
+    margin-left: auto;
+    border: 1px solid rgba(156, 198, 224, 0.7);
+    border-radius: 50%;
+    color: #132e43;
+    background: rgba(255, 255, 255, 0.86);
+  }
+  .site-navigation,
+  .site-navigation.open {
+    display: none;
+  }
+  .site-navigation.open {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid rgba(156, 198, 224, 0.65);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
+  }
+  .site-navigation-links,
+  .site-navigation-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .site-nav-link {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+  }
+  .site-navigation-actions {
+    padding-top: 10px;
+    border-top: 1px solid rgba(156, 198, 224, 0.45);
+  }
+  .site-login-link,
+  .site-register-link {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    font-size: 0.86rem;
+  }
+  .site-account-controls {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-link,
+  .site-login-link,
+  .site-register-link {
+    transition: none !important;
+  }
+}
