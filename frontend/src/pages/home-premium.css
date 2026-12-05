@@ -856,6 +856,11 @@
     padding-top: 14px;
   }
 
+  /* El fondo difuminado del título no debe salirse de la pantalla */
+  .home-shell .hero > div:first-child::before {
+    inset: -20px -10px -15px;
+  }
+
   .home-shell .hero h1 {
     font-size: clamp(27px, 6vw, 34px);
   }
