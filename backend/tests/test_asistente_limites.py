@@ -501,3 +501,21 @@ def test_presupuesto_global_tokens_activa_modo_basico(entorno_limites, monkeypat
 
     assert limites_service.verificar_presupuesto_tokens(Mock(), sol, 2) == "modelo"
     assert limites_service.verificar_presupuesto_tokens(Mock(), sol, 3) == "basico"
+
+
+
+def test_cupo_refleja_presupuesto_global_tokens_agotado(entorno_limites, monkeypatch) -> None:
+    reloj, repo = entorno_limites
+    sol = _visitante()
+    monkeypatch.setattr(
+        limites_service.settings, "asistente_presupuesto_tokens_dia_publico", 5
+    )
+    registro = repo.registrar_uso(
+        Mock(), sol.clave, sol.tipo_bd, reloj["actual"], uso_modelo=True
+    )
+    repo.registrar_tokens(Mock(), registro, 3, 2)
+
+    cupo = limites_service.consultar_cupo(Mock(), sol)
+
+    assert cupo["tokens"] == {"usados_dia": 5, "limite_dia": 15000}
+    assert cupo["modo"] == "basico"
