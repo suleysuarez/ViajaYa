@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useCities } from '../hooks/useCities'
 import adminBus from '../assets/images/admin-bus.webp'
 import adminBus480 from '../assets/images/admin-bus-480.webp'
@@ -22,8 +22,6 @@ import type {
   Trip,
   Search,
 } from '../types/travel'
-
-import { routes } from '../data/destinos'
 
 import {
   clock,
@@ -72,13 +70,15 @@ const featuredDestinations = [
 
 type Props = {
   choose: (t: Trip) => void
+  initialRoute?: { origin: string; destination: string } | null
+  onInitialRouteConsumed?: () => void
 }
 
 export function Home({
   choose,
+  initialRoute,
+  onInitialRouteConsumed,
 }: Props) {
-
-  const [allRoutes, setAllRoutes] = useState(false)
 
   const [query, setQuery] = useState<Search>({
     origin: '',
@@ -90,6 +90,19 @@ export function Home({
   const [result, setResult] = useState<Trip[] | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (!initialRoute) return
+    setQuery((current) => ({
+      ...current,
+      ...initialRoute,
+      date: day(Date.now() + 86400000),
+    }))
+    setResult(null)
+    setError('')
+    document.getElementById('buscar')?.scrollIntoView({ behavior: 'smooth' })
+    onInitialRouteConsumed?.()
+  }, [initialRoute, onInitialRouteConsumed])
 
   /* =========================================
      ACTUALIZAR BUSQUEDA
@@ -469,17 +482,19 @@ export function Home({
         id="destinos"
       >
 
-        <p className="eyebrow">
-          <Compass size={15} />
-          Explora Colombia
-        </p>
-
-        <h2>Destinos destacados</h2>
-
-        <p style={{ marginTop: 8 }}>
-          Encuentra nuevas rutas y planea
-          tu próximo viaje.
-        </p>
+        <div className="featured-heading">
+          <div>
+            <p className="eyebrow">
+              <Compass size={15} />
+              Explora Colombia
+            </p>
+            <h2>Destinos destacados</h2>
+            <p>Encuentra nuevas rutas y planea tu próximo viaje.</p>
+          </div>
+          <a href="#destinos" className="featured-view-all">
+            Explorar destinos <ArrowRight size={16} />
+          </a>
+        </div>
 
         <div className="featured-destinations">
 
@@ -518,38 +533,6 @@ export function Home({
 
         </div>
 
-        <button
-          type="button"
-          className="secondary"
-          aria-expanded={allRoutes}
-          onClick={() => setAllRoutes(!allRoutes)}
-        >
-          <Compass size={17} />
-          {allRoutes ? 'Ver destacados' : 'Ver las 20 conexiones'}
-        </button>
-
-        {allRoutes && (
-          <div className="connection-list">
-            {routes.map((route) => (
-              <button
-                type="button"
-                key={route.origin + '-' + route.destination}
-                onClick={() => {
-                  change({
-                    origin: route.origin,
-                    destination: route.destination,
-                    date: day(Date.now() + 86400000),
-                  })
-                  document.getElementById('buscar')?.scrollIntoView({ behavior: 'smooth' })
-                }}
-              >
-                <span>Desde {route.origin}</span>
-                <ArrowRight size={15} />
-                <strong>{route.destination}</strong>
-              </button>
-            ))}
-          </div>
-        )}
 
       </section>
 

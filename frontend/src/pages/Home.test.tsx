@@ -77,17 +77,9 @@ describe('Home: presentación', () => {
     expect(screen.getByAltText('Bus intermunicipal ViajaYa')).toBeInTheDocument()
   })
 
-  it('el botón de ver conexiones alterna entre destacados y todas', () => {
+  it('muestra el acceso a la página completa de destinos', () => {
     setup()
-    const toggle = screen.getByRole('button', { name: /Ver las 20 conexiones/ })
-    const before = screen.getAllByText(/^Desde /).length
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(toggle)
-
-    const open = screen.getByRole('button', { name: /Ver destacados/ })
-    expect(open).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getAllByText(/^Desde /).length).toBeGreaterThan(before)
+    expect(screen.getByRole('link', { name: /Explorar destinos/ })).toHaveAttribute('href', '#destinos')
   })
 
   it('elegir un destino destacado llena el formulario', () => {

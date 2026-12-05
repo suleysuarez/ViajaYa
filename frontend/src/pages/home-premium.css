@@ -1125,3 +1125,25 @@
     transform: none !important;
   }
 }
+
+
+/* Acceso a la página completa de destinos */
+.home-shell .featured-heading {
+  display: flex; align-items: end; justify-content: space-between; gap: 18px;
+}
+.home-shell .featured-heading > div > p:last-child {
+  margin-top: 7px; color: #607789; font-size: 13px;
+}
+.home-shell .featured-view-all {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  flex: 0 0 auto; min-height: 38px; padding: 0 14px;
+  color: #245b7e; background: #ffffffb8; border: 1px solid #cbdde8;
+  border-radius: 999px; font-size: 12px; font-weight: 800; text-decoration: none;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.home-shell .featured-view-all:hover {
+  background: #fff; border-color: #9cc6e0; transform: translateY(-1px);
+}
+@media (max-width: 600px) {
+  .home-shell .featured-heading { align-items: flex-start; flex-direction: column; }
+}
