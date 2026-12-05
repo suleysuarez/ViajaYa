@@ -511,51 +511,38 @@ export function Home({
 
       </section>
 
-      {/* =====================================
-          BENEFICIOS DE VIAJAYA
-          ===================================== */}
-
-      <section className="benefits">
-
-        <div>
-
-          <SearchIcon size={23} />
-
-          <h3>Consulta libre</h3>
-
-          <p>
-            Explora los horarios y destinos
-            antes de iniciar sesión.
-          </p>
-
+      {/* BENEFICIOS: información breve, agrupada para lectura rápida. */}
+      <section className="benefits" aria-labelledby="benefits-title">
+        <div className="benefits-heading">
+          <h2 id="benefits-title">Viaja con tranquilidad</h2>
+          <p>Lo esencial para organizar tu viaje, en un solo lugar.</p>
         </div>
 
-        <div>
+        <div className="benefits-list">
+          <article className="benefit-item">
+            <span className="benefit-icon" aria-hidden="true"><SearchIcon size={20} /></span>
+            <div>
+              <h3>Consulta libre</h3>
+              <p>Revisa rutas y horarios sin registrarte.</p>
+            </div>
+          </article>
 
-          <Ticket size={23} />
+          <article className="benefit-item">
+            <span className="benefit-icon" aria-hidden="true"><Ticket size={20} /></span>
+            <div>
+              <h3>Elige tus asientos</h3>
+              <p>Ubica hasta cinco pasajeros en una compra.</p>
+            </div>
+          </article>
 
-          <h3>Tu silla, a tu gusto</h3>
-
-          <p>
-            Elige la ubicación de hasta cinco
-            pasajeros en una misma compra.
-          </p>
-
+          <article className="benefit-item">
+            <span className="benefit-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
+            <div>
+              <h3>Compra informada</h3>
+              <p>Consulta precios y condiciones antes de pagar.</p>
+            </div>
+          </article>
         </div>
-
-        <div>
-
-          <ShieldCheck size={23} />
-
-          <h3>Compra informada</h3>
-
-          <p>
-            Revisa los valores y las condiciones
-            antes de realizar el pago.
-          </p>
-
-        </div>
-
       </section>
 
     </main>
