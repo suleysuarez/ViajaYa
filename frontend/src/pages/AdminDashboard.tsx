@@ -1,3 +1,5 @@
+import { IndicadoresSeries } from './IndicadoresSeries'
+import { IndicadoresDistribuciones } from './IndicadoresDistribuciones'
 import { IndicadoresHistogramas } from './IndicadoresHistogramas'
 import { IndicadoresViajes } from './IndicadoresViajes'
 import type { AdminIndicators } from '../utils/adminIndicators'
@@ -724,6 +726,8 @@ export function AdminDashboard({
                 tendencia: metrics.desglose_temporal.map(item => ({
                   periodo: item.periodo,
                   ingresos: Number(item.ingresos_netos),
+                  ventas: Number(item.ventas_brutas),
+                  reembolsos: Number(item.reembolsos),
                 })),
                 demandaHoraria: metrics.demanda_horaria,
                 reembolsos: metrics.distribucion_reembolsos,
@@ -731,6 +735,8 @@ export function AdminDashboard({
               }}
             />
             <IndicadoresEstadisticas metrics={metrics} />
+            <IndicadoresSeries metrics={metrics} />
+            <IndicadoresDistribuciones metrics={metrics} />
             <IndicadoresHistogramas metrics={metrics} />
             <IndicadoresTablas metrics={metrics} />
             </>

@@ -34,7 +34,12 @@ def _mimar_todo(
     viajes_con_ventas=2,
     demanda=None,
     ocupacion=None,
-    d1=0, d2=0, d3=0, d4=0, d5=0, d6=0,
+    d1=0,
+    d2=0,
+    d3=0,
+    d4=0,
+    d5=0,
+    d6=0,
     desglose_ruta=None,
     desglose_temporal=None,
 ):
@@ -64,105 +69,111 @@ def _mimar_todo(
         }
     ]
 
-    monkeypatch.setattr(
-        repo, "ventas_brutas_periodo", Mock(return_value=ventas_brutas)
-    )
+    monkeypatch.setattr(repo, "ventas_brutas_periodo", Mock(return_value=ventas_brutas))
     monkeypatch.setattr(
         repo,
         "cancelaciones_periodo",
         Mock(return_value={"cancelaciones": 1, "reembolsos": reembolsos}),
     )
-    monkeypatch.setattr(
-        repo, "viajes_con_ventas_periodo", Mock(return_value=viajes_con_ventas)
-    )
+    monkeypatch.setattr(repo, "viajes_con_ventas_periodo", Mock(return_value=viajes_con_ventas))
     monkeypatch.setattr(repo, "demanda_periodo", Mock(return_value=demanda))
     monkeypatch.setattr(repo, "ocupacion_periodo", Mock(return_value=ocupacion))
 
     monkeypatch.setattr(
-        repo, "estadisticas_clientes_periodo",
-        Mock(return_value={
-            "resumen": {
-                "activos": 5,
-                "compras_pagadas": 10,
-                "puntos_otorgados": 100,
-                "compras_promedio": Decimal("2"),
-                "compras_mediana": Decimal("2"),
-            },
-            "distribucion": [
-                {"compras": 2, "clientes": 5},
-            ],
-            "recurrencia": {
-                "muestra": 10,
-                "recurrentes": 4,
-            },
-            "nuevos": 2,
-            "saldos": {
-                "muestra": 5,
-                "total": 200,
-                "media": Decimal("40"),
-                "mediana": Decimal("40"),
-            },
-        }),
+        repo,
+        "estadisticas_clientes_periodo",
+        Mock(
+            return_value={
+                "resumen": {
+                    "activos": 5,
+                    "compras_pagadas": 10,
+                    "puntos_otorgados": 100,
+                    "compras_promedio": Decimal("2"),
+                    "compras_mediana": Decimal("2"),
+                },
+                "distribucion": [
+                    {"compras": 2, "clientes": 5},
+                ],
+                "recurrencia": {
+                    "muestra": 10,
+                    "recurrentes": 4,
+                },
+                "nuevos": 2,
+                "saldos": {
+                    "muestra": 5,
+                    "total": 200,
+                    "media": Decimal("40"),
+                    "mediana": Decimal("40"),
+                },
+            }
+        ),
     )
 
     monkeypatch.setattr(
-        repo, "estadisticas_asistente_periodo",
-        Mock(return_value={
-            "uso": {
-                "solicitudes": 25,
-                "consultas": 20,
-                "rechazadas": 5,
-                "usuarios": 5,
-            },
-            "distribucion": {
-                "muestra": 5,
-                "media": Decimal("4"),
-                "mediana": Decimal("4"),
-                "p90": Decimal("5"),
-            },
-            "conversaciones": {
-                "conversaciones": 3,
-                "mensajes": 12,
-                "mensajes_promedio": Decimal("4"),
-            },
-        }),
-    )
-
-
-    monkeypatch.setattr(
-        repo, "estadisticas_ventas_periodo",
-        Mock(return_value={
-            "pasajeros": [
-                {"pasajeros": 1, "compras": 2},
-                {"pasajeros": 3, "compras": 2},
-            ],
-            "categorias": [],
-            "pagos": {
-                "aprobados": 3,
-                "rechazados": 1,
-                "muestra_tiempo": 3,
-                "tiempo_medio": Decimal("5"),
-                "tiempo_mediana": Decimal("4"),
-                "tiempo_p90": Decimal("8"),
-            },
-            "pendientes": [],
-        }),
+        repo,
+        "estadisticas_asistente_periodo",
+        Mock(
+            return_value={
+                "uso": {
+                    "solicitudes": 25,
+                    "consultas": 20,
+                    "rechazadas": 5,
+                    "usuarios": 5,
+                },
+                "distribucion": {
+                    "muestra": 5,
+                    "media": Decimal("4"),
+                    "mediana": Decimal("4"),
+                    "p90": Decimal("5"),
+                },
+                "conversaciones": {
+                    "conversaciones": 3,
+                    "mensajes": 12,
+                    "mensajes_promedio": Decimal("4"),
+                },
+            }
+        ),
     )
 
     monkeypatch.setattr(
-        repo, "estadisticas_cancelaciones_periodo",
-        Mock(return_value={
-            "anticipacion": {
-                "muestra": 2,
-                "media": Decimal("24"),
-                "mediana": Decimal("24"),
-                "p90": Decimal("40"),
-            },
-            "rutas": [],
-            "recientes": [],
-        }),
+        repo,
+        "estadisticas_ventas_periodo",
+        Mock(
+            return_value={
+                "pasajeros": [
+                    {"pasajeros": 1, "compras": 2},
+                    {"pasajeros": 3, "compras": 2},
+                ],
+                "categorias": [],
+                "pagos": {
+                    "aprobados": 3,
+                    "rechazados": 1,
+                    "muestra_tiempo": 3,
+                    "tiempo_medio": Decimal("5"),
+                    "tiempo_mediana": Decimal("4"),
+                    "tiempo_p90": Decimal("8"),
+                },
+                "pendientes": [],
+            }
+        ),
     )
 
+    monkeypatch.setattr(
+        repo,
+        "estadisticas_cancelaciones_periodo",
+        Mock(
+            return_value={
+                "anticipacion": {
+                    "muestra": 2,
+                    "media": Decimal("24"),
+                    "mediana": Decimal("24"),
+                    "p90": Decimal("40"),
+                },
+                "rutas": [],
+                "recientes": [],
+            }
+        ),
+    )
 
     monkeypatch.setattr(
         repo,
@@ -173,71 +184,83 @@ def _mimar_todo(
     monkeypatch.setattr(
         repo,
         "embudo_pagos_periodo",
-        Mock(return_value={
-            "creadas": 7,
-            "con_intento": 5,
-            "pagadas": 3,
-        }),
+        Mock(
+            return_value={
+                "creadas": 7,
+                "con_intento": 5,
+                "pagadas": 3,
+            }
+        ),
     )
 
     monkeypatch.setattr(
         repo,
         "distribucion_reembolsos_periodo",
-        Mock(return_value=[
-            {"tramo": "90%", "cantidad": 2, "monto": Decimal(0)},
-            {"tramo": "50%", "cantidad": 1, "monto": Decimal(0)},
-        ]),
+        Mock(
+            return_value=[
+                {"tramo": "90%", "cantidad": 2, "monto": Decimal(0)},
+                {"tramo": "50%", "cantidad": 1, "monto": Decimal(0)},
+            ]
+        ),
     )
 
     monkeypatch.setattr(
         repo,
         "demanda_horaria_periodo",
-        Mock(return_value=[
-            {"dia": 1, "hora": 8, "vendidos": 2}
-        ]),
+        Mock(return_value=[{"dia": 1, "hora": 8, "vendidos": 2}]),
     )
+    monkeypatch.setattr(repo, "desglose_ventas_por_ruta", Mock(return_value=desglose_ruta))
+    monkeypatch.setattr(repo, "desglose_temporal_periodo", Mock(return_value=desglose_temporal))
     monkeypatch.setattr(
-        repo, "desglose_ventas_por_ruta", Mock(return_value=desglose_ruta)
-    )
-    monkeypatch.setattr(
-        repo, "desglose_temporal_periodo", Mock(return_value=desglose_temporal)
-    )
-    monkeypatch.setattr(
-        repo, "d1_compras_pendientes_con_pago_aprobado", Mock(return_value=d1)
-    )
-    monkeypatch.setattr(
-        repo, "d2_pagos_aprobados_duplicados", Mock(return_value=d2)
-    )
-    monkeypatch.setattr(
-        repo, "d3_tiquetes_duplicados_por_viaje_y_silla", Mock(return_value=d3)
-    )
-    monkeypatch.setattr(
-        repo, "d4_reservas_confirmadas_de_tiquetes_cancelados", Mock(return_value=d4)
-    )
-    monkeypatch.setattr(
-        repo, "d5_totales_de_compra_descuadrados", Mock(return_value=d5)
-    )
-    monkeypatch.setattr(
-        repo, "d6_compras_pagadas_sin_pago_aprobado", Mock(return_value=d6)
+        repo,
+        "resumen_ventas_consolidado",
+        Mock(
+            side_effect=lambda *args, **kwargs: {
+                "ventas_brutas": repo.ventas_brutas_periodo(*args, **kwargs),
+                "tiquetes_vendidos": repo.tiquetes_vendidos_periodo(*args, **kwargs),
+                "viajes_con_ventas": repo.viajes_con_ventas_periodo(*args, **kwargs),
+            }
+        ),
     )
 
     monkeypatch.setattr(
         repo,
-        "observaciones_estadisticas_periodo",
-        Mock(side_effect=lambda *args, **kwargs: {
-            "valor_tiquete": [20000, 30000, 50000],
-            "pasajeros_compra": [1, 2],
-            "tiempo_pago": [2, 5, 8],
-            "anticipacion_cancelacion": [12, 24],
-            "puntos_compra": [10, 20],
-            "consultas_usuario": (
-                [1, 2, 3]
-                if kwargs.get("asistente_disponible")
-                else None
-            ),
-        }),
+        "calidad_datos_consolidada",
+        Mock(
+            return_value={
+                "d1": d1,
+                "d2": d2,
+                "d3": d3,
+                "d4": d4,
+                "d5": d5,
+                "d6": d6,
+            }
+        ),
     )
 
+    monkeypatch.setattr(repo, "d1_compras_pendientes_con_pago_aprobado", Mock(return_value=d1))
+    monkeypatch.setattr(repo, "d2_pagos_aprobados_duplicados", Mock(return_value=d2))
+    monkeypatch.setattr(repo, "d3_tiquetes_duplicados_por_viaje_y_silla", Mock(return_value=d3))
+    monkeypatch.setattr(
+        repo, "d4_reservas_confirmadas_de_tiquetes_cancelados", Mock(return_value=d4)
+    )
+    monkeypatch.setattr(repo, "d5_totales_de_compra_descuadrados", Mock(return_value=d5))
+    monkeypatch.setattr(repo, "d6_compras_pagadas_sin_pago_aprobado", Mock(return_value=d6))
+
+    monkeypatch.setattr(
+        repo,
+        "observaciones_estadisticas_periodo",
+        Mock(
+            side_effect=lambda *args, **kwargs: {
+                "valor_tiquete": [20000, 30000, 50000],
+                "pasajeros_compra": [1, 2],
+                "tiempo_pago": [2, 5, 8],
+                "anticipacion_cancelacion": [12, 24],
+                "puntos_compra": [10, 20],
+                "consultas_usuario": ([1, 2, 3] if kwargs.get("asistente_disponible") else None),
+            }
+        ),
+    )
 
 
 # --- Fórmula oficial de ingresos ---
@@ -291,26 +314,16 @@ def test_demanda_no_se_duplica_por_pago_repetido(monkeypatch):
 def test_filtros_se_pasan_al_repositorio(monkeypatch):
     _mimar_todo(monkeypatch)
     db = Mock()
-    service.indicadores_avanzados(
-        db, DESDE, HASTA, id_ruta=1, id_bus=2, id_conductor=3
-    )
-    repo.ventas_brutas_periodo.assert_called_once_with(
-        db, DESDE, HASTA, 1, 2, 3
-    )
-    repo.demanda_periodo.assert_called_once_with(
-        db, DESDE, HASTA, 1, 2, 3
-    )
-    repo.viajes_con_ventas_periodo.assert_called_once_with(
-        db, DESDE, HASTA, 1, 2, 3
-    )
+    service.indicadores_avanzados(db, DESDE, HASTA, id_ruta=1, id_bus=2, id_conductor=3)
+    repo.ventas_brutas_periodo.assert_called_once_with(db, DESDE, HASTA, 1, 2, 3)
+    repo.demanda_periodo.assert_called_once_with(db, DESDE, HASTA, 1, 2, 3)
+    repo.viajes_con_ventas_periodo.assert_called_once_with(db, DESDE, HASTA, 1, 2, 3)
 
 
 def test_agrupacion_dia(monkeypatch):
     _mimar_todo(monkeypatch)
     db = Mock()
-    kpis = service.indicadores_avanzados(
-        db, DESDE, HASTA, agrupacion="dia"
-    )
+    kpis = service.indicadores_avanzados(db, DESDE, HASTA, agrupacion="dia")
     repo.desglose_temporal_periodo.assert_called_once_with(
         db, DESDE, HASTA, "dia", None, None, None
     )
@@ -321,9 +334,7 @@ def test_agrupacion_dia(monkeypatch):
 def test_agrupacion_semana(monkeypatch):
     _mimar_todo(monkeypatch)
     db = Mock()
-    service.indicadores_avanzados(
-        db, DESDE, HASTA, agrupacion="semana"
-    )
+    service.indicadores_avanzados(db, DESDE, HASTA, agrupacion="semana")
     args = repo.desglose_temporal_periodo.call_args
     assert args.args[3] == "semana"
 
@@ -331,9 +342,7 @@ def test_agrupacion_semana(monkeypatch):
 def test_agrupacion_mes(monkeypatch):
     _mimar_todo(monkeypatch)
     db = Mock()
-    service.indicadores_avanzados(
-        db, DESDE, HASTA, agrupacion="mes"
-    )
+    service.indicadores_avanzados(db, DESDE, HASTA, agrupacion="mes")
     args = repo.desglose_temporal_periodo.call_args
     assert args.args[3] == "mes"
 
@@ -400,9 +409,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
     app.dependency_overrides[conexion_viajes] = lambda: Mock()
 
     client = TestClient(app)
-    response = client.get(
-        "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
-    )
+    response = client.get("/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28")
     assert response.status_code == 200
     body = response.json()
 
@@ -429,6 +436,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
         "estadisticas_descriptivas",
         "estadisticas_clientes",
         "estadisticas_asistente",
+        "serie_asistente",
         "estadisticas_ventas",
         "estadisticas_cancelaciones",
         "demanda_horaria",
@@ -458,6 +466,7 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
 
     # Alertas vacías cuando todo está bien
     assert body["alertas"] == []
+    assert isinstance(body["serie_asistente"], list)
 
 
 def test_endpoint_indicadores_con_alertas(monkeypatch):
@@ -470,9 +479,7 @@ def test_endpoint_indicadores_con_alertas(monkeypatch):
     app.dependency_overrides[conexion_viajes] = lambda: Mock()
 
     client = TestClient(app)
-    response = client.get(
-        "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
-    )
+    response = client.get("/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28")
     assert response.status_code == 200
     body = response.json()
 
@@ -489,6 +496,7 @@ def test_endpoint_indicadores_requiere_admin():
 
     def denegar():
         from fastapi import HTTPException
+
         raise HTTPException(403, "Solo administradores")
 
     app.dependency_overrides[administrador] = denegar
@@ -496,11 +504,8 @@ def test_endpoint_indicadores_requiere_admin():
     app.dependency_overrides[conexion_viajes] = lambda: Mock()
 
     client = TestClient(app)
-    response = client.get(
-        "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
-    )
+    response = client.get("/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28")
     assert response.status_code == 403
-
 
 
 def test_precision_decimal_indicadores(monkeypatch):
@@ -508,9 +513,7 @@ def test_precision_decimal_indicadores(monkeypatch):
         monkeypatch,
         viajes_con_ventas=7,
         demanda=[{"vendidos": 3}],
-        ocupacion=[
-            {"id_viaje": 1, "capacidad": 1600, "ocupadas": 1, "proximo": False}
-        ],
+        ocupacion=[{"id_viaje": 1, "capacidad": 1600, "ocupadas": 1, "proximo": False}],
     )
 
     kpis = service.indicadores_avanzados(Mock(), DESDE, HASTA)
@@ -525,23 +528,17 @@ def test_endpoint_indicadores_precision_decimal(monkeypatch):
         monkeypatch,
         viajes_con_ventas=7,
         demanda=[{"vendidos": 3}],
-        ocupacion=[
-            {"id_viaje": 1, "capacidad": 1600, "ocupadas": 1, "proximo": False}
-        ],
+        ocupacion=[{"id_viaje": 1, "capacidad": 1600, "ocupadas": 1, "proximo": False}],
     )
 
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[administrador] = lambda: {
-        "rol": "ADMINISTRADOR"
-    }
+    app.dependency_overrides[administrador] = lambda: {"rol": "ADMINISTRADOR"}
     app.dependency_overrides[conexion] = lambda: Mock()
     app.dependency_overrides[conexion_viajes] = lambda: Mock()
 
     client = TestClient(app)
-    response = client.get(
-        "/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28"
-    )
+    response = client.get("/venta/admin/indicadores?desde=2027-02-01&hasta=2027-02-28")
 
     assert response.status_code == 200
     body = response.json()
@@ -551,13 +548,10 @@ def test_endpoint_indicadores_precision_decimal(monkeypatch):
     assert Decimal(body["ingreso_promedio_por_viaje"]) == Decimal("12857.14")
 
 
-
 def test_detalle_ocupacion_por_viaje(monkeypatch):
     _mimar_todo(monkeypatch)
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert result.capacidad_total == 80
     assert result.asientos_ocupados == 40
@@ -567,13 +561,14 @@ def test_detalle_ocupacion_por_viaje(monkeypatch):
     assert result.ocupacion_por_viaje[0].ocupadas == 30
 
 
-
 def test_demanda_horaria_indicadores(monkeypatch):
     _mimar_todo(monkeypatch)
     db = Mock()
 
     result = service.indicadores_avanzados(
-        db, DESDE, HASTA,
+        db,
+        DESDE,
+        HASTA,
         id_ruta=1,
         id_bus=2,
         id_conductor=3,
@@ -586,10 +581,7 @@ def test_demanda_horaria_indicadores(monkeypatch):
     assert item.hora == 8
     assert item.vendidos == 2
 
-    repo.demanda_horaria_periodo.assert_called_once_with(
-        db, DESDE, HASTA, 1, 2, 3
-    )
-
+    repo.demanda_horaria_periodo.assert_called_once_with(db, DESDE, HASTA, 1, 2, 3)
 
 
 def test_distribucion_reembolsos_indicadores(monkeypatch):
@@ -597,24 +589,21 @@ def test_distribucion_reembolsos_indicadores(monkeypatch):
     db = Mock()
 
     result = service.indicadores_avanzados(
-        db, DESDE, HASTA,
+        db,
+        DESDE,
+        HASTA,
         id_ruta=1,
         id_bus=2,
         id_conductor=3,
     )
 
-    assert [
-        (item.tramo, item.cantidad)
-        for item in result.distribucion_reembolsos
-    ] == [
+    assert [(item.tramo, item.cantidad) for item in result.distribucion_reembolsos] == [
         ("90%", 2),
         ("50%", 1),
         ("0%", 0),
     ]
 
-    repo.distribucion_reembolsos_periodo.assert_called_once_with(
-        db, DESDE, HASTA, 1, 2, 3
-    )
+    repo.distribucion_reembolsos_periodo.assert_called_once_with(db, DESDE, HASTA, 1, 2, 3)
 
 
 def test_distribucion_reembolsos_sin_cancelaciones(monkeypatch):
@@ -622,16 +611,10 @@ def test_distribucion_reembolsos_sin_cancelaciones(monkeypatch):
 
     repo.distribucion_reembolsos_periodo.return_value = []
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert len(result.distribucion_reembolsos) == 3
-    assert all(
-        item.cantidad == 0
-        for item in result.distribucion_reembolsos
-    )
-
+    assert all(item.cantidad == 0 for item in result.distribucion_reembolsos)
 
 
 def test_embudo_pagos_y_conversion(monkeypatch):
@@ -639,7 +622,9 @@ def test_embudo_pagos_y_conversion(monkeypatch):
     db = Mock()
 
     result = service.indicadores_avanzados(
-        db, DESDE, HASTA,
+        db,
+        DESDE,
+        HASTA,
         id_ruta=1,
         id_bus=2,
         id_conductor=3,
@@ -649,13 +634,9 @@ def test_embudo_pagos_y_conversion(monkeypatch):
     assert result.compras_pagadas == 3
     assert result.conversion_compras == Decimal("42.86")
 
-    assert [
-        item.cantidad for item in result.embudo_pagos
-    ] == [7, 5, 3]
+    assert [item.cantidad for item in result.embudo_pagos] == [7, 5, 3]
 
-    repo.embudo_pagos_periodo.assert_called_once_with(
-        db, DESDE, HASTA, 1, 2, 3
-    )
+    repo.embudo_pagos_periodo.assert_called_once_with(db, DESDE, HASTA, 1, 2, 3)
 
 
 def test_embudo_sin_compras(monkeypatch):
@@ -667,16 +648,10 @@ def test_embudo_sin_compras(monkeypatch):
         "pagadas": 0,
     }
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert result.conversion_compras == Decimal("0")
-    assert all(
-        item.cantidad == 0
-        for item in result.embudo_pagos
-    )
-
+    assert all(item.cantidad == 0 for item in result.embudo_pagos)
 
 
 def test_cancelaciones_sobre_tiquetes_vendidos(monkeypatch):
@@ -688,9 +663,7 @@ def test_cancelaciones_sobre_tiquetes_vendidos(monkeypatch):
         "reembolsos": Decimal("112600"),
     }
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert result.vendidos == 2
     assert result.tiquetes_vendidos == 6
@@ -703,33 +676,27 @@ def test_tasa_cancelacion_sin_ventas(monkeypatch):
 
     repo.tiquetes_vendidos_periodo.return_value = 0
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert result.tiquetes_vendidos == 0
     assert result.porcentaje_cancelaciones == Decimal("0")
 
 
-
 def test_pareto_rutas_acumulado(monkeypatch):
-    _mimar_todo(monkeypatch, demanda=[
-        {"origen": "A", "destino": "B", "vendidos": 2},
-        {"origen": "C", "destino": "D", "vendidos": 6},
-        {"origen": "E", "destino": "F", "vendidos": 3},
-    ])
-
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
+    _mimar_todo(
+        monkeypatch,
+        demanda=[
+            {"origen": "A", "destino": "B", "vendidos": 2},
+            {"origen": "C", "destino": "D", "vendidos": 6},
+            {"origen": "E", "destino": "F", "vendidos": 3},
+        ],
     )
 
-    assert [
-        r.vendidos for r in result.pareto_rutas
-    ] == [6, 3, 2]
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
-    assert [
-        r.acumulado for r in result.pareto_rutas
-    ] == [
+    assert [r.vendidos for r in result.pareto_rutas] == [6, 3, 2]
+
+    assert [r.acumulado for r in result.pareto_rutas] == [
         Decimal("54.55"),
         Decimal("81.82"),
         Decimal("100.00"),
@@ -737,18 +704,19 @@ def test_pareto_rutas_acumulado(monkeypatch):
 
 
 def test_pareto_top_diez(monkeypatch):
-    _mimar_todo(monkeypatch, demanda=[
-        {
-            "origen": str(i),
-            "destino": "Destino",
-            "vendidos": 1,
-        }
-        for i in range(12)
-    ])
-
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
+    _mimar_todo(
+        monkeypatch,
+        demanda=[
+            {
+                "origen": str(i),
+                "destino": "Destino",
+                "vendidos": 1,
+            }
+            for i in range(12)
+        ],
     )
+
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert len(result.pareto_rutas) == 10
     assert result.pareto_rutas[-1].acumulado == Decimal("83.33")
@@ -758,12 +726,9 @@ def test_pareto_sin_ventas(monkeypatch):
     _mimar_todo(monkeypatch)
     repo.demanda_periodo.return_value = []
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert result.pareto_rutas == []
-
 
 
 def test_filtros_cancelaciones_ocupacion_y_rutas(monkeypatch):
@@ -771,23 +736,19 @@ def test_filtros_cancelaciones_ocupacion_y_rutas(monkeypatch):
     db = Mock()
 
     service.indicadores_avanzados(
-        db, DESDE, HASTA,
+        db,
+        DESDE,
+        HASTA,
         id_ruta=1,
         id_bus=2,
         id_conductor=3,
     )
 
-    repo.cancelaciones_periodo.assert_called_once_with(
-        db, DESDE, HASTA, 1, 2, 3
-    )
+    repo.cancelaciones_periodo.assert_called_once_with(db, DESDE, HASTA, 1, 2, 3)
 
-    repo.ocupacion_periodo.assert_called_once_with(
-        db, DESDE, HASTA, 1, 2, 3
-    )
+    repo.ocupacion_periodo.assert_called_once_with(db, DESDE, HASTA, 1, 2, 3)
 
-    repo.desglose_ventas_por_ruta.assert_called_once_with(
-        db, DESDE, HASTA, 2, 3, 1
-    )
+    repo.desglose_ventas_por_ruta.assert_called_once_with(db, DESDE, HASTA, 2, 3, 1)
 
 
 def test_d4_consulta_reservas_confirmadas(monkeypatch):
@@ -803,7 +764,6 @@ def test_d4_consulta_reservas_confirmadas(monkeypatch):
     assert "rs.id_compra = t.id_compra" in sql
     assert "rs.id_viaje = t.id_viaje" in sql
     assert "rs.id_silla = t.id_silla" in sql
-
 
 
 def test_estadisticas_operacion():
@@ -843,9 +803,7 @@ def test_estadisticas_operacion_vacia():
 
 
 def test_estadisticas_operacion_muestra_pequena():
-    resultado = service._estadisticas_operacion([
-        {"capacidad": 20, "ocupadas": 10}
-    ])
+    resultado = service._estadisticas_operacion([{"capacidad": 20, "ocupadas": 10}])
 
     assert resultado["ocupacion_media"] == Decimal("50")
     assert resultado["muestra_insuficiente"] is True
@@ -857,20 +815,15 @@ def test_ticket_promedio_indicador(monkeypatch):
     repo.ventas_brutas_periodo.return_value = Decimal("150000")
     repo.tiquetes_vendidos_periodo.return_value = 3
 
-    resultado = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    resultado = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert resultado.ticket_promedio == Decimal("50000.00")
-
 
 
 def test_estadisticas_ventas_adicionales(monkeypatch):
     _mimar_todo(monkeypatch)
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    ).estadisticas_ventas
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA).estadisticas_ventas
 
     assert result.pasajeros_promedio == Decimal("2")
     assert result.tasa_aprobacion == Decimal("75")
@@ -883,9 +836,7 @@ def test_estadisticas_ventas_adicionales(monkeypatch):
 def test_estadisticas_cancelaciones_adicionales(monkeypatch):
     _mimar_todo(monkeypatch)
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    ).estadisticas_cancelaciones
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA).estadisticas_cancelaciones
 
     assert result.porcentaje_reembolsos == Decimal("10")
     assert result.anticipacion_media == Decimal("24")
@@ -910,22 +861,17 @@ def test_estadisticas_sin_denominador(monkeypatch):
         "pendientes": [],
     }
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert result.estadisticas_ventas.tasa_aprobacion is None
     assert result.estadisticas_ventas.pasajeros_promedio is None
     assert result.estadisticas_cancelaciones.porcentaje_reembolsos is None
 
 
-
 def test_estadisticas_clientes_y_puntos(monkeypatch):
     _mimar_todo(monkeypatch)
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    ).estadisticas_clientes
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA).estadisticas_clientes
 
     assert result.activos == 5
     assert result.compras_pagadas == 10
@@ -940,9 +886,7 @@ def test_estadisticas_clientes_y_puntos(monkeypatch):
 def test_estadisticas_asistente(monkeypatch):
     _mimar_todo(monkeypatch)
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    ).estadisticas_asistente
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA).estadisticas_asistente
 
     assert result.solicitudes == 25
     assert result.consultas == 20
@@ -976,14 +920,11 @@ def test_estadisticas_asistente_sin_uso(monkeypatch):
         },
     }
 
-    result = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    ).estadisticas_asistente
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA).estadisticas_asistente
 
     assert result.tasa_limite is None
     assert result.consultas_media is None
     assert result.muestra_insuficiente is True
-
 
 
 def test_asistente_sin_migracion(monkeypatch):
@@ -991,9 +932,7 @@ def test_asistente_sin_migracion(monkeypatch):
 
     repo.estadisticas_asistente_periodo.return_value = None
 
-    resultado = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    resultado = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     assert resultado.estadisticas_asistente is None
     assert resultado.ventas_brutas == Decimal("100000")
@@ -1003,13 +942,10 @@ def test_asistente_columnas_no_disponibles(monkeypatch):
     consulta = Mock(return_value={"cantidad": 0})
     monkeypatch.setattr(repo, "primero", consulta)
 
-    resultado = repo.estadisticas_asistente_periodo(
-        Mock(), DESDE, HASTA
-    )
+    resultado = repo.estadisticas_asistente_periodo(Mock(), DESDE, HASTA)
 
     assert resultado is None
     assert consulta.call_count == 1
-
 
 
 def test_indicadores_estadisticas_descriptivas(monkeypatch):
@@ -1017,9 +953,7 @@ def test_indicadores_estadisticas_descriptivas(monkeypatch):
 
     repo.estadisticas_asistente_periodo.return_value = None
 
-    resultado = service.indicadores_avanzados(
-        Mock(), DESDE, HASTA
-    )
+    resultado = service.indicadores_avanzados(Mock(), DESDE, HASTA)
 
     datos = resultado.estadisticas_descriptivas
 
@@ -1030,7 +964,4 @@ def test_indicadores_estadisticas_descriptivas(monkeypatch):
     assert datos["valor_tiquete"].muestra_insuficiente is True
     assert datos["consultas_usuario"] is None
 
-    assert sum(
-        h.cantidad
-        for h in datos["valor_tiquete"].histograma
-    ) == 3
+    assert sum(h.cantidad for h in datos["valor_tiquete"].histograma) == 3
