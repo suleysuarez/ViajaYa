@@ -37,15 +37,9 @@
 
   height: var(--home-hero-height);
 
-  background-image:
-    linear-gradient(105deg, rgba(241, 243, 244, .30) 0%, rgba(231, 240, 246, .12) 48%, rgba(220, 235, 244, .10) 100%),
-    url('../assets/images/auth-background-hd-1200.webp');
+  background-image: url('../assets/images/auth-background-hd-1200.webp');
   background-size: cover;
-  background-position: center 58%;
-  background-repeat: no-repeat;
-
-  background-size: cover;
-  background-position: center bottom;
+  background-position: center 54%;
   background-repeat: no-repeat;
 
   pointer-events: none;
@@ -1214,24 +1208,24 @@
   background-image:
     linear-gradient(
       90deg,
-      rgba(241, 243, 244, .48) 0%,
-      rgba(241, 243, 244, .22) 34%,
+      rgba(241, 243, 244, .34) 0%,
+      rgba(241, 243, 244, .18) 34%,
       rgba(241, 243, 244, 0) 64%
     ),
     url('../assets/images/auth-background-hd-1200.webp');
   background-size: cover;
-  background-position: center 62%;
+  background-position: center 54%;
   background-repeat: no-repeat;
 }
 
 .home-shell .hero {
   min-height: clamp(390px, 34vw, 500px);
   align-items: start;
-  padding: clamp(38px, 4.5vw, 66px) 40px 0;
+  padding: clamp(42px, 5vw, 68px) clamp(28px, 4vw, 56px) 0;
 }
 
 .home-shell .hero > div:first-child {
-  max-width: 520px;
+  max-width: 540px;
   margin: 0;
 }
 
@@ -1273,7 +1267,7 @@
 
 @media (max-width: 700px) {
   #contenido:has(.home-shell)::before {
-    background-position: 43% bottom;
+    background-position: 66% center;
   }
   .home-shell .hero {
     min-height: 390px;
@@ -1291,5 +1285,234 @@
   .home-shell .hero > div > p:last-child {
     max-width: 310px;
     font-size: 12px;
+  }
+}
+
+
+/* Ajuste final del hero: imagen limpia y únicamente el titular */
+.home-shell .hero > div:first-child::before {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
+
+.home-shell .hero > div:first-child {
+  isolation: auto;
+  max-width: 600px;
+}
+
+.home-shell .hero h1 {
+  margin: 0;
+  max-width: 600px;
+  font-size: clamp(42px, 4.4vw, 68px);
+  line-height: 1.04;
+  letter-spacing: -2.2px;
+  text-shadow: 0 2px 12px rgba(255, 255, 255, .28);
+}
+
+@media (max-width: 700px) {
+  .home-shell .hero h1 {
+    font-size: clamp(34px, 8vw, 46px);
+    letter-spacing: -1.3px;
+  }
+}
+
+
+/* =========================================
+   BUSCADOR: jerarquía visual y glass sutil
+   ========================================= */
+.home-shell .finder {
+  margin: -24px clamp(18px, 3.5vw, 64px) 0;
+  padding: 22px clamp(20px, 2.4vw, 36px) 26px;
+  border-radius: 26px;
+  background: rgba(247, 250, 252, .72);
+  border: 1px solid rgba(255, 255, 255, .88);
+  box-shadow:
+    0 18px 44px rgba(19, 46, 67, .10),
+    inset 0 1px 0 rgba(255, 255, 255, .96);
+  backdrop-filter: blur(24px) saturate(128%);
+  -webkit-backdrop-filter: blur(24px) saturate(128%);
+}
+
+.home-shell .finder h2 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 17px;
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.2;
+  letter-spacing: -.55px;
+}
+
+.home-shell .finder h2 svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+
+.home-shell .search-form {
+  grid-template-columns:
+    minmax(180px, 1fr)
+    42px
+    minmax(180px, 1fr)
+    minmax(170px, .82fr)
+    minmax(164px, auto);
+  align-items: end;
+  column-gap: 13px;
+  row-gap: 12px;
+}
+
+.home-shell .search-form label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -.1px;
+}
+
+.home-shell .search-form label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 18px;
+  color: #29465b;
+}
+
+.home-shell .search-form label > span svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.1;
+  color: #477b99;
+}
+
+.home-shell .search-form input {
+  min-height: 52px;
+  padding: 0 17px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .86);
+  border: 1px solid rgba(202, 220, 232, .78);
+  color: #18384e;
+  font-size: 14px;
+  font-weight: 550;
+  box-shadow: 0 2px 8px rgba(19, 46, 67, .035), inset 0 1px 0 #fff;
+}
+
+.home-shell .search-form input:hover {
+  border-color: rgba(71, 123, 153, .48);
+  background: rgba(255, 255, 255, .96);
+}
+
+.home-shell .search-form input:focus {
+  outline: 3px solid rgba(156, 198, 224, .38);
+  outline-offset: 1px;
+  border-color: #78a9c7;
+  box-shadow: 0 0 0 1px rgba(71, 123, 153, .12);
+}
+
+.home-shell .search-form .swap {
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  align-self: end;
+  justify-self: center;
+  margin-bottom: 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(220,237,247,.82));
+  border: 1px solid rgba(255,255,255,.98);
+  color: #356d91;
+  box-shadow: 0 4px 12px rgba(19,46,67,.08), inset 0 1px 0 #fff;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.home-shell .search-form .swap:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(19,46,67,.12), inset 0 1px 0 #fff;
+}
+
+.home-shell .search-form button:not(.swap) {
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 15px;
+  white-space: nowrap;
+  font-size: 14px;
+  letter-spacing: -.1px;
+  box-shadow: 0 7px 17px rgba(228, 0, 43, .18), inset 0 1px 0 rgba(255,255,255,.35);
+}
+
+.home-shell .search-form button:not(.swap):hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(228, 0, 43, .24), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+.home-shell .search-form button:focus-visible {
+  outline: 3px solid rgba(53, 109, 145, .42);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+  .home-shell .finder {
+    margin-inline: 20px;
+    padding: 21px 22px 23px;
+  }
+
+  .home-shell .search-form {
+    grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr);
+  }
+
+  .home-shell .search-form label:last-of-type {
+    grid-column: 1 / 3;
+  }
+
+  .home-shell .search-form > button:last-child {
+    grid-column: 3;
+  }
+}
+
+@media (max-width: 700px) {
+  .home-shell .finder {
+    margin: -16px 12px 0;
+    padding: 19px 16px 18px;
+    border-radius: 22px;
+  }
+
+  .home-shell .finder h2 {
+    margin-bottom: 15px;
+    font-size: 19px;
+  }
+
+  .home-shell .search-form {
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+    gap: 12px 8px;
+  }
+
+  .home-shell .search-form label {
+    font-size: 12px;
+  }
+
+  .home-shell .search-form input {
+    min-height: 48px;
+    padding-inline: 12px;
+    border-radius: 13px;
+    font-size: 13px;
+  }
+
+  .home-shell .search-form .swap {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    margin-bottom: 5px;
+  }
+
+  .home-shell .search-form label:last-of-type {
+    grid-column: 1 / -1;
+  }
+
+  .home-shell .search-form > button:last-child {
+    grid-column: 1 / -1;
+    min-height: 49px;
+    border-radius: 14px;
   }
 }
