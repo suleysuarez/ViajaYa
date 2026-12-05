@@ -5,7 +5,7 @@ Descripción: Persistencia de asociaciones de imágenes con rutas y buses.
 Modificado por:
 """
 
-from sqlalchemy import engine, text
+import sqlalchemy
 
 
 _TABLAS = {
@@ -15,7 +15,7 @@ _TABLAS = {
 
 
 def actualizar_imagen(
-    db: engine.Connection,
+    db: sqlalchemy.engine.Connection,
     tipo: str,
     identificador: int,
     public_id: str | None,
@@ -26,7 +26,7 @@ def actualizar_imagen(
         raise ValueError("Tipo de imagen no permitido.")
     tabla, columna_id = _TABLAS[tipo]
     anterior = db.execute(
-        text(
+        sqlalchemy.text(
             f"SELECT imagen_public_id, imagen_url FROM {tabla} "
             f"WHERE {columna_id}=:id FOR UPDATE"
         ),
@@ -35,7 +35,7 @@ def actualizar_imagen(
     if anterior is None:
         return None
     actual = db.execute(
-        text(
+        sqlalchemy.text(
             f"UPDATE {tabla} SET imagen_public_id=:public_id, imagen_url=:url "
             f"WHERE {columna_id}=:id RETURNING imagen_public_id, imagen_url"
         ),
