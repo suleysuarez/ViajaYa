@@ -453,8 +453,26 @@ export function Home({
                   </div>
 
                   <div className="vy-calendar-footer">
-                    <span>{selectedDate.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                    <button type="button" onClick={() => setCalendarOpen(false)}>Listo</button>
+                    <button
+                      type="button"
+                      className="vy-calendar-clear"
+                      onClick={() => {
+                        change({ ...query, date: day() })
+                        setCalendarMonth(new Date(today.getFullYear(), today.getMonth(), 1))
+                      }}
+                    >
+                      Borrar
+                    </button>
+                    <span className="vy-calendar-selected-date">
+                      {selectedDate.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                    </span>
+                    <button
+                      type="button"
+                      className="vy-calendar-today"
+                      onClick={() => quickCalendarDate(0)}
+                    >
+                      Hoy
+                    </button>
                   </div>
                 </div>
               )}
