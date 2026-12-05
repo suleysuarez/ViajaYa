@@ -431,7 +431,7 @@ function Platform({ access }: { access: Access }) {
 
       {/* PIE DE PÁGINA */}
 
-      <footer className="wrap">
+      <footer className={page === 'inicio' ? 'wrap home-footer' : 'wrap'}>
         <span>ViajaYa</span>
 
         <span>

@@ -14,6 +14,11 @@ import {
   Compass,
   MapPin,
   Search as SearchIcon,
+  Building2,
+  Church,
+  Waves,
+  Mountain,
+  Landmark,
   ShieldCheck,
   Ticket,
 } from 'lucide-react'
@@ -36,6 +41,44 @@ import { travelApi } from '../services/api'
 import { Empty, Notice } from '../components/UI'
 
 import './home-premium.css'
+
+const featuredDestinations = [
+  {
+    name: 'Medellín',
+    origin: 'Bogotá',
+    destination: 'Medellín',
+    description: 'Montañas, cultura y ciudad de la eterna primavera.',
+    Icon: Building2,
+  },
+  {
+    name: 'Cali',
+    origin: 'Bogotá',
+    destination: 'Cali',
+    description: 'Sabor, música y tradición del Valle.',
+    Icon: Church,
+  },
+  {
+    name: 'Cartagena',
+    origin: 'Medellín',
+    destination: 'Cartagena',
+    description: 'Historia, murallas y mar Caribe.',
+    Icon: Waves,
+  },
+  {
+    name: 'Bogotá',
+    origin: 'Medellín',
+    destination: 'Bogotá',
+    description: 'Cultura, gastronomía y grandes planes.',
+    Icon: Landmark,
+  },
+  {
+    name: 'Bucaramanga',
+    origin: 'Bogotá',
+    destination: 'Bucaramanga',
+    description: 'Paisajes de montaña y naturaleza.',
+    Icon: Mountain,
+  },
+] as const
 
 type Props = {
   choose: (t: Trip) => void
@@ -448,69 +491,45 @@ export function Home({
           tu próximo viaje.
         </p>
 
-        <div className="cards">
+        <div className="featured-destinations">
 
-          {routes
-            .filter(
-              (_, i) =>
-                allRoutes ||
-                [0, 3, 4, 5, 7, 9].includes(i),
-            )
-            .map((r, i) => (
+          {featuredDestinations.map(({ name, origin, destination, description, Icon }) => (
+            <button
+              type="button"
+              key={name}
+              className="featured-destination"
+              onClick={() => {
+                change({
+                  origin,
+                  destination,
+                  date: day(Date.now() + 86400000),
+                })
 
-              <button
-                type="button"
-                key={r.origin + '-' + r.destination}
-                className={
-                  'destination tone-' + (i % 3)
-                }
-                onClick={() => {
+                document
+                  .getElementById('buscar')
+                  ?.scrollIntoView({ behavior: 'smooth' })
 
-                  change({
-                    origin: r.origin,
-                    destination: r.destination,
-                    date: day(
-                      Date.now() + 86400000,
-                    ),
-                  })
+                document
+                  .querySelector<HTMLInputElement>('#buscar input')
+                  ?.focus({ preventScroll: true })
+              }}
+            >
+              <span className="featured-destination-art" aria-hidden="true">
+                <Icon size={48} strokeWidth={1.55} />
+                <span className="featured-destination-horizon" />
+              </span>
 
-                  document
-                    .getElementById('buscar')
-                    ?.scrollIntoView({
-                      behavior: 'smooth',
-                    })
+              <span className="featured-destination-copy">
+                <small>Desde {origin}</small>
+                <strong>{name}</strong>
+                <span>{description}</span>
+              </span>
 
-                  document
-                    .querySelector<HTMLInputElement>(
-                      '#buscar input',
-                    )
-                    ?.focus({
-                      preventScroll: true,
-                    })
-                }}
-              >
-
-                <span className="place-icon">
-                  <MapPin size={23} />
-                </span>
-
-                <span>
-
-                  <small>
-                    Desde {r.origin}
-                  </small>
-
-                  <strong>
-                    {r.destination}
-                  </strong>
-
-                </span>
-
+              <span className="featured-destination-arrow" aria-hidden="true">
                 <ArrowUpRight size={19} />
-
-              </button>
-
-            ))}
+              </span>
+            </button>
+          ))}
 
         </div>
 
@@ -518,18 +537,34 @@ export function Home({
           type="button"
           className="secondary"
           aria-expanded={allRoutes}
-          onClick={() =>
-            setAllRoutes(!allRoutes)
-          }
+          onClick={() => setAllRoutes(!allRoutes)}
         >
-
           <Compass size={17} />
-
-          {allRoutes
-            ? 'Ver destacados'
-            : 'Ver las 20 conexiones'}
-
+          {allRoutes ? 'Ver destacados' : 'Ver las 20 conexiones'}
         </button>
+
+        {allRoutes && (
+          <div className="connection-list">
+            {routes.map((route) => (
+              <button
+                type="button"
+                key={route.origin + '-' + route.destination}
+                onClick={() => {
+                  change({
+                    origin: route.origin,
+                    destination: route.destination,
+                    date: day(Date.now() + 86400000),
+                  })
+                  document.getElementById('buscar')?.scrollIntoView({ behavior: 'smooth' })
+                }}
+              >
+                <span>Desde {route.origin}</span>
+                <ArrowRight size={15} />
+                <strong>{route.destination}</strong>
+              </button>
+            ))}
+          </div>
+        )}
 
       </section>
 
