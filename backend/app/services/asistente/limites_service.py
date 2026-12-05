@@ -353,3 +353,68 @@ def obtener_resumen_admin(db: Connection) -> dict:
             "TOTAL": datos["rechazadas_publico"] + datos["rechazadas_registrado"],
         },
     }
+
+
+def _limite_tokens(tipo: str) -> int:
+    return (
+        settings.asistente_tokens_dia_registrado
+        if tipo == "REGISTRADO"
+        else settings.asistente_tokens_dia_publico
+    )
+
+
+def consultar_tokens(db: Connection, solicitante: Solicitante) -> dict:
+    """Devuelve tokens usados y límite individual del día colombiano."""
+    inicio = _inicio_dia(tiempo.ahora())
+    usados = uso_repo.contar_tokens_dia(db, inicio, clave=solicitante.clave)
+    return {"usados_dia": usados, "limite_dia": _limite_tokens(solicitante.tipo)}
+
+
+def verificar_presupuesto_tokens(
+    db: Connection, solicitante: Solicitante, tokens_estimados: int
+) -> str:
+    """Aplica el límite individual y el presupuesto global antes de invocar Gemini."""
+    actual = tiempo.ahora()
+    inicio = _inicio_dia(actual)
+    estimados = max(0, int(tokens_estimados))
+    uso_repo.bloquear_clave(db, f"tokens:{inicio.date()}:{solicitante.clave}")
+    usados_solicitante = uso_repo.contar_tokens_dia(
+        db, inicio, clave=solicitante.clave
+    )
+    if usados_solicitante + estimados > _limite_tokens(solicitante.tipo):
+        reinicia = _segundos_hasta_medianoche(actual)
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "codigo": "LIMITE_TOKENS",
+                "mensaje": "Alcanzaste tu límite diario de tokens del asistente.",
+                "detalle": {
+                    "tipo_limite": "TOKENS_DIA",
+                    "reinicia_en_segundos": reinicia,
+                    "tokens": {
+                        "usados_dia": usados_solicitante,
+                        "limite_dia": _limite_tokens(solicitante.tipo),
+                    },
+                },
+            },
+            headers={"Retry-After": str(reinicia)},
+        )
+
+    total = uso_repo.contar_tokens_dia(db, inicio)
+    if total + estimados > settings.asistente_presupuesto_tokens_dia_total:
+        return "basico"
+    if solicitante.tipo_bd == "PUBLICO":
+        publico = uso_repo.contar_tokens_dia(db, inicio, tipo="PUBLICO")
+        if publico + estimados > settings.asistente_presupuesto_tokens_dia_publico:
+            return "basico"
+    return "modelo"
+
+
+def registrar_consumo_tokens(
+    db: Connection,
+    id_registro: int,
+    tokens_entrada: int,
+    tokens_salida: int,
+) -> None:
+    """Registra el consumo informado por SDK o estimado sin guardar contenido."""
+    uso_repo.registrar_tokens(db, id_registro, tokens_entrada, tokens_salida)
