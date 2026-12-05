@@ -151,6 +151,8 @@ class GeminiService:
             if indice is None:
                 break
             contenido.pop(indice)
+            if indice < indice_actual:
+                indice_actual -= 1
 
         if tokens_actuales() > presupuesto:
             for item in contenido:
