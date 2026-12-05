@@ -218,6 +218,7 @@ async def consultar_asistente(
         )
         mensaje_id = mensaje["id_mensaje"]
 
+    cupo["modo"] = modo
     cupo["tokens"] = limites_service.consultar_tokens(db, solicitante)
     return {
         "conversacion_id": id_conversacion,
