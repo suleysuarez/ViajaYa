@@ -1265,3 +1265,243 @@ def estadisticas_cancelaciones_periodo(
         "rutas": rutas,
         "recientes": recientes,
     }
+
+
+
+def estadisticas_clientes_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+    id_ruta: int | None = None,
+    id_bus: int | None = None,
+    id_conductor: int | None = None,
+) -> dict:
+    where, params = _filtros_venta_periodo(
+        id_ruta, id_bus, id_conductor
+    )
+
+    filtro = ""
+
+    if where:
+        filtro = f"""
+            AND EXISTS (
+                SELECT 1
+                FROM tiquete t
+                JOIN viaje v ON v.id_viaje = t.id_viaje
+                WHERE t.id_compra = c.id_compra{where}
+            )
+        """
+
+    argumentos = {"d": desde, "h": hasta, **params}
+
+    base = f"""
+        WITH pagadas AS (
+            SELECT c.id_compra, c.id_usuario,
+                   c.puntos_ganados,
+                   p.fecha_pago
+            FROM compra c
+            JOIN (
+                SELECT id_compra, min(fecha) AS fecha_pago
+                FROM pago
+                WHERE estado = 'APROBADO'
+                GROUP BY id_compra
+            ) p ON p.id_compra = c.id_compra
+            WHERE c.estado = 'PAGADA'
+            {filtro}
+        ),
+        periodo AS (
+            SELECT * FROM pagadas
+            WHERE fecha_pago::date BETWEEN :d AND :h
+        ),
+        clientes AS (
+            SELECT id_usuario,
+                   count(*) AS compras,
+                   sum(puntos_ganados) AS puntos
+            FROM periodo
+            GROUP BY id_usuario
+        )
+    """
+
+    resumen = primero(
+        db,
+        base + """
+        SELECT count(*) AS activos,
+               coalesce(sum(compras), 0) AS compras_pagadas,
+               coalesce(sum(puntos), 0) AS puntos_otorgados,
+               round(avg(compras), 2) AS compras_promedio,
+               round((percentile_cont(0.5)
+                   WITHIN GROUP (
+                       ORDER BY compras
+                   ))::numeric, 2) AS compras_mediana
+        FROM clientes
+        """,
+        **argumentos,
+    )
+
+    distribucion = filas(
+        db,
+        base + """
+        SELECT compras, count(*) AS clientes
+        FROM clientes
+        GROUP BY compras
+        ORDER BY compras
+        """,
+        **argumentos,
+    )
+
+    recurrencia = primero(
+        db,
+        base + """
+        SELECT count(*) AS muestra,
+               count(*) FILTER (
+                   WHERE compras >= 2
+               ) AS recurrentes
+        FROM (
+            SELECT id_usuario, count(*) AS compras
+            FROM pagadas
+            WHERE fecha_pago::date <= :h
+              AND fecha_pago::date >
+                  cast(:h AS date) - interval '12 months'
+            GROUP BY id_usuario
+        ) grupos
+        """,
+        **argumentos,
+    )
+
+    nuevos = primero(
+        db,
+        base + """
+        SELECT count(*) AS cantidad
+        FROM usuario u
+        WHERE u.rol = 'CLIENTE'
+          AND u.fecha_registro::date BETWEEN :d AND :h
+          AND EXISTS (
+              SELECT 1 FROM periodo p
+              WHERE p.id_usuario = u.id_usuario
+          )
+          AND NOT EXISTS (
+              SELECT 1
+              FROM compra c
+              JOIN pago p ON p.id_compra = c.id_compra
+              WHERE c.id_usuario = u.id_usuario
+                AND c.estado = 'PAGADA'
+                AND p.estado = 'APROBADO'
+                AND p.fecha::date < :d
+          )
+        """,
+        **argumentos,
+    )
+
+    saldos = primero(
+        db,
+        base + """
+        SELECT count(*) AS muestra,
+               coalesce(sum(u.puntos_acumulados), 0) AS total,
+               round(avg(u.puntos_acumulados), 2) AS media,
+               round((percentile_cont(0.5)
+                   WITHIN GROUP (
+                       ORDER BY u.puntos_acumulados
+                   ))::numeric, 2) AS mediana
+        FROM usuario u
+        JOIN clientes c ON c.id_usuario = u.id_usuario
+        """,
+        **argumentos,
+    )
+
+    return {
+        "resumen": resumen,
+        "distribucion": distribucion,
+        "recurrencia": recurrencia,
+        "nuevos": nuevos["cantidad"],
+        "saldos": saldos,
+    }
+
+
+# S1-S4: uso del asistente.
+# Se excluyen eventos separados de llamadas al modelo.
+
+def estadisticas_asistente_periodo(
+    db: Connection,
+    desde: date,
+    hasta: date,
+) -> dict:
+    argumentos = {"d": desde, "h": hasta}
+
+    base = """
+        WITH solicitudes AS (
+            SELECT clave, rechazada
+            FROM uso_asistente
+            WHERE fecha_hora::date BETWEEN :d AND :h
+              AND uso_modelo = false
+              AND fecha_hora >=
+                  timezone('America/Bogota', now())
+                  - interval '24 hours'
+        )
+    """
+
+    uso = primero(
+        db,
+        base + """
+        SELECT count(*) AS solicitudes,
+               count(*) FILTER (
+                   WHERE rechazada = false
+               ) AS consultas,
+               count(*) FILTER (
+                   WHERE rechazada = true
+               ) AS rechazadas,
+               count(DISTINCT clave) FILTER (
+                   WHERE rechazada = false
+               ) AS usuarios
+        FROM solicitudes
+        """,
+        **argumentos,
+    )
+
+    distribucion = primero(
+        db,
+        base + """
+        SELECT count(*) AS muestra,
+               round(avg(consultas), 2) AS media,
+               round((percentile_cont(0.5)
+                   WITHIN GROUP (
+                       ORDER BY consultas
+                   ))::numeric, 2) AS mediana,
+               round((percentile_cont(0.9)
+                   WITHIN GROUP (
+                       ORDER BY consultas
+                   ))::numeric, 2) AS p90
+        FROM (
+            SELECT clave, count(*) AS consultas
+            FROM solicitudes
+            WHERE rechazada = false
+            GROUP BY clave
+        ) grupos
+        """,
+        **argumentos,
+    )
+
+    conversaciones = primero(
+        db,
+        """
+        SELECT count(*) AS conversaciones,
+               coalesce(sum(mensajes), 0) AS mensajes,
+               round(avg(mensajes), 2) AS mensajes_promedio
+        FROM (
+            SELECT c.id_conversacion,
+                   count(m.id_mensaje) AS mensajes
+            FROM conversacion_asistente c
+            LEFT JOIN mensaje_asistente m
+                ON m.id_conversacion = c.id_conversacion
+                AND m.creado_en::date <= :h
+            WHERE c.creado_en::date BETWEEN :d AND :h
+            GROUP BY c.id_conversacion
+        ) grupos
+        """,
+        **argumentos,
+    )
+
+    return {
+        "uso": uso,
+        "distribucion": distribucion,
+        "conversaciones": conversaciones,
+    }

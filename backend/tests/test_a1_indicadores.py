@@ -79,6 +79,57 @@ def _mimar_todo(
     monkeypatch.setattr(repo, "ocupacion_periodo", Mock(return_value=ocupacion))
 
     monkeypatch.setattr(
+        repo, "estadisticas_clientes_periodo",
+        Mock(return_value={
+            "resumen": {
+                "activos": 5,
+                "compras_pagadas": 10,
+                "puntos_otorgados": 100,
+                "compras_promedio": Decimal("2"),
+                "compras_mediana": Decimal("2"),
+            },
+            "distribucion": [
+                {"compras": 2, "clientes": 5},
+            ],
+            "recurrencia": {
+                "muestra": 10,
+                "recurrentes": 4,
+            },
+            "nuevos": 2,
+            "saldos": {
+                "muestra": 5,
+                "total": 200,
+                "media": Decimal("40"),
+                "mediana": Decimal("40"),
+            },
+        }),
+    )
+
+    monkeypatch.setattr(
+        repo, "estadisticas_asistente_periodo",
+        Mock(return_value={
+            "uso": {
+                "solicitudes": 25,
+                "consultas": 20,
+                "rechazadas": 5,
+                "usuarios": 5,
+            },
+            "distribucion": {
+                "muestra": 5,
+                "media": Decimal("4"),
+                "mediana": Decimal("4"),
+                "p90": Decimal("5"),
+            },
+            "conversaciones": {
+                "conversaciones": 3,
+                "mensajes": 12,
+                "mensajes_promedio": Decimal("4"),
+            },
+        }),
+    )
+
+
+    monkeypatch.setattr(
         repo, "estadisticas_ventas_periodo",
         Mock(return_value={
             "pasajeros": [
@@ -357,6 +408,8 @@ def test_endpoint_indicadores_devuelve_esquema_completo(monkeypatch):
         "pareto_rutas",
         "operacion",
         "ticket_promedio",
+        "estadisticas_clientes",
+        "estadisticas_asistente",
         "estadisticas_ventas",
         "estadisticas_cancelaciones",
         "demanda_horaria",
@@ -845,3 +898,69 @@ def test_estadisticas_sin_denominador(monkeypatch):
     assert result.estadisticas_ventas.tasa_aprobacion is None
     assert result.estadisticas_ventas.pasajeros_promedio is None
     assert result.estadisticas_cancelaciones.porcentaje_reembolsos is None
+
+
+
+def test_estadisticas_clientes_y_puntos(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    ).estadisticas_clientes
+
+    assert result.activos == 5
+    assert result.compras_pagadas == 10
+    assert result.compras_promedio == Decimal("2")
+    assert result.recurrencia == Decimal("40")
+    assert result.nuevos == 2
+    assert result.puntos_otorgados == 100
+    assert result.puntos_promedio_compra == Decimal("10")
+    assert result.saldo_puntos_total == 200
+
+
+def test_estadisticas_asistente(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    ).estadisticas_asistente
+
+    assert result.solicitudes == 25
+    assert result.consultas == 20
+    assert result.usuarios_unicos == 5
+    assert result.tasa_limite == Decimal("20")
+    assert result.mensajes_promedio == Decimal("4")
+    assert result.retencion_horas == 24
+    assert result.historial_limitado is True
+
+
+def test_estadisticas_asistente_sin_uso(monkeypatch):
+    _mimar_todo(monkeypatch)
+
+    repo.estadisticas_asistente_periodo.return_value = {
+        "uso": {
+            "solicitudes": 0,
+            "consultas": 0,
+            "rechazadas": 0,
+            "usuarios": 0,
+        },
+        "distribucion": {
+            "muestra": 0,
+            "media": None,
+            "mediana": None,
+            "p90": None,
+        },
+        "conversaciones": {
+            "conversaciones": 0,
+            "mensajes": 0,
+            "mensajes_promedio": None,
+        },
+    }
+
+    result = service.indicadores_avanzados(
+        Mock(), DESDE, HASTA
+    ).estadisticas_asistente
+
+    assert result.tasa_limite is None
+    assert result.consultas_media is None
+    assert result.muestra_insuficiente is True

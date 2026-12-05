@@ -474,6 +474,49 @@ class EstadisticasCancelacionesOut(BaseModel):
     )
 
 
+class ComprasClienteOut(BaseModel):
+    compras: int
+    clientes: int
+
+
+class EstadisticasClientesOut(BaseModel):
+    activos: int = 0
+    compras_pagadas: int = 0
+    compras_promedio: Decimal | None = None
+    compras_mediana: Decimal | None = None
+    distribucion_compras: list[ComprasClienteOut] = Field(
+        default_factory=list,
+    )
+    recurrencia: Decimal | None = None
+    muestra_recurrencia: int = 0
+    nuevos: int = 0
+    puntos_otorgados: int = 0
+    puntos_promedio_compra: Decimal | None = None
+    saldo_puntos_total: int = 0
+    saldo_puntos_media: Decimal | None = None
+    saldo_puntos_mediana: Decimal | None = None
+    muestra_saldos: int = 0
+    muestra_insuficiente: bool = True
+
+
+class EstadisticasAsistenteOut(BaseModel):
+    solicitudes: int = 0
+    consultas: int = 0
+    rechazadas: int = 0
+    usuarios_unicos: int = 0
+    consultas_media: Decimal | None = None
+    consultas_mediana: Decimal | None = None
+    consultas_p90: Decimal | None = None
+    tasa_limite: Decimal | None = None
+    conversaciones: int = 0
+    mensajes: int = 0
+    mensajes_promedio: Decimal | None = None
+    muestra_insuficiente: bool = True
+    retencion_horas: int = 24
+    alcance: str = "GLOBAL"
+    historial_limitado: bool = True
+
+
 class IndicadoresOut(BaseModel):
     """Respuesta completa de indicadores del período (GET /venta/admin/indicadores).
 
@@ -525,6 +568,12 @@ class IndicadoresOut(BaseModel):
 
     tiquetes_vendidos: int = Field(ge=0)
     ticket_promedio: Decimal | None = None
+    estadisticas_clientes: EstadisticasClientesOut = Field(
+        default_factory=EstadisticasClientesOut,
+    )
+    estadisticas_asistente: EstadisticasAsistenteOut = Field(
+        default_factory=EstadisticasAsistenteOut,
+    )
     estadisticas_ventas: EstadisticasVentasOut = Field(
         default_factory=EstadisticasVentasOut,
     )

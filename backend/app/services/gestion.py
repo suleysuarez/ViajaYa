@@ -507,7 +507,66 @@ def indicadores_avanzados(
 
     extras_anticipacion = extras_cancelaciones["anticipacion"]
 
+    extras_clientes = repo.estadisticas_clientes_periodo(
+        db, desde, hasta, id_ruta, id_bus, id_conductor
+    )
+
+    extras_asistente = repo.estadisticas_asistente_periodo(
+        db, desde, hasta
+    )
+
+    clientes = extras_clientes["resumen"]
+    recurrentes = extras_clientes["recurrencia"]
+    saldos = extras_clientes["saldos"]
+
+    uso_asistente = extras_asistente["uso"]
+    consultas_usuario = extras_asistente["distribucion"]
+    conversaciones = extras_asistente["conversaciones"]
+
     return IndicadoresOut(
+        estadisticas_clientes={
+            "activos": clientes["activos"],
+            "compras_pagadas": clientes["compras_pagadas"],
+            "compras_promedio": clientes["compras_promedio"],
+            "compras_mediana": clientes["compras_mediana"],
+            "distribucion_compras": extras_clientes["distribucion"],
+            "recurrencia": (
+                Decimal(100) * recurrentes["recurrentes"]
+                / recurrentes["muestra"]
+            ).quantize(Decimal("0.01"))
+                if recurrentes["muestra"] else None,
+            "muestra_recurrencia": recurrentes["muestra"],
+            "nuevos": extras_clientes["nuevos"],
+            "puntos_otorgados": clientes["puntos_otorgados"],
+            "puntos_promedio_compra": (
+                Decimal(clientes["puntos_otorgados"])
+                / clientes["compras_pagadas"]
+            ).quantize(Decimal("0.01"))
+                if clientes["compras_pagadas"] else None,
+            "saldo_puntos_total": saldos["total"],
+            "saldo_puntos_media": saldos["media"],
+            "saldo_puntos_mediana": saldos["mediana"],
+            "muestra_saldos": saldos["muestra"],
+            "muestra_insuficiente": clientes["activos"] < 5,
+        },
+        estadisticas_asistente={
+            "solicitudes": uso_asistente["solicitudes"],
+            "consultas": uso_asistente["consultas"],
+            "rechazadas": uso_asistente["rechazadas"],
+            "usuarios_unicos": uso_asistente["usuarios"],
+            "consultas_media": consultas_usuario["media"],
+            "consultas_mediana": consultas_usuario["mediana"],
+            "consultas_p90": consultas_usuario["p90"],
+            "tasa_limite": (
+                Decimal(100) * uso_asistente["rechazadas"]
+                / uso_asistente["solicitudes"]
+            ).quantize(Decimal("0.01"))
+                if uso_asistente["solicitudes"] else None,
+            "conversaciones": conversaciones["conversaciones"],
+            "mensajes": conversaciones["mensajes"],
+            "mensajes_promedio": conversaciones["mensajes_promedio"],
+            "muestra_insuficiente": uso_asistente["usuarios"] < 5,
+        },
         estadisticas_ventas={
             "pasajeros_promedio": (
                 Decimal(total_pasajeros) / total_compras
