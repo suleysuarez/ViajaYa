@@ -12,8 +12,11 @@ from app.services.asistente.groq_service import GroqService
 class ProviderManager:
     """Ejecuta proveedores en orden y solo publica los eventos del intento exitoso."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, gemini_service_factory=None) -> None:
         self.settings = settings
+        self.gemini_service_factory = gemini_service_factory or (
+            lambda config, model: GeminiService(config, model=model)
+        )
 
     def _proveedores(self) -> list[tuple[str, str, object]]:
         proveedores: list[tuple[str, str, object]] = []
@@ -21,14 +24,14 @@ class ProviderManager:
             proveedores.append((
                 "gemini",
                 self.settings.gemini_model,
-                lambda: GeminiService(self.settings, model=self.settings.gemini_model),
+                lambda: self.gemini_service_factory(self.settings, self.settings.gemini_model),
             ))
             if self.settings.gemini_fallback_model != self.settings.gemini_model:
                 proveedores.append((
                     "gemini",
                     self.settings.gemini_fallback_model,
-                    lambda: GeminiService(
-                        self.settings, model=self.settings.gemini_fallback_model
+                    lambda: self.gemini_service_factory(
+                        self.settings, self.settings.gemini_fallback_model
                     ),
                 ))
         if self.settings.groq_api_key:
