@@ -47,7 +47,8 @@ describe('Assistant · visitantes y cupo', () => {
     await abrir()
 
     expect(mocks.cupo).toHaveBeenCalledWith(undefined)
-    expect(screen.getByText(/Te quedan 7 de 7 consultas hoy/)).toBeInTheDocument()
+    expect(screen.getByText(/Te quedan 2 consultas esta hora y 7 hoy/)).toBeInTheDocument()
+    expect(screen.getAllByRole('status').filter((node) => node.textContent?.includes('consultas')).length).toBe(1)
     expect(screen.getByText(/Modo visitante/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Historial')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Consulta al asistente')).toBeEnabled()
@@ -78,6 +79,6 @@ describe('Assistant · visitantes y cupo', () => {
     await waitFor(() => expect(mocks.conversaciones).toHaveBeenCalledWith(token))
 
     expect(screen.getByLabelText('Historial')).toBeInTheDocument()
-    expect(screen.getByText(/Te quedan 20 de 20 consultas hoy/)).toBeInTheDocument()
+    expect(screen.getByText(/Te quedan 2 consultas esta hora y 20 hoy/)).toBeInTheDocument()
   })
 })
