@@ -46,7 +46,7 @@ describe('Assistant · rediseño y límites', () => {
     expect(mocks.cupo).toHaveBeenCalledWith(undefined)
     expect(mocks.conversaciones).not.toHaveBeenCalled()
     expect(screen.getByText('Modo visitante · sin historial')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Regístrate para tener más consultas' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Crea tu cuenta para tener más consultas y guardar tu historial.' })).toBeInTheDocument()
     expect(screen.getByLabelText('Consulta al asistente')).toBeEnabled()
   })
 
@@ -73,6 +73,8 @@ describe('Assistant · rediseño y límites', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Expandir asistente' }))
 
     expect(screen.getByText('Historial reciente')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /cuenta|registr/i })).not.toBeInTheDocument()
+    expect(screen.getByText('Te quedan 2 consultas esta hora y 25 hoy.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nueva conversación' })).toBeInTheDocument()
     expect(screen.getByText('Las conversaciones se conservan 30 días.')).toBeInTheDocument()
   })

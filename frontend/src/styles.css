@@ -1776,3 +1776,130 @@ input[type="reset"]:disabled {
   border-radius:50%;
   box-shadow:none;
 }
+
+
+/* Ajustes de contraste y superficies: paleta oficial ViajaYa. */
+.vy-assistant .vy-assistant-compact,
+.vy-assistant .vy-assistant-fullscreen,
+.vy-assistant .vy-assistant-sidebar,
+.vy-assistant .vy-assistant-workspace,
+.vy-assistant .vy-assistant-compact-header,
+.vy-assistant .vy-assistant-compact-composer {
+  color: #0f2a47 !important;
+  background-color: #fff !important;
+}
+.vy-assistant .vy-assistant-compact-body,
+.vy-assistant .vy-assistant-conversation {
+  color: #0f2a47 !important;
+  background-color: #f1f3f4 !important;
+}
+.vy-assistant .vy-assistant-message-body,
+.vy-assistant .vy-assistant-compact-empty > p,
+.vy-assistant .vy-assistant-history-item,
+.vy-assistant .vy-assistant-suggestions button {
+  color: #0f2a47 !important;
+  background-color: #fff !important;
+}
+.vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body {
+  color: #fff !important;
+  background-color: #0f2a47 !important;
+}
+.vy-assistant .vy-assistant-heading h3,
+.vy-assistant .vy-assistant-heading p,
+.vy-assistant .vy-assistant-full-header h1,
+.vy-assistant .vy-assistant-history-item strong,
+.vy-assistant .vy-assistant-history-item span,
+.vy-assistant .vy-assistant-sidebar-footer,
+.vy-assistant .vy-assistant-compact-empty > p,
+.vy-assistant .vy-assistant-message-body p {
+  opacity: 1;
+}
+.vy-assistant .vy-assistant-heading h3,
+.vy-assistant .vy-assistant-full-header h1,
+.vy-assistant .vy-assistant-history-item strong,
+.vy-assistant .vy-assistant-message-body p { color:#0f2a47 !important; }
+.vy-assistant .vy-assistant-heading p,
+.vy-assistant .vy-assistant-history-item span,
+.vy-assistant .vy-assistant-sidebar-footer,
+.vy-assistant .vy-assistant-compact-composer > p { color:#475569 !important; }
+.vy-assistant .vy-assistant-visitor-panel {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:12px;
+  padding:20px 8px;
+}
+.vy-assistant .vy-assistant-visitor-panel h2 {
+  margin:0;
+  color:#0f2a47;
+  font:700 16px 'Plus Jakarta Sans',sans-serif;
+}
+.vy-assistant .vy-assistant-visitor-panel p {
+  margin:0;
+  color:#475569;
+  font-size:12px;
+  line-height:1.6;
+}
+.vy-assistant .vy-assistant-visitor-panel a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:38px;
+  padding:0 16px;
+  color:#fff !important;
+  background:#e4002b;
+  border-radius:10px;
+  font-size:12px;
+  font-weight:700;
+  text-decoration:none;
+}
+.vy-assistant .vy-assistant-visitor-cta {
+  color:#0f2a47 !important;
+  background:#e7f2f8 !important;
+}
+.vy-assistant .vy-assistant-full-header,
+.vy-assistant .vy-assistant-sidebar { background:#fff !important; }
+.vy-assistant .vy-assistant-full-header { border-bottom:1px solid #d6e2e9; }
+.vy-assistant .vy-assistant-sidebar { border-right:1px solid #d6e2e9; }
+.vy-assistant .vy-assistant-history-item.is-active { background:#e7f2f8 !important; border-color:#9cc6e0; }
+.vy-assistant .vy-assistant-composer { background:#fff !important; border-color:#9cc6e0 !important; }
+.vy-assistant .vy-assistant-composer input { color:#0f2a47 !important; background:transparent !important; }
+.vy-assistant .vy-assistant-composer input::placeholder { color:#64748b !important; opacity:1 !important; }
+.vy-assistant .vy-assistant-composer-counter { color:#475569 !important; }
+
+/* La vista ampliada empieza justo debajo del encabezado global. */
+.vy-assistant.assistant--expanded {
+  inset:70px 0 0 !important;
+  width:100vw;
+  height:calc(100dvh - 70px);
+  margin:0 !important;
+  padding:0 !important;
+  gap:0 !important;
+}
+.vy-assistant .vy-assistant-fullscreen {
+  height:100%;
+  border-top:0 !important;
+}
+@media (max-width:760px) {
+  .vy-assistant.assistant--expanded {
+    inset:64px 0 0 !important;
+    height:calc(100dvh - 64px);
+  }
+}
+
+.vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body,
+.vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body p {
+  color:#fff !important;
+  background:#0f2a47 !important;
+}
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body,
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body p {
+  color:#0f2a47 !important;
+  background:#fff !important;
+}
+.vy-assistant .vy-assistant-compact-empty > p,
+.vy-assistant .vy-assistant-visitor-panel p,
+.vy-assistant .vy-assistant-basic,
+.vy-assistant .vy-assistant-quota { color:#475569 !important; }
