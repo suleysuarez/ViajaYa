@@ -2290,23 +2290,195 @@
   color: #132e43 !important;
 }
 
-/* Estado inicial de contraseña: mostrar el icono de ojo cerrado. */
-.auth-premium-card .cl-formFieldInputShowPasswordButton {
-  color: #132e43 !important;
+/* ==========================================================
+   AUTH V2 — proporciones reales, marca y controles Clerk
+   Aplicado por igual a iniciar sesión y crear cuenta.
+   ========================================================== */
+
+.auth-premium-page {
+  min-height: calc(100dvh - 70px);
+  padding: 28px clamp(28px, 5vw, 88px);
 }
 
-.auth-premium-card .cl-formFieldInputShowPasswordButton[aria-label*="Show password"] svg,
-.auth-premium-card .cl-formFieldInputShowPasswordButton[aria-label*="Mostrar contraseña"] svg {
+.auth-premium-wrap {
+  max-width: 1600px;
+}
+
+.auth-premium-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(500px, 560px);
+  align-items: center;
+  gap: clamp(44px, 7vw, 120px);
+  min-height: calc(100dvh - 126px);
+}
+
+/* Texto promocional centrado en el espacio izquierdo; sin logo grande. */
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  max-width: 650px;
+  margin-inline: auto;
+  padding: 0;
+  text-align: center;
+}
+
+.auth-brand-logo {
   display: none !important;
 }
 
-.auth-premium-card .cl-formFieldInputShowPasswordButton[aria-label*="Show password"]::after,
-.auth-premium-card .cl-formFieldInputShowPasswordButton[aria-label*="Mostrar contraseña"]::after {
-  content: "";
+.auth-premium-eyebrow {
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.auth-brand-title {
+  margin-top: 0;
+  font-size: clamp(30px, 3.2vw, 46px);
+  line-height: 1.12;
+}
+
+.auth-brand-title strong {
+  font-size: clamp(48px, 5vw, 68px);
+}
+
+.auth-brand-description {
+  max-width: 460px;
+  margin-top: 18px;
+  text-align: center;
+}
+
+.auth-brand-line {
+  margin: 22px auto 0;
+}
+
+/* Tarjeta claramente más ancha y alta, sin encoger el contenido Clerk. */
+.auth-premium-panel {
+  width: 100%;
+  max-width: 560px;
+  justify-self: end;
+}
+
+.auth-premium-card {
+  box-sizing: border-box;
   display: block;
-  width: 19px;
-  height: 19px;
-  background-color: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.58 10.58a2 2 0 0 0 2.83 2.83'/%3E%3Cpath d='M16.68 16.68A10.94 10.94 0 0 1 12 18c-5 0-9-6-9-6a17.6 17.6 0 0 1 5.1-4.9'/%3E%3Cpath d='M9.9 5.24A10.8 10.8 0 0 1 12 5c5 0 9 7 9 7a17.3 17.3 0 0 1-2.1 2.7'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.58 10.58a2 2 0 0 0 2.83 2.83'/%3E%3Cpath d='M16.68 16.68A10.94 10.94 0 0 1 12 18c-5 0-9-6-9-6a17.6 17.6 0 0 1 5.1-4.9'/%3E%3Cpath d='M9.9 5.24A10.8 10.8 0 0 1 12 5c5 0 9 7 9 7a17.3 17.3 0 0 1-2.1 2.7'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 100%;
+  min-height: 0;
+  padding: 34px 38px;
+  background: rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.auth-premium-card .cl-rootBox,
+.auth-premium-card .cl-cardBox,
+.auth-premium-card .cl-card {
+  width: 100%;
+  max-width: none;
+}
+
+.auth-premium-card .cl-card {
+  padding: 10px 4px !important;
+}
+
+.auth-premium-card .cl-headerTitle {
+  font-size: clamp(27px, 2.3vw, 34px);
+}
+
+.auth-premium-card .cl-headerSubtitle {
+  font-size: 15px;
+}
+
+.auth-premium-card .cl-formFieldInput,
+.auth-premium-card .cl-socialButtonsBlockButton {
+  min-height: 52px;
+  font-size: 15px;
+}
+
+.auth-premium-card .cl-formButtonPrimary {
+  min-height: 54px;
+  font-size: 16px;
+}
+
+/* Insignia "Último uso" de Clerk. */
+.auth-premium-card .cl-socialButtonsBlockButtonBadge,
+.auth-premium-card [data-localization-key="badge__lastUsed"],
+.auth-premium-card [data-localization-key*="lastUsed"] {
+  color: #173d5c !important;
+  background: #9cc6e0 !important;
+  border: 1px solid rgba(62, 92, 118, 0.24) !important;
+  border-radius: 999px !important;
+}
+
+/* Mensajes de validación en azul oscuro, con contraste legible. */
+.auth-premium-card .cl-formFieldErrorText,
+.auth-premium-card .cl-formFieldError,
+.auth-premium-card [data-localization-key*="error"] {
+  color: #174d70 !important;
+  font-weight: 700 !important;
+}
+
+/* Restaurar el icono nativo de Clerk y su interacción mostrar/ocultar. */
+.auth-premium-card .cl-formFieldInputShowPasswordButton {
+  color: #132e43 !important;
+}
+.auth-premium-card .cl-formFieldInputShowPasswordButton svg {
+  display: block !important;
+}
+
+/* Ocultar el indicador de entorno de desarrollo, no el pie de seguridad. */
+.auth-premium-card .cl-internal-badge,
+.auth-premium-card [data-testid*="development"],
+.auth-premium-card [class*="developmentMode"],
+.auth-premium-card [class*="development-mode"],
+.auth-premium-card [aria-label*="Development mode"],
+.auth-premium-card [aria-label*="development mode"] {
+  display: none !important;
+}
+
+@media (max-width: 1100px) {
+  .auth-premium-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 500px);
+    gap: 32px;
+  }
+  .auth-premium-panel {
+    max-width: 500px;
+  }
+  .auth-premium-card {
+    padding: 28px 26px;
+  }
+}
+
+@media (max-width: 760px) {
+  .auth-premium-page {
+    padding: 22px 16px 30px;
+  }
+  .auth-premium-grid {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .auth-brand {
+    padding: 0;
+  }
+  .auth-brand-title {
+    font-size: 27px;
+  }
+  .auth-brand-title strong {
+    font-size: 38px;
+  }
+  .auth-brand-description {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+  .auth-premium-panel {
+    max-width: 520px;
+    justify-self: center;
+  }
+  .auth-premium-card {
+    min-height: 0;
+    padding: 22px 18px;
+    border-radius: 26px;
+  }
 }
