@@ -8,8 +8,8 @@ from pydantic import BaseModel
 
 
 class Pago(BaseModel):
-    """Solicitud de pago mediante TARJETA o PSE."""
-    metodo: Literal["TARJETA", "PSE"]
+    """Solicitud de pago mediante TARJETA, PSE o NEQUI."""
+    metodo: Literal["TARJETA", "PSE", "NEQUI"]
 
 
 class PagoOut(BaseModel):
