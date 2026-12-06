@@ -1,3 +1,9 @@
+/**
+ * Módulo: Access
+ * Autor: [pendiente]
+ * Descripción: Proveedor de autenticación con Clerk y pantalla de acceso ViajaYa.
+ * Modificado por: Antigravity
+ */
 import { useEffect, useState, type ReactNode } from 'react'
 import { AlertCircle, ArrowLeft, Headset, RefreshCw, ShieldAlert } from 'lucide-react'
 import { ClerkProvider, SignIn, SignUp, UserButton, useAuth, useUser } from '@clerk/react'
@@ -16,6 +22,131 @@ type AuthenticatedUser = {
 }
 
 const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+
+function shouldDisableClerkDevWarnings(): boolean {
+  const isDevKey = Boolean(key?.startsWith('pk_test_'))
+  if (!isDevKey) return false
+
+  const envValue = import.meta.env.VITE_CLERK_OCULTAR_AVISO_DEV
+  if (envValue !== undefined) {
+    return envValue === 'true'
+  }
+
+  return true
+}
+
+const clerkAppearance = {
+  layout: {
+    unsafe_disableDevelopmentModeWarnings: shouldDisableClerkDevWarnings(),
+  },
+  variables: {
+    colorPrimary: '#e4002b',
+    colorPrimaryForeground: '#ffffff',
+    colorForeground: '#0f2a47',
+    colorMutedForeground: '#475569',
+    colorBackground: 'transparent',
+    colorInput: 'rgba(255, 255, 255, 0.46)',
+    colorInputForeground: '#0f2a47',
+    colorDanger: '#b42318',
+    colorRing: '#0f2a47',
+    borderRadius: '12px',
+    fontFamily: 'Manrope Variable, sans-serif',
+  },
+  elements: {
+    rootBox: {
+      width: '100%',
+      maxWidth: '100%',
+    },
+    cardBox: {
+      width: '100%',
+      maxWidth: '100%',
+      backgroundColor: 'transparent',
+      boxShadow: 'none',
+      border: 'none',
+      overflow: 'visible',
+    },
+    card: {
+      width: '100%',
+      maxWidth: '100%',
+      padding: 0,
+      gap: '20px',
+      backgroundColor: 'transparent',
+      boxShadow: 'none',
+      border: 'none',
+    },
+    main: {
+      gap: '20px',
+    },
+    form: {
+      gap: '20px',
+    },
+    headerTitle: {
+      color: '#0f2a47',
+      fontSize: '32px',
+      fontWeight: 800,
+      letterSpacing: '-0.02em',
+    },
+    headerSubtitle: {
+      color: '#475569',
+      fontSize: '15px',
+    },
+    socialButtonsBlockButton: {
+      minHeight: '52px',
+      borderRadius: '12px',
+      overflow: 'visible',
+    },
+    socialButtonsBlockButtonBadge: {
+      position: 'static',
+      marginInlineStart: 'auto',
+      padding: '4px 10px',
+      borderRadius: '999px',
+      backgroundColor: '#9cc6e0',
+      color: '#0f2a47',
+      fontSize: '12px',
+      fontWeight: 600,
+    },
+    formFieldLabel: {
+      color: '#0f2a47',
+      fontSize: '13px',
+      fontWeight: 700,
+    },
+    formFieldInput: {
+      minHeight: '52px',
+      borderRadius: '12px',
+      color: '#0f2a47',
+    },
+    otpCodeFieldInput: {
+      minHeight: '52px',
+      borderRadius: '12px',
+      color: '#0f2a47',
+    },
+    formButtonPrimary: {
+      minHeight: '52px',
+      borderRadius: '12px',
+      backgroundColor: '#e4002b',
+      color: '#ffffff',
+      fontWeight: 700,
+      boxShadow: 'none',
+    },
+    footerAction: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '6px',
+    },
+    footerActionText: {
+      color: '#0f2a47',
+      fontSize: '14px',
+    },
+    footerActionLink: {
+      color: '#c70025',
+      fontSize: '14px',
+      fontWeight: 700,
+      textDecoration: 'underline',
+      textUnderlineOffset: '3px',
+    },
+  },
+}
 
 export type Access = {
   member: Member | null
@@ -239,14 +370,7 @@ export function AccessProvider({ render }: { render: Render }) {
       <ClerkProvider
         publishableKey={key}
         localization={esES}
-        appearance={{
-          variables: {
-            colorPrimary: '#e4002b',
-            colorForeground: '#132e43',
-            borderRadius: '0.85rem',
-            fontFamily: 'Manrope Variable, sans-serif',
-          },
-        }}
+        appearance={clerkAppearance}
         signInFallbackRedirectUrl="/#sesion"
         signUpFallbackRedirectUrl="/#sesion"
       >
@@ -286,7 +410,16 @@ export function AuthPage({
             className="auth-premium-panel"
             aria-label={register ? 'Crear cuenta' : 'Iniciar sesión'}
           >
-            <div className="auth-premium-card">
+            <div
+              className="auth-premium-card"
+              data-clerk-dev-hidden={shouldDisableClerkDevWarnings() ? 'true' : undefined}
+              onFocusCapture={(event) => {
+                const target = event.target as HTMLInputElement | HTMLButtonElement
+                if ('form' in target && target.form) {
+                  target.form.noValidate = true
+                }
+              }}
+            >
               <div className="auth-card-brand">
                 <img src={logo} alt="ViajaYa" width={600} height={201} />
               </div>

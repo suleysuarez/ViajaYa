@@ -1,5 +1,6 @@
 /* =========================================
    VIAJAYA - CINEMATIC GLASS AUTHENTICATION
+   Modificado por: Antigravity
    ========================================= */
 
 .auth-premium-page {
@@ -2239,13 +2240,7 @@
   width: 100%;
 }
 
-/* Ocultar la etiqueta de entorno de desarrollo de Clerk. */
-.auth-premium-card .cl-internal-badge,
-.auth-premium-card .cl-development-mode,
-.auth-premium-card [class*="developmentMode"],
-.auth-premium-card [class*="development-mode"] {
-  display: none !important;
-}
+/* (Aviso de desarrollo controlado vía appearance.layout.unsafe_disableDevelopmentModeWarnings en Access.tsx) */
 
 @media (max-width: 1000px) {
   .auth-premium-panel {
@@ -2384,15 +2379,7 @@
 .auth-premium-card .cl-formFieldInputShowPasswordButton { color: #132e43 !important; }
 .auth-premium-card .cl-formFieldInputShowPasswordButton svg { display: block !important; }
 
-/* Ocultar solo el indicador de desarrollo, no el pie de seguridad. */
-.auth-premium-card .cl-internal-badge,
-.auth-premium-card [data-testid*="development"],
-.auth-premium-card [class*="developmentMode"],
-.auth-premium-card [class*="development-mode"],
-.auth-premium-card [aria-label*="Development mode"],
-.auth-premium-card [aria-label*="development mode"] {
-  display: none !important;
-}
+/* (Aviso de desarrollo controlado vía appearance.layout.unsafe_disableDevelopmentModeWarnings en Access.tsx) */
 
 @media (max-width: 1100px) {
   .auth-premium-grid {
@@ -2817,103 +2804,406 @@
 
 
 /* ==========================================================
-   AUTH GLASS REFINEMENT — LOGIN + REGISTRO
-   Conserva el paisaje y la composición exterior existentes.
+   AUTH GLASS POLISH — LOGIN + REGISTRO + PASOS SECUNDARIOS
+   Estilos finales para la tarjeta de vidrio Clerk en ViajaYa.
+   Dependencias de selectores Clerk (.cl-*): encapsuladas aquí
+   para estilos que appearance no cubre (backdrop-filter,
+   responsividad, :focus-visible, prefers-reduced-transparency).
    ========================================================== */
+
+.auth-premium-page {
+  --auth-platinum: var(--paper, #f1f3f4);
+  --auth-blue: var(--blue, #9cc6e0);
+  --auth-red: var(--red, #e4002b);
+  --auth-navy: #0f2a47;
+  --auth-slate: #475569;
+
+  min-height: calc(100dvh - 70px);
+  overflow-x: clip;
+  overflow-y: auto;
+}
+
+/* Fondo panorámico sin filtro oscuro adicional, conservando la iluminación original. */
+.auth-landscape::after {
+  background: linear-gradient(
+    115deg,
+    #f1f3f425,
+    transparent 50%
+  );
+}
+
+@media (min-width: 761px) {
+  .auth-premium-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    gap: clamp(36px, 5vw, 80px);
+  }
+}
+
+.auth-premium-panel {
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+  justify-self: end;
+}
+
 .auth-premium-card {
-  background: rgba(255, 255, 255, 0.66) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.12);
-  backdrop-filter: blur(22px) saturate(1.12);
-  border: 1px solid rgba(255, 255, 255, 0.86) !important;
+  box-sizing: border-box;
+  display: block !important;
+  width: 100%;
+  max-width: 480px;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 40px !important;
+  overflow: visible;
+  color: var(--auth-navy);
+  background: rgba(255, 255, 255, 0.38) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  backdrop-filter: blur(24px) saturate(1.35);
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
   border-radius: 28px !important;
   box-shadow:
-    0 20px 54px rgba(15, 42, 71, 0.14),
-    0 3px 12px rgba(15, 42, 71, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.3) !important;
+    0 22px 54px rgba(15, 42, 71, 0.16),
+    0 4px 14px rgba(15, 42, 71, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.28) !important;
 }
 
-/* Logo limpio, sin alterar el archivo de marca. */
 .auth-card-brand {
-  margin: 0 0 12px;
+  display: flex;
+  justify-content: center;
+  margin: 0 0 20px;
 }
 
-/* Superficies blancas y consistentes para todos los campos Clerk. */
-.auth-premium-card .cl-formFieldInput {
-  box-sizing: border-box;
-  min-height: 48px;
-  color: #132e43 !important;
-  background: #fff !important;
-  border: 1px solid #b8d4e5 !important;
+.auth-card-brand img {
+  display: block;
+  width: 164px;
+  max-width: 65%;
+  height: auto;
+  mix-blend-mode: normal;
+  object-fit: contain;
+}
+
+/* Superficies y espaciado uniforme de Clerk (SignIn, SignUp, contraseña, OTP). */
+.auth-premium-card .cl-rootBox,
+.auth-premium-card .cl-cardBox,
+.auth-premium-card .cl-card,
+.auth-premium-card .cl-main,
+.auth-premium-card .cl-form,
+.auth-premium-card .cl-formFieldRow,
+.auth-premium-card .cl-formFieldLabelRow {
+  overflow: visible !important;
+  min-width: 0;
+}
+
+.auth-premium-card .cl-rootBox,
+.auth-premium-card .cl-cardBox,
+.auth-premium-card .cl-card {
+  width: 100%;
+  max-width: 100%;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.auth-premium-card .cl-card,
+.auth-premium-card .cl-main,
+.auth-premium-card .cl-form {
+  gap: 20px !important;
+}
+
+.auth-premium-card .cl-formFieldRow {
+  gap: 8px !important;
+}
+
+.auth-premium-card .cl-headerTitle {
+  color: var(--auth-navy) !important;
+  font-family: var(--body);
+  font-size: 32px !important;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.auth-premium-card .cl-headerSubtitle {
+  color: var(--auth-slate) !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Botón Google + etiqueta "Último uso" en Baby Blue sin recorte ni solapamiento. */
+.auth-premium-card .cl-socialButtonsBlockButton {
+  position: relative;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  width: 100%;
+  min-height: 52px !important;
+  padding: 10px 16px !important;
+  overflow: visible !important;
+  color: var(--auth-navy) !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
   border-radius: 12px !important;
-  box-shadow: 0 1px 2px rgba(19, 46, 67, 0.04) !important;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  box-shadow: 0 2px 6px rgba(15, 42, 71, 0.06) !important;
+  font-weight: 700;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
-.auth-premium-card .cl-formFieldInput:hover:not(:focus) {
-  border-color: #8fb9d3 !important;
+
+.auth-premium-card .cl-socialButtonsBlockButton:hover:not(:disabled) {
+  background: #ffffff !important;
+  border-color: var(--auth-blue) !important;
+  transform: none;
 }
-.auth-premium-card .cl-formFieldInput:focus,
-.auth-premium-card .cl-formFieldInput:focus-visible {
-  background: #fff !important;
-  border-color: #3e5c76 !important;
-  outline: 0 !important;
-  box-shadow: 0 0 0 3px rgba(156, 198, 224, 0.38) !important;
+
+.auth-premium-card .cl-socialButtonsBlockButtonText {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  color: var(--auth-navy) !important;
+  font-weight: 700;
 }
-.auth-premium-card .cl-formFieldInput::placeholder {
-  color: #778da9 !important;
-  opacity: 1;
+
+.auth-premium-card .cl-socialButtonsBlockButtonBadge {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  margin-inline-start: auto !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 24px !important;
+  padding: 4px 10px !important;
+  color: var(--auth-navy) !important;
+  background: var(--auth-blue) !important;
+  border: 1px solid rgba(15, 42, 71, 0.14) !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
 }
+
+/* Etiquetas alineadas sin recorte (anula flex global de label en styles.css). */
 .auth-premium-card .cl-formFieldLabel {
-  color: #132e43 !important;
+  display: block !important;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: left;
+  text-indent: 0;
+  color: var(--auth-navy) !important;
+  font-size: 13px;
   font-weight: 750;
 }
 
-/* Botón de Google blanco y separado visualmente del cristal. */
-.auth-premium-card .cl-socialButtonsBlockButton {
-  min-height: 48px;
-  color: #132e43 !important;
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1px solid #b8d4e5 !important;
+/* Campos con efecto vidrio sutil (correo, contraseña y código OTP). */
+.auth-premium-card .cl-formFieldInput,
+.auth-premium-card .cl-otpCodeFieldInput {
+  box-sizing: border-box;
+  min-height: 52px !important;
+  color: var(--auth-navy) !important;
+  background: rgba(255, 255, 255, 0.46) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
   border-radius: 12px !important;
-  box-shadow: 0 1px 3px rgba(19, 46, 67, 0.05) !important;
-}
-.auth-premium-card .cl-socialButtonsBlockButton:hover:not(:disabled) {
-  background: #f8fbfd !important;
-  border-color: #8fb9d3 !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 1px 2px rgba(15, 42, 71, 0.04) !important;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-/* Acción principal en rojo ViajaYa, con relieve discreto. */
+.auth-premium-card .cl-formFieldInput {
+  width: 100%;
+  padding: 12px 14px;
+}
+
+.auth-premium-card .cl-formFieldInput:hover:not(:focus):not(:disabled),
+.auth-premium-card .cl-otpCodeFieldInput:hover:not(:focus):not(:disabled) {
+  background: rgba(255, 255, 255, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.auth-premium-card .cl-formFieldInput:focus,
+.auth-premium-card .cl-formFieldInput:focus-visible,
+.auth-premium-card .cl-otpCodeFieldInput:focus,
+.auth-premium-card .cl-otpCodeFieldInput:focus-visible {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-color: var(--auth-navy) !important;
+  outline: 2px solid var(--auth-navy) !important;
+  outline-offset: 0 !important;
+  box-shadow: 0 0 0 4px rgba(156, 198, 224, 0.55) !important;
+}
+
+.auth-premium-card .cl-formFieldInput::placeholder {
+  color: var(--auth-slate) !important;
+  opacity: 1;
+}
+
+.auth-premium-card .cl-formFieldHintText {
+  color: var(--auth-slate) !important;
+}
+
+.auth-premium-card .cl-formFieldInput[aria-invalid="true"],
+.auth-premium-card .cl-otpCodeFieldInput[aria-invalid="true"] {
+  border-color: #b42318 !important;
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.16) !important;
+}
+
+.auth-premium-card .cl-formFieldErrorText,
+.auth-premium-card .cl-formFieldError,
+.auth-premium-card .cl-otpCodeFieldErrorText {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 !important;
+  margin-top: 4px;
+  border: 0 !important;
+  background: transparent !important;
+  color: #991b1b !important;
+  font-size: 13px;
+  font-weight: 700 !important;
+  line-height: 1.35;
+}
+
+.auth-premium-card .cl-formFieldErrorText svg,
+.auth-premium-card .cl-formFieldError svg,
+.auth-premium-card .cl-otpCodeFieldErrorText svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+/* Botón principal "Continuar": Scarlet #E4002B plano, sin vidrio ni degradado. */
 .auth-premium-card .cl-formButtonPrimary {
-  min-height: 48px;
-  color: #fff !important;
-  background: linear-gradient(180deg, #f01842 0%, #e4002b 100%) !important;
-  border: 1px solid #e4002b !important;
+  min-height: 52px !important;
+  padding: 12px 20px !important;
+  color: #ffffff !important;
+  background: var(--auth-red) !important;
+  border: 1px solid var(--auth-red) !important;
   border-radius: 12px !important;
-  box-shadow: 0 5px 14px rgba(228, 0, 43, 0.18) !important;
-}
-.auth-premium-card .cl-formButtonPrimary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #e4002b 0%, #c90027 100%) !important;
-  border-color: #c90027 !important;
-  box-shadow: 0 7px 18px rgba(228, 0, 43, 0.22) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-size: 15px;
+  font-weight: 700 !important;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
-/* Quitar únicamente el aviso naranja de Development mode de Clerk.
-   Se conserva el footer de seguridad y los enlaces de autenticación. */
-.auth-premium-card [data-localization-key*="development" i],
-.auth-premium-card [aria-label*="development" i],
-.auth-premium-card [title*="development" i],
-.auth-premium-card [class*="developmentMode"],
-.auth-premium-card [class*="DevelopmentMode"] {
+.auth-premium-card .cl-formButtonPrimary:hover:not(:disabled) {
+  background: #c70025 !important;
+  border-color: #c70025 !important;
+  transform: none;
+  box-shadow: none !important;
+}
+
+/* Separador y enlaces de pie ("¿No tienes cuenta? Regístrese" / "¿Ya tienes cuenta? Inicia sesión"). */
+.auth-premium-card .cl-dividerText {
+  color: var(--auth-slate) !important;
+  font-weight: 700;
+}
+
+.auth-premium-card .cl-footer {
+  gap: 10px;
+  padding: 16px 0 0 !important;
+}
+
+/* Respaldo aislado: en @clerk/ui, unsafe_disableDevelopmentModeWarnings no siempre
+   oculta el texto naranja "Development mode" del pie. Solo activo en instancia pk_test_
+   (data-clerk-dev-hidden="true"), conservando intacto "Secured by Clerk" y producción. */
+.auth-premium-card[data-clerk-dev-hidden="true"] .cl-footer p:not(.cl-footerActionText),
+.auth-premium-card[data-clerk-dev-hidden="true"] [data-localization-key*="development" i],
+.auth-premium-card[data-clerk-dev-hidden="true"] [class*="developmentMode" i] {
   display: none !important;
 }
 
-@media (max-width: 760px) {
+.auth-premium-card .cl-footerAction {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 6px 0 !important;
+}
+
+.auth-premium-card .cl-footerActionText {
+  margin: 0 !important;
+  color: var(--auth-navy) !important;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-premium-card .cl-footerActionLink {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 36px;
+  margin: 0 !important;
+  padding: 4px 2px;
+  color: #c70025 !important;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+/* Fallback sin backdrop-filter o con preferencia de transparencia reducida. */
+@supports not ((backdrop-filter: blur(22px)) or (-webkit-backdrop-filter: blur(22px))) {
   .auth-premium-card {
-    padding: 26px 22px;
-    border-radius: 26px !important;
+    background: rgba(255, 255, 255, 0.92) !important;
   }
+  .auth-premium-card .cl-formFieldInput,
+  .auth-premium-card .cl-otpCodeFieldInput {
+    background: rgba(255, 255, 255, 0.92) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .auth-premium-card,
+  .auth-premium-card .cl-formFieldInput,
+  .auth-premium-card .cl-otpCodeFieldInput {
+    background: rgba(255, 255, 255, 0.92) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-premium-card,
+  .auth-premium-card * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .auth-premium-page {
+    padding: 20px 16px 28px;
+  }
+
+  .auth-premium-panel {
+    width: 100%;
+    max-width: 480px;
+    justify-self: center;
+  }
+
+  .auth-premium-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 28px 22px !important;
+    border-radius: 24px !important;
+  }
+
   .auth-card-brand img {
-    width: 132px;
+    width: 148px;
+  }
+
+  .auth-premium-card .cl-headerTitle {
+    font-size: 28px !important;
   }
 }
 
