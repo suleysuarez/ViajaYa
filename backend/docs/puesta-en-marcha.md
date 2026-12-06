@@ -46,7 +46,7 @@ Inicia sesión una vez con la cuenta que administrará ViajaYa. En otra terminal
 docker compose exec backend python -m scripts.crear_admin correo-del-administrador
 ```
 
-Recarga la sesión para leer el rol actualizado. El perfil cliente compra, reintenta pagos rechazados, resuelve pagos pendientes, abandona reservas y consulta o cancela sus propios tiquetes. La simulación admite TARJETA o PSE y nunca pide números de tarjeta. Las reservas vencen a los diez minutos por defecto. La API consulta la expiración al vender y dispone de limpieza periódica.
+Recarga la sesión para leer el rol actualizado. El perfil cliente compra, reintenta pagos rechazados, resuelve pagos pendientes, abandona reservas y consulta o cancela sus propios tiquetes. La simulación admite TARJETA, PSE y NEQUI. El checkout permite seleccionar el banco y validar datos básicos de PSE o el celular de Nequi; esos datos no se envían ni se almacenan. Nunca pide claves, PIN ni números de tarjeta. Las reservas vencen a los diez minutos por defecto. La API consulta la expiración al vender y dispone de limpieza periódica.
 
 El contrato ejecutable está en /docs y /openapi.json. Las rutas públicas consultan viajes y sillas. El asistente conversacional (`/asistente/chat`, `/asistente/consultas` y `/asistente/cupo`) admite visitantes sin sesión; los visitantes tienen 7 consultas diarias y no guardan historial. Las rutas `/asistente/conversaciones` exigen una sesión Clerk y conservan el historial de los usuarios registrados, que tienen 20 consultas diarias. /acceso/me y /venta/compras, /venta/mis-compras, /venta/mis-tiquetes, pagos y cancelaciones exigen una sesión. Los catálogos administrativos, programación y /venta/admin requieren el rol ADMINISTRADOR.
 
