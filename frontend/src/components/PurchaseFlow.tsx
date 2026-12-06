@@ -617,7 +617,10 @@ function PaymentDialog({
       ref={dialogRef}
       className="ev-payment-dialog"
       aria-labelledby="ev-payment-title"
-      onCancel={onClose}
+      onCancel={(event) => {
+        if (busy) event.preventDefault()
+        else onClose()
+      }}
     >
       {success ? (
         <section className="ev-payment-success" role="status">
@@ -720,7 +723,7 @@ function PaymentDialog({
                 Correo electrónico
                 <input name="correo_pse" type="email" required autoComplete="email" placeholder="correo@ejemplo.com" />
               </label>
-              <p className="ev-payment-note">PSE te dirige al entorno seguro de tu banco para autenticarte. ViajaYa no solicita ni almacena claves, PIN ni números de cuenta.</p>
+              <p className="ev-payment-note">En una integración real, PSE te redirige al entorno seguro de tu banco. Esta versión solo simula la selección; no abre el portal ni solicita claves, PIN o números de cuenta.</p>
             </div>
           )}
 
