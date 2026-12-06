@@ -253,9 +253,17 @@ const sinCupo = Boolean(
             if (e.key === 'Escape') cerrar()
           }}
         >
-          <header>
-            <h3>Asistente de viajes</h3>
-            <button className="icon" aria-label="Cerrar asistente" onClick={cerrar}>
+          <header className="chat-header">
+            <div className="chat-heading">
+              <span className="chat-brand-mark" aria-hidden="true">
+                <MessageCircle size={21} />
+              </span>
+              <div className="chat-heading-copy">
+                <h3>Asistente de viajes</h3>
+                <span>Tu compañero para viajar mejor</span>
+              </div>
+            </div>
+            <button className="icon chat-close" aria-label="Cerrar asistente" onClick={cerrar}>
               <X />
             </button>
           </header>
@@ -289,23 +297,6 @@ const sinCupo = Boolean(
             <p className="chat-aviso">
               Modo visitante: no guardamos tu historial. Inicia sesión para conservarlo
               y obtener más consultas diarias.
-            </p>
-          )}
-
-          {disponible && cupo && (
-            <p
-              className={'chat-cupo' + (cupo.dia.restantes === 0 ? ' agotado' : '')}
-              role="status"
-            >
-              {cupo.dia.restantes > 0
-                ? `Te quedan ${cupo.dia.restantes} de ${cupo.dia.limite} consultas hoy.`
-                : 'Alcanzaste tu límite diario de consultas. Se reinicia mañana a las 00:00 (hora Colombia).'}
-              {cupo.dia.restantes > 0 && cupo.hora.restantes === 0
-                ? ` Podrás volver a consultar en ${Math.max(
-                    1,
-                    Math.ceil(cupo.hora.reinicia_en_segundos / 60),
-                  )} min.`
-                : ''}
             </p>
           )}
 
