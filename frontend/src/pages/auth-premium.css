@@ -2282,14 +2282,6 @@
   color: #315d79 !important;
 }
 
-/* Insignia "Último uso" con el baby blue de ViajaYa. */
-.auth-premium-card .cl-badge,
-.auth-premium-card [class*="badge"] {
-  background: #9cc6e0 !important;
-  border: 1px solid rgba(62, 92, 118, 0.22) !important;
-  color: #132e43 !important;
-}
-
 /* ==========================================================
    AUTH V2 — proporciones reales, marca y controles Clerk
    Aplicado por igual a iniciar sesión y crear cuenta.
@@ -2431,4 +2423,116 @@
     padding: 22px 18px;
     border-radius: 26px;
   }
+}
+
+
+/* Ajustes finales solicitados para la composición de acceso. */
+@media (min-width: 761px) {
+  .auth-premium-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(500px, 540px);
+    gap: clamp(42px, 5vw, 84px);
+  }
+
+  /* Mensaje más grande, en la zona superior izquierda sobre el bus. */
+  .auth-brand {
+    align-self: start;
+    justify-self: start;
+    align-items: flex-start;
+    justify-content: flex-start;
+    margin: 0;
+    padding: clamp(72px, 10vh, 112px) 0 0;
+    max-width: 690px;
+    text-align: left;
+  }
+
+  .auth-premium-eyebrow {
+    justify-content: flex-start;
+    font-size: 14px;
+    margin-bottom: 22px;
+  }
+
+  .auth-brand-title {
+    font-size: clamp(36px, 3.7vw, 52px);
+    line-height: 1.12;
+  }
+
+  .auth-brand-title strong {
+    font-size: clamp(58px, 5.5vw, 78px);
+  }
+
+  .auth-brand-description {
+    max-width: 510px;
+    font-size: 16px;
+    text-align: left;
+    line-height: 1.55;
+  }
+
+  .auth-brand-line {
+    margin: 24px 0 0;
+  }
+
+  /* La tarjeta gana altura sin ensancharse en exceso. */
+  .auth-premium-panel {
+    max-width: 540px;
+  }
+
+  .auth-premium-card {
+    min-height: 630px;
+    padding: 46px 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Solo la insignia real de último uso: no afectar otros badges ni su posición. */
+.auth-premium-card .cl-socialButtonsBlockButtonBadge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 22px !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  background: #9cc6e0 !important;
+  border: 1px solid rgba(62, 92, 118, 0.24) !important;
+  color: #173d5c !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+/* Ocultar el pie de marca de Clerk conservando el enlace de cambio de acceso. */
+.auth-premium-card .cl-footer > :not(.cl-footerAction) {
+  display: none !important;
+}
+.auth-premium-card .cl-footer [class*="secured"],
+.auth-premium-card .cl-footer [class*="development"],
+.auth-premium-card [class*="developmentMode"],
+.auth-premium-card [class*="development-mode"],
+.auth-premium-card [data-localization-key*="development"] {
+  display: none !important;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .auth-premium-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(460px, 500px);
+    gap: 28px;
+  }
+  .auth-brand {
+    padding-top: 8vh;
+  }
+  .auth-brand-title { font-size: 38px; }
+  .auth-brand-title strong { font-size: 56px; }
+  .auth-premium-panel { max-width: 500px; }
+  .auth-premium-card { min-height: 600px; padding: 36px 30px; }
+}
+@media (max-width: 760px) {
+  .auth-brand {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .auth-premium-card { min-height: 0; }
 }
