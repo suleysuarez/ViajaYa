@@ -357,12 +357,18 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
               </div>
                 <div className="vy-assistant-sidebar-footer">Las conversaciones se conservan 30 días.</div>
               </>
+            ) : registered ? (
+              <div className="vy-assistant-visitor-panel">
+                <span className="vy-assistant-brand"><BusFront size={19} /></span>
+                <h2>Verificando tu sesión</h2>
+                <p>Estamos preparando tu asistente. Si el mensaje continúa, vuelve a cargar la página.</p>
+              </div>
             ) : (
               <div className="vy-assistant-visitor-panel">
                 <span className="vy-assistant-brand"><BusFront size={19} /></span>
                 <h2>Tu historial te espera</h2>
                 <p>Inicia sesión o regístrate para guardar tus conversaciones y consultarlas cuando quieras.</p>
-                <a href="#registro">Registrarse</a>
+                <a href="#registro">Crear cuenta</a>
               </div>
             )}
           </aside>
