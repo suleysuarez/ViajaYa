@@ -3060,3 +3060,70 @@
     gap: 14px;
   }
 }
+
+
+/* Calendario: estados circulares y limpios, siguiendo la referencia visual. */
+.home-shell .search-form .vy-calendar-grid button.vy-calendar-day {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 0 !important;
+  border: 1px solid rgba(156, 198, 224, .16) !important;
+  border-radius: 50% !important;
+  color: #263746 !important;
+  background: #fff !important;
+  box-shadow: 0 1px 3px rgba(19, 46, 67, .055) !important;
+  font-family: 'Inter', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  line-height: 1 !important;
+  transform: none;
+  transition: background-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.home-shell .search-form .vy-calendar-grid button.vy-calendar-day:hover:not(:disabled):not(.is-selected) {
+  color: #263746 !important;
+  background: #f5f9fc !important;
+  border-color: rgba(156, 198, 224, .55) !important;
+  box-shadow: 0 2px 7px rgba(19, 46, 67, .08) !important;
+  transform: scale(1.04);
+}
+
+.home-shell .search-form .vy-calendar-grid button.vy-calendar-day.is-selected,
+.home-shell .search-form .vy-calendar-grid button.vy-calendar-day.is-selected:hover {
+  color: #fff !important;
+  background: #d93652 !important;
+  border-color: #d93652 !important;
+  border-radius: 50% !important;
+  box-shadow: 0 3px 9px rgba(228, 0, 43, .16) !important;
+}
+
+.home-shell .search-form .vy-calendar-grid button.vy-calendar-day.is-today:not(.is-selected) {
+  color: #263746 !important;
+  background: #fff !important;
+  border-color: rgba(156, 198, 224, .62) !important;
+  box-shadow: 0 1px 3px rgba(19, 46, 67, .055) !important;
+}
+
+.home-shell .search-form .vy-calendar-grid button.vy-calendar-day:disabled {
+  color: #d0d8de !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+.home-shell .search-form .vy-calendar-grid .vy-calendar-blank {
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+}
+
+@media (max-width: 700px) {
+  .home-shell .search-form .vy-calendar-grid button.vy-calendar-day {
+    font-size: 12px !important;
+  }
+}
