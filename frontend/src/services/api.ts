@@ -90,6 +90,39 @@ export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:
   }
   return r.json()
 }
+
+/** Descarga el comprobante PDF de una compra autenticada. */
+export async function downloadPurchaseReceipt(id: number, token?: Token): Promise<void> {
+  if (!apiBase) throw new Error('Configura la dirección del backend de ViajaYa.')
+  const jwt = await token?.()
+  const headers: Record<string, string> = {}
+  if (jwt) headers.Authorization = 'Bearer ' + jwt
+
+  const response = await safeFetch(
+    apiBase + '/venta/compras/' + id + '/comprobante.pdf',
+    { headers },
+  )
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    const message = typeof error.detail === 'string'
+      ? error.detail
+      : typeof error.mensaje === 'string'
+        ? error.mensaje
+        : 'No se pudo descargar el tiquete.'
+    throw new ApiError(message, response.status)
+  }
+
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'ViajaYa-CMP-' + String(id).padStart(6, '0') + '.pdf'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
 export type PublicRoute = {
   id_ruta: number
   origen: string
