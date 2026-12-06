@@ -1903,3 +1903,168 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-visitor-panel p,
 .vy-assistant .vy-assistant-basic,
 .vy-assistant .vy-assistant-quota { color:#475569 !important; }
+
+
+/*
+ * From Uiverse.io by Spacious74 - https://uiverse.io/Spacious74/lazy-dragonfly-64
+ * MIT License, Copyright (c) Spacious74 (VishalS)
+ * Adapted for ViajaYa: https://opensource.org/licenses/MIT
+ */
+
+/* Botón del asistente: conserva el brillo y la interacción del diseño original. */
+.vy-assistant .vy-assistant-ai-button {
+  isolation: isolate;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 21px;
+  overflow: visible;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(110deg, #9cc6e0 0%, #356d91 48%, #0f2a47 100%);
+  box-shadow:
+    inset 0 0 5px rgba(255, 255, 255, .66),
+    inset 0 22px 24px rgba(15, 42, 71, .3),
+    0 6px 16px rgba(15, 42, 71, .2);
+  font: 750 13px/1 var(--vy-font);
+  letter-spacing: .01em;
+  text-shadow: 0 1px 2px rgba(15, 42, 71, .35);
+  transition: box-shadow .3s ease, filter .3s ease, transform .3s ease;
+}
+.vy-assistant .vy-assistant-ai-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 80deg,
+    transparent 0deg,
+    #9cc6e0 65deg,
+    #e4002b 145deg,
+    #fff 205deg,
+    transparent 280deg
+  );
+  opacity: .72;
+  filter: blur(0);
+  transition: filter .3s ease, opacity .3s ease;
+}
+.vy-assistant .vy-assistant-ai-button > svg {
+  flex: 0 0 auto;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgba(15, 42, 71, .3));
+}
+@media (hover: hover) and (pointer: fine) {
+  .vy-assistant .vy-assistant-ai-button:hover {
+    filter: brightness(1.04);
+    box-shadow:
+      inset 0 0 5px rgba(255, 255, 255, .72),
+      inset 0 22px 24px rgba(15, 42, 71, .24),
+      0 8px 20px rgba(15, 42, 71, .24);
+  }
+  .vy-assistant .vy-assistant-ai-button:hover::before {
+    filter: blur(12px);
+    opacity: 1;
+  }
+}
+.vy-assistant .vy-assistant-ai-button:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 5px rgba(255, 255, 255, .66),
+    inset 0 22px 24px rgba(15, 42, 71, .38);
+}
+.vy-assistant .vy-assistant-ai-button:active::before {
+  filter: blur(5px);
+  transform: translateY(1px);
+}
+.vy-assistant .vy-assistant-ai-button:focus-visible {
+  outline: 3px solid rgba(228, 0, 43, .42);
+  outline-offset: 4px;
+}
+
+/* Identidad del asistente: destello sobre una burbuja azul, no un icono de transporte. */
+.vy-assistant .vy-assistant-message {
+  align-items: center;
+}
+.vy-assistant .vy-assistant-message-icon {
+  position: relative;
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: #0f2a47;
+  background: linear-gradient(145deg, #fff 0%, #dcecf5 100%);
+  border: 1px solid #b9d6e8;
+  border-radius: 50%;
+  box-shadow: 0 2px 7px rgba(15, 42, 71, .08);
+}
+.vy-assistant .vy-assistant-message-icon::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: #e4002b;
+}
+.vy-assistant .vy-assistant-message-body {
+  padding: 11px 14px;
+  border: 1px solid #dce6ec;
+  border-radius: 15px;
+  box-shadow: 0 3px 10px rgba(15, 42, 71, .045);
+}
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body p {
+  color: #20394d !important;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.vy-assistant .vy-assistant-loading-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 7px 0 0 1px;
+}
+.vy-assistant .vy-assistant-loading-dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #6da9ce;
+  animation: vy-assistant-dot-pulse 1.15s ease-in-out infinite;
+}
+.vy-assistant .vy-assistant-loading-dots i:nth-child(2) { animation-delay: .15s; }
+.vy-assistant .vy-assistant-loading-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes vy-assistant-dot-pulse {
+  0%, 60%, 100% { opacity: .42; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vy-assistant .vy-assistant-ai-button,
+  .vy-assistant .vy-assistant-ai-button::before,
+  .vy-assistant .vy-assistant-loading-dots i {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 700px) {
+  .vy-assistant .vy-assistant-ai-button {
+    min-height: 46px;
+    padding-inline: 18px;
+  }
+}
+
+/* Mantiene el texto y los puntos de consulta en una sola línea, como en la referencia. */
+.vy-assistant .vy-assistant-message-body:has(.vy-assistant-loading-dots) p {
+  display: inline;
+}
+.vy-assistant .vy-assistant-loading-dots {
+  margin: 0 0 0 8px;
+  vertical-align: middle;
+}
