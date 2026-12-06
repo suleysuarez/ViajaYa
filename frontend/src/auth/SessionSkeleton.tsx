@@ -1,4 +1,4 @@
-import logo from '../assets/images/viajaya-logo.webp'
+import logo from '../assets/images/viajaya-logo-400.webp'
 
 const navLinks = [40, 64, 72]
 const destinationCards = [0, 1, 2, 3, 4, 5]

@@ -1022,7 +1022,7 @@
 #root:has(.ev) .site-header .logo {
   width: 150px;
   /* Logo con fondo transparente para que el vidrio se vea detrás */
-  content: url("../assets/images/viajaya-logo.webp");
+   content: url("../assets/images/viajaya-logo-400.webp");
   mix-blend-mode: normal;
 }
 #root:has(.ev) .site-header .nav nav {

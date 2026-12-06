@@ -15,6 +15,8 @@ export type ProfileValues = {
   tipo_documento: string
   num_documento: string
 }
+/** Límite del backend para teléfono y número de documento. */
+export const BACKEND_MAX_LENGTH = 15
 
 export const DOCUMENT_TYPES = [
   { value: 'CC', label: 'Cédula de ciudadanía' },

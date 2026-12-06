@@ -1,6 +1,8 @@
 import type { Search, Trip, Seat } from '../types/travel'
-import { colombiaTime } from '../utils/format' // NUEVO
+import { colombiaTime } from '../utils/format' 
+// NUEVO
 // Las fechas del servicio corresponden a la hora local de Colombia.
+import { NETWORK_ERROR, translateIssue } from '../utils/errors'
 export const apiBase = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '').replace(
   /\/$/,
   '',
@@ -15,9 +17,20 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly fieldErrors: Record<string, string> = {},
+    public readonly code?: string,
   ) {
     super(message)
     this.name = 'ApiError'
+  }
+}
+
+/** fetch que convierte los fallos de red en un ApiError (estado 0) en español. */
+async function safeFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new ApiError(NETWORK_ERROR, 0)
   }
 }
 
@@ -28,7 +41,7 @@ export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:
   const headers:Record<string,string>={}
   if(jwt)headers.Authorization='Bearer '+jwt
   if(body!==undefined)headers['Content-Type']='application/json'
-  const r=await fetch(apiBase+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)})
+  const r=await safeFetch(apiBase+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)})
   if(!r.ok){
     const e=await r.json().catch(()=>({}))
     const fieldErrors: Record<string, string> = {}
@@ -41,6 +54,19 @@ export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:
 
         if (typeof field === 'string' && typeof issue.msg === 'string') {
           fieldErrors[field] = issue.msg
+        }
+      }
+    }
+
+    // Formato propio del backend: { codigo, mensaje, detalle: [{ campo, mensaje }] }
+    if (r.status === 422 && Array.isArray(e.detalle)) {
+      for (const issue of e.detalle) {
+        const field = Array.isArray(issue.campo)
+          ? issue.campo[issue.campo.length - 1]
+          : undefined
+
+        if (typeof field === 'string' && typeof issue.mensaje === 'string') {
+          fieldErrors[field] = translateIssue(issue.mensaje)
         }
       }
     }
@@ -59,6 +85,7 @@ export async function apiRequest<T>(path:string,token?:Token,method='GET',body?:
         : ''),
       r.status,
       fieldErrors,
+      typeof e.codigo === 'string' ? e.codigo : undefined,
     )
   }
   return r.json()
@@ -78,7 +105,7 @@ export const travelApi = {
     if (!apiBase) throw new Error('Configura la dirección de la API para consultar rutas.')
     const routes: PublicRoute[] = []
     for (let page = 1; ; page++) {
-      const response = await fetch(
+      const response = await safeFetch(
         apiBase + '/programacion/rutas?size=100&page=' + page,
       )
       if (!response.ok) throw new Error('No se pudieron consultar las rutas.')
@@ -93,7 +120,7 @@ export const travelApi = {
     const viajes: Trip[] = []
     for (let page=1; ; page++) {
       params.set('page',String(page))
-      const response=await fetch(apiBase+'/programacion/viajes?'+params)
+      const response=await  safeFetch(apiBase+'/programacion/viajes?'+params)
       if(!response.ok) throw new Error('No se pudo consultar la programación. Intenta más tarde.')
       const rows: {
         id_viaje: number
@@ -113,7 +140,7 @@ export const travelApi = {
     }
   },
   async seats(id: string): Promise<Seat[]> {
-    const response = await fetch(apiBase + '/programacion/viajes/' + encodeURIComponent(id) + '/sillas')
+    const response = await  safeFetch(apiBase + '/programacion/viajes/' + encodeURIComponent(id) + '/sillas')
     if (!response.ok) throw new Error('No se pudieron cargar las sillas de este viaje.')
     const rows: {id_silla:number;numero_silla:number;categoria:string;recargo:string|number;estado:'LIBRE'|'RESERVADA'|'OCUPADA'}[] = await response.json()
     const states = { LIBRE:'Libre', RESERVADA:'Reservada', OCUPADA:'Ocupada' } as const
@@ -124,7 +151,7 @@ export const travelApi = {
     if (!apiBase) throw new Error('Configura la dirección de la API para consultar las ciudades.')
     const found = new Set<string>()
     for (let page = 1; ; page++) {
-      const response = await fetch(apiBase + '/programacion/rutas?size=100&page=' + page, { signal })
+      const response = await  safeFetch(apiBase + '/programacion/rutas?size=100&page=' + page, { signal })
       if (!response.ok) throw new Error('No se pudieron cargar las ciudades.')
       const rows: { origen: string; destino: string }[] = await response.json()
       rows.forEach(r => { if (r.origen) found.add(r.origen); if (r.destino) found.add(r.destino) })

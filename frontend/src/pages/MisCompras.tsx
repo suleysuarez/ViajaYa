@@ -135,6 +135,14 @@ function PendingPayment({
 
   const minutes = Math.floor(remaining / 60)
   const seconds = String(remaining % 60).padStart(2, '0')
+  
+  // El texto visible va dentro del nombre accesible; el número de compra distingue
+  // un botón de otro cuando hay varias reservas pendientes.
+  const payLabel = busy
+    ? 'Procesando…'
+    : pending
+      ? 'Resolver pago pendiente'
+      : 'Simular pago'
 
   return (
     <form className="mc-pay" onSubmit={handleSubmit}>
@@ -163,19 +171,21 @@ function PendingPayment({
       </p>
 
       <div className="mc-pay__row">
-        <button type="submit" className="mc-btn" disabled={busy}>
-          <CreditCard size={18} />
-          {busy
-            ? 'Procesando…'
-            : pending
-              ? 'Resolver pago pendiente'
-              : 'Simular pago'}
+        <button
+          type="submit"
+          className="mc-btn"
+          disabled={busy}
+          aria-label={`${payLabel} de la compra ${order.id_compra}`}
+        >
+          <CreditCard size={18} aria-hidden="true" />
+          {payLabel}
         </button>
 
         <button
           type="button"
           className="mc-btn mc-btn--ghost"
           disabled={busy}
+          aria-label={`Abandonar reserva de la compra ${order.id_compra}`}
           onClick={onAbandon}
         >
           <XCircle size={18} />
@@ -272,9 +282,10 @@ function TicketRow({
             type="button"
             className="mc-btn mc-btn--ghost"
             disabled={busy}
+            aria-label={`Cancelar tiquete ${ticket.codigo}, silla ${ticket.numero_silla}`}
             onClick={onAskRefund}
           >
-            <XCircle size={17} />
+            <XCircle size={17} aria-hidden="true" />
             Cancelar tiquete
           </button>
         ))}

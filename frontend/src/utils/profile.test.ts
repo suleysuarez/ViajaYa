@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BACKEND_MAX_LENGTH,
+  DOCUMENT_TYPES,
   cleanPhone,
   historyOrders,
   pendingOrders,
@@ -172,5 +174,63 @@ describe('resumen de viajes', () => {
 
     expect(pendingOrders(orders, now).map((o) => o.id_compra)).toEqual([1])
     expect(historyOrders(orders, now).map((o) => o.id_compra)).toEqual([2, 3])
+  })
+})
+
+/* El backend (schemas/acceso/usuario.py) acepta: teléfono y documento de hasta 15
+   caracteres, y tipo CC, TI, CE o PA. El formulario nunca debe dejar pasar algo
+   que el backend rechazaría. */
+describe('Reglas del perfil frente al backend', () => {
+  const BACKEND_TYPES = ['CC', 'TI', 'CE', 'PA']
+
+  it('ofrece exactamente los tipos de documento que acepta el backend', () => {
+    expect(DOCUMENT_TYPES.map((t) => t.value)).toEqual(BACKEND_TYPES)
+  })
+
+  it('el límite de longitud es el del backend', () => {
+    expect(BACKEND_MAX_LENGTH).toBe(15)
+  })
+
+  it('el teléfono admite hasta 15 caracteres y rechaza 16', () => {
+    expect(validatePhone('1'.repeat(15))).toBe('')
+    expect(validatePhone('1'.repeat(16))).toMatch(/máximo 15/)
+  })
+
+  it('el documento nunca pasa de 15 caracteres', () => {
+    expect(validateDocument('PA', 'A'.repeat(15))).toEqual({})
+    expect(validateDocument('PA', 'A'.repeat(16)).num_documento).toBeTruthy()
+  })
+
+  it('rechaza un tipo de documento que el backend no conoce', () => {
+    expect(validateDocument('XX', '123456').tipo_documento).toBeTruthy()
+  })
+
+  it('todo lo que el formulario deja pasar cabe en lo que el backend acepta', () => {
+    const samples = [
+      { telefono: '300 123 4567', tipo_documento: 'CC', num_documento: '1234567890' },
+      { telefono: '+57 300-123-4567', tipo_documento: 'CE', num_documento: '123456' },
+      { telefono: '', tipo_documento: 'PA', num_documento: 'ab123456789012c' },
+      { telefono: '3001234', tipo_documento: 'TI', num_documento: '10987654321' },
+      { telefono: '+573001234567890', tipo_documento: '', num_documento: '' },
+      { telefono: '12345678901234567890', tipo_documento: 'CC', num_documento: '99999999999999999999' },
+      { telefono: '300 123 4567 ext 9', tipo_documento: 'ZZ', num_documento: 'x' },
+    ]
+
+    for (const values of samples) {
+      if (Object.keys(validateProfile(values)).length) continue
+
+      const body = profilePayload(values)
+
+      expect((body.telefono ?? '').length).toBeLessThanOrEqual(BACKEND_MAX_LENGTH)
+      expect((body.num_documento ?? '').length).toBeLessThanOrEqual(BACKEND_MAX_LENGTH)
+      expect(body.tipo_documento === null || BACKEND_TYPES.includes(body.tipo_documento)).toBe(true)
+    }
+  })
+
+  it('los espacios y guiones del teléfono no cuentan para el límite', () => {
+    const body = profilePayload({ telefono: '+57 300-123-4567', tipo_documento: '', num_documento: '' })
+
+    expect(body.telefono).toBe('+573001234567')
+    expect(validatePhone('+57 300-123-4567')).toBe('')
   })
 })

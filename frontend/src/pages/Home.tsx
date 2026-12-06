@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useCities } from '../hooks/useCities'
 
 import {
@@ -41,6 +41,13 @@ type FeaturedDestination = {
   destination: string
   image?: string
 }
+
+/* Identificadores de la lista de ciudades y de sus opciones (los usa aria-activedescendant) */
+const suggestionsId = (field: 'origin' | 'destination') =>
+  field === 'origin' ? 'vy-origin-suggestions' : 'vy-destination-suggestions'
+
+const optionId = (field: 'origin' | 'destination', index: number) =>
+  `${suggestionsId(field)}-${index}`
 
 type Props = {
   choose: (t: Trip) => void
@@ -112,6 +119,7 @@ export function Home({
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [activeCityField, setActiveCityField] = useState<'origin' | 'destination' | null>(null)
+  const [activeOption, setActiveOption] = useState(-1)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const [year, month] = query.date.split('-').map(Number)
@@ -146,27 +154,64 @@ export function Home({
     chooseCalendarDate(date)
   }
 
-  function citySuggestions(field: 'origin' | 'destination') {
+  function cityMatches(field: 'origin' | 'destination') {
     const value = query[field].trim().toLocaleLowerCase()
-    const matches = cities
+
+    return cities
       .filter((city) => normalizeCity(displayCity(city)).includes(normalizeCity(value)))
       .slice(0, 40)
+  }
+
+  function pickCity(field: 'origin' | 'destination', city: string) {
+    change({ ...query, [field]: city })
+    setActiveCityField(null)
+    setActiveOption(-1)
+  }
+
+  /* Teclado del buscador de ciudades: flechas para recorrer, Enter para elegir y Esc para cerrar.
+     El foco se queda en el campo (aria-activedescendant); las opciones no son paradas de Tab. */
+  function cityKeys(field: 'origin' | 'destination', event: KeyboardEvent<HTMLInputElement>) {
+    const matches = cityMatches(field)
+    const open = activeCityField === field && cities.length > 0 && matches.length > 0
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (!matches.length) return
+
+      const down = event.key === 'ArrowDown'
+      setActiveCityField(field)
+      setActiveOption((current) =>
+        current < 0 || current >= matches.length
+          ? down ? 0 : matches.length - 1
+          : (current + (down ? 1 : -1) + matches.length) % matches.length,
+      )
+    } else if (event.key === 'Enter' && open && matches[activeOption]) {
+      event.preventDefault()
+      pickCity(field, matches[activeOption])
+    } else if (event.key === 'Escape' && open) {
+      event.preventDefault()
+      setActiveCityField(null)
+      setActiveOption(-1)
+    }
+  }
+
+  function citySuggestions(field: 'origin' | 'destination') {
+    const matches = cityMatches(field)
 
     if (activeCityField !== field || cities.length === 0) return null
 
     return (
-      <div id={field === 'origin' ? 'vy-origin-suggestions' : 'vy-destination-suggestions'} className="vy-city-suggestions" role="listbox" aria-label={field === 'origin' ? 'Ciudades de origen' : 'Ciudades de destino'}>
-        {matches.length > 0 ? matches.map((city) => (
+      <div id={suggestionsId(field)} className="vy-city-suggestions" role="listbox" tabIndex={-1} aria-label={field === 'origin' ? 'Ciudades de origen' : 'Ciudades de destino'}>
+        {matches.length > 0 ? matches.map((city, index) => (
           <button
             type="button"
             role="option"
-            aria-selected={false}
+            id={optionId(field, index)}
+            tabIndex={-1}
+            aria-selected={index === activeOption}
             key={city}
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              change({ ...query, [field]: city })
-              setActiveCityField(null)
-            }}
+            onClick={() => pickCity(field, city)}
           >
             <MapPin size={15} />
             <span>{displayCity(city)}</span>
@@ -177,6 +222,12 @@ export function Home({
       </div>
     )
   }
+
+  /* La opción activa siempre queda a la vista dentro de la lista */
+  useEffect(() => {
+    if (!activeCityField || activeOption < 0) return
+    document.getElementById(optionId(activeCityField, activeOption))?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeCityField, activeOption])
 
   useEffect(() => {
     if (!initialRoute) return
@@ -296,17 +347,24 @@ export function Home({
               <input
                 className="vy-city-input"
                 role="combobox"
+                aria-label="Origen"
                 aria-autocomplete="list"
                 aria-expanded={activeCityField === 'origin' && cities.length > 0}
                 aria-controls="vy-origin-suggestions"
+                aria-activedescendant={activeCityField === 'origin' && activeOption >= 0 ? optionId('origin', activeOption) : undefined}
                 required
                 placeholder="¿Desde qué ciudad viajas?"
                 value={query.origin}
-                onFocus={() => setActiveCityField('origin')}
+                onFocus={() => {
+                  setActiveCityField('origin')
+                  setActiveOption(-1)
+                }}
                 onBlur={() => setActiveCityField(null)}
+                onKeyDown={(e) => cityKeys('origin', e)}
                 onChange={(e) => {
                   change({ ...query, origin: e.target.value })
                   setActiveCityField('origin')
+                  setActiveOption(-1)
                 }}
               />
               {citySuggestions('origin')}
@@ -345,17 +403,24 @@ export function Home({
               <input
                 className="vy-city-input"
                 role="combobox"
+                aria-label="Destino"
                 aria-autocomplete="list"
                 aria-expanded={activeCityField === 'destination' && cities.length > 0}
                 aria-controls="vy-destination-suggestions"
+                aria-activedescendant={activeCityField === 'destination' && activeOption >= 0 ? optionId('destination', activeOption) : undefined}
                 required
                 placeholder="¿A dónde quieres ir?"
                 value={query.destination}
-                onFocus={() => setActiveCityField('destination')}
+                onFocus={() => {
+                  setActiveCityField('destination')
+                  setActiveOption(-1)
+                }}
                 onBlur={() => setActiveCityField(null)}
+                onKeyDown={(e) => cityKeys('destination', e)}
                 onChange={(e) => {
                   change({ ...query, destination: e.target.value })
                   setActiveCityField('destination')
+                  setActiveOption(-1)
                 }}
               />
               {citySuggestions('destination')}
@@ -372,14 +437,24 @@ export function Home({
               Fecha de salida
             </span>
 
-            <div className="vy-date-picker">
+            <div
+              className="vy-date-picker"
+              onKeyDown={(event) => {
+                // Esc cierra el calendario y devuelve el foco al botón de la fecha
+                if (event.key === 'Escape' && calendarOpen) {
+                  event.stopPropagation()
+                  setCalendarOpen(false)
+                  document.getElementById('vy-search-date')?.focus()
+                }
+              }}
+            >
               <button
                 id="vy-search-date"
                 type="button"
                 className="vy-date-trigger"
                 aria-haspopup="dialog"
                 aria-expanded={calendarOpen}
-                aria-label={`Fecha de salida: ${selectedDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}`}
+                aria-label={`Fecha de salida: ${selectedDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}`}
                 onClick={() => {
                   const [year, month] = query.date.split('-').map(Number)
                   setCalendarMonth(new Date(year, month - 1, 1))

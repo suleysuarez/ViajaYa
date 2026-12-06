@@ -215,3 +215,68 @@ describe('Perfil · validación del formulario (B2)', () => {
     expect(await screen.findByText(/No se pudo guardar/)).toBeInTheDocument()
   })
 })
+
+describe('Perfil · errores de la API al guardar', () => {
+  async function saveWith(error: Error) {
+    backend(user(), [order()], () => {
+      throw error
+    })
+    render(<Perfil token={token} />)
+    await screen.findByText('42')
+
+    fireEvent.change(screen.getByLabelText('Teléfono'), { target: { value: '3001234567' } })
+    fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }))
+  }
+
+  it('sesión vencida (401): pide iniciar sesión de nuevo', async () => {
+    await saveWith(new ApiError('No autenticado', 401))
+
+    expect(await screen.findByText(/Tu sesión venció/)).toBeInTheDocument()
+  })
+
+  it('servicio caído (500): mensaje claro y el formulario sigue usable', async () => {
+    await saveWith(new ApiError('Internal Server Error', 500))
+
+    expect(await screen.findByText(/El servicio no está disponible/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /guardar cambios/i })).toBeEnabled()
+  })
+
+  it('sin conexión con el servidor (estado 0): mensaje en español', async () => {
+    await saveWith(new ApiError('No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.', 0))
+
+    expect(await screen.findByText(/No se pudo conectar con el servidor/)).toBeInTheDocument()
+  })
+
+  it('los campos respetan el límite de 15 caracteres del backend', async () => {
+    backend()
+    render(<Perfil token={token} />)
+    await screen.findByText('42')
+
+    expect(screen.getByLabelText('Número de documento')).toHaveAttribute('maxlength', '15')
+    expect(screen.getByLabelText('Teléfono')).toHaveAttribute('maxlength', '20')
+  })
+
+  it('un campo sin error no apunta a un mensaje que no existe', async () => {
+    backend()
+    render(<Perfil token={token} />)
+    await screen.findByText('42')
+
+    expect(screen.getByLabelText('Teléfono')).not.toHaveAttribute('aria-describedby')
+    expect(screen.getByLabelText('Número de documento')).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('con error, el campo queda enlazado a su mensaje', async () => {
+    backend()
+    render(<Perfil token={token} />)
+    await screen.findByText('42')
+
+    fireEvent.change(screen.getByLabelText('Teléfono'), { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }))
+
+    const field = await screen.findByLabelText('Teléfono')
+    const id = field.getAttribute('aria-describedby')
+
+    expect(id).toBe('pf-telefono-error')
+    expect(document.getElementById(id!)).toHaveTextContent(/teléfono válido/)
+  })
+})

@@ -297,3 +297,86 @@ describe('PurchaseFlow: reserva', () => {
     expect(onPurchased).not.toHaveBeenCalled()
   })
 })
+
+/* Errores de la API en la búsqueda de salidas, las sillas y la reserva */
+describe('PurchaseFlow: errores de la API', () => {
+  const apiError = (message: string, status: number, code?: string) =>
+    Object.assign(new Error(message), { status, code })
+
+  async function reserveWith(error: Error) {
+    mocks.apiRequest.mockRejectedValue(error)
+    setup()
+    await chooseFirstTrip()
+    fireEvent.click(seatButton(1))
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/ }))
+
+    const dialog = document.querySelector('dialog') as HTMLDialogElement
+    fireEvent.change(dialog.querySelector('input[name="nombre1"]')!, { target: { value: 'Ana Pérez' } })
+    fireEvent.change(dialog.querySelector('input[name="documento1"]')!, { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reservar' }))
+
+    return dialog
+  }
+
+  it('silla tomada por otra persona (409): explica qué hacer y vuelve a pedir las sillas', async () => {
+    const dialog = await reserveWith(apiError('La operación entra en conflicto con otro registro.', 409, 'SillaOcupada'))
+    mocks.seats.mockClear()
+
+    expect(await within(dialog).findByText(/ya fue tomada por otra persona/)).toBeInTheDocument()
+    await waitFor(() => expect(mocks.seats).toHaveBeenCalled())
+  })
+
+  it('sesión vencida (401): pide iniciar sesión de nuevo', async () => {
+    const dialog = await reserveWith(apiError('No autenticado', 401, 'NoAutenticado'))
+
+    expect(await within(dialog).findByText(/Tu sesión venció/)).toBeInTheDocument()
+  })
+
+  it('más de 5 pasajeros (422): explica el límite', async () => {
+    const dialog = await reserveWith(apiError('Revisa los datos enviados.', 422, 'LimitePasajeros'))
+
+    expect(await within(dialog).findByText(/de 1 a 5 sillas/)).toBeInTheDocument()
+  })
+
+  it('un límite propio del servidor (409) conserva su explicación', async () => {
+    const dialog = await reserveWith(
+      apiError('Ya tienes 3 compras pendientes de pago.', 409, 'ConflictoDeDatos'),
+    )
+
+    expect(await within(dialog).findByText('Ya tienes 3 compras pendientes de pago.')).toBeInTheDocument()
+  })
+
+  it('servicio caído (500): mensaje claro y se puede reintentar', async () => {
+    const dialog = await reserveWith(apiError('Internal Server Error', 500))
+
+    expect(await within(dialog).findByText(/El servicio no está disponible/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Reservar' })).toBeEnabled()
+  })
+
+  it('sin conexión (estado 0): mensaje en español, no "Failed to fetch"', async () => {
+    const dialog = await reserveWith(
+      apiError('No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.', 0),
+    )
+
+    expect(await within(dialog).findByText(/No se pudo conectar con el servidor/)).toBeInTheDocument()
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument()
+  })
+
+  it('si fallan las sillas del viaje muestra el error y no deja elegir', async () => {
+    mocks.seats.mockRejectedValue(apiError('No se pudieron cargar las sillas de este viaje.', 500))
+    setup()
+    fireEvent.click((await screen.findAllByRole('radio'))[0])
+
+    expect((await screen.findAllByText(/El servicio no está disponible/)).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /^Silla 1,/ })).not.toBeInTheDocument()
+  })
+
+  it('si falla la búsqueda de salidas por la red lo dice en español', async () => {
+    mocks.search.mockRejectedValue(
+      apiError('No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.', 0),
+    )
+    setup()
+
+    expect((await screen.findAllByText(/No se pudo conectar con el servidor/)).length).toBeGreaterThan(0)
+  })
+})

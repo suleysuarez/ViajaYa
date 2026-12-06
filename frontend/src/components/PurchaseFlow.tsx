@@ -32,6 +32,7 @@ import { useCities } from '../hooks/useCities'
 import { apiRequest, travelApi, type Token } from '../services/api'
 import type { Seat, Trip } from '../types/travel'
 import { clock, dateLabel, day, duration, money } from '../utils/format'
+import { apiErrorMessage } from '../utils/errors'
 import {
   DOCUMENT_MAX,
   MAX_SEATS,
@@ -727,7 +728,7 @@ export function PurchaseFlow({
         setTrips([])
         setTripId('')
         setSelected([])
-        setError((e as Error).message)
+        setError(apiErrorMessage(e, (e as Error).message))
       })
       .finally(() => {
         if (active) setLoadingTrips(false)
@@ -779,7 +780,7 @@ export function PurchaseFlow({
         }
       })
       .catch((e) => {
-        if (active) setError((e as Error).message)
+               if (active) setError(apiErrorMessage(e, (e as Error).message))
       })
       .finally(() => {
         if (active) setLoadingSeats(false)
@@ -958,7 +959,12 @@ export function PurchaseFlow({
       }, 400)
     } catch (ex) {
       // Posible choque con otra compra: se vuelve a pedir la disponibilidad
-      setFormError((ex as Error).message)
+            setFormError(
+        apiErrorMessage(
+          ex,
+          (ex as Error).message || 'No se pudo crear la reserva. Intenta de nuevo.',
+        ),
+      )
       setAttempt((n) => n + 1)
     } finally {
       lock.current = false
