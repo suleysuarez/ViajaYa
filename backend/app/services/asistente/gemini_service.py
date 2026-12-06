@@ -106,11 +106,15 @@ class GeminiService:
         contenido = list(contents)
 
         def partes(item: Any) -> list:
+            """Extrae las partes de un mensaje representado como objeto o
+            diccionario.
+            """
             if isinstance(item, dict):
                 return item.get("parts", [])
             return getattr(item, "parts", []) or []
 
         def es_protocolo(item: Any) -> bool:
+            """Identifica mensajes con llamadas o respuestas de herramientas."""
             return any(
                 (
                     (
@@ -127,6 +131,7 @@ class GeminiService:
             )
 
         def texto_item(item: Any) -> str:
+            """Serializa el rol, texto y datos de herramientas de un mensaje."""
             rol = item.get("role", "") if isinstance(item, dict) else getattr(item, "role", "")
             fragmentos = [str(rol)]
             for parte in partes(item):
@@ -144,6 +149,7 @@ class GeminiService:
             return "".join(fragmentos)
 
         def tokens_actuales() -> int:
+            """Estima los tokens del contenido acumulado."""
             return estimar_tokens("".join(texto_item(item) for item in contenido))
 
         # La última intervención del usuario se conserva siempre. Se descartan únicamente

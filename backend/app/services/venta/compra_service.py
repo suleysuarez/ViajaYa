@@ -5,6 +5,9 @@ from sqlalchemy.engine import Connection
 
 
 def detalle(db: Connection, id: int, user: int) -> dict:
+    """Consulta una compra del usuario con sus tiquetes, reservas, pagos y fecha de expiracion
+    mas cercana.
+    """
     from app.repositories.venta import operaciones as ops
 
     c = ops.compra(db, id, user)
@@ -16,6 +19,8 @@ def detalle(db: Connection, id: int, user: int) -> dict:
 
 
 def historial(db: Connection, user: int, page: int, size: int) -> list[dict]:
+    """Expira las reservas vencidas y devuelve las compras del usuario mediante paginacion.
+    """
     from app.repositories.venta import operaciones as ops
 
     ops.expirar(db)
@@ -24,6 +29,9 @@ def historial(db: Connection, user: int, page: int, size: int) -> list[dict]:
 
 
 def abandonar(db: Connection, id: int, user: int) -> dict:
+    """Libera las reservas de una compra pendiente sin pago aprobado. Genera HTTP 409 si la
+    compra ya fue pagada o tiene un pago aprobado.
+    """
     from app.repositories.venta import operaciones as ops
 
     c = ops.compra(db, id, user, True)

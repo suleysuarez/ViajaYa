@@ -1,3 +1,5 @@
+"""Generacion de exportaciones PDF y XLSX de indicadores administrativos."""
+
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from xml.sax.saxutils import escape
@@ -27,6 +29,7 @@ def _sections(data):
     tables = []
 
     def walk(obj, prefix=""):
+        """Recorre los indicadores anidados y separa valores escalares y tablas."""
         for key, value in obj.items():
             name = prefix + _label(key)
 
@@ -151,14 +154,17 @@ def _pdf(sections, metadata, data):
     story = []
 
     def heading(title):
+        """Agrega un encabezado de seccion al documento PDF."""
         story.append(Paragraph(escape(title), styles["Heading2"]))
         story.append(Spacer(1, 5))
 
     def note(value):
+        """Agrega una nota descriptiva al documento PDF."""
         story.append(Paragraph(escape(value), styles["Normal"]))
         story.append(Spacer(1, 8))
 
     def display(value):
+        """Formatea valores para su representacion textual en el reporte."""
         if value is None:
             return "No disponible"
         if isinstance(value, bool):
@@ -170,6 +176,7 @@ def _pdf(sections, metadata, data):
         return str(value)
 
     def table(columns, rows, widths=None):
+        """Agrega una tabla con encabezados repetibles o una nota sin registros."""
         if not rows:
             note("Sin registros disponibles.")
             return
@@ -201,6 +208,7 @@ def _pdf(sections, metadata, data):
         story.extend([t, Spacer(1, 12)])
 
     def bars(title, items, unit=""):
+        """Dibuja barras horizontales para un maximo de diez elementos."""
         heading(title)
 
         if not items:
@@ -264,6 +272,7 @@ def _pdf(sections, metadata, data):
         story.extend([drawing, Spacer(1, 10)])
 
     def pareto_chart(routes):
+        """Representa ventas por ruta y su porcentaje acumulado."""
         heading("Pareto de demanda por ruta")
 
         if not routes:
@@ -394,6 +403,7 @@ def _pdf(sections, metadata, data):
         story.extend([drawing, Spacer(1, 10)])
 
     def financial_chart():
+        """Dibuja la evolucion de ventas brutas, reembolsos e ingresos netos."""
         heading("Evolucion financiera")
 
         rows = data.get("desglose_temporal", [])
@@ -420,9 +430,11 @@ def _pdf(sections, metadata, data):
         top = 165
 
         def x(i):
+            """Convierte el indice del periodo en una coordenada horizontal."""
             return left + i * (right - left) / max(1, len(rows) - 1)
 
         def y(v):
+            """Convierte un importe en una coordenada vertical del grafico."""
             return bottom + (v - low) / span * (top - bottom)
 
         for i in range(5):
@@ -512,6 +524,7 @@ def _pdf(sections, metadata, data):
         story.append(drawing)
 
     def boxplot(title, stats):
+        """Dibuja un resumen de cinco numeros cuando la muestra es suficiente."""
         keys = ("minimo", "p25", "mediana", "p75", "maximo")
 
         if stats.get("muestra_insuficiente"):
@@ -527,6 +540,7 @@ def _pdf(sections, metadata, data):
         span = hi - lo
 
         def x(v):
+            """Proyecta un valor estadistico sobre el eje horizontal."""
             if span == 0:
                 return w / 2
             return 55 + (v - lo) / span * (w - 110)
@@ -795,6 +809,7 @@ def _pdf(sections, metadata, data):
     )
 
     def footer(canvas, document):
+        """Agrega el pie de pagina del documento de indicadores."""
         canvas.saveState()
         canvas.setStrokeColor(grid)
         canvas.line(34, 29, document.pagesize[0] - 34, 29)
@@ -814,6 +829,9 @@ def _pdf(sections, metadata, data):
 
 
 def generar_indicadores(resultado, formato, filtros):
+    """Genera una exportacion de indicadores con filtros y fecha local. Selecciona
+    XLSX o PDF segun el formato recibido.
+    """
     data = resultado.model_dump(mode="python")
 
     metadata = {

@@ -25,6 +25,10 @@ def descargar(
     bus: int | None = Query(None, ge=1),
     db: Connection = Depends(conexion),
 ) -> Response:
+    """Genera un reporte administrativo en PDF o XLSX. Aplica los filtros recibidos y
+    devuelve el archivo como descarga con cabeceras que impiden su almacenamiento
+    en cache.
+    """
     data = service.generar(db, tipo, formato, desde, hasta, ruta, viaje, bus)
     media = "application/pdf" if formato == "pdf" else (
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

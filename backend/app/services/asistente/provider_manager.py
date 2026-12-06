@@ -48,6 +48,12 @@ class ProviderManager:
         db: Connection,
         id_usuario: int | None,
     ) -> AsyncIterator[dict]:
+        """Intenta los proveedores configurados hasta completar una respuesta.
+
+        Publica los eventos de intento, almacena temporalmente la respuesta y descarta
+        los fragmentos de proveedores fallidos. Los errores de configuracion no
+        recuperables interrumpen el proceso.
+        """
         ultimo_error = GeminiError(503, "No hay proveedores de IA configurados.")
         for proveedor, modelo, crear_servicio in self._proveedores():
             yield {"tipo": "intento", "proveedor": proveedor, "modelo": modelo}

@@ -59,10 +59,12 @@ def _crear_gemini_para_manager(config, model):
 
 
 def evento(nombre: str, datos: dict) -> str:
+    """Serializa un evento SSE con su nombre y contenido JSON."""
     return "event: " + nombre + "\ndata: " + json.dumps(datos, ensure_ascii=False) + "\n\n"
 
 
 def servicio(db: Connection, user: dict) -> ConversationService:
+    """Construye el servicio de conversaciones para el usuario actual."""
     return ConversationService(db, user["id_usuario"])
 
 
@@ -349,6 +351,9 @@ async def chat(
         ).stream(historial, db_proveedor, id_usuario)
 
     async def stream() -> AsyncIterator[str]:
+        """Transmite eventos SSE, contabiliza el uso de proveedores y persiste la
+        respuesta cuando corresponde.
+        """
         texto: list[str] = []
         herramientas: list[dict] = []
         tokens_entrada_total = 0
@@ -373,6 +378,7 @@ async def chat(
                     id_base = id_registro if primer_intento else None
 
                     def registrar_intento(db, modelo=modelo_intento, base=id_base):
+                        """Registra el intento de ejecucion del proveedor."""
                         limites_service.registrar_intento_modelo(
                             db, solicitante, modelo, id_registro_base=base
                         )
@@ -397,6 +403,7 @@ async def chat(
                     tokens_salida_total += salida
 
                     def registrar_tokens(db, e=entrada, s=salida):
+                        """Registra el consumo de tokens asociado a la consulta."""
                         limites_service.registrar_consumo_tokens(db, id_registro, e, s)
 
                     _registrar_seguro(
@@ -462,6 +469,7 @@ def crear_conversacion(
     user: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> dict:
+    """Crea una conversacion del usuario autenticado."""
     return servicio(db, user).crear()
 
 
@@ -471,6 +479,7 @@ def obtener_conversacion(
     user: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
+    """Recupera los mensajes de una conversacion propia."""
     return servicio(db, user).mensajes(id_conversacion)
 
 
@@ -480,6 +489,7 @@ def eliminar_conversacion(
     user: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> Response:
+    """Elimina una conversacion propia y devuelve HTTP 204."""
     servicio(db, user).eliminar(id_conversacion)
     return Response(status_code=204)
 

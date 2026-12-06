@@ -11,6 +11,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Configuracion de la aplicacion obtenida de variables de entorno.
+
+    Centraliza la base de datos, autenticacion, servicios externos,
+    reservas, pagos simulados y limites del asistente.
+    """
     app_env: Literal["development", "production"] = "development"
 
     database_url: str | None = None
@@ -87,6 +92,11 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins(self) -> list[str]:
+        """Devuelve los origenes CORS permitidos sin valores vacios ni comodines.
+
+        Usa CORS_ORIGINS o, en su ausencia, los origenes autorizados
+        de Clerk y el valor local predeterminado.
+        """
         origen = self.cors_origins
         valores = (
             origen.split(",")

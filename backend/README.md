@@ -52,4 +52,28 @@ Configura en el entorno del backend:
 
 Todas las imágenes de destinos y buses se guardan directamente en la carpeta raíz `ViajaYa`; no se crean subcarpetas. El modo `dinamico` firma el parámetro `asset_folder`, que organiza el recurso sin incluir la carpeta en el `public_id`. El modo `fijo` firma `folder`, por lo que Cloudinary incluye `ViajaYa/` en el `public_id`. El backend valida la carpeta, el formato JPG/JPEG/PNG/WEBP y el tamaño real consultando el recurso en Cloudinary después de la carga.
 
-Los endpoints administrativos son `POST /programacion/imagenes/firma`, `PATCH|DELETE /programacion/rutas/{id}/imagen` y `PATCH|DELETE /programacion/buses/{id}/imagen`. Solo el rol administrador puede utilizarlos. La migración `0009_imagenes_cloudinary.py` agrega referencias opcionales a rutas y buses; debe revisarse y ejecutarse por el responsable del despliegue, no desde esta tarea.
+Los endpoints administrativos son `POST /programacion/programacion/imagenes/firma`, `PATCH|DELETE /programacion/programacion/rutas/{id}/imagen` y `PATCH|DELETE /programacion/programacion/buses/{id}/imagen`. Solo el rol administrador puede utilizarlos. La migración `0009_imagenes_cloudinary.py` agrega referencias opcionales a rutas y buses; debe revisarse y ejecutarse por el responsable del despliegue, no desde esta tarea.
+
+## Proveedores del asistente
+
+El asistente incorpora un mecanismo de respaldo entre Gemini y Groq.
+La selección de proveedores se realiza mediante provider_manager.py.
+
+Los intentos fallidos no deben publicar fragmentos parciales al cliente.
+La configuración de modelos, claves y tiempos de espera se realiza
+exclusivamente en el backend.
+
+Consultar la sección de proveedores de la
+[guía de puesta en marcha](docs/puesta-en-marcha.md).
+
+## Referencias técnicas actualizadas
+
+- [Catálogo de endpoints](docs/catalogo-endpoints.md).
+- [Arquitectura del sistema](../docs/architecture.md).
+- [Modelo de datos](../docs/modelo-datos.md).
+- [Diagrama entidad-relación](../docs/erd.md).
+- [Seguridad y autenticación JWT](../docs/b3-jwt-validation.md).
+- [Pruebas de integración](PRUEBAS_INTEGRACION.md).
+
+El catálogo se genera a partir de las operaciones registradas en FastAPI.
+Complementa el contrato HTTP y permite consultar las rutas actuales.

@@ -13,6 +13,9 @@ def listar(
     page: int,
     size: int,
 ) -> list[dict]:
+    """Lista rutas activas con filtros de origen y destino sin distinguir mayusculas,
+    orden estable y paginacion.
+    """
     stmt = select(Ruta.__table__).where(Ruta.estado == "ACTIVA")
     if origen:
         stmt = stmt.where(func.lower(Ruta.origen) == origen.strip().lower())

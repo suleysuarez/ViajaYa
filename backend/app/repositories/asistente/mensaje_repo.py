@@ -25,6 +25,9 @@ def guardar(
     modelo: str | None = None,
     origen: str | None = None,
 ) -> dict:
+    """Persiste un mensaje comprobando el rol y la propiedad de la conversacion.
+    Incluye metadatos y contadores de tokens no negativos.
+    """
     if rol not in ROLES:
         raise ValueError("Rol de mensaje no permitido.")
     return primero(
@@ -52,6 +55,9 @@ def guardar(
 def listar(
     db: Connection, id_conversacion: int, id_usuario: int, limite: int | None = None
 ) -> list[dict]:
+    """Recupera los mensajes recientes de una conversacion del usuario. Limita el
+    resultado a un maximo de 200 mensajes en orden cronologico.
+    """
     if limite is None:
         limite = 100
     return filas(

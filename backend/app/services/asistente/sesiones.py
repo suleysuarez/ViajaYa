@@ -34,6 +34,7 @@ class SesionBajoDemanda:
         self._fabrica = fabrica
 
     def abrir(self) -> AbstractContextManager[Connection]:
+        """Devuelve el contexto transaccional creado por la fabrica de sesiones."""
         return self._fabrica()
 
 

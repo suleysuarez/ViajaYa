@@ -7,6 +7,7 @@ from app.repositories.base import filas, primero
 
 
 def obtener(db: Connection, id: int, user: int, lock: bool = False) -> dict:
+    """Consulta una compra de su propietario con bloqueo opcional FOR UPDATE."""
     return primero(
         db,
         "SELECT * FROM compra WHERE id_compra=:id AND id_usuario=:u"
@@ -45,6 +46,7 @@ def pendientes_usuario(db: Connection, user: int, ahora=None) -> dict[str, int]:
 
 
 def ids_por_usuario(db: Connection, user: int, limite: int, desplazamiento: int) -> list[dict]:
+    """Lista identificadores de compras del usuario en orden descendente y paginado."""
     return filas(
         db,
         "SELECT id_compra FROM compra WHERE id_usuario=:u "
@@ -56,6 +58,7 @@ def ids_por_usuario(db: Connection, user: int, limite: int, desplazamiento: int)
 
 
 def crear(db: Connection, user: int, fecha, total) -> int:
+    """Inserta una compra y devuelve su identificador generado."""
     return db.scalar(
         text("""INSERT INTO compra(id_usuario,fecha_compra,total) VALUES(:u,:n,:t)
                          RETURNING id_compra"""),
@@ -66,6 +69,7 @@ def crear(db: Connection, user: int, fecha, total) -> int:
 def cambiar_estado(
     db: Connection, id: int, estado: str, anterior: str = "PENDIENTE"
 ) -> None:
+    """Actualiza el estado de una compra si coincide con el estado anterior."""
     db.execute(
         text("UPDATE compra SET estado=:estado WHERE id_compra=:id AND estado=:anterior"),
         {"id": id, "estado": estado, "anterior": anterior},
@@ -73,6 +77,7 @@ def cambiar_estado(
 
 
 def asignar_puntos(db: Connection, id: int, puntos: int) -> None:
+    """Establece los puntos ganados asociados a una compra."""
     db.execute(
         text("UPDATE compra SET puntos_ganados=:p WHERE id_compra=:id"),
         {"p": puntos, "id": id},
@@ -80,6 +85,7 @@ def asignar_puntos(db: Connection, id: int, puntos: int) -> None:
 
 
 def sumar_puntos_usuario(db: Connection, user: int, puntos: int) -> None:
+    """Incrementa los puntos acumulados del usuario."""
     db.execute(
         text("UPDATE usuario SET puntos_acumulados=puntos_acumulados+:p WHERE id_usuario=:u"),
         {"p": puntos, "u": user},
@@ -87,6 +93,7 @@ def sumar_puntos_usuario(db: Connection, user: int, puntos: int) -> None:
 
 
 def restar_puntos_usuario(db: Connection, user: int, delta: int) -> None:
+    """Descuenta puntos del usuario sin permitir un saldo inferior a cero."""
     db.execute(
         text(
             "UPDATE usuario SET puntos_acumulados="

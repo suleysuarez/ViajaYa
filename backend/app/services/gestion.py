@@ -34,18 +34,24 @@ def _guardar(db: Connection, tabla: str, datos: dict, id: int | None = None) -> 
 
 
 def listar_rutas(db: Connection) -> list[dict]:
+    """Consulta las rutas registradas para la administracion."""
     return repo.listar_rutas(db)
 
 
 def crear_ruta(db: Connection, datos: Ruta) -> dict:
+    """Registra una ruta con los datos validados por el schema."""
     return _guardar(db, "ruta", datos.model_dump())
 
 
 def editar_ruta(db: Connection, id: int, datos: Ruta) -> dict:
+    """Actualiza los datos de una ruta existente."""
     return _guardar(db, "ruta", datos.model_dump(), id)
 
 
 def retirar_ruta(db: Connection, id: int) -> dict:
+    """Desactiva una ruta si no tiene viajes con ventas registradas. Genera HTTP 409
+    cuando existen ventas.
+    """
     if repo.ruta_tiene_viajes_con_ventas(db, id):
         raise HTTPException(
             409,
@@ -55,22 +61,30 @@ def retirar_ruta(db: Connection, id: int) -> dict:
 
 
 def listar_buses(db: Connection) -> list[dict]:
+    """Consulta los buses registrados."""
     return repo.listar_buses(db)
 
 
 def crear_bus(db: Connection, datos: Bus) -> dict:
+    """Registra un bus y genera sus sillas segun la capacidad indicada."""
     item = _guardar(db, "bus", datos.model_dump())
     repo.crear_sillas(db, item["id_bus"], item["capacidad"])
     return item
 
 
 def editar_bus(db: Connection, id: int, datos: Bus) -> dict:
+    """Actualiza un bus sin modificar su capacidad. Genera HTTP 409 si se intenta
+    cambiar la configuracion de sillas.
+    """
     if repo.capacidad_bus(db, id) != datos.capacidad:
         raise HTTPException(409, "La configuración de sillas de este bus ya existe.")
     return _guardar(db, "bus", datos.model_dump(), id)
 
 
 def retirar_bus(db: Connection, id: int) -> dict:
+    """Cambia el bus a mantenimiento si no tiene viajes futuros con ventas o reservas
+    vigentes.
+    """
     if repo.bus_tiene_viajes_futuros_con_ventas(db, id):
         raise HTTPException(
             409,
@@ -81,26 +95,34 @@ def retirar_bus(db: Connection, id: int) -> dict:
 
 
 def listar_conductores(db: Connection) -> list[dict]:
+    """Consulta los conductores registrados."""
     return repo.listar_conductores(db)
 
 
 def crear_conductor(db: Connection, datos: Conductor) -> dict:
+    """Registra un conductor con sus datos validados."""
     return _guardar(db, "conductor", datos.model_dump())
 
 
 def editar_conductor(db: Connection, id: int, datos: Conductor) -> dict:
+    """Actualiza la informacion de un conductor existente."""
     return _guardar(db, "conductor", datos.model_dump(), id)
 
 
 def retirar_conductor(db: Connection, id: int) -> dict:
+    """Cambia el estado del conductor a INACTIVO."""
     return _guardar(db, "conductor", {"estado": "INACTIVO"}, id)
 
 
 def sillas_bus(db: Connection, id: int) -> list[dict]:
+    """Consulta las sillas asociadas al bus indicado."""
     return repo.sillas_bus(db, id)
 
 
 def categoria_silla(db: Connection, id: int, silla: int, data: Categoria) -> dict:
+    """Actualiza la categoria y el recargo de una silla. La categoria ESTANDAR exige
+    recargo cero y PREFERENCIAL exige uno positivo.
+    """
     if (data.categoria == "PREFERENCIAL" and data.recargo <= 0) or (
         data.categoria == "ESTANDAR" and data.recargo != 0
     ):
@@ -111,6 +133,7 @@ def categoria_silla(db: Connection, id: int, silla: int, data: Categoria) -> dic
 
 
 def viajes(db: Connection) -> list[dict]:
+    """Consulta los viajes para la gestion administrativa."""
     return repo.viajes(db)
 
 
@@ -120,6 +143,9 @@ def _recursos(db: Connection, bus: int, conductor: int) -> None:
 
 
 def programar(db: Connection, datos: Salida) -> dict:
+    """Programa un viaje con bus disponible, conductor activo y ruta activa. Exige
+    una fecha y hora futura en horario local colombiano.
+    """
     _recursos(db, datos.id_bus, datos.id_conductor)
     repo.ruta_activa(db, datos.id_ruta)
     ahora = repo.ahora_local(db)
@@ -140,12 +166,18 @@ def _editable(db: Connection, id: int) -> None:
 
 
 def asignar(db: Connection, id: int, data: Asignar) -> dict:
+    """Reasigna los recursos de un viaje programado cuando no existen reservas ni
+    ventas vigentes.
+    """
     _editable(db, id)
     _recursos(db, data.id_bus, data.id_conductor)
     return _guardar(db, "viaje", data.model_dump(), id)
 
 
 def cancelar_viaje(db: Connection, id: int) -> dict:
+    """Cancela un viaje editable sin ventas registradas. Rechaza la operacion si
+    existen ventas que requieren reembolso.
+    """
     _editable(db, id)
     if repo.tiene_ventas(db, id):
         raise HTTPException(
@@ -157,6 +189,9 @@ def cancelar_viaje(db: Connection, id: int) -> dict:
 
 
 def despachar(db: Connection, id: int, estado: Literal["EN_CURSO", "FINALIZADO"]) -> dict:
+    """Gestiona las transiciones de despacho a EN_CURSO o FINALIZADO. Genera HTTP 409
+    cuando el horario o el estado impiden la transicion.
+    """
     anterior = "PROGRAMADO" if estado == "EN_CURSO" else "EN_CURSO"
     result = repo.actualizar_despacho(db, id, estado, anterior)
     if not result:
@@ -279,6 +314,7 @@ def _estadisticas_operacion(ocup: list[dict]) -> dict:
 
 def _indicador_temporal(r: dict) -> dict:
     def ratio(numerador, denominador, factor=1):
+        """Calcula una razon decimal o devuelve None si no hay denominador."""
         if not denominador:
             return None
 
@@ -723,6 +759,7 @@ def indicadores_avanzados(
 
 
 def ventas(db: Connection, recurso: str, page: int, size: int) -> list[dict]:
+    """Consulta los registros del recurso comercial solicitado."""
     return repo.ventas(db, recurso, size, (page - 1) * size)
 
 
@@ -735,6 +772,7 @@ def listar_clientes(
     page: int,
     size: int,
 ) -> dict:
+    """Consulta el listado administrativo de clientes."""
     texto = buscar.strip() if buscar else None
 
     clientes = repo.listar_clientes(
@@ -761,6 +799,7 @@ def detalle_cliente(
     db: Connection,
     id_cliente: int,
 ) -> dict:
+    """Recupera la informacion administrativa de un cliente."""
     return repo.detalle_cliente(db, id_cliente)
 
 
@@ -770,6 +809,7 @@ def compras_cliente(
     page: int,
     size: int,
 ) -> list[dict]:
+    """Consulta las compras asociadas al cliente indicado."""
     repo.detalle_cliente(db, id_cliente)
 
     return repo.compras_cliente(
@@ -791,6 +831,7 @@ def listar_paginado(
     page: int,
     size: int,
 ) -> dict:
+    """Consulta un recurso administrativo mediante paginacion."""
     resultado = repo.listar_paginado(
         db,
         recurso,
@@ -809,6 +850,7 @@ def listar_paginado(
 
 
 def impacto_retiro(db: Connection, recurso: str, id: int) -> dict:
+    """Consulta las consecuencias del retiro de un recurso."""
     datos = repo.impacto_retiro(db, recurso, id)
     return {
         "viajes": datos["viajes"],

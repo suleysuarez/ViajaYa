@@ -4,6 +4,9 @@ from sqlalchemy.engine import Connection
 
 
 def listar_tiquetes(db: Connection, user: int, page: int, size: int) -> list[dict]:
+    """Lista los tiquetes del usuario mediante paginacion, ordenados por identificador
+    descendente.
+    """
     from app.repositories.venta import operaciones as ops
 
     return ops.filas(
@@ -17,6 +20,7 @@ def listar_tiquetes(db: Connection, user: int, page: int, size: int) -> list[dic
 
 
 def obtener_tiquete(db: Connection, user: int, id: int) -> dict:
+    """Consulta un tiquete por identificador y propietario."""
     from app.repositories.venta import operaciones as ops
 
     return ops.primero(

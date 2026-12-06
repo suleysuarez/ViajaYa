@@ -11,6 +11,11 @@ from app.integraciones.pasarela_pagos import obtener_pasarela
 
 
 def porcentaje(segundos: float) -> int:
+    """Calcula el porcentaje de reembolso segun la anticipacion.
+
+    Devuelve 90 por ciento para mas de 24 horas, 50 por ciento entre 2 y 24 horas y cero
+    para menos de 2 horas. Genera HTTP 409 si el viaje ya salio.
+    """
     if segundos <= 0:
         raise HTTPException(409, "El viaje ya salió.")
     if segundos > 86400:
@@ -19,6 +24,11 @@ def porcentaje(segundos: float) -> int:
 
 
 def reembolso(db: Connection, id: int, user: int, confirmar: bool) -> dict:
+    """Estima o confirma el reembolso de un tiquete activo del usuario.
+
+    Al confirmar, valida el pago, solicita el reembolso cuando corresponde, registra la
+    cancelacion, libera la reserva y recalcula los puntos de la compra.
+    """
     from app.repositories.venta import operaciones as ops
 
     t = ops.primero(

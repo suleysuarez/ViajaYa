@@ -7,6 +7,10 @@ from app.schemas.acceso.usuario import Perfil
 
 
 def actualizar_perfil(db: Connection, user: dict, datos: Perfil) -> dict:
+    """Actualiza solamente los campos proporcionados en el perfil.
+
+    Si no existen cambios, devuelve el usuario sin escribir en la base de datos.
+    """
     cambios = datos.model_dump(exclude_unset=True)
     if not cambios:
         return user

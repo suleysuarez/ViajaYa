@@ -28,6 +28,7 @@ from app.routers.venta import router as venta_router
 
 
 def limpiar_reservas() -> None:
+    """Expira las reservas vencidas dentro de una transaccion."""
     with motor().begin() as db:
         expirar(db)
 
@@ -49,6 +50,11 @@ def limpiar_conversaciones_asistente() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Gestiona el ciclo de vida del planificador de tareas de la API.
+
+    Con una base configurada, inicia la limpieza de reservas, registros de uso y
+    conversaciones. Detiene el planificador al finalizar la aplicacion.
+    """
     scheduler = BackgroundScheduler(timezone="America/Bogota")
 
     if settings.database_url:
@@ -128,6 +134,7 @@ app.include_router(venta_router)
 
 @app.get("/health", tags=["health"])
 def health_check() -> dict[str, str]:
+    """Informa que el proceso HTTP responde sin consultar la base de datos."""
     return {"status": "ok"}
 
 

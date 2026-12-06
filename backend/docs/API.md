@@ -99,3 +99,18 @@ Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Cler
 - Gemini informa tokens de entrada/salida mediante metadatos del SDK. Si no están disponibles, se usa la estimación `caracteres / 4`. Las instrucciones de sistema nunca se recortan; primero se eliminan mensajes antiguos y luego se reducen resultados de herramientas.
 - La tarea programada elimina conversaciones sin actividad durante `ASISTENTE_RETENCION_DIAS` (30 por defecto), en hora `America/Bogota`, y la FK elimina los mensajes asociados.
 - La migración `0008_asistente_tokens.py` es incremental y agrega columnas de tokens a las tablas existentes. Esta entrega no ejecuta migraciones.
+
+## Catálogo actualizado de operaciones
+
+Consultar el [catálogo de endpoints](catalogo-endpoints.md),
+generado desde FastAPI y OpenAPI.
+
+La auditoría de B9 identificó 60 operaciones HTTP registradas,
+con 60 combinaciones únicas de método y ruta.
+
+Las cinco operaciones de imágenes presentan el prefijo
+programacion/programacion. Se documentan las URL registradas
+actualmente sin modificar el contrato utilizado por los consumidores.
+
+Los cambios de URLs deben coordinarse con el frontend y validarse
+mediante una tarea independiente.

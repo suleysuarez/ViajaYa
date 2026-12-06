@@ -16,6 +16,7 @@ router = APIRouter()
 def crear(
     data: Reserva, u: dict = Depends(usuario), db: Connection = Depends(conexion)
 ) -> dict:
+    """Crea una compra pendiente y reserva las sillas solicitadas por el usuario."""
     return reserva_service.reservar(
         db, u["id_usuario"], data.id_viaje, [p.model_dump() for p in data.pasajeros]
     )
@@ -23,6 +24,7 @@ def crear(
 
 @router.get("/compras/{id}", response_model=CompraDetalleOut)
 def detalle(id: int, u: dict = Depends(usuario), db: Connection = Depends(conexion)) -> dict:
+    """Consulta el detalle de una compra del usuario autenticado."""
     return compra_service.detalle(db, id, u["id_usuario"])
 
 
@@ -33,9 +35,11 @@ def historial(
     u: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
+    """Devuelve el historial paginado de compras del usuario autenticado."""
     return compra_service.historial(db, u["id_usuario"], page, size)
 
 
 @router.post("/compras/{id}/abandonar", response_model=CompraDetalleOut)
 def abandonar(id: int, u: dict = Depends(usuario), db: Connection = Depends(conexion)) -> dict:
+    """Abandona una compra pendiente cuando las reglas de negocio lo permiten."""
     return compra_service.abandonar(db, id, u["id_usuario"])

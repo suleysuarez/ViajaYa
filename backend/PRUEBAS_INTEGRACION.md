@@ -251,3 +251,23 @@ Detener el contenedor cuando no se necesite:
 ```powershell
 docker stop viajaya-db-test
 ```
+
+## Validación de regresión B9
+
+La regresión local posterior a la actualización documental
+confirmó 689 pruebas backend aprobadas, incluyendo las
+66 pruebas de integración.
+
+Coberturas:
+
+- Compra: 96%.
+- Cancelación: 93,33%.
+- Combinada: 94,29%.
+
+Se verificó Alembic hasta 0009_imagenes_cloudinary
+exclusivamente en PostgreSQL local de pruebas.
+
+Los resultados de las secciones anteriores se conservan
+como evidencia histórica de sus respectivas entregas.
+
+Consultar el [informe técnico B9](../docs/b9-documentation-docstrings.md).
