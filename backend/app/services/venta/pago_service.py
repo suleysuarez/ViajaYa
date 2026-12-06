@@ -42,6 +42,7 @@ def pagar(
     user: int,
     metodo: str,
     idempotency_key: str | None = None,
+    entidad: str | None = None,
 ) -> dict:
     """Cobra con la pasarela simulada; el servidor decide el resultado."""
     from app.repositories.venta import operaciones as ops
@@ -75,7 +76,9 @@ def pagar(
             idempotency_key=clave,
         )
         estado = cobro.estado
-        pago = ops.crear_pago(db, id, metodo, c["total"], cobro.referencia, estado, clave)
+        pago = ops.crear_pago(
+            db, id, metodo, c["total"], cobro.referencia, estado, clave, entidad
+        )
 
     if estado == "APROBADO":
         _aprobar(db, id, user, c)
