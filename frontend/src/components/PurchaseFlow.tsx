@@ -641,7 +641,7 @@ function PaymentDialog({
             onClick={onDownload}
           >
             <Download size={18} aria-hidden="true" />
-            {downloading ? 'Preparando tiquete…' : 'Descargar tiquete (PDF)'}
+            {downloading ? 'Preparando tiquetes…' : purchase && purchase.seats.length > 1 ? 'Descargar tiquetes (PDF)' : 'Descargar tiquete (PDF)'}
           </button>
           <button type="button" className="ev-btn-ghost" onClick={onClose}>
             Finalizar
