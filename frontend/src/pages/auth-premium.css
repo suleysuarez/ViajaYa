@@ -2215,3 +2215,61 @@
     margin-inline: auto;
   }
 }
+
+
+/* Refinamiento de la tarjeta de acceso: mayor presencia y cristal menos difuminado. */
+.auth-premium-panel {
+  max-width: 440px;
+}
+
+.auth-premium-card {
+  min-height: 420px;
+  padding: 28px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* El formulario conserva su ancho completo dentro de la tarjeta. */
+.auth-premium-card .cl-rootBox,
+.auth-premium-card .cl-cardBox {
+  width: 100%;
+}
+
+/* Se conserva el texto de seguridad de Clerk, sin el isotipo inferior. */
+.auth-premium-card .cl-footer svg {
+  display: none !important;
+}
+
+/* Ocultar la etiqueta de entorno de desarrollo de Clerk. */
+.auth-premium-card .cl-internal-badge,
+.auth-premium-card .cl-development-mode,
+.auth-premium-card [class*="developmentMode"],
+.auth-premium-card [class*="development-mode"] {
+  display: none !important;
+}
+
+@media (max-width: 1000px) {
+  .auth-premium-panel {
+    max-width: 420px;
+  }
+
+  .auth-premium-card {
+    min-height: 400px;
+    padding: 24px 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .auth-premium-panel {
+    max-width: 440px;
+  }
+
+  .auth-premium-card {
+    min-height: 0;
+    padding: 20px 16px;
+  }
+}
