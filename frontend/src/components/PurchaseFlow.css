@@ -1320,3 +1320,23 @@
     flex-direction: column-reverse;
   }
 }
+
+
+/* Comprobante descargable tras la aprobación del pago */
+#root .ev .ev-payment-success .ev-payment-download {
+  min-width: min(290px, 100%);
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 20px;
+}
+#root .ev .ev-payment-success .ev-btn-ghost {
+  min-height: 42px;
+  padding: 0 18px;
+  color: var(--navy);
+  border: 1px solid #c9dce9;
+  border-radius: 999px;
+  background: #fff;
+}
