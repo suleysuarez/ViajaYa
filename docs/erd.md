@@ -236,7 +236,7 @@ Las siguientes restricciones complementan el diagrama.
 ### pago
 
 - CHECK: `estado IN ('PENDIENTE','APROBADO','RECHAZADO')`
-- CHECK: `metodo IN ('TARJETA','PSE')`
+- CHECK: `metodo IN ('TARJETA','PSE','NEQUI')`
 - CHECK: `monto > 0`
 - CHECK: `reembolsado >= 0 AND reembolsado <= monto`
 - INDEX `ix_pago_compra`: `pago.id_compra`
