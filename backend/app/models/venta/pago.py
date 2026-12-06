@@ -51,6 +51,7 @@ class Pago(Base):
     monto: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     fecha: Mapped[datetime] = mapped_column(DateTime)
     referencia_pasarela: Mapped[str] = mapped_column(String(50))
+    entidad: Mapped[str | None] = mapped_column(String(32), nullable=True)
     estado: Mapped[str] = mapped_column(String(16), server_default="PENDIENTE")
     reembolsado: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default="0")
     idempotency_key: Mapped[str | None] = mapped_column(String(64))
