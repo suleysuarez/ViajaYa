@@ -315,7 +315,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           <div className="vy-assistant-compact-body">
             {mensajes.length === 0 ? (
               <div className="vy-assistant-compact-empty">
-                <span className="vy-assistant-message-icon"><BusFront size={16} /></span>
+                <span className="vy-assistant-message-icon" aria-hidden="true"><Sparkles size={16} /></span>
                 <p>Consulta rutas, horarios, precios y disponibilidad de sillas.</p>
                 <div className="vy-assistant-compact-suggestions">
                   {SUGERENCIAS.slice(0, 2).map((suggestion) => <button key={suggestion} type="button" onClick={() => void enviar(suggestion)}>{suggestion}</button>)}
@@ -325,7 +325,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
               <div className="vy-assistant-messages" ref={log} role="log" aria-busy={busy}>
                 {mensajes.slice(-4).map((item) => (
                   <article key={item.id} className={'vy-assistant-message ' + (item.rol === 'USUARIO' ? 'is-user' : 'is-assistant')}>
-                    {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon"><BusFront size={16} /></span>}
+                    {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon" aria-hidden="true"><Sparkles size={16} /></span>}
                     <div className="vy-assistant-message-body">
                       <p>{item.contenido || 'Estoy consultando los viajes…'}</p>
                       {item.estado === 'pensando' && !item.contenido && <span className="vy-assistant-loading-dots" aria-label="Consultando"><i /><i /><i /></span>}
@@ -363,13 +363,13 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
               </>
             ) : registered ? (
               <div className="vy-assistant-visitor-panel">
-                <span className="vy-assistant-brand"><BusFront size={19} /></span>
+                <span className="vy-assistant-brand"><Sparkles size={19} /></span>
                 <h2>Verificando tu sesión</h2>
                 <p>Estamos preparando tu asistente. Si el mensaje continúa, vuelve a cargar la página.</p>
               </div>
             ) : (
               <div className="vy-assistant-visitor-panel">
-                <span className="vy-assistant-brand"><BusFront size={19} /></span>
+                <span className="vy-assistant-brand"><Sparkles size={19} /></span>
                 <h2>Tu historial te espera</h2>
                 <p>Inicia sesión o regístrate para guardar tus conversaciones y consultarlas cuando quieras.</p>
                 <a href="#registro">Crear cuenta</a>
