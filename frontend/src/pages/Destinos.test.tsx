@@ -5,36 +5,62 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { Destinos } from './Destinos'
 
+vi.mock('../services/api', () => ({
+  travelApi: {
+    routes: vi.fn(async () => [
+      { origen: 'Pamplona', destino: 'C\u00facuta', distancia_km: 75, duracion_estimada_min: 150 },
+      { origen: 'C\u00facuta', destino: 'Oca\u00f1a', distancia_km: 195, duracion_estimada_min: 300 },
+      { origen: 'Pamplona', destino: 'Chinacota ', distancia_km: 40, duracion_estimada_min: 60 },
+      { origen: 'Pamplona', destino: 'mustiscua', distancia_km: 30, duracion_estimada_min: 45 },
+      { origen: 'Bogot\u00e1', destino: 'Medell\u00edn', distancia_km: 420, duracion_estimada_min: 570 },
+      { origen: 'Pamplona', destino: 'Bucaramanga', distancia_km: 125, duracion_estimada_min: 270 },
+    ]),
+  },
+}))
+
 afterEach(cleanup)
 
-describe('Destinos: explorador de rutas', () => {
-  it('muestra las 20 conexiones configuradas', () => {
+describe('Destinos regionales', () => {
+  it('muestra solo rutas de Norte de Santander', async () => {
     render(<Destinos onSelectRoute={vi.fn()} />)
-    expect(screen.getByText('20 de 20 rutas')).toBeInTheDocument()
-    expect(screen.getAllByText('Pamplona').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Cúcuta').length).toBeGreaterThan(0)
+
+    expect(await screen.findByText('4 de 4 rutas')).toBeInTheDocument()
+    expect(screen.queryByText('Medell\u00edn')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bucaramanga')).not.toBeInTheDocument()
+    expect(screen.getByText('Mutiscua')).toBeInTheDocument()
+    expect(screen.getByText('Chin\u00e1cota')).toBeInTheDocument()
   })
 
-  it('permite alternar entre tarjetas y tabla', () => {
+  it('permite alternar entre tarjetas y tabla', async () => {
     render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('4 de 4 rutas')
+
     fireEvent.click(screen.getByRole('button', { name: /Tabla/ }))
     expect(screen.getByRole('table')).toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: /Tarjetas/ }))
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('filtra rutas por ciudad', () => {
+  it('filtra ciudades sin depender de las tildes', async () => {
     render(<Destinos onSelectRoute={vi.fn()} />)
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Cartagena' } })
-    expect(screen.getByText('2 de 20 rutas')).toBeInTheDocument()
-    expect(screen.getByText('Barranquilla')).toBeInTheDocument()
-    expect(screen.queryByText('Villavicencio')).not.toBeInTheDocument()
+    await screen.findByText('4 de 4 rutas')
+
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'chinacota' },
+    })
+
+    expect(screen.getByText('1 de 4 rutas')).toBeInTheDocument()
+    expect(screen.getByText('Chin\u00e1cota')).toBeInTheDocument()
   })
 
-  it('devuelve origen y destino al seleccionar una ruta', () => {
+  it('conserva la ruta original al buscar un viaje', async () => {
     const onSelectRoute = vi.fn()
     render(<Destinos onSelectRoute={onSelectRoute} />)
+    await screen.findByText('4 de 4 rutas')
+
     fireEvent.click(screen.getAllByRole('button', { name: /Buscar viaje/ })[0])
-    expect(onSelectRoute).toHaveBeenCalledWith('Pamplona', 'Cúcuta')
+
+    expect(onSelectRoute).toHaveBeenCalledWith('Pamplona', 'C\u00facuta')
   })
 })

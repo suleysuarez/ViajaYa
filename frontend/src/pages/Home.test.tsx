@@ -75,7 +75,7 @@ describe('Home: presentación', () => {
     expect(screen.getByText('Transporte intermunicipal')).toBeInTheDocument()
     expect(screen.queryByText(/Encuentra rutas, compara horarios/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Busca tu viaje/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Destinos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Destinos de Norte de Santander' })).toBeInTheDocument()
     expect(screen.queryByText('Explora Colombia')).not.toBeInTheDocument()
     expect(screen.queryByText('Explorar destinos')).not.toBeInTheDocument()
     expect(screen.queryByText(/Rutas populares, nuevos lugares/)).not.toBeInTheDocument()
@@ -84,18 +84,22 @@ describe('Home: presentación', () => {
     expect(screen.getByLabelText(/Destino/)).toBeRequired()
   })
 
-  it('elegir un destino destacado llena el formulario', () => {
+  it('muestra destinos regionales y llena el formulario', async () => {
+    mocks.routes.mockResolvedValue([
+      { origen: 'Pamplona', destino: 'C\u00facuta' },
+      { origen: 'C\u00facuta', destino: 'Pamplona' },
+      { origen: 'Bogot\u00e1', destino: 'Medell\u00edn' },
+    ])
+
     setup()
-    const card = screen.getByRole('button', { name: 'Medellín' })
-    const origin = 'Bogotá'
-    const destination = 'Medellín'
+
+    const card = await screen.findByRole('button', { name: 'C\u00facuta' })
+    expect(screen.queryByRole('button', { name: 'Medell\u00edn' })).not.toBeInTheDocument()
 
     fireEvent.click(card)
 
-    expect(screen.getByLabelText(/Origen/)).toHaveValue(origin)
-    expect(screen.getByLabelText(/Destino/)).toHaveValue(destination)
-    expect(card).toHaveTextContent('Medellín')
-    expect(card).not.toHaveTextContent('Desde Bogotá')
+    expect(screen.getByLabelText(/Origen/)).toHaveValue('Pamplona')
+    expect(screen.getByLabelText(/Destino/)).toHaveValue('C\u00facuta')
   })
 })
 
@@ -280,7 +284,9 @@ describe('Home: búsqueda con la API', () => {
     const origin = screen.getByLabelText(/Origen/)
     fireEvent.focus(origin)
 
-    expect(await screen.findByRole('option', { name: /Bogotá/ })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /Cali/ })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: /Ábrego/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Arboledas/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Bogotá/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^Cali$/ })).not.toBeInTheDocument()
   })
 })
