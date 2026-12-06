@@ -2837,6 +2837,8 @@
 .home-shell .benefit-card:hover {
   border-color: rgba(228, 0, 43, .24);
   box-shadow: 0 12px 28px -8px rgba(15, 23, 42, .09), 0 0 0 1px rgba(228, 0, 43, .1);
+}
+
 /* Calendario ajustado a la referencia visual proporcionada. */
 .home-shell .vy-calendar-popover {
   width: min(384px, calc(100vw - 36px));
