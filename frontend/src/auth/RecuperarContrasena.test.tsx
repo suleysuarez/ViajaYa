@@ -83,7 +83,7 @@ async function advanceToStep2(email = 'viajero@correo.com') {
   const emailInput = screen.getByLabelText('Correo electrónico')
   fireEvent.change(emailInput, { target: { value: email } })
   fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
-  await screen.findByLabelText('Código de verificación')
+  await screen.findByLabelText(/D.gito 1 del c.digo/)
 }
 
 describe('RecuperarContrasena', () => {
@@ -101,14 +101,14 @@ describe('RecuperarContrasena', () => {
       expect(mocks.sendCode).toHaveBeenCalledTimes(1)
     })
 
-    expect(await screen.findByLabelText('Código de verificación')).toHaveFocus()
+    expect(await screen.findByLabelText(/D.gito 1 del c.digo/)).toHaveFocus()
     expect(screen.getByText(/Si el correo está registrado, te enviamos un código/)).toBeInTheDocument()
   })
 
   it('paso 2 valida la coincidencia de contraseñas antes de enviar', async () => {
     await advanceToStep2()
 
-    fireEvent.change(screen.getByLabelText('Código de verificación'), {
+    fireEvent.change(screen.getByLabelText(/D.gito 1 del c.digo/), {
       target: { value: '123456' },
     })
     fireEvent.change(screen.getByLabelText('Nueva contraseña'), {
@@ -137,7 +137,7 @@ describe('RecuperarContrasena', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
     })
 
-    fireEvent.change(screen.getByLabelText('Código de verificación'), {
+    fireEvent.change(screen.getByLabelText(/D.gito 1 del c.digo/), {
       target: { value: '654321' },
     })
     fireEvent.change(screen.getByLabelText('Nueva contraseña'), {
@@ -169,7 +169,7 @@ describe('RecuperarContrasena', () => {
 
     await advanceToStep2()
 
-    const codeInput = screen.getByLabelText('Código de verificación')
+    const codeInput = screen.getByLabelText(/D.gito 1 del c.digo/)
     const passInput = screen.getByLabelText('Nueva contraseña')
     const confirmInput = screen.getByLabelText('Confirmar contraseña')
 
@@ -181,7 +181,8 @@ describe('RecuperarContrasena', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/El código es incorrecto/)
-    expect(codeInput).toHaveValue('000000')
+    const digits = screen.getAllByLabelText(/D.gito \d del c.digo/)
+    expect(digits.map((d) => (d as HTMLInputElement).value).join('')).toBe('000000')
     expect(passInput).toHaveValue('ClaveMuySegura2026!')
     expect(mocks.submitPassword).not.toHaveBeenCalled()
   })

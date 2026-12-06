@@ -104,7 +104,9 @@ function RecuperarContrasenaForm() {
 
   const [step, setStep] = useState<Step>('email')
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
+  const CODE_LENGTH = 6
+  const [codeDigits, setCodeDigits] = useState<string[]>(Array(CODE_LENGTH).fill(''))
+  const code = codeDigits.join('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -119,7 +121,7 @@ function RecuperarContrasenaForm() {
 
   const isSubmittingRef = useRef(false)
   const emailInputRef = useRef<HTMLInputElement>(null)
-  const codeInputRef = useRef<HTMLInputElement>(null)
+  const codeInputRefs = useRef<Array<HTMLInputElement | null>>([])
 
   const busy = submitting || fetchStatus === 'fetching'
 
@@ -127,7 +129,7 @@ function RecuperarContrasenaForm() {
     if (step === 'email') {
       emailInputRef.current?.focus()
     } else if (step === 'reset') {
-      codeInputRef.current?.focus()
+      codeInputRefs.current[0]?.focus()
     }
   }, [step])
 
@@ -339,7 +341,7 @@ function RecuperarContrasenaForm() {
   const handleUseOtherEmail = () => {
     setError(null)
     setNeutralNotice(null)
-    setCode('')
+    setCodeDigits(Array(CODE_LENGTH).fill(''))
     setPassword('')
     setConfirmPassword('')
     setHasValidAccount(false)
@@ -437,23 +439,78 @@ function RecuperarContrasenaForm() {
         </p>
       </header>
 
-      <div className="recover-field">
-        <label htmlFor="recover-code" className="recover-label">
+            <div className="recover-field">
+        <p id="recover-code-label" className="recover-label">
           Código de verificación
-        </label>
-        <input
-          ref={codeInputRef}
-          id="recover-code"
-          name="code"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          className="recover-input"
-          placeholder="Ingresa el código"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          aria-invalid={error ? true : undefined}
-        />
+        </p>
+        <div className="recover-otp" role="group" aria-labelledby="recover-code-label">
+          {codeDigits.map((digit, index) => (
+            <input
+              key={index}
+              ref={(el) => { codeInputRefs.current[index] = el }}
+              id={index === 0 ? 'recover-code' : undefined}
+              className="recover-otp-input"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={1}
+              autoComplete={index === 0 ? 'one-time-code' : 'off'}
+              aria-label={`Dígito ${index + 1} del código`}
+              aria-invalid={error ? true : undefined}
+              value={digit}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/\D/g, '')
+                if (!raw) {
+                  setCodeDigits((prev) => {
+                    const next = [...prev]
+                    next[index] = ''
+                    return next
+                  })
+                  return
+                }
+                // Handle paste/autofill of multiple chars
+                const chars = raw.slice(0, CODE_LENGTH - index).split('')
+                setCodeDigits((prev) => {
+                  const next = [...prev]
+                  chars.forEach((ch, i) => { next[index + i] = ch })
+                  return next
+                })
+                const focusIndex = Math.min(index + chars.length, CODE_LENGTH - 1)
+                codeInputRefs.current[focusIndex]?.focus()
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Backspace' && !codeDigits[index] && index > 0) {
+                  codeInputRefs.current[index - 1]?.focus()
+                  setCodeDigits((prev) => {
+                    const next = [...prev]
+                    next[index - 1] = ''
+                    return next
+                  })
+                  e.preventDefault()
+                } else if (e.key === 'ArrowLeft' && index > 0) {
+                  codeInputRefs.current[index - 1]?.focus()
+                  e.preventDefault()
+                } else if (e.key === 'ArrowRight' && index < CODE_LENGTH - 1) {
+                  codeInputRefs.current[index + 1]?.focus()
+                  e.preventDefault()
+                }
+              }}
+              onPaste={(e) => {
+                const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, CODE_LENGTH)
+                if (!text) return
+                e.preventDefault()
+                const chars = text.split('')
+                setCodeDigits((prev) => {
+                  const next = [...prev]
+                  for (let i = 0; i < CODE_LENGTH; i++) next[i] = chars[i] ?? ''
+                  return next
+                })
+                const focusIndex = Math.min(chars.length, CODE_LENGTH) - 1
+                codeInputRefs.current[Math.max(0, focusIndex)]?.focus()
+              }}
+            />
+          ))}
+        </div>
       </div>
 
       <div className="recover-field">
@@ -580,7 +637,6 @@ export function RecuperarContrasena({ configured }: { configured: boolean }) {
             <p className="auth-brand-description">
               Crea una nueva contraseña segura y continúa planeando tu próximo viaje con ViajaYa.
             </p>
-            <div className="auth-brand-line" aria-hidden="true" />
           </section>
 
           <section
