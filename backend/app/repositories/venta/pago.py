@@ -121,3 +121,11 @@ def rechazar_pendientes(db: Connection, id_compra: int) -> None:
         text("UPDATE pago SET estado='RECHAZADO' WHERE id_compra=:id AND estado='PENDIENTE'"),
         {"id": id_compra},
     )
+
+
+def actualizar_entidad(db: Connection, id_pago: int, entidad: str) -> None:
+    """Guarda el banco PSE elegido en un pago que ya estaba pendiente."""
+    db.execute(
+        text("UPDATE pago SET entidad=:entidad WHERE id_pago=:id"),
+        {"entidad": entidad, "id": id_pago},
+    )
