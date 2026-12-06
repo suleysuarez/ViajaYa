@@ -1,8 +1,10 @@
 """Generación del comprobante PDF de los tiquetes pagados."""
 
+import base64
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -11,6 +13,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
+    Image as ReportLabImage,
     HRFlowable,
     PageBreak,
     Paragraph,
@@ -59,10 +62,6 @@ def _dinero(value) -> str:
 def _styles():
     base = getSampleStyleSheet()
     return {
-        "brand": ParagraphStyle(
-            "ReceiptBrand", parent=base["Title"], fontName="Helvetica-Bold",
-            fontSize=25, leading=28, textColor=NAVY, alignment=TA_LEFT,
-        ),
         "eyebrow": ParagraphStyle(
             "ReceiptEyebrow", parent=base["Normal"], fontName="Helvetica-Bold",
             fontSize=9, leading=12, textColor=MUTED, spaceAfter=4,
@@ -132,10 +131,9 @@ def generar_comprobante(compra: dict) -> bytes:
         if index:
             story.append(PageBreak())
 
-        logo = Paragraph(
-            '<font color="#0F2E4C">Viaja</font><font color="#E4002B">Ya</font>',
-            styles["brand"],
-        )
+        logo_path = Path(__file__).resolve().parents[2] / "assets" / "viajaya-logo-400.webp.b64"
+        logo_data = base64.b64decode(logo_path.read_text(encoding="ascii"))
+        logo = ReportLabImage(BytesIO(logo_data), width=55 * mm, height=22 * mm, kind="proportional")
         paid = Paragraph(
             '<font color="#176B45"><b>✓  Pago aprobado</b></font>',
             ParagraphStyle(
