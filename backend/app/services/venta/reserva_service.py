@@ -11,6 +11,11 @@ from app.core.config import settings
 
 
 def reservar(db: Connection, user: int, viaje: int, pasajeros: list[dict]) -> dict:
+    """Crea una compra pendiente y reserva entre una y cinco sillas.
+
+    Valida los limites del usuario, el estado del viaje y la disponibilidad de las sillas.
+    Calcula precios y recargos en el servidor y aplica la expiracion configurada.
+    """
     from app.repositories.venta import operaciones as ops
 
     if not 1 <= len(pasajeros) <= 5 or len({p["id_silla"] for p in pasajeros}) != len(pasajeros):

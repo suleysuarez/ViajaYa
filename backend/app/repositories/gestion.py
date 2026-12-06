@@ -33,6 +33,9 @@ _TABLAS_VENTA = {
 
 
 def guardar(db: Connection, tabla: str, datos: dict, id: int | None = None) -> dict:
+    """Inserta o actualiza un registro administrativo. Valida la tabla y los campos
+    contra la lista permitida.
+    """
     if tabla not in _CAMPOS or not datos or not datos.keys() <= _CAMPOS[tabla]:
         raise ValueError("Tabla o campos administrativos no permitidos.")
     if id is None:
@@ -50,14 +53,17 @@ def guardar(db: Connection, tabla: str, datos: dict, id: int | None = None) -> d
 
 
 def listar_rutas(db: Connection) -> list[dict]:
+    """Lista las rutas ordenadas por identificador."""
     return filas(db, "SELECT * FROM ruta ORDER BY id_ruta")
 
 
 def listar_buses(db: Connection) -> list[dict]:
+    """Lista los buses ordenados por identificador."""
     return filas(db, "SELECT * FROM bus ORDER BY id_bus")
 
 
 def crear_sillas(db: Connection, id_bus: int, capacidad: int) -> None:
+    """Genera las sillas numeradas desde uno hasta la capacidad del bus."""
     db.execute(
         text(
             "INSERT INTO silla(id_bus,numero_silla) SELECT :id,n FROM generate_series(1,:cap) AS n"
@@ -67,20 +73,24 @@ def crear_sillas(db: Connection, id_bus: int, capacidad: int) -> None:
 
 
 def capacidad_bus(db: Connection, id: int) -> int:
+    """Consulta la capacidad del bus y bloquea su registro para actualizarlo."""
     return primero(db, "SELECT capacidad FROM bus WHERE id_bus=:id FOR UPDATE", id=id)["capacidad"]
 
 
 def listar_conductores(db: Connection) -> list[dict]:
+    """Lista los conductores ordenados por identificador."""
     return filas(db, "SELECT * FROM conductor ORDER BY id_conductor")
 
 
 def sillas_bus(db: Connection, id: int) -> list[dict]:
+    """Consulta las sillas del bus ordenadas por numero."""
     return filas(db, "SELECT * FROM silla WHERE id_bus=:id ORDER BY numero_silla", id=id)
 
 
 def actualizar_categoria(
     db: Connection, id: int, silla: int, categoria: str, recargo: Decimal
 ) -> dict:
+    """Actualiza la categoria y el recargo de una silla perteneciente al bus."""
     return primero(
         db,
         "UPDATE silla SET categoria=:categoria,recargo=:recargo "
@@ -93,6 +103,7 @@ def actualizar_categoria(
 
 
 def viajes(db: Connection) -> list[dict]:
+    """Lista los viajes con origen y destino, ordenados por fecha y hora."""
     return filas(
         db,
         "SELECT v.*,r.origen,r.destino FROM viaje v JOIN ruta r USING(id_ruta) "
@@ -101,12 +112,14 @@ def viajes(db: Connection) -> list[dict]:
 
 
 def bloquear_bus_disponible(db: Connection, id: int) -> dict:
+    """Bloquea el registro de un bus cuyo estado es DISPONIBLE."""
     return primero(
         db, "SELECT id_bus FROM bus WHERE id_bus=:id AND estado='DISPONIBLE' FOR UPDATE", id=id
     )
 
 
 def bloquear_conductor_activo(db: Connection, id: int) -> dict:
+    """Bloquea el registro de un conductor cuyo estado es ACTIVO."""
     return primero(
         db,
         "SELECT id_conductor FROM conductor WHERE id_conductor=:id AND estado='ACTIVO' FOR UPDATE",
@@ -115,24 +128,29 @@ def bloquear_conductor_activo(db: Connection, id: int) -> dict:
 
 
 def ruta_activa(db: Connection, id: int) -> dict:
+    """Recupera el identificador de una ruta activa."""
     return primero(db, "SELECT id_ruta FROM ruta WHERE id_ruta=:id AND estado='ACTIVA'", id=id)
 
 
 def ahora_local(db: Connection) -> datetime:
+    """Consulta la hora actual de PostgreSQL en America/Bogota."""
     return db.scalar(text("SELECT timezone('America/Bogota',now())"))
 
 
 def bloquear_viaje_programado(db: Connection, id: int) -> dict:
+    """Bloquea el registro de un viaje que permanece en estado PROGRAMADO."""
     return primero(
         db, "SELECT 1 FROM viaje WHERE id_viaje=:id AND estado='PROGRAMADO' FOR UPDATE", id=id
     )
 
 
 def expirar_reservas(db: Connection, id: int) -> None:
+    """Delega la expiracion de reservas vencidas del viaje."""
     expirar(db, id)
 
 
 def tiene_tiquetes_vigentes(db: Connection, id: int) -> bool:
+    """Indica si el viaje tiene tiquetes pendientes o activos."""
     return bool(
         filas(
             db,
@@ -324,6 +342,9 @@ def ruta_tiene_viajes_con_ventas(db: Connection, id_ruta: int) -> bool:
 
 
 def actualizar_despacho(db: Connection, id: int, estado: str, anterior: str) -> list[dict]:
+    """Actualiza el estado de despacho si coincide con el estado anterior y se
+    alcanzo la fecha y hora de salida.
+    """
     return filas(
         db,
         """UPDATE viaje SET estado=:estado WHERE id_viaje=:id AND estado=:anterior
@@ -344,6 +365,9 @@ def cancelaciones_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
+    """Cuenta cancelaciones y suma los reembolsos por fecha de cancelacion, aplicando
+    los filtros solicitados.
+    """
     where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
@@ -426,6 +450,9 @@ def ocupacion_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> list[dict]:
+    """Consulta capacidad y tiquetes activos de viajes no cancelados. Identifica los
+    viajes programados para las proximas 24 horas.
+    """
     where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     filtro_ocupadas = ""
     if estado_compra is not None:
@@ -511,6 +538,9 @@ def d3_tiquetes_duplicados_por_viaje_y_silla(db: Connection) -> int:
 def d4_reservas_confirmadas_de_tiquetes_cancelados(
     db: Connection,
 ) -> int:
+    """Cuenta tiquetes cancelados cuya reserva correspondiente continua confirmada,
+    segun la regla de calidad D4.
+    """
     return primero(
         db,
         """
@@ -628,6 +658,9 @@ def desglose_temporal_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> list[dict]:
+    """Agrupa los indicadores financieros, operativos y comerciales por dia, semana o
+    mes, incluyendo periodos sin registros.
+    """
     trunc = {"dia": "day", "semana": "week", "mes": "month"}[agrupacion]
 
     sql, params = _eventos_financieros(
@@ -893,6 +926,7 @@ def desglose_ventas_por_ruta(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> list[dict]:
+    """Consulta el desglose financiero del periodo agrupado por ruta."""
     return _desglose_entidad(
         db,
         desde,
@@ -913,6 +947,7 @@ def desglose_ventas_por_bus(
     id_ruta: int | None = None,
     id_conductor: int | None = None,
 ) -> list[dict]:
+    """Consulta el desglose financiero por bus con filtros de ruta y conductor."""
     return _desglose_entidad(
         db,
         desde,
@@ -930,6 +965,7 @@ def desglose_ventas_por_conductor(
     id_ruta: int | None = None,
     id_bus: int | None = None,
 ) -> list[dict]:
+    """Consulta el desglose financiero por conductor con filtros de ruta y bus."""
     return _desglose_entidad(
         db,
         desde,
@@ -941,6 +977,7 @@ def desglose_ventas_por_conductor(
 
 
 def ventas(db: Connection, recurso: str, limite: int, desplazamiento: int) -> list[dict]:
+    """Consulta registros paginados de una tabla comercial permitida."""
     tabla = _TABLAS_VENTA[recurso]
     return filas(
         db,
@@ -959,6 +996,9 @@ def listar_clientes(
     limite: int,
     desplazamiento: int,
 ) -> list[dict]:
+    """Lista usuarios con rol CLIENTE mediante paginacion. Admite busqueda por
+    nombre, correo o documento.
+    """
     return filas(
         db,
         """
@@ -993,6 +1033,7 @@ def detalle_cliente(
     db: Connection,
     id_cliente: int,
 ) -> dict:
+    """Recupera los datos de un usuario cuyo rol es CLIENTE."""
     return primero(
         db,
         """
@@ -1020,6 +1061,7 @@ def compras_cliente(
     limite: int,
     desplazamiento: int,
 ) -> list[dict]:
+    """Consulta las compras paginadas de un usuario por fecha descendente."""
     return filas(
         db,
         """
@@ -1045,6 +1087,7 @@ def contar_clientes(
     db: Connection,
     buscar: str | None,
 ) -> int:
+    """Cuenta clientes aplicando el filtro de busqueda solicitado."""
     resultado = primero(
         db,
         """
@@ -1094,6 +1137,9 @@ def listar_paginado(
     limite: int,
     desplazamiento: int,
 ) -> dict:
+    """Consulta un recurso administrativo con filtros de texto y estado. Devuelve
+    registros, total filtrado y estados disponibles.
+    """
     consulta, orden = _LISTADOS_ADMIN[recurso]
 
     condiciones = []
@@ -1333,6 +1379,9 @@ def estadisticas_ventas_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
+    """Agrupa estadisticas de pasajeros, categorias, pagos y compras pendientes.
+    Aplica los filtros administrativos del periodo.
+    """
     where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     filtro_estado_compra = ""
     if estado_compra is not None:
@@ -1483,6 +1532,9 @@ def estadisticas_cancelaciones_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
+    """Consulta estadisticas de anticipacion y cancelaciones por ruta, incluyendo
+    hasta cien cancelaciones recientes.
+    """
     where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     if estado_compra is not None:
         where += (
@@ -1584,6 +1636,7 @@ def estadisticas_clientes_periodo(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
+    """Consulta las metricas de actividad, compras y puntos de clientes."""
     where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
     filtro_estado_compra = ""
     if estado_compra is not None:
@@ -1748,6 +1801,7 @@ def estadisticas_asistente_periodo(
     desde: date,
     hasta: date,
 ) -> dict | None:
+    """Consulta estadisticas agregadas de utilizacion del asistente."""
     columnas = primero(
         db,
         """
@@ -1878,6 +1932,7 @@ def observaciones_estadisticas_periodo(
     estado_compra: str | None = None,
     asistente_disponible: bool = False,
 ) -> dict:
+    """Recupera observaciones utilizadas en las estadisticas descriptivas."""
     where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
 
     filtro_estado = ""
@@ -2080,6 +2135,7 @@ def resumen_ventas_consolidado(
     estado_viaje: str | None = None,
     estado_compra: str | None = None,
 ) -> dict:
+    """Consolida los indicadores de ventas del periodo aplicando sus filtros."""
     where, params = _filtros_venta_periodo(id_ruta, id_bus, id_conductor, estado_viaje)
 
     if estado_compra is not None:
@@ -2131,6 +2187,9 @@ def _consultas_estadisticas_agrupadas(db, consultas, argumentos):
 
 
 def impacto_retiro(db: Connection, recurso: str, id: int) -> dict:
+    """Consulta las dependencias operativas relacionadas con el retiro de un recurso
+    administrativo.
+    """
     if recurso not in ("rutas", "buses"):
         raise ValueError("Recurso no permitido.")
 

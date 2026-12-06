@@ -12,6 +12,9 @@ def crear(
     porcentaje: int,
     monto,
 ) -> None:
+    """Registra la cancelacion de un tiquete con su anticipacion, porcentaje y monto
+    de reembolso.
+    """
     db.execute(
         text("""INSERT INTO cancelacion(
             id_tiquete,fecha_cancelacion,horas_anticipacion,

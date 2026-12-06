@@ -16,6 +16,7 @@ def listar_viajes(
     size: int,
     consultar: Callable[..., list[dict]],
 ) -> list[dict]:
+    """Delega la consulta paginada de viajes con filtros de ruta y fecha."""
     return consultar(db, origen, destino, fecha, page, size)
 
 
@@ -24,6 +25,10 @@ def obtener_viaje(
     id_viaje: int,
     consultar: Callable[..., list[dict]],
 ) -> dict:
+    """Recupera un viaje disponible por identificador.
+
+    Genera HTTP 404 cuando la consulta no devuelve resultados.
+    """
     resultados = consultar(db, None, None, None, 1, 1, id_viaje)
     if not resultados:
         raise HTTPException(404, "Viaje no disponible.")
@@ -36,5 +41,6 @@ def mapa_sillas(
     consultar: Callable[..., list[dict]],
     mapa: Callable[..., list[dict]],
 ) -> list[dict]:
+    """Comprueba la disponibilidad del viaje antes de consultar sus sillas."""
     obtener_viaje(db, id_viaje, consultar)
     return mapa(db, id_viaje)

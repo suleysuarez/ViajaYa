@@ -1,3 +1,5 @@
+"""Funciones de estadistica descriptiva para indicadores administrativos."""
+
 from decimal import Decimal
 from statistics import mean, stdev
 
@@ -7,6 +9,11 @@ def _round(value):
 
 
 def percentil(valores, p):
+    """Calcula un percentil mediante interpolacion lineal.
+
+    Recibe una proporcion entre cero y uno, ordena los valores y devuelve el resultado
+    redondeado a dos decimales. Devuelve None cuando la coleccion esta vacia.
+    """
     if not valores:
         return None
 
@@ -26,6 +33,11 @@ def percentil(valores, p):
 
 
 def describir(valores):
+    """Calcula estadisticas descriptivas e histogramas de valores numericos.
+
+    Excluye valores nulos, calcula media, mediana, desviacion estandar muestral y
+    percentiles. Marca como insuficientes las muestras menores de cinco observaciones.
+    """
     datos = sorted(
         Decimal(str(v))
         for v in valores

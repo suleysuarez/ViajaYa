@@ -14,6 +14,9 @@ router = APIRouter()
 
 
 def respuesta(p: dict) -> JSONResponse:
+    """Construye la respuesta JSON del pago. Devuelve HTTP 402 cuando el cobro fue
+    rechazado.
+    """
     if p["estado"] == "RECHAZADO":
         return JSONResponse(
             status_code=402,
@@ -36,6 +39,9 @@ def pagar(
     u: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> JSONResponse:
+    """Procesa un pago simulado para una compra del usuario autenticado. Admite una
+    clave de idempotencia opcional.
+    """
     return respuesta(pago_service.pagar(db, id, u["id_usuario"], data.metodo, idempotency_key))
 
 
@@ -43,4 +49,5 @@ def pagar(
 def resolver(
     id: int, u: dict = Depends(usuario), db: Connection = Depends(conexion)
 ) -> JSONResponse:
+    """Resuelve el resultado simulado de un pago perteneciente al usuario."""
     return respuesta(pago_service.resolver(db, id, u["id_usuario"]))

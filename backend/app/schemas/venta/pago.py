@@ -8,10 +8,12 @@ from pydantic import BaseModel
 
 
 class Pago(BaseModel):
+    """Solicitud de pago mediante TARJETA o PSE."""
     metodo: Literal["TARJETA", "PSE"]
 
 
 class PagoOut(BaseModel):
+    """Resultado del pago con referencia, estado y monto reembolsado."""
     id_pago: int
     id_compra: int
     metodo: str

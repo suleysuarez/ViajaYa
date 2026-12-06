@@ -1,3 +1,5 @@
+"""Validacion criptografica de los tokens JWT emitidos por Clerk."""
+
 from functools import lru_cache
 
 import jwt

@@ -1,3 +1,5 @@
+"""Dependencias HTTP de autenticacion y autorizacion con Clerk."""
+
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.engine import Connection
 
@@ -10,6 +12,10 @@ def claims(
     authorization: str | None = Header(None),
 ) -> dict | None:
 
+    """Valida el token Bearer cuando se proporciona una sesion.
+
+    Devuelve None si no hay cabecera de autorizacion y genera HTTP 401 si su formato es invalido.
+    """
     if authorization is None:
         return None
 
@@ -25,6 +31,10 @@ def required_claims(
     info: dict | None = Depends(claims),
 ) -> dict:
 
+    """Exige una sesion autenticada y devuelve sus claims.
+
+    Genera HTTP 401 cuando no existe una sesion.
+    """
     if info is None:
         raise HTTPException(401, "Inicia sesion.")
 
@@ -36,6 +46,7 @@ def usuario(
     db: Connection = Depends(conexion),
 ) -> dict:
 
+    """Obtiene o registra al usuario local asociado a la identidad de Clerk."""
     return auth_service.obtener_o_crear_usuario(db, info)
 
 
@@ -43,6 +54,10 @@ def administrador(
     user: dict = Depends(usuario),
 ) -> dict:
 
+    """Exige que el usuario local tenga el rol ADMINISTRADOR.
+
+    Genera HTTP 403 cuando el usuario no tiene el rol requerido.
+    """
     if user["rol"] != "ADMINISTRADOR":
         raise HTTPException(
             403,

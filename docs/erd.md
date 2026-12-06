@@ -1,153 +1,278 @@
-# ERD — Modelo de datos ViajaYa
+# ERD - Modelo de datos de ViajaYa
 
-Este diagrama documenta el modelo relacional propuesto a partir del ERD entregado. Se conserva la nomenclatura de sus entidades y se marca en la revisión lo que conviene ajustar antes de crear las migraciones.
+Diagrama generado a partir de los modelos SQLAlchemy.
+Representa los metadatos ORM, no una inspeccion de produccion.
+
+## Diagrama entidad-relacion
 
 ```mermaid
 erDiagram
-    USUARIO ||--o{ COMPRA : realiza
-    COMPRA ||--o{ PAGO : registra
-    COMPRA ||--|{ TIQUETE : contiene
-    RUTA ||--o{ VIAJE : programa
-    CONDUCTOR ||--o{ VIAJE : conduce
-    BUS ||--o{ VIAJE : asignado
-    BUS ||--|{ SILLA : tiene
-    VIAJE ||--o{ RESERVA_SILLA : recibe
-    SILLA ||--o{ RESERVA_SILLA : se_reserva
-    COMPRA ||--o{ RESERVA_SILLA : mantiene
-    VIAJE ||--o{ TIQUETE : emite
-    SILLA ||--o{ TIQUETE : asignada
-    TIQUETE ||--o| CANCELACION : puede_generar
+    USUARIO ||--o{ COMPRA : id_usuario
+    USUARIO ||--o{ CONVERSACION_ASISTENTE : id_usuario
+    BUS ||--o{ SILLA : id_bus
+    RUTA ||--o{ VIAJE : id_ruta
+    CONDUCTOR ||--o{ VIAJE : id_conductor
+    BUS ||--o{ VIAJE : id_bus
+    CONVERSACION_ASISTENTE ||--o{ MENSAJE_ASISTENTE : id_conversacion
+    COMPRA ||--o{ PAGO : id_compra
+    SILLA ||--o{ RESERVA_SILLA : id_silla
+    VIAJE ||--o{ RESERVA_SILLA : id_viaje
+    COMPRA ||--o{ RESERVA_SILLA : id_compra
+    SILLA ||--o{ TIQUETE : id_silla
+    COMPRA ||--o{ TIQUETE : id_compra
+    VIAJE ||--o{ TIQUETE : id_viaje
+    TIQUETE ||--o| CANCELACION : id_tiquete
 
-    USUARIO {
-        INT id_usuario PK
-        VARCHAR nombre
-        VARCHAR apellido
-        CHAR tipo_documento
-        VARCHAR num_documento UK
-        VARCHAR correo UK
-        VARCHAR contrasena_hash
-        VARCHAR telefono
-        VARCHAR rol
-        TIMESTAMP fecha_registro
-        INT puntos_acumulados
-    }
-    RUTA {
-        SMALLINT id_ruta PK
-        VARCHAR origen
-        VARCHAR destino
-        NUMERIC distancia_km
-        SMALLINT duracion_estimada_min
-        NUMERIC precio_base
-        VARCHAR estado
+    BUS {
+        SMALLINT id_bus PK "NOT NULL"
+        CHAR(6) placa UK "NOT NULL"
+        VARCHAR(30) modelo  "NOT NULL"
+        SMALLINT capacidad  "NOT NULL"
+        VARCHAR(24) estado  "NOT NULL"
+        VARCHAR(200) imagen_public_id  "NULL"
+        VARCHAR(500) imagen_url  "NULL"
     }
     CONDUCTOR {
-        SMALLINT id_conductor PK
-        VARCHAR nombre
-        VARCHAR documento UK
-        VARCHAR licencia
-        VARCHAR estado
+        SMALLINT id_conductor PK "NOT NULL"
+        VARCHAR(100) nombre  "NOT NULL"
+        VARCHAR(15) documento UK "NOT NULL"
+        VARCHAR(20) licencia  "NOT NULL"
+        VARCHAR(20) estado  "NOT NULL"
     }
-    BUS {
-        SMALLINT id_bus PK
-        CHAR placa UK
-        VARCHAR modelo
-        SMALLINT capacidad
-        VARCHAR estado
+    RUTA {
+        SMALLINT id_ruta PK "NOT NULL"
+        VARCHAR(50) origen  "NOT NULL"
+        VARCHAR(50) destino  "NOT NULL"
+        SMALLINT distancia_km  "NOT NULL"
+        SMALLINT duracion_estimada_min  "NOT NULL"
+        NUMERIC(10,2) precio_base  "NOT NULL"
+        VARCHAR(20) estado  "NOT NULL"
+        VARCHAR(200) imagen_public_id  "NULL"
+        VARCHAR(500) imagen_url  "NULL"
     }
-    VIAJE {
-        INT id_viaje PK
-        SMALLINT id_ruta FK
-        SMALLINT id_bus FK
-        SMALLINT id_conductor FK
-        DATE fecha_salida
-        TIME hora_salida
-        TIMESTAMP llegada_estimada
-        NUMERIC precio
-        VARCHAR estado
+    USO_ASISTENTE {
+        BIGINT id PK "NOT NULL"
+        VARCHAR(100) clave  "NOT NULL"
+        VARCHAR(12) tipo  "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE fecha_hora  "NOT NULL"
+        BOOLEAN uso_modelo  "NOT NULL"
+        VARCHAR(64) modelo  "NULL"
+        BOOLEAN rechazada  "NOT NULL"
+        BIGINT tokens_entrada  "NOT NULL"
+        BIGINT tokens_salida  "NOT NULL"
     }
-    SILLA {
-        INT id_silla PK
-        SMALLINT id_bus FK
-        SMALLINT numero_silla
-        VARCHAR categoria
-        NUMERIC recargo
+    USUARIO {
+        INTEGER id_usuario PK "NOT NULL"
+        VARCHAR(255) clerk_user_id UK "NOT NULL"
+        VARCHAR(50) nombre  "NOT NULL"
+        VARCHAR(50) apellido  "NOT NULL"
+        CHAR(2) tipo_documento  "NULL"
+        VARCHAR(15) num_documento UK "NULL"
+        VARCHAR(100) correo UK "NOT NULL"
+        VARCHAR(15) telefono  "NULL"
+        VARCHAR(20) rol  "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE fecha_registro  "NOT NULL"
+        INTEGER puntos_acumulados  "NOT NULL"
     }
     COMPRA {
-        BIGINT id_compra PK
-        INT id_usuario FK
-        TIMESTAMP fecha_compra
-        NUMERIC total
-        INT puntos_ganados
-        VARCHAR estado
+        BIGINT id_compra PK "NOT NULL"
+        INTEGER id_usuario FK "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE fecha_compra  "NOT NULL"
+        NUMERIC(12,2) total  "NOT NULL"
+        INTEGER puntos_ganados  "NOT NULL"
+        VARCHAR(20) estado  "NOT NULL"
+    }
+    CONVERSACION_ASISTENTE {
+        BIGINT id_conversacion PK "NOT NULL"
+        INTEGER id_usuario FK "NOT NULL"
+        VARCHAR(120) titulo  "NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE creado_en  "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE actualizado_en  "NOT NULL"
+    }
+    SILLA {
+        INTEGER id_silla PK "NOT NULL"
+        SMALLINT id_bus FK "NOT NULL"
+        SMALLINT numero_silla  "NOT NULL"
+        VARCHAR(20) categoria  "NOT NULL"
+        NUMERIC(10,2) recargo  "NOT NULL"
+    }
+    VIAJE {
+        INTEGER id_viaje PK "NOT NULL"
+        SMALLINT id_ruta FK "NOT NULL"
+        SMALLINT id_bus FK "NOT NULL"
+        SMALLINT id_conductor FK "NOT NULL"
+        DATE fecha_salida  "NOT NULL"
+        TIME_WITHOUT_TIME_ZONE hora_salida  "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE fecha_llegada_estimada  "NOT NULL"
+        NUMERIC(10,2) precio  "NOT NULL"
+        VARCHAR(20) estado  "NOT NULL"
+    }
+    MENSAJE_ASISTENTE {
+        BIGINT id_mensaje PK "NOT NULL"
+        BIGINT id_conversacion FK "NOT NULL"
+        TEXT rol  "NOT NULL"
+        TEXT contenido  "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE creado_en  "NOT NULL"
+        JSONB metadatos  "NOT NULL"
+        BIGINT tokens_entrada  "NOT NULL"
+        BIGINT tokens_salida  "NOT NULL"
+        VARCHAR(64) modelo  "NULL"
+        VARCHAR(16) origen  "NULL"
     }
     PAGO {
-        BIGINT id_pago PK
-        BIGINT id_compra FK
-        VARCHAR metodo
-        NUMERIC monto
-        TIMESTAMP fecha
-        VARCHAR referencia_pasarela
-        VARCHAR estado
-        NUMERIC reembolsado
-        VARCHAR idempotency_key
+        BIGINT id_pago PK "NOT NULL"
+        BIGINT id_compra FK "NOT NULL"
+        VARCHAR(12) metodo  "NOT NULL"
+        NUMERIC(12,2) monto  "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE fecha  "NOT NULL"
+        VARCHAR(50) referencia_pasarela  "NOT NULL"
+        VARCHAR(16) estado  "NOT NULL"
+        NUMERIC(12,2) reembolsado  "NOT NULL"
+        VARCHAR(64) idempotency_key  "NULL"
     }
     RESERVA_SILLA {
-        BIGINT id_reserva PK
-        INT id_viaje FK
-        INT id_silla FK
-        BIGINT id_compra FK
-        TIMESTAMP fecha_inicio
-        TIMESTAMP fecha_expiracion
-        VARCHAR estado
+        BIGINT id_reserva PK "NOT NULL"
+        INTEGER id_viaje FK "NOT NULL"
+        INTEGER id_silla FK "NOT NULL"
+        BIGINT id_compra FK "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE fecha_inicio  "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE fecha_expiracion  "NOT NULL"
+        VARCHAR(20) estado  "NOT NULL"
     }
     TIQUETE {
-        BIGINT id_tiquete PK
-        BIGINT id_compra FK
-        INT id_viaje FK
-        INT id_silla FK
-        VARCHAR nombre_pasajero
-        VARCHAR documento_pasajero
-        NUMERIC valor
-        VARCHAR estado
-        CHAR codigo UK
+        BIGINT id_tiquete PK "NOT NULL"
+        BIGINT id_compra FK "NOT NULL"
+        INTEGER id_viaje FK "NOT NULL"
+        INTEGER id_silla FK "NOT NULL"
+        VARCHAR(100) nombre_pasajero  "NOT NULL"
+        VARCHAR(15) documento_pasajero  "NOT NULL"
+        NUMERIC(10,2) valor  "NOT NULL"
+        VARCHAR(20) estado  "NOT NULL"
+        CHAR(10) codigo UK "NOT NULL"
+        VARCHAR(10) clase_pasaje  "NULL"
+        NUMERIC(10,2) recargo_aplicado  "NULL"
     }
     CANCELACION {
-        BIGINT id_cancelacion PK
-        BIGINT id_tiquete FK, UK
-        TIMESTAMP fecha_cancelacion
-        SMALLINT horas_anticipacion
-        SMALLINT porcentaje_reembolso
-        NUMERIC monto_reembolso
+        BIGINT id_cancelacion PK "NOT NULL"
+        BIGINT id_tiquete FK, UK "NOT NULL"
+        TIMESTAMP_WITHOUT_TIME_ZONE fecha_cancelacion  "NOT NULL"
+        INTEGER horas_anticipacion  "NOT NULL"
+        SMALLINT porcentaje_reembolso  "NOT NULL"
+        NUMERIC(10,2) monto_reembolso  "NOT NULL"
     }
 ```
 
-## Revisión de consistencia
+## Restricciones e indices
 
-El scaffold actual separa el backend en routers, services, repositories y models, y ya tiene los dominios `acceso`, `programacion` y `venta`. **Todavía no existen modelos SQLAlchemy**: las carpetas contienen marcadores `.gitkeep`. Por tanto, la estructura arquitectónica sí permite implementar este ERD, pero aún no se puede afirmar que el esquema esté implementado o validado contra la base de datos.
+Las siguientes restricciones complementan el diagrama.
 
-### Distribución sugerida de entidades
+### bus
 
-| Dominio | Modelos |
-| --- | --- |
-| `acceso` | `Usuario` |
-| `programacion` | `Ruta`, `Conductor`, `Bus`, `Viaje`, `Silla` |
-| `venta` | `Compra`, `Pago`, `ReservaSilla`, `Tiquete`, `Cancelacion` |
+- CHECK: `capacidad BETWEEN 1 AND 255`
+- CHECK: `estado IN ('DISPONIBLE','EN_SERVICIO','EN_MANTENIMIENTO')`
+- UNIQUE: `placa`
 
-### Ajustes recomendados antes de crear migraciones
+### conductor
 
-1. **Reserva y tiquete:** en el diagrama ambos guardan `id_viaje` y `id_silla`, y la reserva también guarda `id_compra`. Puede mantenerse, pero deben imponerse restricciones para que la reserva y el tiquete correspondan al mismo viaje y silla. Una opción más simple es que `Tiquete` tenga una FK única a `ReservaSilla` y obtener viaje/silla desde la reserva.
-2. **Bloqueo de silla:** agregar una restricción única sobre (`id_viaje`, `id_silla`) para reservas activas no expiradas y otra sobre (`id_viaje`, `id_silla`) en tiquetes vigentes. La reserva temporal debe expirar en 10 minutos; no basta con guardar `fecha_expiracion`, se requiere lógica transaccional al reservar y confirmar pago.
-3. **Sillas:** agregar UNIQUE (`id_bus`, `numero_silla`) y CHECK (`numero_silla` > 0). La capacidad del bus debe ser positiva y la cantidad de sillas debe coincidir con ella.
-4. **Programación:** impedir solapamientos de viajes para el mismo bus o conductor. Validar que la ruta esté activa y que salida/llegada tengan coherencia temporal. Estas reglas requieren validación transaccional; una FK por sí sola no las garantiza.
-5. **Tipos numéricos:** definir precisión y escala para precios, recargos, totales, pagos y reembolsos (por ejemplo `NUMERIC(12,2)`). Para distancia, usar `NUMERIC(8,2)` en vez de `SMALLINT` si se requiere fracción de kilómetro.
-6. **Relaciones y cardinalidades:** `Compra` puede contener hasta 5 tiquetes, así que debe existir una regla de máximo 5 en el servicio/transacción. `Pago` puede tener varios intentos por compra; mantener historial y distinguir pagos aprobados de fallidos.
-7. **Cancelación:** `id_tiquete` debe ser UNIQUE para permitir máximo una cancelación por tiquete. El porcentaje y monto de reembolso se calculan y guardan como valores históricos al cancelar.
-8. **Documentos:** confirmar si `documento` del conductor y `num_documento` del usuario deben ser únicos globalmente; el documento del pasajero en tiquete no necesariamente es usuario registrado.
+- CHECK: `estado IN ('ACTIVO','INACTIVO')`
+- UNIQUE: `documento`
 
-## Correspondencia con la arquitectura
+### ruta
 
-- `backend/app/models/acceso/`: modelo de usuario.
-- `backend/app/models/programacion/`: modelos de rutas, flota, viajes y sillas.
-- `backend/app/models/venta/`: compras, pagos, reservas, tiquetes y cancelaciones.
-- Los modelos deben compartir un `Base` SQLAlchemy y registrarse en metadata para que Alembic pueda autogenerar migraciones.
-- Mantener dependencias: `venta` puede utilizar servicios de `acceso` y `programacion`; estos dominios no deben depender de `venta`.
+- CHECK: `destino <> origen`
+- CHECK: `distancia_km > 0`
+- CHECK: `duracion_estimada_min > 0`
+- CHECK: `estado IN ('ACTIVA','INACTIVA')`
+- CHECK: `precio_base >= 0`
+- INDEX `ix_ruta_busqueda`: `ruta.origen, ruta.destino`
+
+### uso_asistente
+
+- CHECK: `tipo IN ('PUBLICO','REGISTRADO')`
+- INDEX `ix_asistente`: `uso_asistente.clave, uso_asistente.fecha_hora`
+- INDEX `ix_uso_asistente_tipo_fecha`: `uso_asistente.tipo, uso_asistente.fecha_hora`
+- INDEX `ix_uso_asistente_tokens_fecha`: `uso_asistente.fecha_hora, uso_asistente.tipo`
+
+### usuario
+
+- CHECK: `puntos_acumulados >= 0`
+- CHECK: `rol IN ('CLIENTE','ADMINISTRADOR')`
+- CHECK: `tipo_documento IN ('CC','TI','CE','PA')`
+- UNIQUE INDEX `uq_usuario_correo_normalizado`: `lower(TRIM(BOTH FROM correo))`
+- UNIQUE: `clerk_user_id`
+- UNIQUE: `correo`
+- UNIQUE: `num_documento`
+
+### compra
+
+- CHECK: `estado IN ('PENDIENTE','PAGADA','EXPIRADA','RECHAZADA')`
+- CHECK: `total >= 0`
+- INDEX `ix_compra_usuario`: `compra.id_usuario`
+
+### conversacion_asistente
+
+- INDEX `ix_conversacion_usuario`: `conversacion_asistente.id_usuario, conversacion_asistente.actualizado_en`
+
+### silla
+
+- CHECK: `categoria IN ('ESTANDAR','PREFERENCIAL')`
+- CHECK: `numero_silla > 0`
+- CHECK: `recargo >= 0`
+- UNIQUE: `id_bus, numero_silla`
+
+### viaje
+
+- CHECK: `estado IN ('PROGRAMADO','EN_CURSO','FINALIZADO','CANCELADO')`
+- CHECK: `fecha_llegada_estimada > fecha_salida + hora_salida`
+- CHECK: `precio >= 0`
+- INDEX `ix_viaje_fecha`: `viaje.fecha_salida, viaje.id_ruta`
+- INDEX `ix_viaje_ruta`: `viaje.id_ruta`
+
+### mensaje_asistente
+
+- CHECK: `rol IN ('USUARIO','ASISTENTE')`
+- INDEX `ix_mensaje_conversacion`: `mensaje_asistente.id_conversacion, mensaje_asistente.id_mensaje`
+
+### pago
+
+- CHECK: `estado IN ('PENDIENTE','APROBADO','RECHAZADO')`
+- CHECK: `metodo IN ('TARJETA','PSE')`
+- CHECK: `monto > 0`
+- CHECK: `reembolsado >= 0 AND reembolsado <= monto`
+- INDEX `ix_pago_compra`: `pago.id_compra`
+- UNIQUE INDEX `uq_pago_aprobado`: `pago.id_compra` WHERE `estado = 'APROBADO'`
+- UNIQUE INDEX `uq_pago_idempotencia`: `pago.idempotency_key` WHERE `idempotency_key IS NOT NULL`
+
+### reserva_silla
+
+- CHECK: `estado IN ('ACTIVA','CONFIRMADA','LIBERADA')`
+- CHECK: `fecha_expiracion > fecha_inicio`
+- INDEX `ix_reserva_compra`: `reserva_silla.id_compra`
+- INDEX `ix_reserva_silla`: `reserva_silla.id_silla`
+- INDEX `ix_reserva_vence`: `reserva_silla.fecha_expiracion` WHERE `estado = 'ACTIVA'`
+- UNIQUE INDEX `uq_reserva_activa`: `reserva_silla.id_viaje, reserva_silla.id_silla` WHERE `estado = 'ACTIVA'`
+
+### tiquete
+
+- CHECK: `estado IN ('PENDIENTE','ACTIVO','CANCELADO','ANULADO')`
+- CHECK: `valor >= 0`
+- INDEX `ix_tiquete_compra`: `tiquete.id_compra`
+- INDEX `ix_tiquete_silla`: `tiquete.id_silla`
+- UNIQUE INDEX `uq_tiquete_activo`: `tiquete.id_viaje, tiquete.id_silla` WHERE `estado = 'ACTIVO'`
+- UNIQUE: `codigo`
+
+### cancelacion
+
+- CHECK: `porcentaje_reembolso IN (0,50,90)`
+- UNIQUE: `id_tiquete`
+
+## Consideraciones
+
+- Las reglas transaccionales se implementan en los servicios.
+- Los indices parciales se detallan fuera del diagrama.
+- uso_asistente no declara una FK hacia usuario.
+- Los mensajes se eliminan en cascada con su conversacion.
+- Las migraciones de Alembic complementan los modelos ORM.
+- La consistencia con PostgreSQL debe comprobarse por separado.
+
+Consultar [modelo de datos](modelo-datos.md).
