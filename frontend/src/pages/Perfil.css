@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding-top: 108px;
+  padding-top: 32px;
 }
 
 .pf .mc__panel {
@@ -120,9 +120,7 @@
   color: var(--mc-muted);
 }
 
-/* ---------- Fondo de cielo y encabezado en vidrio (igual que Mis viajes) ----------
-   Mientras esta pantalla está abierta (:has(.pf)), el logo y la barra de navegación
-   flotan sobre la foto, como en components/PurchaseFlow.css. */
+/* Fondo de cielo del perfil; el encabezado usa el estilo global compartido. */
 
 .pf::before {
   content: "";
@@ -134,74 +132,9 @@
   mask-image: linear-gradient(180deg, #000 0, #000 45%, transparent 100%);
 }
 
-#root:has(.pf) {
-  position: relative;
-}
-#root:has(.pf) .site-header {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
-  background: transparent;
-  border-bottom: 0;
-}
-#root:has(.pf) .site-header .wrap.nav {
-  width: min(1176px, calc(100% - 64px));
-  min-height: 0;
-  margin-top: 16px;
-  gap: 16px;
-}
-#root:has(.pf) .site-header .nav > a:first-child,
-#root:has(.pf) .site-header .nav nav,
-#root:has(.pf) .site-header .nav .menu {
-  background: rgba(255, 255, 255, 0.34);
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
-  backdrop-filter: blur(16px) saturate(1.35);
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 18px 40px -26px rgba(15, 46, 76, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-#root:has(.pf) .site-header .nav > a:first-child {
-  display: flex;
-  align-items: center;
-  padding: 6px 20px;
-  border-radius: 26px;
-}
-#root:has(.pf) .site-header .logo {
-  width: 150px;
-  content: url("../assets/images/viajaya-logo-400.webp");
-  mix-blend-mode: normal;
-}
-#root:has(.pf) .site-header .nav nav {
-  padding: 8px 12px 8px 26px;
-  border-radius: 28px;
-  gap: 24px;
-  color: #0f2e4c;
-}
-#root:has(.pf) .site-header .nav nav a:not(.button) {
-  color: #0f2e4c;
-}
-#root:has(.pf) .site-header .nav .menu {
-  border-radius: 18px;
-  color: #0f2e4c;
-}
-
+/* El encabezado conserva el estilo global de ViajaYa también en el perfil. */
 @media (max-width: 720px) {
   .pf .mc__inner {
-    padding-top: 88px;
-  }
-  #root:has(.pf) .site-header .wrap.nav {
-    width: calc(100% - 28px);
-    margin-top: 12px;
-  }
-  #root:has(.pf) .site-header .logo {
-    width: 110px;
-  }
-  #root:has(.pf) .site-header .nav nav.open {
-    top: 64px;
-    right: 0;
-    padding: 14px 18px;
-    background: rgba(255, 255, 255, 0.82);
-    border-radius: 22px;
+    padding-top: 24px;
   }
 }
