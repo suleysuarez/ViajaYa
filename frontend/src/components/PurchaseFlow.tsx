@@ -606,10 +606,6 @@ function PaymentDialog({
 }) {
   const [method, setMethod] = useState<PaymentMethod>('PSE')
 
-  useEffect(() => {
-    if (purchase) setMethod('PSE')
-  }, [purchase?.id])
-
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!e.currentTarget.reportValidity()) return
@@ -1268,6 +1264,7 @@ export function PurchaseFlow({
       />
 
       <PaymentDialog
+        key={paymentPurchase?.id ?? 'no-purchase'}
         dialogRef={paymentDialog}
         purchase={paymentPurchase}
         busy={busy}
