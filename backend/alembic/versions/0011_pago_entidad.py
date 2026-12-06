@@ -3,8 +3,9 @@
 No almacena números de cuenta, credenciales ni datos de autenticación bancaria.
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "0011_pago_entidad"
 down_revision = "0010_metodo_nequi"
