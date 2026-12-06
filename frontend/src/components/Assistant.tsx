@@ -10,7 +10,7 @@ import {
   type EventoAsistente,
   type Token,
 } from '../services/api'
-import { quotaText } from '../utils/assistant'
+import { quotaExhaustedText, quotaText } from '../utils/assistant'
 
 type Item = {
   id: string
@@ -55,7 +55,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   const disponible = !registered || Boolean(token)
   const agotado = Boolean(cupo && (cupo.dia.restantes <= 0 || cupo.hora.restantes <= 0))
   const conversacionActiva = conversaciones.find((item) => item.id_conversacion === conversacionId)
-  const titulo = conversacionActiva?.titulo || (mensajes[0]?.contenido.slice(0, 52) || 'Nueva conversación')
+  const titulo = conversacionActiva?.titulo || (mensajes[0]?.contenido.slice(0, 52) || 'Tu asistente de viajes')
 
   const recargar = useCallback(async () => {
     try {
@@ -77,6 +77,13 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       // El chat puede seguir funcionando aunque el contador no esté disponible.
     }
   }, [token, puedeHistorial])
+
+  useEffect(() => {
+    if (!puedeHistorial) {
+      setConversaciones([])
+      setConversacionId(null)
+    }
+  }, [puedeHistorial])
 
   useEffect(() => {
     if (open) void recargar()
@@ -221,7 +228,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
 
   const quota = cupo && (
     <div className="vy-assistant-quota" role="status">
-      <span>{cupo.hora.limite - cupo.hora.restantes} de {cupo.hora.limite} esta hora · {cupo.dia.limite - cupo.dia.restantes} de {cupo.dia.limite} hoy</span>
+      <span>{agotado ? quotaExhaustedText(cupo) : quotaText(cupo)}</span>
       <div className="vy-assistant-progress" aria-label={quotaText(cupo)}>
         <span style={{ width: (cupo.hora.limite ? ((cupo.hora.limite - cupo.hora.restantes) / cupo.hora.limite) * 100 : 0) + '%' }} />
       </div>
@@ -297,7 +304,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
             </div>
           </header>
           {quota}
-          {!puedeHistorial && <a className="vy-assistant-visitor-cta" href="#registro">Regístrate para tener más consultas</a>}
+          {!registered && <a className="vy-assistant-visitor-cta" href="#registro">Crea tu cuenta para tener más consultas y guardar tu historial.</a>}
           {puedeHistorial && (
             <div className="vy-assistant-conversation-strip">
               <span>{titulo}</span>
@@ -324,7 +331,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
               </div>
             )}
           </div>
-          <div className="vy-assistant-compact-composer">{composer}<p>Solo consultas sobre viajes · Historial guardado 30 días</p></div>
+          <div className="vy-assistant-compact-composer">{composer}<p>{registered ? 'Consultas sobre viajes · Tu historial se conserva 30 días' : 'Consultas sobre viajes · Sin historial en modo visitante'}</p></div>
         </section>
       )}
       {expanded && (
@@ -332,9 +339,10 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           if (event.key === 'Escape') setExpanded(false)
         }}>
           <aside className="vy-assistant-sidebar">
-            <button type="button" className="vy-assistant-new" onClick={nueva}><Plus size={17} /> Nueva conversación</button>
-            <h2>Historial reciente</h2>
             {puedeHistorial ? (
+              <>
+                <button type="button" className="vy-assistant-new" onClick={nueva}><Plus size={17} /> Nueva conversación</button>
+                <h2>Historial reciente</h2>
               <div className="vy-assistant-history">
                 {conversaciones.map((item) => (
                   <div key={item.id_conversacion} className={'vy-assistant-history-item' + (item.id_conversacion === conversacionId ? ' is-active' : '')}>
@@ -347,12 +355,22 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                 ))}
                 {conversaciones.length === 0 && <p className="vy-assistant-history-empty">Tus conversaciones recientes aparecerán aquí.</p>}
               </div>
+                <div className="vy-assistant-sidebar-footer">Las conversaciones se conservan 30 días.</div>
+              </>
+            ) : registered ? (
+              <div className="vy-assistant-visitor-panel">
+                <span className="vy-assistant-brand"><BusFront size={19} /></span>
+                <h2>Verificando tu sesión</h2>
+                <p>Estamos preparando tu asistente. Si el mensaje continúa, vuelve a cargar la página.</p>
+              </div>
             ) : (
-              <p className="vy-assistant-visitor-note">Modo visitante: no tienes historial. Regístrate para conservar tus conversaciones y obtener más consultas.</p>
+              <div className="vy-assistant-visitor-panel">
+                <span className="vy-assistant-brand"><BusFront size={19} /></span>
+                <h2>Tu historial te espera</h2>
+                <p>Inicia sesión o regístrate para guardar tus conversaciones y consultarlas cuando quieras.</p>
+                <a href="#registro">Crear cuenta</a>
+              </div>
             )}
-            <div className="vy-assistant-sidebar-footer">
-              {puedeHistorial ? 'Las conversaciones se conservan 30 días.' : <a href="#registro">Regístrate para tener más consultas</a>}
-            </div>
           </aside>
           <div className="vy-assistant-workspace">
             <header className="vy-assistant-full-header">
