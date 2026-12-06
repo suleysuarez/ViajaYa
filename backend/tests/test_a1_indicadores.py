@@ -218,6 +218,7 @@ def _mimar_todo(
             side_effect=lambda *args, **kwargs: {
                 "ventas_brutas": repo.ventas_brutas_periodo(*args, **kwargs),
                 "tiquetes_vendidos": repo.tiquetes_vendidos_periodo(*args, **kwargs),
+                "vendidos_cancelados": 1,
                 "viajes_con_ventas": repo.viajes_con_ventas_periodo(*args, **kwargs),
             }
         ),
@@ -658,6 +659,13 @@ def test_cancelaciones_sobre_tiquetes_vendidos(monkeypatch):
     _mimar_todo(monkeypatch)
 
     repo.tiquetes_vendidos_periodo.return_value = 6
+    repo.resumen_ventas_consolidado.side_effect = None
+    repo.resumen_ventas_consolidado.return_value = {
+        "ventas_brutas": Decimal("100000"),
+        "tiquetes_vendidos": 6,
+        "viajes_con_ventas": 2,
+        "vendidos_cancelados": 4,
+    }
     repo.cancelaciones_periodo.return_value = {
         "cancelaciones": 4,
         "reembolsos": Decimal("112600"),
@@ -965,3 +973,35 @@ def test_indicadores_estadisticas_descriptivas(monkeypatch):
     assert datos["consultas_usuario"] is None
 
     assert sum(h.cantidad for h in datos["valor_tiquete"].histograma) == 3
+
+
+@pytest.mark.parametrize(
+    "vendidos,cancelados,esperado",
+    [
+        (1, 0, "0.00"),
+        (1, 1, "100.00"),
+        (3, 2, "66.67"),
+        (0, 0, "0.00"),
+    ],
+)
+def test_tasa_cancelacion_cohorte(monkeypatch, vendidos, cancelados, esperado):
+    _mimar_todo(monkeypatch)
+
+    repo.resumen_ventas_consolidado.side_effect = None
+    repo.resumen_ventas_consolidado.return_value = {
+        "ventas_brutas": Decimal("100000"),
+        "tiquetes_vendidos": vendidos,
+        "viajes_con_ventas": 2,
+        "vendidos_cancelados": cancelados,
+    }
+
+    repo.cancelaciones_periodo.return_value = {
+        "cancelaciones": 5,
+        "reembolsos": Decimal("10000"),
+    }
+
+    result = service.indicadores_avanzados(Mock(), DESDE, HASTA)
+
+    assert result.cancelaciones == 5
+    assert result.porcentaje_cancelaciones == Decimal(esperado)
+    assert result.ingresos_netos == Decimal("90000")
