@@ -271,13 +271,6 @@ export function AuthPage({
         <div className="auth-premium-grid">
           <section className="auth-brand">
             <p className="auth-premium-eyebrow">Transporte intermunicipal</p>
-            <img
-              className="auth-brand-logo"
-              src={logo}
-              alt="ViajaYa"
-              width={600}
-              height={201}
-            />
             <h1 className="auth-brand-title">
               Comienza una nueva
               <strong>aventura.</strong>
