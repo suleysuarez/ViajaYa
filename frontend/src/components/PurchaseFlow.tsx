@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   ChevronsUp,
   CreditCard,
+  Download,
   Landmark,
   Info,
   MapPin,
@@ -33,7 +34,7 @@ import {
 
 import { useCities } from '../hooks/useCities'
 import { TripSearchForm } from './TripSearchForm'
-import { apiRequest, travelApi, type Token } from '../services/api'
+import { apiRequest, downloadPurchaseReceipt, travelApi, type Token } from '../services/api'
 import type { Seat, Trip } from '../types/travel'
 import { clock, dateLabel, day, duration, money } from '../utils/format'
 import { apiErrorMessage } from '../utils/errors'
@@ -594,6 +595,8 @@ function PaymentDialog({
   error,
   success,
   onSubmit,
+  onDownload,
+  downloading,
   onClose,
 }: {
   dialogRef: RefObject<HTMLDialogElement>
@@ -601,7 +604,9 @@ function PaymentDialog({
   busy: boolean
   error: string
   success: boolean
+  downloading: boolean
   onSubmit: (e: FormEvent<HTMLFormElement>, method: PaymentMethod) => void
+  onDownload: () => void
   onClose: () => void
 }) {
   const [method, setMethod] = useState<PaymentMethod>('PSE')
@@ -628,7 +633,17 @@ function PaymentDialog({
           <h3 id="ev-payment-title">¡Pago confirmado!</h3>
           <p>Tu compra quedó confirmada y tus tiquetes ya están activos.</p>
           {purchase && <strong>{money(purchase.total)} COP</strong>}
-          <button type="button" className="ev-btn-red" onClick={onClose}>
+          {error && <p className="ev-msg ev-msg--bad" role="alert">{error}</p>}
+          <button
+            type="button"
+            className="ev-btn-red ev-payment-download"
+            disabled={downloading || !purchase}
+            onClick={onDownload}
+          >
+            <Download size={18} aria-hidden="true" />
+            {downloading ? 'Preparando tiquete…' : 'Descargar tiquete (PDF)'}
+          </button>
+          <button type="button" className="ev-btn-ghost" onClick={onClose}>
             Finalizar
           </button>
         </section>
@@ -804,6 +819,7 @@ export function PurchaseFlow({
   const [paymentPurchase, setPaymentPurchase] = useState<ReservedPurchase | null>(null)
   const [paymentError, setPaymentError] = useState('')
   const [paymentSuccess, setPaymentSuccess] = useState(false)
+  const [downloadingTicket, setDownloadingTicket] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
 
@@ -1169,6 +1185,19 @@ export function PurchaseFlow({
     }
   }
 
+  async function handleDownloadTicket() {
+    if (!paymentPurchase || downloadingTicket) return
+    setDownloadingTicket(true)
+    setPaymentError('')
+    try {
+      await downloadPurchaseReceipt(paymentPurchase.id, token)
+    } catch (ex) {
+      setPaymentError(apiErrorMessage(ex, (ex as Error).message || 'No se pudo descargar el tiquete.'))
+    } finally {
+      setDownloadingTicket(false)
+    }
+  }
+
   /* ----- Pantalla ----- */
   return (
     <div className="ev">
@@ -1273,7 +1302,9 @@ export function PurchaseFlow({
         busy={busy}
         error={paymentError}
         success={paymentSuccess}
+        downloading={downloadingTicket}
         onSubmit={handlePayment}
+        onDownload={handleDownloadTicket}
         onClose={closePaymentDialog}
       />
     </div>
