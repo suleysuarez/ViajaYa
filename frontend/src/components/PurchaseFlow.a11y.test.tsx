@@ -12,11 +12,13 @@ const mocks = vi.hoisted(() => ({
   seats: vi.fn(),
   cities: vi.fn(),
   apiRequest: vi.fn(),
+  downloadPurchaseReceipt: vi.fn(),
 }))
 
 vi.mock('../services/api', () => ({
   travelApi: { search: mocks.search, seats: mocks.seats, cities: mocks.cities },
   apiRequest: mocks.apiRequest,
+  downloadPurchaseReceipt: mocks.downloadPurchaseReceipt,
 }))
 
 const token = async () => 'jwt'
