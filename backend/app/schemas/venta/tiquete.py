@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 
 class TiqueteOut(BaseModel):
+    """Informacion del tiquete, pasajero, tarifa y estado."""
     id_tiquete: int
     id_compra: int
     id_viaje: int

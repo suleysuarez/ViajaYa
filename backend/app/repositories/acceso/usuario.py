@@ -10,6 +10,7 @@ CAMPOS = (
 
 
 def obtener_por_clerk(db: Connection, clerk_user_id: str) -> dict | None:
+    """Busca un usuario por su identidad de Clerk o devuelve None."""
     fila = (
         db.execute(
             text(f"SELECT {CAMPOS} FROM usuario WHERE clerk_user_id=:sub"),
@@ -43,6 +44,9 @@ def crear_desde_clerk(
     nombre: str,
     apellido: str,
 ) -> None:
+    """Inserta un usuario con correo normalizado y fecha local. Ignora conflictos por
+    un identificador Clerk ya registrado.
+    """
     db.execute(
         text("""
             INSERT INTO usuario(
@@ -72,6 +76,7 @@ def crear_desde_clerk(
 
 
 def actualizar_perfil(db: Connection, id_usuario: int, cambios: dict) -> dict:
+    """Actualiza los campos recibidos y devuelve el registro resultante."""
     columnas = ", ".join(f"{columna}=:{columna}" for columna in cambios)
     return dict(
         db.execute(

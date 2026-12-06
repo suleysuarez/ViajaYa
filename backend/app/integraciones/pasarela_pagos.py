@@ -44,7 +44,9 @@ class PasarelaPagos(Protocol):
         monto: Decimal,
         metodo: str,
         idempotency_key: str,
-    ) -> Cobro: ...
+    ) -> Cobro:
+        """Define el contrato de cobro asociado a una compra."""
+        ...
 
     def reembolsar(
         self,
@@ -52,9 +54,13 @@ class PasarelaPagos(Protocol):
         referencia: str,
         monto: Decimal,
         idempotency_key: str,
-    ) -> Reembolso: ...
+    ) -> Reembolso:
+        """Define el contrato de reembolso de un cobro previo."""
+        ...
 
-    def consultar(self, referencia: str) -> str: ...
+    def consultar(self, referencia: str) -> str:
+        """Define la consulta del estado de una referencia de pago."""
+        ...
 
 
 def _referencia(prefijo: str, idempotency_key: str) -> str:
@@ -78,6 +84,10 @@ class PasarelaSimulada:
         metodo: str,
         idempotency_key: str,
     ) -> Cobro:
+        """Simula un cobro con una referencia derivada de la clave de idempotencia.
+
+        Rechaza montos no positivos o terminados en 99 centavos.
+        """
         referencia = _referencia("PAGO", idempotency_key)
         if monto <= 0 or _centavos(monto) == CENTAVOS_RECHAZO:
             return Cobro("RECHAZADO", referencia)
@@ -90,6 +100,10 @@ class PasarelaSimulada:
         monto: Decimal,
         idempotency_key: str,
     ) -> Reembolso:
+        """Simula un reembolso con una referencia estable.
+
+        Rechaza montos negativos o solicitudes sin referencia original.
+        """
         nueva_referencia = _referencia("REEMBOLSO", idempotency_key)
         if monto < 0 or not referencia:
             return Reembolso("RECHAZADO", nueva_referencia)

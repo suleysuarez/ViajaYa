@@ -119,6 +119,8 @@ export function validateAdminForm(data: FormValues): FieldErrors {
 
     if (!Number.isFinite(departure) || !Number.isFinite(arrival)) {
       errors.fecha_llegada_estimada = 'Verifica las fechas y horas.'
+    } else if (departure <= Date.now()) {
+      errors.fecha_salida = 'La salida debe estar programada para una fecha y hora futuras.'
     } else if (arrival <= departure) {
       errors.fecha_llegada_estimada =
         'La llegada debe ser posterior a la salida.'

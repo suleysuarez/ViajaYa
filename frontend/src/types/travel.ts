@@ -12,6 +12,8 @@ export type Trip = {
   dispatch?: 'En curso' | 'Finalizado'
   available?: number
   capacity: number
+  busImageUrl?: string
+  busImagePublicId?: string
   cancelled?: boolean
 }
 export type Seat = {

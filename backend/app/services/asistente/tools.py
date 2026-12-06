@@ -1,4 +1,4 @@
-"""Declaraciones de las únicas herramientas que Gemini puede invocar."""
+"""Declaraciones de herramientas compartidas por los proveedores del asistente."""
 
 from google.genai import types
 

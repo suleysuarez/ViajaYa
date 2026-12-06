@@ -96,6 +96,9 @@ def consultar(
     bus: int | None,
     limite: int,
 ) -> list[dict]:
+    """Ejecuta la consulta del reporte seleccionado con filtros y limite de
+    registros.
+    """
     sql = CONSULTAS[tipo] + " LIMIT :limite"
     params = {"desde": desde, "hasta": hasta, "limite": limite}
     if tipo != "clientes":

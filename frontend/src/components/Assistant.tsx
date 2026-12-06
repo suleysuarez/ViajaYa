@@ -29,11 +29,9 @@ const SUGERENCIAS = [
 ]
 
 export function Assistant({
-  demo,
   registered,
   token,
 }: {
-  demo: boolean
   token?: Token
   registered: boolean
 }) {
@@ -51,15 +49,14 @@ export function Assistant({
   const toggle = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const abort = useRef<AbortController | null>(null)
-  const puedeHistorial = registered && !demo && Boolean(token)
-  const disponible = !demo && (!registered || Boolean(token))
+  const puedeHistorial = registered && Boolean(token)
+  const disponible = !registered || Boolean(token)
   const agotado = cupo ? (cupo.dia.restantes === 0 || cupo.hora.restantes === 0) : false
 const sinCupo = Boolean(
     cupo && (cupo.dia.restantes === 0 || cupo.hora.restantes === 0),
   )
 
   const recargar = useCallback(async () => {
-    if (demo) return
     setEstado('conectando')
     try {
       const [historial, cupoActual] = await Promise.all([
@@ -74,16 +71,16 @@ const sinCupo = Boolean(
     } catch {
       setEstado('error')
     }
-  }, [token, demo, puedeHistorial])
+  }, [token, puedeHistorial])
 
   const cargarCupo = useCallback(async () => {
-    if (!token || !registered || demo) return
+    if (!token || !registered) return
     try {
       setCupo(await asistenteApi.cupo(token))
     } catch {
       /* si falla, el chat sigue funcionando sin mostrar el cupo */
     }
-  }, [token, registered, demo])
+  }, [token, registered])
 
   useEffect(() => {
     if (open) void recargar()
@@ -189,7 +186,7 @@ const sinCupo = Boolean(
         void recargar()
       }
     },
-    [token, disponible, puedeHistorial, conversacionId, recargar],
+    [token, disponible, puedeHistorial, conversacionId, recargar, cargarCupo],
   )
 
   const seleccionar = async (id: number) => {
@@ -266,9 +263,7 @@ const sinCupo = Boolean(
           <div className="chat-estado" role="status">
             <span className={'punto ' + estado} />
             {!disponible
-              ? demo
-                ? 'Modo demo: inicia sesión real para consultar'
-                : 'Inicia sesión para consultar'
+              ? 'Inicia sesión para consultar'
               : estado === 'conectando' || estado === 'desconectado'
                 ? 'Conectando…'
                 : estado === 'error'
@@ -290,12 +285,7 @@ const sinCupo = Boolean(
             </p>
           )}
 
-          {demo && (
-            <p className="chat-aviso">
-              Modo demo: el asistente inteligente requiere una sesión real de ViajaYa.
-            </p>
-          )}
-          {!demo && !registered && (
+          {!registered && (
             <p className="chat-aviso">
               Modo visitante: no guardamos tu historial. Inicia sesión para conservarlo
               y obtener más consultas diarias.

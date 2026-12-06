@@ -13,6 +13,7 @@ router = APIRouter()
 
 @router.get("/me", response_model=UsuarioOut)
 def perfil(user: dict = Depends(usuario)) -> dict:
+    """Devuelve el perfil local del usuario autenticado."""
     return user
 
 
@@ -20,4 +21,5 @@ def perfil(user: dict = Depends(usuario)) -> dict:
 def actualizar(
     datos: Perfil, user: dict = Depends(usuario), db: Connection = Depends(conexion)
 ) -> dict:
+    """Actualiza los campos proporcionados del perfil del usuario autenticado."""
     return usuario_service.actualizar_perfil(db, user, datos)

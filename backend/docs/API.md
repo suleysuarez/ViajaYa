@@ -8,8 +8,8 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Público | GET /programacion/rutas, /programacion/viajes | Filtrar por origen y destino. Los viajes también admiten fecha, page y size |
 | Público | GET /programacion/viajes/{id}, /programacion/viajes/{id}/sillas | Detalle, categoría, precio adicional y disponibilidad |
 | Público / Cliente | POST /asistente/chat | Conversación con Gemini por SSE; sesión opcional y cupo por solicitante |
-| Cliente | GET y POST /asistente/conversaciones | Listar o crear conversaciones propias |
-| Cliente | GET y DELETE /asistente/conversaciones/{id} | Recuperar los mensajes o eliminar una conversación propia |
+| Cliente | GET /asistente/conversaciones?limit=20&offset=0, POST /asistente/conversaciones | Listar conversaciones propias de forma paginada o crear una vacía |
+| Cliente | GET y DELETE /asistente/conversaciones/{id}, DELETE /asistente/conversaciones | Recuperar mensajes, eliminar una conversación o borrar todo el historial propio |
 | Cliente | GET y PATCH /acceso/me | Perfil, puntos, rol local, documento y teléfono |
 | Cliente | POST /venta/compras | Reservar entre una y cinco sillas del viaje |
 | Cliente | GET /venta/mis-compras, /venta/compras/{id} | Historial o estado, tiquetes, reservas y pagos |
@@ -57,7 +57,7 @@ event: error
 data: {"codigo": "ProveedorNoDisponible", "mensaje": "..."}
 ```
 
-Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas son de solo lectura: `get_my_trips`, `get_upcoming_trips`, `get_trip_details`, `get_ticket_details`, `search_routes`, `get_cancellation_policy` y `get_payment_methods`. No existen herramientas para comprar, pagar, reservar, cancelar ni reembolsar.
+Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas que recibe Gemini se limitan a datos públicos: `search_routes`, `get_cancellation_policy` y `get_payment_methods`. Las consultas personales de viajes y tiquetes se excluyen del esquema de herramientas enviado al proveedor. No se envían nombres, documentos, compras ni tiquetes al modelo. Las acciones de compra, pago, reserva, cancelación y reembolso no se ejecutan desde el chat.
 
 ### Límites de uso, presupuestos diarios y modo básico
 
@@ -84,3 +84,33 @@ Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Cler
 - El historial de los usuarios registrados se guarda automáticamente en `conversacion_asistente` y `mensaje_asistente`; `GET /asistente/conversaciones` y `GET /asistente/conversaciones/{id}` solo devuelven las conversaciones del usuario autenticado.
 - El cumplimiento de los límites es responsabilidad del backend: el cliente no puede enviar contadores ni `id_usuario`, y las peticiones concurrentes se serializan por clave con un bloqueo transaccional para no superar la cuota.
 - Los registros de `uso_asistente` se purgan automáticamente a las 03:00 (`America/Bogota`) cuando superan 24 horas de antigüedad.
+
+
+### Historial, privacidad y tokens
+
+- Antes de escribir, el frontend debe mostrar literalmente: **No compartas datos personales con el asistente**. El mismo aviso se incluye en el evento SSE `inicio` como `aviso_privacidad`.
+- `POST /asistente/consultas` y `POST /asistente/chat` aceptan `conversacion_id` opcional. En usuarios registrados, si se omite se crea una conversación al enviar la primera pregunta. Los visitantes no persisten mensajes ni conversaciones; pueden enviar `historial` efímero con un máximo de 3 mensajes enviados al modelo, incluida la pregunta actual.
+- `GET /asistente/conversaciones?limit=20&offset=0` lista solo conversaciones propias, ordenadas de más recientes a más antiguas. `limit` acepta 1–50 y `offset` debe ser >=0. `GET /asistente/conversaciones/{id}` devuelve los mensajes de la conversación propia. Un identificador ajeno o inexistente responde 404.
+- `DELETE /asistente/conversaciones/{id}` elimina una conversación propia. `DELETE /asistente/conversaciones` elimina todo el historial del usuario autenticado. Los visitantes no pueden usar las rutas de historial.
+- El límite visible de consultas permanece en 7 por día para visitantes y 20 para registrados. Los límites internos son 300/500 caracteres por mensaje, 400/600 tokens de salida, 3/6 mensajes de contexto y 2500/4000 tokens de entrada para visitantes/registrados.
+- El límite diario individual de tokens es 15000 para visitantes y 100000 para registrados. Al superarlo se responde HTTP 429 con `detail.codigo=LIMITE_TOKENS` y `detail.detalle.tipo_limite=TOKENS_DIA`.
+- Los presupuestos globales son 300000 tokens diarios para visitantes y 1200000 para todo el sistema. Al agotarse el presupuesto público, los visitantes pasan a reglas; al agotarse el total, todos pasan a reglas. Los tokens de entrada y salida se guardan por uso, no el contenido del prompt.
+- `GET /asistente/cupo` añade `tokens: {usados_dia, limite_dia}`. `GET /asistente/admin/uso` añade `tokens_consumidos` (VISITANTE, REGISTRADO, TOTAL) y `presupuesto_tokens_restante` (publico, total), siempre agregado y sin claves de usuario.
+- Gemini informa tokens de entrada/salida mediante metadatos del SDK. Si no están disponibles, se usa la estimación `caracteres / 4`. Las instrucciones de sistema nunca se recortan; primero se eliminan mensajes antiguos y luego se reducen resultados de herramientas.
+- La tarea programada elimina conversaciones sin actividad durante `ASISTENTE_RETENCION_DIAS` (30 por defecto), en hora `America/Bogota`, y la FK elimina los mensajes asociados.
+- La migración `0008_asistente_tokens.py` es incremental y agrega columnas de tokens a las tablas existentes. Esta entrega no ejecuta migraciones.
+
+## Catálogo actualizado de operaciones
+
+Consultar el [catálogo de endpoints](catalogo-endpoints.md),
+generado desde FastAPI y OpenAPI.
+
+La auditoría de B9 identificó 60 operaciones HTTP registradas,
+con 60 combinaciones únicas de método y ruta.
+
+Las cinco operaciones de imágenes presentan el prefijo
+programacion/programacion. Se documentan las URL registradas
+actualmente sin modificar el contrato utilizado por los consumidores.
+
+Los cambios de URLs deben coordinarse con el frontend y validarse
+mediante una tarea independiente.

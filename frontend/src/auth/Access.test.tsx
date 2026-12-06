@@ -31,7 +31,6 @@ beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
 
-  vi.stubEnv('VITE_DEMO_MODE', 'false')
   vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_simulated')
 
   mocks.getToken.mockResolvedValue('token-prueba')
@@ -124,11 +123,11 @@ describe('Autenticación ViajaYa', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesión/)
+      await screen.findByText(/No pudimos verificar tu sesión/)
     ).toBeInTheDocument()
 
     expect(
-      screen.getByRole('button', { name: 'Reintentar' })
+      screen.getByRole('button', { name: 'Reintentar conexión' })
     ).toBeInTheDocument()
   })
 
@@ -141,7 +140,7 @@ describe('Autenticación ViajaYa', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesión/)
+      await screen.findByRole('heading', { name: /Tu sesión necesita renovarse/ })
     ).toBeInTheDocument()
 
     expect(screen.queryByText('admin')).not.toBeInTheDocument()
@@ -160,7 +159,7 @@ describe('Validacion de roles B1', () => {
       await renderAccess()
 
       expect(
-        await screen.findByText(/No se pudo verificar la sesi.n/)
+        await screen.findByText(/No pudimos verificar tu sesi.n/)
       ).toBeInTheDocument()
 
       expect(screen.queryByText('admin')).not.toBeInTheDocument()
@@ -181,7 +180,7 @@ describe('M4 - Conflicto de correo', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: /Conflicto con tu correo/,
+        name: /No pudimos vincular tu cuenta/,
       })
     ).toBeInTheDocument()
 
@@ -203,13 +202,13 @@ describe('M4 - Conflicto de correo', () => {
     await renderAccess()
 
     const button = await screen.findByRole('button', {
-      name: /Cerrar sesi.n e ingresar con otra cuenta/,
+      name: /Volver al inicio de sesi.n/,
     })
 
     fireEvent.click(button)
 
     expect(mocks.signOut).toHaveBeenCalledWith({
-      redirectUrl: '/ingresar',
+      redirectUrl: '/#ingresar',
     })
   })
 
@@ -223,11 +222,82 @@ describe('M4 - Conflicto de correo', () => {
     await renderAccess()
 
     expect(
-      await screen.findByText(/No se pudo verificar la sesi.n/)
+      await screen.findByText(/No pudimos verificar tu sesi.n/)
     ).toBeInTheDocument()
 
     expect(screen.queryByText(
-      /Conflicto con tu correo/
+      /No pudimos vincular tu cuenta/
     )).not.toBeInTheDocument()
+  })
+})
+
+
+describe('Estados de error de autenticacion', () => {
+  it.each([
+    [401, /ha expirado/],
+    [403, /no tiene permisos/],
+    [429, /demasiados intentos/],
+  ] as const)(
+    'presenta el mensaje correspondiente a HTTP %s',
+    async (status, message) => {
+      const { ApiError } = await import('../services/api')
+
+      mocks.apiRequest.mockRejectedValue(
+        new ApiError('Error de autenticacion', status)
+      )
+
+      await renderAccess()
+
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      expect(screen.queryByText('admin')).not.toBeInTheDocument()
+      expect(screen.queryByText('cliente')).not.toBeInTheDocument()
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    }
+  )
+})
+
+
+describe('Session retry after rate limit', () => {
+  it('allows a successful retry after HTTP 429', async () => {
+    const { ApiError } = await import('../services/api')
+
+    mocks.apiRequest
+      .mockRejectedValueOnce(new ApiError('Rate limit', 429))
+      .mockResolvedValueOnce({
+        clerk_user_id: 'user-test',
+        rol: 'ADMINISTRADOR',
+      })
+
+    await renderAccess()
+
+    const retry = await screen.findByRole('button', {
+      name: /Reintentar conexi.n/,
+    })
+
+    expect(retry).toBeEnabled()
+    fireEvent.click(retry)
+
+    expect(await screen.findByText('admin')).toBeInTheDocument()
+    expect(mocks.apiRequest).toHaveBeenCalledTimes(2)
+  })
+})
+
+
+describe('Session recovery regression', () => {
+  it('returns home by signing out from the error screen', async () => {
+    mocks.apiRequest.mockRejectedValue(new Error('Unavailable'))
+    mocks.signOut.mockResolvedValue(undefined)
+
+    await renderAccess()
+
+    const link = await screen.findByRole('link', {
+      name: /cerrar sesion e ir al inicio/,
+    })
+
+    fireEvent.click(link)
+
+    expect(mocks.signOut).toHaveBeenCalledWith({
+      redirectUrl: '/#inicio',
+    })
   })
 })

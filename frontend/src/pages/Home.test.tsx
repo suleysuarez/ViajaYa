@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { Home } from './Home'
 import { day } from '../utils/format'
 import type { Trip } from '../types/travel'
 
-const mocks = vi.hoisted(() => ({ search: vi.fn(), cities: vi.fn() }))
+const mocks = vi.hoisted(() => ({ search: vi.fn(), cities: vi.fn(), routes: vi.fn() }))
 
 vi.mock('../services/api', () => ({
-  travelApi: { search: mocks.search, cities: mocks.cities },
+  travelApi: { search: mocks.search, cities: mocks.cities, routes: mocks.routes },
 }))
 
 const HOUR = 3600000
@@ -31,8 +31,6 @@ const trip = (over: Partial<Trip> = {}): Trip => ({
 })
 
 type Overrides = Partial<{
-  demo: boolean
-  trips: Trip[]
   choose: (t: Trip) => void
 }>
 
@@ -40,9 +38,6 @@ function setup(over: Overrides = {}) {
   const choose = over.choose ?? vi.fn()
   render(
     <Home
-      demo={over.demo ?? false}
-      trips={over.trips ?? []}
-      orders={[]}
       choose={choose}
     />,
   )
@@ -52,7 +47,11 @@ function setup(over: Overrides = {}) {
 function fill(origin: string, destination: string, date = day(departure)) {
   fireEvent.change(screen.getByLabelText(/Origen/), { target: { value: origin } })
   fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: destination } })
-  fireEvent.change(screen.getByLabelText(/Fecha de salida/), { target: { value: date } })
+  fireEvent.click(screen.getByRole('button', { name: /Fecha de salida:/ }))
+  const selected = new Date(`${date}T00:00:00`)
+  fireEvent.click(screen.getByRole('button', {
+    name: selected.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }),
+  }))
 }
 
 const submit = () => fireEvent.click(screen.getByRole('button', { name: /Buscar viajes/ }))
@@ -61,6 +60,8 @@ beforeEach(() => {
   mocks.search.mockReset()
   mocks.cities.mockReset()
   mocks.cities.mockResolvedValue([])
+  mocks.routes.mockReset()
+  mocks.routes.mockResolvedValue([])
   Element.prototype.scrollIntoView = vi.fn()
 })
 
@@ -70,50 +71,61 @@ describe('Home: presentación', () => {
   it('muestra el título, el buscador y los destinos destacados', () => {
     setup()
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tu próximo viaje')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Tu próximo viaje\s*empieza aquí\./)
+    expect(screen.getByText('Transporte intermunicipal')).toBeInTheDocument()
+    expect(screen.queryByText(/Encuentra rutas, compara horarios/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Busca tu viaje/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Destinos destacados' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Destinos de Norte de Santander' })).toBeInTheDocument()
+    expect(screen.queryByText('Explora Colombia')).not.toBeInTheDocument()
+    expect(screen.queryByText('Explorar destinos')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Rutas populares, nuevos lugares/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Viaja por Colombia de manera sencilla/)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/Origen/)).toBeRequired()
     expect(screen.getByLabelText(/Destino/)).toBeRequired()
   })
 
-  it('la imagen del bus tiene texto alternativo', () => {
+  it('muestra destinos regionales y llena el formulario', async () => {
+    mocks.routes.mockResolvedValue([
+      { origen: 'Pamplona', destino: 'C\u00facuta' },
+      { origen: 'C\u00facuta', destino: 'Pamplona' },
+      { origen: 'Bogot\u00e1', destino: 'Medell\u00edn' },
+    ])
+
     setup()
-    expect(screen.getByAltText('Bus intermunicipal ViajaYa')).toBeInTheDocument()
-  })
 
-  it('el botón de ver conexiones alterna entre destacados y todas', () => {
-    setup()
-    const toggle = screen.getByRole('button', { name: /Ver las 20 conexiones/ })
-    const before = screen.getAllByText(/^Desde /).length
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(toggle)
-
-    const open = screen.getByRole('button', { name: /Ver destacados/ })
-    expect(open).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getAllByText(/^Desde /).length).toBeGreaterThan(before)
-  })
-
-  it('elegir un destino destacado llena el formulario', () => {
-    setup()
-    const card = screen.getAllByText(/^Desde /)[0].closest('button') as HTMLButtonElement
-    const origin = card.querySelector('small')!.textContent!.replace('Desde ', '')
-    const destination = card.querySelector('strong')!.textContent!
+    const card = await screen.findByRole('button', { name: 'C\u00facuta' })
+    expect(screen.queryByRole('button', { name: 'Medell\u00edn' })).not.toBeInTheDocument()
 
     fireEvent.click(card)
 
-    expect(screen.getByLabelText(/Origen/)).toHaveValue(origin)
-    expect(screen.getByLabelText(/Destino/)).toHaveValue(destination)
+    expect(screen.getByLabelText(/Origen/)).toHaveValue('Pamplona')
+    expect(screen.getByLabelText(/Destino/)).toHaveValue('C\u00facuta')
   })
 })
 
 describe('Home: buscador', () => {
+  it('abre el calendario de cristal y permite seleccionar una fecha', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: /Fecha de salida:/ }))
+    expect(screen.getByRole('dialog', { name: 'Seleccionar fecha de viaje' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mañana' })).toBeInTheDocument()
+
+    const futureDate = new Date()
+    futureDate.setDate(futureDate.getDate() + 2)
+    const dateLabel = futureDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
+    fireEvent.click(screen.getByRole('button', { name: dateLabel }))
+
+    expect(screen.queryByRole('dialog', { name: 'Seleccionar fecha de viaje' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Fecha de salida:/ })).toHaveTextContent(
+      futureDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }),
+    )
+  })
+
   it('intercambia origen y destino', () => {
     setup()
     fill('Bogotá', 'Medellín')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Intercambiar origen y destino' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Intercambiar origen y destino' })[0])
 
     expect(screen.getByLabelText(/Origen/)).toHaveValue('Medellín')
     expect(screen.getByLabelText(/Destino/)).toHaveValue('Bogotá')
@@ -134,11 +146,11 @@ describe('Home: buscador', () => {
     setup()
     fill('Bogotá', 'Medellín')
     submit()
-    await screen.findByText('1 viaje encontrado')
+    await screen.findByText((_, element) => element?.textContent?.trim() === '1 viaje encontrado')
 
     fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'Cali' } })
 
-    expect(screen.queryByText('1 viaje encontrado')).not.toBeInTheDocument()
+    expect(screen.queryByText((_, element) => element?.textContent?.trim() === '1 viaje encontrado')).not.toBeInTheDocument()
   })
 })
 
@@ -167,7 +179,7 @@ describe('Home: búsqueda con la API', () => {
 
     submit()
 
-    expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
+    expect(await screen.findByText((_, element) => element?.textContent?.trim() === '1 viaje encontrado')).toBeInTheDocument()
   })
 
   it('muestra un mensaje cuando no hay viajes', async () => {
@@ -177,8 +189,42 @@ describe('Home: búsqueda con la API', () => {
 
     submit()
 
-    expect(await screen.findByText('Sin viajes disponibles')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sin viajes disponibles' })).toBeInTheDocument()
     expect(screen.getByText('0 viajes encontrados')).toBeInTheDocument()
+    expect(screen.getByText(/Prueba otra fecha o intercambia el origen y el destino/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Probar otra fecha/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('status')).getByRole('button', { name: /Intercambiar origen y destino/ })).toBeInTheDocument()
+  })
+
+  it('intercambia la ruta desde el estado vacío y vuelve a consultar', async () => {
+    mocks.search.mockResolvedValueOnce([]).mockResolvedValueOnce([trip({ origin: 'Medellín', destination: 'Bogotá' })])
+    setup()
+    fill('Bogotá', 'Medellín')
+    submit()
+
+    const emptyState = await screen.findByRole('status')
+    fireEvent.click(within(emptyState).getByRole('button', { name: /Intercambiar origen y destino/ }))
+
+    await waitFor(() => expect(mocks.search).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
+    expect(mocks.search).toHaveBeenLastCalledWith({
+      origin: 'Medellín',
+      destination: 'Bogotá',
+      date: day(departure),
+    })
+    expect(screen.getByLabelText(/Origen/)).toHaveValue('Medellín')
+    expect(screen.getByLabelText(/Destino/)).toHaveValue('Bogotá')
+  })
+
+  it('enfoca el selector de fecha desde el estado vacío', async () => {
+    mocks.search.mockResolvedValue([])
+    setup()
+    fill('Bogotá', 'Medellín')
+    submit()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Probar otra fecha/ }))
+
+    expect(screen.getByRole('dialog', { name: 'Seleccionar fecha de viaje' })).toBeInTheDocument()
   })
 
   it('muestra el error de la API', async () => {
@@ -231,43 +277,16 @@ describe('Home: búsqueda con la API', () => {
     expect(choose).toHaveBeenCalledWith(t)
   })
 
-  it('carga las ciudades sugeridas desde la API', async () => {
+  it('muestra sugerencias de ciudades filtradas al enfocar el origen', async () => {
     mocks.cities.mockResolvedValue(['Bogotá', 'Cali'])
-    const { container } = render(
-      <Home demo={false} trips={[]} orders={[]} choose={() => {}} />,
-    )
+    render(<Home choose={() => {}} />)
 
-    await waitFor(() =>
-      expect(container.querySelectorAll('#ciudades option')).toHaveLength(2),
-    )
-  })
-})
+    const origin = screen.getByLabelText(/Origen/)
+    fireEvent.focus(origin)
 
-describe('Home: modo demostración', () => {
-  it('filtra los viajes de ejemplo sin tocar la API y sin importar tildes', async () => {
-    setup({ demo: true, trips: [trip()] })
-    fill('bogota', 'MEDELLIN')
-
-    submit()
-
-    expect(await screen.findByText('1 viaje encontrado')).toBeInTheDocument()
-    expect(mocks.search).not.toHaveBeenCalled()
-    expect(mocks.cities).not.toHaveBeenCalled()
-  })
-
-  it('no muestra viajes cancelados, pasados ni de otra fecha', async () => {
-    setup({
-      demo: true,
-      trips: [
-        trip({ id: 'a', cancelled: true }),
-        trip({ id: 'b', departure: Date.now() - HOUR, arrival: Date.now() }),
-        trip({ id: 'c', departure: departure + 3 * 86400000, arrival: departure + 3 * 86400000 + HOUR }),
-      ],
-    })
-    fill('Bogotá', 'Medellín')
-
-    submit()
-
-    expect(await screen.findByText('Sin viajes disponibles')).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: /Ábrego/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Arboledas/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Bogotá/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^Cali$/ })).not.toBeInTheDocument()
   })
 })

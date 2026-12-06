@@ -7,10 +7,12 @@ from app.repositories.base import filas, primero
 
 
 def listar_por_compra(db: Connection, id_compra: int) -> list[dict]:
+    """Lista los pagos de una compra ordenados por identificador."""
     return filas(db, "SELECT * FROM pago WHERE id_compra=:id ORDER BY id_pago", id=id_compra)
 
 
 def pendientes(db: Connection, id_compra: int) -> list[dict]:
+    """Lista los identificadores de pagos pendientes de una compra."""
     return filas(
         db, "SELECT id_pago FROM pago WHERE id_compra=:id AND estado='PENDIENTE'", id=id_compra
     )
@@ -53,6 +55,7 @@ def aprobado(db: Connection, id_compra: int) -> bool:
 
 
 def obtener_de_usuario(db: Connection, id_pago: int, user: int) -> dict:
+    """Consulta un pago verificando la propiedad de su compra."""
     return primero(
         db,
         "SELECT p.* FROM pago p JOIN compra c USING(id_compra) WHERE id_pago=:id AND id_usuario=:u",
@@ -70,6 +73,9 @@ def crear(
     estado: str,
     idempotency_key: str,
 ) -> int:
+    """Registra un pago con referencia, estado y clave de idempotencia. Devuelve su
+    identificador y registra la hora local de Colombia.
+    """
     return db.scalar(
         text("""INSERT INTO pago(
             id_compra,metodo,monto,fecha,referencia_pasarela,estado,idempotency_key)
@@ -87,6 +93,7 @@ def crear(
 
 
 def actualizar_estado(db: Connection, id_pago: int, estado: str) -> None:
+    """Actualiza el estado del pago y su fecha con la hora local."""
     db.execute(
         text(
             "UPDATE pago SET estado=:s, "
@@ -97,6 +104,7 @@ def actualizar_estado(db: Connection, id_pago: int, estado: str) -> None:
 
 
 def sumar_reembolso(db: Connection, id_compra: int, monto) -> None:
+    """Incrementa el importe reembolsado del pago aprobado de una compra."""
     db.execute(
         text(
             "UPDATE pago SET reembolsado=reembolsado+:m WHERE id_compra=:id AND estado='APROBADO'"
@@ -106,6 +114,7 @@ def sumar_reembolso(db: Connection, id_compra: int, monto) -> None:
 
 
 def rechazar_pendientes(db: Connection, id_compra: int) -> None:
+    """Cambia a RECHAZADO los pagos pendientes de una compra."""
     db.execute(
         text("UPDATE pago SET estado='RECHAZADO' WHERE id_compra=:id AND estado='PENDIENTE'"),
         {"id": id_compra},

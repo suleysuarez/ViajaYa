@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 
 import { apiRequest, ApiError, type Token } from '../services/api'
+import { SubidaImagen } from '../components/SubidaImagen'
 import { Title, Notice, Empty } from '../components/UI'
 import { day, money } from '../utils/format'
 import { PAGE_SIZE } from '../utils/pagination'
@@ -281,6 +282,13 @@ export function Gestion({ token }: { token: Token }) {
     name: string
   } | null>(null)
 
+  const [retirementImpact, setRetirementImpact] = useState<{
+    viajes: number
+    tiquetes: number
+    bloqueado: boolean
+  } | null>(null)
+  const [impactLoading, setImpactLoading] = useState(false)
+  const [impactError, setImpactError] = useState('')
   const [retirementError, setRetirementError] = useState('')
   const [retirementConflict, setRetirementConflict] = useState(false)
 
@@ -291,6 +299,21 @@ export function Gestion({ token }: { token: Token }) {
   const [remoteStates, setRemoteStates] = useState<string[]>([])
 
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+
+  useEffect(() => {
+    if (!search) {
+      setDebouncedSearch('')
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim())
+    }, 300)
+
+    return () => window.clearTimeout(timer)
+  }, [search])
+
   const [statusFilter, setStatusFilter] = useState('')
 
   const [bus, S] = useState<number | null>(null)
@@ -330,6 +353,9 @@ export function Gestion({ token }: { token: Token }) {
   const remotePage = page
   const offset = (currentPage - 1) * PAGE_SIZE
   const visibleRows = rows
+  const visibleColumns = Object.keys(rows[0] ?? {}).filter(
+    (key) => key !== 'imagen_public_id' && key !== 'imagen_url',
+  )
 
   const hasNext = canFilter
     ? currentPage < totalPages
@@ -372,7 +398,7 @@ export function Gestion({ token }: { token: Token }) {
         const params = new URLSearchParams({
           page: String(remotePage),
           size: String(PAGE_SIZE),
-          buscar: search.trim(),
+          buscar: debouncedSearch,
           estado: statusFilter,
         })
 
@@ -452,7 +478,16 @@ export function Gestion({ token }: { token: Token }) {
 
     load()
       .catch((e) => {
-        if (active) E(e.message)
+        if (active) {
+          E(e instanceof Error ? e.message : 'No se pudieron cargar los registros.')
+
+          if (tab !== 'Indicadores') {
+            R([])
+            setTotalRecords(0)
+            setRemoteStates([])
+            setHasNextRemote(false)
+          }
+        }
       })
       .finally(() => {
         if (active) B(false)
@@ -461,7 +496,7 @@ export function Gestion({ token }: { token: Token }) {
     return () => {
       active = false
     }
-  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, search, statusFilter, indicatorFilters])
+  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, debouncedSearch, statusFilter, indicatorFilters])
 
   /* =========================================
      GUARDAR CAMBIOS
@@ -516,6 +551,7 @@ export function Gestion({ token }: { token: Token }) {
     P(1)
 
     setSearch('')
+    setDebouncedSearch('')
     setStatusFilter('')
     setEdit(null)
 
@@ -640,8 +676,53 @@ export function Gestion({ token }: { token: Token }) {
      CREAR Y EDITAR CATÁLOGOS
      ========================================= */
 
+  useEffect(() => {
+    if (!retirement) return
+
+    let active = true
+    setRetirementImpact(null)
+    setImpactError('')
+    setImpactLoading(true)
+
+    const resource = retirement.resource === 'bus' ? 'buses' : 'rutas'
+    const id = retirement.path.split('/').pop()
+
+    apiRequest<{
+      viajes: number
+      tiquetes: number
+      bloqueado: boolean
+    }>(
+      `/programacion/admin/impacto-retiro/${resource}/${id}`,
+      token,
+    )
+      .then((data) => {
+        if (!active) return
+        setRetirementImpact(data)
+
+        if (data.bloqueado) {
+          setRetirementConflict(true)
+          setRetirementError(
+            'Existen viajes con tiquetes asociados. No se puede desactivar.'
+          )
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setImpactError('No se pudo consultar el impacto. Cierra y vuelve a intentar.')
+        }
+      })
+      .finally(() => {
+        if (active) setImpactLoading(false)
+      })
+
+    return () => { active = false }
+  }, [retirement, token])
+
   async function confirmRetirement() {
-    if (!retirement || busy || lock.current || retirementConflict) return
+    if (
+      !retirement || busy || lock.current || retirementConflict ||
+      impactLoading || !retirementImpact || retirementImpact.bloqueado
+    ) return
 
     lock.current = true
     B(true)
@@ -831,7 +912,13 @@ export function Gestion({ token }: { token: Token }) {
                   aria-invalid={Boolean(errors[id])}
                   aria-describedby={errors[id] ? (record ? 'edit-' : 'create-') + id + '-error' : undefined}
                 >
-                  {(catalogs[k] || []).map((r) => (
+                  {(catalogs[k] || []).filter((r) => {
+                     if (record && r[id] === record[id]) return true
+                     if (k === 'rutas') return r.estado === 'ACTIVA'
+                     if (k === 'buses') return r.estado === 'DISPONIBLE'
+                     if (k === 'conductores') return r.estado === 'ACTIVO'
+                     return true
+                   }).map((r) => (
                     <option key={r[id]} value={r[id]}>
                       {r.placa ||
                         r.nombre ||
@@ -1228,7 +1315,7 @@ export function Gestion({ token }: { token: Token }) {
 
                   <thead>
                     <tr>
-                      {Object.keys(rows[0]).map((k) => (
+                      {visibleColumns.map((k) => (
                         <th key={k}>
                           {etiqueta(k)}
                         </th>
@@ -1245,7 +1332,7 @@ export function Gestion({ token }: { token: Token }) {
                       <tr
                         key={def ? r[def[1]] : r.id_viaje ?? i}
                       >
-                        {Object.keys(rows[0]).map((k) => (
+                        {visibleColumns.map((k) => (
                           <td key={k}>
                             {renderCell(k, r[k])}
                           </td>
@@ -1443,6 +1530,22 @@ export function Gestion({ token }: { token: Token }) {
             <div className="stack">
               <h3>{retirement.name}</h3>
 
+              {impactLoading && (
+                <p role="status">Consultando viajes y tiquetes asociados...</p>
+              )}
+
+              {impactError && (
+                <p role="alert">{impactError}</p>
+              )}
+
+              {retirementImpact && (
+                <div className="stack" aria-live="polite">
+                  <p>Viajes afectados: <strong>{retirementImpact.viajes}</strong></p>
+                  <p>Tiquetes asociados: <strong>{retirementImpact.tiquetes}</strong></p>
+                </div>
+              )}
+
+
               {retirementConflict ? (
                 <div role="alert">
                   <Notice>{retirementError}</Notice>
@@ -1498,7 +1601,7 @@ export function Gestion({ token }: { token: Token }) {
                   <button
                     type="button"
                     className="gestion-desactivar"
-                    disabled={busy}
+                    disabled={busy || impactLoading || !retirementImpact || retirementImpact.bloqueado}
                     onClick={() => void confirmRetirement()}
                   >
                     {busy ? 'Procesando...' : 'Confirmar desactivaci\u00f3n'}
@@ -1530,6 +1633,37 @@ export function Gestion({ token }: { token: Token }) {
               {error && <Notice>{error}</Notice>}
 
               {catalogFields(edit)}
+
+              {(tab === 'Rutas' || tab === 'Buses') && (
+                <SubidaImagen
+                  tipo={tab === 'Rutas' ? 'destino' : 'bus'}
+                  id={Number(edit[def[1]])}
+                  token={token}
+                  imagenPublicId={
+                    typeof edit.imagen_public_id === 'string'
+                      ? edit.imagen_public_id
+                      : null
+                  }
+                  imagenUrl={
+                    typeof edit.imagen_url === 'string'
+                      ? edit.imagen_url
+                      : null
+                  }
+                  alt={
+                    tab === 'Rutas'
+                      ? `Imagen de destino ${String(edit.destino)}`
+                      : `Imagen del bus ${String(edit.placa)}`
+                  }
+                  onSaved={(imagen) => {
+                    setEdit((current) => current ? {
+                      ...current,
+                      imagen_public_id: imagen.imagen_public_id ?? '',
+                      imagen_url: imagen.imagen_url ?? '',
+                    } : current)
+                    V((n) => n + 1)
+                  }}
+                />
+              )}
 
               <div className="gestion-modal-actions">
                 <button

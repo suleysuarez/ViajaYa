@@ -12,4 +12,5 @@ def listar_rutas(
     page: int,
     size: int,
 ) -> list[dict]:
+    """Consulta rutas mediante filtros de origen, destino y paginacion."""
     return repo.listar(db, origen, destino, page, size)

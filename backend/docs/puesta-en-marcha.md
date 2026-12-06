@@ -1,6 +1,6 @@
 # Preparar la cartelera de ViajaYa
 
-Esta rama incorpora una migración inicial de PostgreSQL, la búsqueda pública por origen, destino y fecha y el mapa de sillas. La demo del frontend sigue seleccionándose con VITE_DEMO_MODE=true.
+Esta rama incorpora una migración inicial de PostgreSQL, la búsqueda pública por origen, destino y fecha y el mapa de sillas.
 
 ## Configuración local
 
@@ -8,7 +8,6 @@ Desde la raíz del repositorio, copia `.env.example` como `.env`. La responsable
 
 ```sh
 docker compose build
-docker compose run --rm backend python -m pytest -q
 docker compose run --rm backend alembic upgrade head --sql
 ```
 
@@ -32,7 +31,7 @@ Las pruebas de contrato sustituyen la conexión por un doble. La verificación d
 
 ## Inicio con ventas, administración y asistente
 
-Configura una instancia de Clerk de desarrollo con correo y contraseña. La sesión debe incluir el claim firmado `email` con el correo principal verificado, y opcionalmente `given_name` y `family_name`. En el backend configura CLERK_ISSUER, CLERK_JWKS_URL y los orígenes de CLERK_AUTHORIZED_PARTIES. En el frontend configura VITE_CLERK_PUBLISHABLE_KEY y VITE_DEMO_MODE=false. Los permisos se leen de usuario.rol. En una instalación real, restringe el acceso directo a la API si delegas la identificación de visitantes a un proxy.
+Configura una instancia de Clerk de desarrollo con correo y contraseña. La sesión debe incluir el claim firmado `email` con el correo principal verificado, y opcionalmente `given_name` y `family_name`. En el backend configura CLERK_ISSUER, CLERK_JWKS_URL y los orígenes de CLERK_AUTHORIZED_PARTIES. En el frontend configura VITE_CLERK_PUBLISHABLE_KEY. Los permisos se leen de usuario.rol. En una instalación real, restringe el acceso directo a la API si delegas la identificación de visitantes a un proxy.
 
 Desde la raíz, después de revisar y aplicar la migración al entorno de desarrollo:
 
@@ -53,13 +52,14 @@ El contrato ejecutable está en /docs y /openapi.json. Las rutas públicas consu
 
 Variables opcionales: RESERVA_MINUTOS=10, PASARELA_MODO=simulado, PUNTOS_POR_PESOS=1000, ASISTENTE_LIMITE_REGISTRADO=30, ASISTENTE_CONTEXTO_MENSAJES=10, ASISTENTE_LIMITE_DIA_PUBLICO=7, ASISTENTE_LIMITE_DIA_REGISTRADO=20, ASISTENTE_MAX_CONVERSACIONES=20, ASISTENTE_CONFIAR_PROXY=false, GEMINI_MODEL=gemini-2.5-flash y GEMINI_TIMEOUT_SECONDS=20. Las cancelaciones y los reembolsos se atribuyen a la fecha de cancelación. La ocupación baja se calcula sobre viajes del período y un umbral del 30 %.
 
-## Asistente con Gemini
+## Asistente con respaldo Gemini y Groq
 
-1. Crea una clave en Google AI Studio y configúrala solo en el backend como `GEMINI_API_KEY`. Nunca la expongas en el frontend ni la escribas en el repositorio.
-2. Ajusta `GEMINI_MODEL` al modelo habilitado en tu cuenta. `GEMINI_TIMEOUT_SECONDS` limita la espera y `ASISTENTE_CONTEXTO_MENSAJES` define cuántos mensajes previos se envían al modelo.
-3. Aplica la migración no destructiva `0003_asistente_conversaciones` con `alembic upgrade head`. Crea las tablas `conversacion_asistente` y `mensaje_asistente`; no modifica tablas existentes.
-4. El asistente usa `google-genai` con Function Calling manual y herramientas de solo lectura. Los usuarios registrados guardan automáticamente conversaciones, mensajes y respuestas en PostgreSQL y pueden consultar su historial. Los visitantes no guardan historial y tienen 7 consultas diarias; los registrados, 20.
-5. Sin `GEMINI_API_KEY`, `POST /asistente/chat` responde HTTP 503; el resto de la aplicación sigue funcionando.
+1. Configura `GEMINI_API_KEY` desde Google AI Studio y `GROQ_API_KEY` desde Groq Console, exclusivamente en el entorno del backend.
+2. La secuencia es `GEMINI_MODEL` (por defecto `gemini-2.5-flash`), `GEMINI_FALLBACK_MODEL` (por defecto `gemini-2.5-flash-lite`) y `GROQ_MODEL` (por defecto `openai/gpt-oss-20b`).
+3. El cambio automático se activa ante cuota agotada, timeout o indisponibilidad. Los errores de autenticación/configuración no se ocultan con reintentos. Cada intento se registra con proveedor y modelo.
+4. Groq utiliza Function Calling con las mismas herramientas públicas de solo lectura. No se exponen herramientas privadas de compras ni tiquetes.
+5. Para evitar respuestas duplicadas, cada intento se completa y valida antes de emitir sus fragmentos al cliente; esto puede hacer que el primer token tarde un poco más. Si todos los proveedores fallan, se devuelve un error controlado.
+6. `GEMINI_TIMEOUT_SECONDS` y `GROQ_TIMEOUT_SECONDS` limitan el tiempo de espera. Las claves nunca deben estar en el frontend ni en el repositorio.
 
 Verificación con el equipo: abre dos sesiones distintas, intenta reservar la misma silla, simula un pago aprobado y recarga la cuenta. Comprueba el tiquete, el reembolso y los indicadores del período con la sesión de administración.
 
@@ -74,10 +74,24 @@ Normal ofrece la silla estándar. Premium representa una silla más amplia y rec
 1. En https://dashboard.clerk.com crea la aplicación ViajaYa. Habilita correo y contraseña con verificación del correo.
 2. En Development → API keys copia la Publishable key a VITE_CLERK_PUBLISHABLE_KEY. En el backend configura CLERK_ISSUER con la URL de la Frontend API y CLERK_JWKS_URL con esa misma URL seguida de /.well-known/jwks.json.
 3. En Sessions → Customize session token añade el claim firmado `"email": "{{user.primary_email_address}}"`. Usa el correo principal verificado.
-4. Configura CLERK_AUTHORIZED_PARTIES y CORS_ORIGINS con el origen exacto del frontend. Selecciona VITE_DEMO_MODE=false y configura la URL del backend. Reinicia o reconstruye el frontend tras cambiar las variables.
+4. Configura CLERK_AUTHORIZED_PARTIES y CORS_ORIGINS con el origen exacto del frontend. Configura la URL del backend. Reinicia o reconstruye el frontend tras cambiar las variables.
 5. Prueba registro, ingreso y recuperación con una cuenta de desarrollo. Confirma que /acceso/me retorna el perfil antes de conceder el rol de administración.
 ## Validación reforzada de autenticación JWT — B3
 
 Consulta la [documentación técnica de B3](../../docs/b3-jwt-validation.md)
 para configurar la audiencia JWT, la verificación del correo principal
 y el procedimiento de activación coordinada con Clerk.
+
+## Dependencias de producción y desarrollo — B8
+
+Desde el directorio backend, instalar las dependencias de desarrollo:
+
+    python -m pip install -r requirements-dev.txt
+    python -m pip check
+
+Las instalaciones de producción utilizan únicamente requirements.txt.
+
+Las pruebas de integración deben utilizar una base PostgreSQL local exclusiva para pruebas, nunca Neon.
+
+Consulta la [documentación técnica de B8](../../docs/b8-dependencies-ci.md)
+y la [guía de pruebas de integración](../PRUEBAS_INTEGRACION.md).

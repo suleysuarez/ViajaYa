@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { Menu, X, ArrowUpRight } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { Menu, X, ArrowUpRight, UserRound } from 'lucide-react'
 
 import {
   AccessProvider,
@@ -8,32 +8,23 @@ import {
 } from './auth/Access'
 
 import { Home } from './pages/Home'
+import { Destinos } from './pages/Destinos'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { AdminNotifications } from './components/AdminNotifications'
 
 import {
-  Notice,
   LinkButton,
   Title,
 } from './components/UI'
 
 import { useNavigation } from './hooks/useNavigation'
 
-import {
-  sampleTrips,
-  seatsFor,
-  refundRate,
-} from './data/demo'
-
-import type {
-  Purchase,
-  Trip,
-  Passenger,
-  Payment,
-} from './types/travel'
+import type { Trip } from './types/travel'
 
 import { go } from './utils/format'
 
 import './admin-layout.css'
+import logo from './assets/images/viajaya-logo.webp'
 
 
 /* =========================================
@@ -55,12 +46,6 @@ const Perfil = lazy(() =>
 const PurchaseFlow = lazy(() =>
   import('./components/PurchaseFlow').then((m) => ({ default: m.PurchaseFlow })),
 )
-const Checkout = lazy(() =>
-  import('./pages/Checkout').then((m) => ({ default: m.Checkout })),
-)
-const Account = lazy(() =>
-  import('./pages/Account').then((m) => ({ default: m.Account })),
-)
 const Assistant = lazy(() =>
   import('./components/Assistant').then((m) => ({ default: m.Assistant })),
 )
@@ -69,19 +54,10 @@ function Platform({ access }: { access: Access }) {
   const requestedPage = useNavigation()
 
   const [menu, setMenu] = useState(false)
-  const [error, setError] = useState('')
-
-  const [trips] = useState<Trip[]>(() =>
-    access.demo ? sampleTrips() : [],
-  )
-
-  const [orders, setOrders] = useState<Purchase[]>([])
-  const [payments, setPayments] = useState<Payment[]>([])
 
   const [trip, setTrip] = useState<Trip | null>(null)
-  const [orderId, setOrderId] = useState('')
-
-  const order = orders.find((o) => o.id === orderId)
+  const [destinationRoute, setDestinationRoute] = useState<{ origin: string; destination: string } | null>(null)
+  const clearDestinationRoute = useCallback(() => setDestinationRoute(null), [])
 
   const role = access.member?.role
   const isAdmin = role === 'admin'
@@ -108,7 +84,6 @@ function Platform({ access }: { access: Access }) {
 
   useEffect(() => {
     setMenu(false)
-    setError('')
 
     document.title =
       ({
@@ -120,203 +95,13 @@ function Platform({ access }: { access: Access }) {
         registro: 'Crear cuenta',
         ingresar: 'Iniciar sesión',
         sesion: 'Acceso a tu cuenta',
+        destinos: 'Destinos y rutas',
       }[page] || 'Página') + ' · ViajaYa'
   }, [page])
 
-  /* =========================================
-     EXPIRACIÓN DE RESERVAS
-     ========================================= */
-
-  useEffect(() => {
-    if (!orders.some((o) => o.state === 'Pendiente')) {
-      return
-    }
-
-    const timer = setInterval(() => {
-      const now = Date.now()
-
-      setOrders((old) =>
-        old.some(
-          (o) =>
-            o.state === 'Pendiente' &&
-            o.expires <= now,
-        )
-          ? old.map((o) =>
-              o.state === 'Pendiente' &&
-              o.expires <= now
-                ? {
-                    ...o,
-                    state: 'Expirada',
-                  }
-                : o,
-            )
-          : old,
-      )
-    }, 500)
-
-    return () => clearInterval(timer)
-  }, [orders])
-
-  /* =========================================
-     SELECCIONAR VIAJE
-     ========================================= */
-
   const choose = (value: Trip) => {
     setTrip(value)
-    setOrderId('')
     go('comprar')
-  }
-
-  /* =========================================
-     RESERVAR ASIENTOS
-     ========================================= */
-
-  function reserve(passengers: Passenger[]) {
-    if (!access.demo || !trip || !access.member) {
-      return
-    }
-
-    const free = seatsFor(trip, orders)
-      .filter((s) => s.state === 'Libre')
-      .map((s) => s.number)
-
-    if (
-      trip.departure <= Date.now() ||
-      !passengers.length ||
-      passengers.length > 5 ||
-      !passengers.every((p) => free.includes(p.seat))
-    ) {
-      setError(
-        'La selección ya no está disponible. Vuelve a buscar el viaje.',
-      )
-
-      return
-    }
-
-    const id = crypto.randomUUID()
-      .slice(0, 8)
-      .toUpperCase()
-
-    setOrders((old) => [
-      ...old,
-      {
-        id,
-        trip,
-        passengers,
-        expires: Date.now() + 600000,
-        state: 'Pendiente',
-        cancelled: [],
-        refunds: 0,
-      },
-    ])
-
-    setOrderId(id)
-  }
-
-  /* =========================================
-     PROCESAR PAGOS DE DEMOSTRACIÓN
-     ========================================= */
-
-  function pay(
-    method: string,
-    result: Payment['result'],
-  ) {
-    if (
-      !access.demo ||
-      !access.member ||
-      !order ||
-      order.state !== 'Pendiente' ||
-      order.expires <= Date.now()
-    ) {
-      return
-    }
-
-    const entry = {
-      purchase: order.id,
-      method,
-      result,
-      time: Date.now(),
-    }
-
-    setPayments((old) => {
-      const pending = old.findIndex(
-        (p) =>
-          p.purchase === order.id &&
-          p.result === 'Pendiente',
-      )
-
-      return pending < 0
-        ? [...old, entry]
-        : old.map((p, i) =>
-            i === pending
-              ? {
-                  ...entry,
-                  method: p.method,
-                }
-              : p,
-          )
-    })
-
-    if (result === 'Aprobado') {
-      setOrders((old) =>
-        old.map((o) =>
-          o.id === order.id
-            ? {
-                ...o,
-                state: 'Pagada',
-                paidAt: Date.now(),
-              }
-            : o,
-        ),
-      )
-    }
-  }
-
-  /* =========================================
-     CANCELACIÓN DE TIQUETES
-     ========================================= */
-
-  function cancel(id: string, seat: number) {
-    if (!access.demo || !access.member) return
-
-    setOrders((old) =>
-      old.map((o) => {
-        const passenger = o.passengers.find(
-          (p) => p.seat === seat,
-        )
-
-        if (
-          o.id !== id ||
-          !passenger ||
-          o.state !== 'Pagada' ||
-          o.cancelled.includes(seat) ||
-          o.trip.departure <= Date.now()
-        ) {
-          return o
-        }
-
-        return {
-          ...o,
-
-          cancellations: [
-            ...(o.cancellations || []),
-            {
-              time: Date.now(),
-              amount:
-                passenger.price *
-                refundRate(o.trip.departure),
-            },
-          ],
-
-          cancelled: [...o.cancelled, seat],
-
-          refunds:
-            o.refunds +
-            passenger.price *
-              refundRate(o.trip.departure),
-        }
-      }),
-    )
   }
 
   const member = access.member
@@ -327,13 +112,23 @@ function Platform({ access }: { access: Access }) {
      PÁGINA PRINCIPAL
      ========================================= */
 
-  if (page === 'inicio') {
+  if (page === 'destinos') {
+    content = (
+      <Destinos
+        onSelectRoute={(origin, destination) => {
+          setDestinationRoute({ origin, destination })
+          go('inicio')
+        }}
+      />
+    )
+  }
+
+  else if (page === 'inicio') {
     content = (
       <Home
-        demo={access.demo}
-        trips={trips}
-        orders={orders}
         choose={choose}
+        initialRoute={destinationRoute}
+        onInitialRouteConsumed={clearDestinationRoute}
       />
     )
   }
@@ -373,8 +168,7 @@ function Platform({ access }: { access: Access }) {
 
   else if (
     page === 'comprar' &&
-    trip &&
-    !access.demo
+    trip
   ) {
     content = (
         <PurchaseFlow
@@ -416,7 +210,6 @@ function Platform({ access }: { access: Access }) {
   else if (
     page === 'cuenta' &&
     member?.role === 'cliente' &&
-    !access.demo &&
     access.token
   ) {
     content = (
@@ -433,81 +226,9 @@ function Platform({ access }: { access: Access }) {
   else if (
     page === 'perfil' &&
     member?.role === 'cliente' &&
-    !access.demo &&
     access.token
   ) {
     content = <Perfil token={access.token} />
-  }
-
-  /* =========================================
-     CUENTA EN MODO DEMOSTRACIÓN
-     ========================================= */
-
-  else if (
-    page === 'cuenta' &&
-    member?.role === 'cliente'
-  ) {
-    content = (
-      <>
-        {trip && !order && (
-          <div className="wrap">
-            <LinkButton href="comprar">
-              Continuar con el viaje seleccionado
-            </LinkButton>
-          </div>
-        )}
-
-        <Account
-          member={member}
-          orders={orders}
-          demo={access.demo}
-          cancel={cancel}
-          resume={(o) => {
-            setTrip(o.trip)
-            setOrderId(o.id)
-            go('comprar')
-          }}
-        />
-      </>
-    )
-  }
-
-  /* =========================================
-     COMPRA EN MODO DEMOSTRACIÓN
-     ========================================= */
-
-  else if (
-    page === 'comprar' &&
-    trip &&
-    access.demo &&
-    member?.role === 'cliente'
-  ) {
-    content = (
-      <Checkout
-        key={trip.id}
-        trip={trip}
-        orders={orders}
-        order={order}
-        reserve={reserve}
-        pay={pay}
-        payment={payments
-          .filter((p) => p.purchase === orderId)
-          .slice(-1)[0]}
-        abandon={() =>
-          setOrders((old) =>
-            old.map((o) =>
-              o.id === orderId &&
-              o.state === 'Pendiente'
-                ? {
-                    ...o,
-                    state: 'Abandonada',
-                  }
-                : o,
-            ),
-          )
-        }
-      />
-    )
   }
 
   /* =========================================
@@ -517,7 +238,6 @@ function Platform({ access }: { access: Access }) {
   else if (
     page === 'admin' &&
     member?.role === 'admin' &&
-    !access.demo &&
     access.token
   ) {
     content = (
@@ -572,163 +292,137 @@ function Platform({ access }: { access: Access }) {
         Saltar al contenido
       </a>
 
-      {/* ENCABEZADO PRINCIPAL */}
-
+      {/* ENCABEZADO GLOBAL: se comparte entre las vistas públicas, cliente y administración. */}
       <header className="site-header">
-        <div className="wrap nav">
-
-          {/* Logo de ViajaYa */}
-
+        <div className="site-header-glow site-header-glow--blue" aria-hidden="true" />
+        <div className="site-header-glow site-header-glow--red" aria-hidden="true" />
+        <div className="wrap nav site-nav">
           <a
+            className="site-brand"
             href={isAdmin ? '#admin' : '#inicio'}
-            aria-label={
-              isAdmin
-                ? 'ViajaYa, administración'
-                : 'ViajaYa, inicio'
-            }
+            aria-label={isAdmin ? 'ViajaYa, administración' : 'ViajaYa, inicio'}
+            onClick={() => setMenu(false)}
           >
-             <img
+            <img
               className="logo"
-              src="/viajaya-420.webp"
+              src={logo}
               alt="ViajaYa"
-              width={420}
-              height={140}
+              width={600}
+              height={201}
             />
           </a>
 
-          {/* Menú para dispositivos móviles */}
-
           <button
-            className="menu icon"
+            type="button"
+            className="menu icon site-menu-toggle"
             aria-expanded={menu}
-            aria-label="Menú"
-            onClick={() => setMenu(!menu)}
+            aria-controls="site-primary-navigation"
+            aria-label={menu ? 'Cerrar menú' : 'Abrir menú'}
+            onClick={() => setMenu((current) => !current)}
           >
-            {menu ? <X /> : <Menu />}
+            {menu ? <X size={21} /> : <Menu size={21} />}
           </button>
 
           <nav
-            className={menu ? 'open' : ''}
+            id="site-primary-navigation"
+            className={menu ? 'site-navigation open' : 'site-navigation'}
             aria-label="Navegación principal"
           >
-
-            {/* Navegación según el rol */}
-
-            {isAdmin ? (
-              <a
-                href="#admin"
-                aria-current="page"
-              >
-                Administración
-              </a>
-            ) : (
-              <>
-                <a href="#inicio">
-                  Buscar viajes
-                </a>
-
+            <div className="site-navigation-links">
+              {isAdmin ? (
                 <a
-                  href="#inicio"
-                  onClick={() => {
-                    setMenu(false)
-
-                    setTimeout(
-                      () =>
-                        document
-                          .getElementById('destinos')
-                          ?.scrollIntoView(),
-                      60,
-                    )
-                  }}
+                  className="site-nav-link site-nav-link-active"
+                  href="#admin"
+                  aria-current="page"
+                  onClick={() => setMenu(false)}
                 >
-                  Destinos
+                  <span className="site-nav-indicator" aria-hidden="true" />
+                  Administración
                 </a>
-
-                {member?.role === 'cliente' && (
-                  <a href="#cuenta">
-                    Mis viajes
+              ) : (
+                <>
+                  <a
+                    className={page === 'inicio' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+                    href="#inicio"
+                    aria-current={page === 'inicio' ? 'page' : undefined}
+                    onClick={() => setMenu(false)}
+                  >
+                    {page === 'inicio' && <span className="site-nav-indicator" aria-hidden="true" />}
+                    Buscar viajes
                   </a>
-                )}
-                
-                {member?.role === 'cliente' &&
-                  !access.demo && (
-                    <a href="#perfil">
+                  <a
+                    className={page === 'destinos' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+                    href="#destinos"
+                    aria-current={page === 'destinos' ? 'page' : undefined}
+                    onClick={() => setMenu(false)}
+                  >
+                    {page === 'destinos' && <span className="site-nav-indicator" aria-hidden="true" />}
+                    Destinos
+                  </a>
+                  {member?.role === 'cliente' && (
+                    <a
+                      className={page === 'cuenta' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+                      href="#cuenta"
+                      aria-current={page === 'cuenta' ? 'page' : undefined}
+                      onClick={() => setMenu(false)}
+                    >
+                      {page === 'cuenta' && <span className="site-nav-indicator" aria-hidden="true" />}
+                      Mis viajes
+                    </a>
+                  )}
+                  {member?.role === 'cliente' && (
+                    <a
+                      className={page === 'perfil' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
+                      href="#perfil"
+                      aria-current={page === 'perfil' ? 'page' : undefined}
+                      onClick={() => setMenu(false)}
+                    >
+                      {page === 'perfil' && <span className="site-nav-indicator" aria-hidden="true" />}
                       Mi perfil
                     </a>
                   )}
-              </>
-            )}
+                </>
+              )}
+            </div>
 
-            {/* Usuario autenticado */}
-
-            {member ? (
-              <>
-
-                {/* =====================================
-                    CAMPANA DE NOTIFICACIONES
-                    EXCLUSIVA DEL ADMINISTRADOR
-                    ===================================== */}
-
-                {isAdmin &&
-                  !access.demo &&
-                  access.token && (
+            <div className="site-navigation-actions">
+              {member ? (
+                <>
+                  {isAdmin && access.token && (
                     <AdminNotifications
                       key={member.email || member.name}
                       token={access.token}
                       account={member.email}
                     />
                   )}
-
-                {/* Foto y controles del usuario */}
-
-                {access.controls}
-
-                {/* Cerrar sesión en modo demo */}
-
-                {access.exit && (
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      access.exit?.()
-                      setTrip(null)
-                      setOrderId('')
-                      go('inicio')
-                    }}
+                  <div className="site-account-controls">{access.controls}</div>
+                </>
+              ) : (
+                <>
+                  <a
+                    className="site-login-link"
+                    href="#ingresar"
+                    onClick={() => setMenu(false)}
                   >
-                    Salir
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-
-                {/* Usuario sin autenticación */}
-
-                <a href="#ingresar">
-                  Ingresar
-                </a>
-
-                <a
-                  className="button"
-                  href="#registro"
-                >
-                  Crear cuenta
-
-                  <ArrowUpRight size={16} />
-                </a>
-              </>
-            )}
+                    <span className="site-login-icon" aria-hidden="true">
+                      <UserRound size={16} />
+                    </span>
+                    Ingresar
+                  </a>
+                  <a
+                    className="site-register-link"
+                    href="#registro"
+                    onClick={() => setMenu(false)}
+                  >
+                    Crear cuenta
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                </>
+              )}
+            </div>
           </nav>
         </div>
       </header>
-
-      {/* Indicador de modo demostración */}
-
-      {access.demo && (
-        <div className="demo-strip" role="region" aria-label="Modo demostración">
-          Modo demostración · Datos ficticios de esta sesión
-        </div>
-      )}
 
       {/* CONTENIDO PRINCIPAL */}
 
@@ -739,12 +433,6 @@ function Platform({ access }: { access: Access }) {
           isAdmin ? 'admin-shell' : undefined
         }
       >
-        {error && (
-          <div className="wrap">
-            <Notice>{error}</Notice>
-          </div>
-        )}
-
                <Suspense
           fallback={
             <main className="wrap section">
@@ -756,27 +444,36 @@ function Platform({ access }: { access: Access }) {
         </Suspense>
       </div>
 
-      {/* PIE DE PÁGINA */}
+      {/* Pie de página de la página principal. */}
+      {page === 'inicio' && (
+        <footer className="home-footer">
+          <div className="home-footer-brand">
+            <a href="#inicio" className="home-footer-wordmark" aria-label="ViajaYa, volver al inicio">
+              <span className="home-footer-brand-dot" aria-hidden="true" />
+              ViajaYa
+            </a>
+            <span className="home-footer-divider" aria-hidden="true" />
+            <p>Transporte intermunicipal claro, cómodo y sin sorpresas</p>
+          </div>
 
-      <footer className="wrap">
-        <span>ViajaYa</span>
-
-        <span>
-          Transporte intermunicipal · Colombia
-        </span>
-      </footer>
+          <div className="home-footer-nav" aria-label="Información de ViajaYa">
+            <span>Explora destinos</span>
+            <span>Compara horarios</span>
+            <span>Viaja a tu manera</span>
+          </div>
+        </footer>
+      )}
 
       {/* ASISTENTE PARA CLIENTES Y VISITANTES */}
 
       {!isAdmin &&
-        (page === 'inicio' ||
+        (page === 'destinos' ||
           page === 'cuenta') && (
                   <Suspense fallback={null}>
             <Assistant
               key={member?.role || 'publico'}
               registered={Boolean(member)}
               token={access.token}
-              demo={access.demo}
             />
           </Suspense>
         )}
@@ -790,10 +487,12 @@ function Platform({ access }: { access: Access }) {
 
 export default function App() {
   return (
-    <AccessProvider
-      render={(access) => (
-        <Platform access={access} />
-      )}
-    />
+    <ErrorBoundary>
+      <AccessProvider
+        render={(access) => (
+          <Platform access={access} />
+        )}
+      />
+    </ErrorBoundary>
   )
 }

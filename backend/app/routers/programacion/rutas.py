@@ -18,4 +18,5 @@ def rutas(
     size: int = Query(50, ge=1, le=100),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
+    """Consulta rutas activas mediante filtros opcionales y paginacion."""
     return ruta_service.listar_rutas(db, origen, destino, page, size)

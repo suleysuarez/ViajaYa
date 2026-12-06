@@ -113,3 +113,16 @@ describe('Limites monetarios M2', () => {
     }).precio).toBeDefined()
   })
 })
+
+
+describe('Departure date regression', () => {
+  it('rejects departures in the past', () => {
+    const errors = validateAdminForm({
+      fecha_salida: '2020-01-01',
+      hora_salida: '08:00',
+      fecha_llegada_estimada: '2020-01-01T10:00',
+    })
+
+    expect(errors.fecha_salida).toBeDefined()
+  })
+})

@@ -7,6 +7,9 @@ from app.repositories.base import filas
 
 
 def disponibles(db: Connection, id_bus: int, id_silla: int, id_viaje: int) -> list[dict]:
+    """Consulta categoria y recargo de una silla del bus sin tiquetes activos ni
+    reservas activas para el viaje indicado.
+    """
     return filas(
         db,
         """SELECT categoria,recargo FROM silla WHERE id_bus=:b AND id_silla=:s
@@ -25,6 +28,7 @@ def disponibles(db: Connection, id_bus: int, id_silla: int, id_viaje: int) -> li
 
 
 def crear(db: Connection, args: dict) -> None:
+    """Inserta una reserva de silla con sus fechas de inicio y expiracion."""
     db.execute(
         text("""INSERT INTO reserva_silla(
             id_compra,id_viaje,id_silla,fecha_inicio,fecha_expiracion)
@@ -34,6 +38,9 @@ def crear(db: Connection, args: dict) -> None:
 
 
 def liberar(db: Connection, id: int, estado: str) -> None:
+    """Libera reservas activas, anula tiquetes pendientes y rechaza pagos pendientes.
+    Actualiza el estado de la compra dentro de la transaccion.
+    """
     db.execute(
         text("UPDATE reserva_silla SET estado='LIBERADA' WHERE id_compra=:id AND estado='ACTIVA'"),
         {"id": id},
@@ -53,6 +60,9 @@ def liberar(db: Connection, id: int, estado: str) -> None:
 
 
 def expirar(db: Connection, viaje: int | None = None) -> None:
+    """Bloquea compras pendientes con reservas vencidas y las libera. Permite
+    restringir la operacion a un viaje.
+    """
     sql = """SELECT c.id_compra FROM compra c WHERE c.estado='PENDIENTE' AND EXISTS
         (SELECT 1 FROM reserva_silla r WHERE c.id_compra=r.id_compra AND r.estado='ACTIVA'
         AND r.fecha_expiracion<=timezone('America/Bogota',clock_timestamp())"""
@@ -62,6 +72,7 @@ def expirar(db: Connection, viaje: int | None = None) -> None:
 
 
 def confirmar(db: Connection, id_compra: int) -> None:
+    """Cambia a CONFIRMADA las reservas activas de una compra."""
     db.execute(
         text(
             "UPDATE reserva_silla SET estado='CONFIRMADA' "
@@ -98,6 +109,7 @@ def inconsistencias_cancelacion(db: Connection) -> list[dict]:
 
 
 def vencida(db: Connection, id_compra: int) -> bool:
+    """Comprueba si alguna reserva de la compra alcanzo su expiracion."""
     return db.scalar(
         text("""SELECT bool_or(fecha_expiracion<=timezone('America/Bogota',clock_timestamp()))
         FROM reserva_silla WHERE id_compra=:id"""),
@@ -106,6 +118,7 @@ def vencida(db: Connection, id_compra: int) -> bool:
 
 
 def listar_por_compra(db: Connection, id_compra: int) -> list[dict]:
+    """Lista las reservas de una compra ordenadas por identificador."""
     return filas(
         db, "SELECT * FROM reserva_silla WHERE id_compra=:id ORDER BY id_reserva", id=id_compra
     )

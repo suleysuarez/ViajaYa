@@ -220,10 +220,19 @@ describe('A5 - Desactivacion administrativa', () => {
     vi.restoreAllMocks()
   })
 
-  async function openRetirement(resource: 'buses' | 'rutas') {
+  async function openRetirement(
+    resource: 'buses' | 'rutas',
+    impact = { viajes: 0, tiquetes: 0, bloqueado: false },
+    fail = false,
+  ) {
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path.startsWith('/venta/admin/indicadores?')) {
         return indicatorsFixture
+      }
+
+      if (path.includes('/impacto-retiro/')) {
+        if (fail) throw new Error('Impact unavailable')
+        return impact
       }
 
       if (path.includes('/listados/' + resource + '?')) {
@@ -268,6 +277,11 @@ describe('A5 - Desactivacion administrativa', () => {
       name: 'Desactivar',
     }))
 
+    if (fail) {
+      await screen.findByText(/No se pudo consultar el impacto/)
+    } else {
+      await screen.findByText('Viajes afectados:')
+    }
     return screen.getByRole('dialog')
   }
 
@@ -279,6 +293,47 @@ describe('A5 - Desactivacion administrativa', () => {
     expect(within(dialog).getByText(
       /viajes programados y tiquetes vendidos/
     )).toBeInTheDocument()
+
+    expect(mocks.apiRequest.mock.calls.some(
+      (call) => call[2] === 'DELETE'
+    )).toBe(false)
+  })
+
+  it.each(['buses', 'rutas'] as const)(
+    'blocks retirement with associated tickets: %s',
+    async (resource) => {
+      const dialog = await openRetirement(resource, {
+        viajes: 2,
+        tiquetes: 5,
+        bloqueado: true,
+      })
+
+      expect(within(dialog).getByText('Viajes afectados:'))
+        .toHaveTextContent('Viajes afectados: 2')
+
+      expect(within(dialog).getByText('Tiquetes asociados:'))
+        .toHaveTextContent('Tiquetes asociados: 5')
+
+      expect(within(dialog).queryByRole('button', {
+        name: /Confirmar desactivaci.n/i,
+      })).not.toBeInTheDocument()
+
+      expect(mocks.apiRequest.mock.calls.some(
+        (call) => call[2] === 'DELETE'
+      )).toBe(false)
+    },
+  )
+
+  it('prevents retirement when impact query fails', async () => {
+    const dialog = await openRetirement(
+      'buses',
+      { viajes: 0, tiquetes: 0, bloqueado: false },
+      true,
+    )
+
+    expect(within(dialog).getByRole('button', {
+      name: /Confirmar desactivaci.n/i,
+    })).toBeDisabled()
 
     expect(mocks.apiRequest.mock.calls.some(
       (call) => call[2] === 'DELETE'
@@ -376,6 +431,53 @@ describe('A5 - Desactivacion administrativa', () => {
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
+})
+
+
+describe('Integracion de endpoints administrativos', () => {
+  it.each([
+    ['Rutas', '/programacion/admin/listados/rutas?'],
+    ['Buses', '/programacion/admin/listados/buses?'],
+    ['Conductores', '/programacion/admin/listados/conductores?'],
+    ['Programaci\u00f3n', '/programacion/admin/listados/viajes?'],
+    ['Despachos', '/programacion/admin/listados/viajes?'],
+    ['Compras', '/venta/admin/compras?'],
+    ['Pagos', '/venta/admin/pagos?'],
+    ['Tiquetes', '/venta/admin/tiquetes?'],
+    ['Cancelaciones', '/venta/admin/cancelaciones?'],
+  ])('conecta el modulo %s con su endpoint', async (tab, endpoint) => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/venta/admin/indicadores?')) {
+        return indicatorsFixture
+      }
+
+      if (path.startsWith('/programacion/admin/listados/')) {
+        return {
+          registros: [],
+          total: 0,
+          estados: [],
+          page: 1,
+          size: 20,
+          total_paginas: 1,
+        }
+      }
+
+      return []
+    })
+
+    render(<Gestion token={token} />)
+
+    fireEvent.click(screen.getByRole('button', {
+      name: new RegExp('^' + tab + '$', 'i'),
+    }))
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining(endpoint),
+        token
+      )
     })
   })
 })

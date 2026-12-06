@@ -1,3 +1,9 @@
+"""Configuración central de ViajaYa y límites del asistente.
+
+Autor: Suley.
+Tarea: Historial de chats y control de tokens.
+"""
+
 from typing import Literal
 
 from pydantic import Field, field_validator
@@ -5,6 +11,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Configuracion de la aplicacion obtenida de variables de entorno.
+
+    Centraliza la base de datos, autenticacion, servicios externos,
+    reservas, pagos simulados y limites del asistente.
+    """
     app_env: Literal["development", "production"] = "development"
 
     database_url: str | None = None
@@ -17,6 +28,13 @@ class Settings(BaseSettings):
     clerk_secret_key: str = ""
     cors_origins: str | None = None
 
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
+    cloudinary_carpeta: str = "ViajaYa"
+    cloudinary_modo_carpetas: Literal["dinamico", "fijo"] = "dinamico"
+    cloudinary_max_bytes: int = Field(default=2097152, ge=1)
+
     reserva_minutos: int = 10
     max_compras_pendientes_usuario: int = Field(default=2, ge=1)
     max_sillas_reservadas_usuario: int = Field(default=5, ge=1)
@@ -25,7 +43,11 @@ class Settings(BaseSettings):
 
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
+    gemini_fallback_model: str = "gemini-2.5-flash-lite"
     gemini_timeout_seconds: float = 20.0
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_timeout_seconds: float = 20.0
     asistente_contexto_mensajes: int = 10
     asistente_limite_registrado: int = 30
     asistente_limite_hora_publico: int = Field(default=2, ge=0)
@@ -35,9 +57,20 @@ class Settings(BaseSettings):
     asistente_max_conversaciones: int = Field(default=20, ge=1)
     asistente_presupuesto_diario_publico: int = Field(default=80, ge=0)
     asistente_presupuesto_diario_total: int = Field(default=300, ge=0)
+    asistente_max_caracteres_mensaje_publico: int = Field(default=300, ge=1)
+    asistente_max_caracteres_mensaje_registrado: int = Field(default=500, ge=1)
+    asistente_max_tokens_salida_publico: int = Field(default=400, ge=1)
+    asistente_max_tokens_salida_registrado: int = Field(default=600, ge=1)
+    asistente_max_historial_publico: int = Field(default=3, ge=0)
+    asistente_max_historial_registrado: int = Field(default=6, ge=0)
+    asistente_max_tokens_entrada_publico: int = Field(default=2500, ge=1)
+    asistente_max_tokens_entrada_registrado: int = Field(default=4000, ge=1)
+    asistente_tokens_dia_publico: int = Field(default=15000, ge=0)
+    asistente_tokens_dia_registrado: int = Field(default=100000, ge=0)
+    asistente_presupuesto_tokens_dia_publico: int = Field(default=300000, ge=0)
+    asistente_presupuesto_tokens_dia_total: int = Field(default=1200000, ge=0)
+    asistente_retencion_dias: int = Field(default=30, ge=1)
     asistente_sal_huella: str = ""
-    # Solo se confía en X-Forwarded-For cuando la aplicación está detrás de un
-    # proxy propio que reescribe la cabecera. Con False se usa la IP de la conexión.
     asistente_confiar_proxy: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -59,6 +92,11 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins(self) -> list[str]:
+        """Devuelve los origenes CORS permitidos sin valores vacios ni comodines.
+
+        Usa CORS_ORIGINS o, en su ausencia, los origenes autorizados
+        de Clerk y el valor local predeterminado.
+        """
         origen = self.cors_origins
         valores = (
             origen.split(",")
