@@ -65,7 +65,8 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       ])
       setConversaciones(historial)
       setCupo(cupoActual)
-    } catch {
+    } catch (cause) {
+      setError((cause as Error).message || 'No fue posible cargar el asistente. Inténtalo de nuevo.')
     }
   }, [token, puedeHistorial])
 
