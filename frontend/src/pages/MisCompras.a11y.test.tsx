@@ -6,7 +6,7 @@ import '@testing-library/jest-dom/vitest'
 import { MisCompras } from './MisCompras'
 import { accessibilityViolations, describeViolations } from '../test-utils/axe'
 
-const mocks = vi.hoisted(() => ({ apiRequest: vi.fn() }))
+const mocks = vi.hoisted(() => ({ apiRequest: vi.fn(), downloadPurchaseReceipt: vi.fn() }))
 
 vi.mock('../services/api', () => {
   class ApiError extends Error {
@@ -17,7 +17,7 @@ vi.mock('../services/api', () => {
     }
   }
 
-  return { apiRequest: mocks.apiRequest, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
+  return { apiRequest: mocks.apiRequest, downloadPurchaseReceipt: mocks.downloadPurchaseReceipt, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
 })
 
 // El flujo de compra tiene sus propias pruebas; aquí solo se prueba el historial.
