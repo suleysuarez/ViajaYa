@@ -329,6 +329,35 @@ describe('PurchaseFlow: reserva', () => {
     expect(within(paymentDialog).queryByLabelText(/contraseña|clave|PIN|número de cuenta/i)).toBeNull()
   })
 
+  it('envía el banco PSE seleccionado junto con el método de pago', async () => {
+    mocks.apiRequest
+      .mockResolvedValueOnce({ id_compra: 101 })
+      .mockResolvedValueOnce({ id_pago: 22, estado: 'APROBADO' })
+    const dialog = await toDialog()
+    fillPassenger(1, 'Ana Pérez', '123456')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reservar' }))
+
+    const paymentDialog = await screen.findByRole('dialog', { name: 'Completa tu pago' })
+    fireEvent.change(within(paymentDialog).getByLabelText('Banco'), {
+      target: { value: 'BANCOLOMBIA' },
+    })
+    fireEvent.change(within(paymentDialog).getByLabelText('Número de documento'), {
+      target: { value: '123456' },
+    })
+    fireEvent.change(within(paymentDialog).getByLabelText('Correo electrónico'), {
+      target: { value: 'ana@example.com' },
+    })
+    fireEvent.click(within(paymentDialog).getByRole('button', { name: /Pagar ahora/ }))
+
+    await within(paymentDialog).findByText('¡Pago confirmado!')
+    expect(mocks.apiRequest).toHaveBeenLastCalledWith(
+      '/venta/compras/101/pagos',
+      token,
+      'POST',
+      { metodo: 'PSE', entidad: 'BANCOLOMBIA' },
+    )
+  })
+
   it('si la pasarela rechaza el pago mantiene el checkout para reintentar', async () => {
     mocks.apiRequest
       .mockResolvedValueOnce({ id_compra: 101 })
