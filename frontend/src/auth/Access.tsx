@@ -286,10 +286,6 @@ export function AuthPage({
             aria-label={register ? 'Crear cuenta' : 'Iniciar sesión'}
           >
             <div className="auth-premium-card">
-              <a className="auth-card-back" href="#inicio">
-                <ArrowLeft size={16} aria-hidden="true" />
-                Volver al inicio
-              </a>
               <div className="auth-card-brand">
                 <img src={logo} alt="ViajaYa" width={600} height={201} />
               </div>

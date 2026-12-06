@@ -2814,3 +2814,105 @@
     transition: none !important;
   }
 }
+
+
+/* ==========================================================
+   AUTH GLASS REFINEMENT — LOGIN + REGISTRO
+   Conserva el paisaje y la composición exterior existentes.
+   ========================================================== */
+.auth-premium-card {
+  background: rgba(255, 255, 255, 0.66) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.12);
+  backdrop-filter: blur(22px) saturate(1.12);
+  border: 1px solid rgba(255, 255, 255, 0.86) !important;
+  border-radius: 28px !important;
+  box-shadow:
+    0 20px 54px rgba(15, 42, 71, 0.14),
+    0 3px 12px rgba(15, 42, 71, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Logo limpio, sin alterar el archivo de marca. */
+.auth-card-brand {
+  margin: 0 0 12px;
+}
+
+/* Superficies blancas y consistentes para todos los campos Clerk. */
+.auth-premium-card .cl-formFieldInput {
+  box-sizing: border-box;
+  min-height: 48px;
+  color: #132e43 !important;
+  background: #fff !important;
+  border: 1px solid #b8d4e5 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px rgba(19, 46, 67, 0.04) !important;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.auth-premium-card .cl-formFieldInput:hover:not(:focus) {
+  border-color: #8fb9d3 !important;
+}
+.auth-premium-card .cl-formFieldInput:focus,
+.auth-premium-card .cl-formFieldInput:focus-visible {
+  background: #fff !important;
+  border-color: #3e5c76 !important;
+  outline: 0 !important;
+  box-shadow: 0 0 0 3px rgba(156, 198, 224, 0.38) !important;
+}
+.auth-premium-card .cl-formFieldInput::placeholder {
+  color: #778da9 !important;
+  opacity: 1;
+}
+.auth-premium-card .cl-formFieldLabel {
+  color: #132e43 !important;
+  font-weight: 750;
+}
+
+/* Botón de Google blanco y separado visualmente del cristal. */
+.auth-premium-card .cl-socialButtonsBlockButton {
+  min-height: 48px;
+  color: #132e43 !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid #b8d4e5 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(19, 46, 67, 0.05) !important;
+}
+.auth-premium-card .cl-socialButtonsBlockButton:hover:not(:disabled) {
+  background: #f8fbfd !important;
+  border-color: #8fb9d3 !important;
+}
+
+/* Acción principal en rojo ViajaYa, con relieve discreto. */
+.auth-premium-card .cl-formButtonPrimary {
+  min-height: 48px;
+  color: #fff !important;
+  background: linear-gradient(180deg, #f01842 0%, #e4002b 100%) !important;
+  border: 1px solid #e4002b !important;
+  border-radius: 12px !important;
+  box-shadow: 0 5px 14px rgba(228, 0, 43, 0.18) !important;
+}
+.auth-premium-card .cl-formButtonPrimary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e4002b 0%, #c90027 100%) !important;
+  border-color: #c90027 !important;
+  box-shadow: 0 7px 18px rgba(228, 0, 43, 0.22) !important;
+}
+
+/* Quitar únicamente el aviso naranja de Development mode de Clerk.
+   Se conserva el footer de seguridad y los enlaces de autenticación. */
+.auth-premium-card [data-localization-key*="development" i],
+.auth-premium-card [aria-label*="development" i],
+.auth-premium-card [title*="development" i],
+.auth-premium-card [class*="developmentMode"],
+.auth-premium-card [class*="DevelopmentMode"] {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  .auth-premium-card {
+    padding: 26px 22px;
+    border-radius: 26px !important;
+  }
+  .auth-card-brand img {
+    width: 132px;
+  }
+}
