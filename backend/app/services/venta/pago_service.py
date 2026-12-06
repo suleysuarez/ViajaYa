@@ -64,6 +64,8 @@ def pagar(
 
     pendiente = ops.pago_pendiente(db, id)
     if pendiente:
+        if entidad:
+            ops.actualizar_entidad_pago(db, pendiente["id_pago"], entidad)
         estado = pasarela.consultar(pendiente["referencia_pasarela"])
         ops.actualizar_pago(db, pendiente["id_pago"], estado)
         pago = pendiente["id_pago"]
