@@ -21,6 +21,7 @@ type Props = {
 type ViewMode = 'cards' | 'table'
 
 type RouteCard = {
+  id: number
   origin: string
   destination: string
   km: number
@@ -53,6 +54,7 @@ export function Destinos({ onSelectRoute }: Props) {
       .then((items) => {
         if (!active) return
         setRouteItems(items.filter((route) => isRegionalRoute(route.origen, route.destino)).map((route) => ({
+          id: route.id_ruta,
           origin: route.origen,
           destination: route.destino,
           km: route.distancia_km,
@@ -171,7 +173,7 @@ export function Destinos({ onSelectRoute }: Props) {
         <>
           <section className="destinations-grid" aria-label="Rutas disponibles">
             {paged.rows.map((route) => (
-              <article className="destination-route-card" key={route.origin + route.destination}>
+              <article className="destination-route-card" key={route.id}>
                 <div className="destination-route-topline">
                   {route.departuresPerDay !== undefined ? (
                     <span className="destination-badge">
@@ -239,7 +241,7 @@ export function Destinos({ onSelectRoute }: Props) {
               </thead>
               <tbody>
                 {paged.rows.map((route) => (
-                  <tr key={route.origin + route.destination}>
+                  <tr key={route.id}>
                     <td>
                       <span className="destination-city">
                         <i className="destination-dot" aria-hidden="true" />
