@@ -1,23 +1,31 @@
+/**
+ * Módulo: useNavigation
+ * Autor: [pendiente]
+ * Descripción: Sincronización de rutas por hash y path en ViajaYa.
+ * Modificado por: Antigravity
+ */
 import { useEffect, useState } from 'react'
+
+const AUTH_PATHS = ['ingresar', 'registro', 'recuperar-contrasena'] as const
 
 export function useNavigation() {
   const current = () => {
     const hash = location.hash.slice(1).split('?')[0]
     const path = location.pathname.split('/')[1]
 
-    if (hash === 'ingresar' || hash === 'registro') {
+    if (AUTH_PATHS.includes(hash as (typeof AUTH_PATHS)[number])) {
       history.replaceState(null, '', '/' + hash)
       return hash
     }
 
     if (hash) {
-      if (path === 'ingresar' || path === 'registro') {
+      if (AUTH_PATHS.includes(path as (typeof AUTH_PATHS)[number])) {
         history.replaceState(null, '', '/' + location.hash)
       }
       return hash
     }
 
-    if (path === 'ingresar' || path === 'registro') {
+    if (AUTH_PATHS.includes(path as (typeof AUTH_PATHS)[number])) {
       return path
     }
 

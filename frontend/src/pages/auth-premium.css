@@ -3206,3 +3206,222 @@
     font-size: 28px !important;
   }
 }
+
+/* ==========================================================
+   RECUPERACIÓN DE CONTRASEÑA + ENLACE EN INICIO DE SESIÓN
+   ========================================================== */
+.auth-forgot-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.auth-forgot-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 6px;
+  color: #0f2a47;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-forgot-link:hover {
+  color: #c70025;
+}
+
+.auth-forgot-link:focus-visible,
+.recover-link:focus-visible,
+.recover-text-btn:focus-visible,
+.recover-eye-btn:focus-visible,
+.recover-primary-btn:focus-visible {
+  outline: 2px solid #0f2a47;
+  outline-offset: 2px;
+}
+
+.recover-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.recover-header {
+  text-align: center;
+}
+
+.recover-title {
+  margin: 0 0 6px;
+  color: #0f2a47;
+  font-family: var(--body);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.recover-subtitle {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.recover-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recover-label {
+  display: block;
+  margin: 0;
+  color: #0f2a47;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.recover-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  color: #0f2a47;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #9cc6e0;
+  border-radius: 12px;
+  font: 500 15px var(--body);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.recover-input--password {
+  padding-right: 46px;
+}
+
+.recover-input::placeholder {
+  color: #475569;
+  opacity: 1;
+}
+
+.recover-input:focus,
+.recover-input:focus-visible {
+  background: #ffffff;
+  border-color: #0f2a47;
+  outline: 2px solid #0f2a47;
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px rgba(156, 198, 224, 0.45);
+}
+
+.recover-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.recover-eye-btn {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  color: #0f2a47;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.recover-eye-btn:hover {
+  background: rgba(156, 198, 224, 0.25);
+  filter: none;
+}
+
+.recover-hint {
+  margin: 0;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.recover-error {
+  margin: 0;
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.recover-primary-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  color: #ffffff;
+  background: var(--red, #e4002b);
+  border: 1px solid var(--red, #e4002b);
+  border-radius: 12px;
+  font: 700 15px var(--body);
+  box-shadow: none;
+}
+
+.recover-primary-btn:hover:not(:disabled) {
+  background: #c70025;
+  border-color: #c70025;
+  filter: none;
+}
+
+.recover-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recover-text-btn {
+  min-height: 36px;
+  padding: 4px 6px;
+  color: #0f2a47;
+  background: transparent;
+  border: 0;
+  font: 700 13px var(--body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.recover-text-btn:hover:not(:disabled) {
+  color: #c70025;
+  filter: none;
+}
+
+.recover-footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.recover-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 6px;
+  color: #0f2a47;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.recover-link:hover {
+  color: #c70025;
+}
+
+.recover-success-icon {
+  display: flex;
+  justify-content: center;
+  color: #15803d;
+}

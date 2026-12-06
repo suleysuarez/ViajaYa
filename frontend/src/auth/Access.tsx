@@ -11,6 +11,7 @@ import { esES } from '@clerk/localizations'
 import type { Member } from '../types/travel'
 import { Notice } from '../components/UI'
 import { apiRequest, ApiError, type Token } from '../services/api'
+import { go } from '../utils/format'
 import logo from '../assets/images/viajaya-logo-600.webp'
 import { SessionSkeleton } from './SessionSkeleton'
 import '../pages/auth-premium.css'
@@ -426,7 +427,21 @@ export function AuthPage({
                 register ? (
                   <SignUp routing="path" path="/registro" signInUrl="/ingresar" />
                 ) : (
-                  <SignIn routing="path" path="/ingresar" signUpUrl="/registro" />
+                  <>
+                    <SignIn routing="path" path="/ingresar" signUpUrl="/registro" />
+                    <div className="auth-forgot-wrap">
+                      <a
+                        className="auth-forgot-link"
+                        href="/recuperar-contrasena"
+                        onClick={(event) => {
+                          event.preventDefault()
+                          go('recuperar-contrasena')
+                        }}
+                      >
+                        ¿Olvidó su contraseña?
+                      </a>
+                    </div>
+                  </>
                 )
               ) : (
                 <Notice>
