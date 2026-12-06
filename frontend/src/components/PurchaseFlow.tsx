@@ -1143,7 +1143,7 @@ export function PurchaseFlow({
   }
 
 
-  /** Cobra la reserva desde el checkout, sin enviar datos bancarios al backend. */
+  /** Cobra la reserva; solo se envía el código público del banco PSE, nunca credenciales. */
   async function handlePayment(e: FormEvent<HTMLFormElement>, method: PaymentMethod) {
     e.preventDefault()
     const purchase = paymentPurchase
@@ -1152,13 +1152,19 @@ export function PurchaseFlow({
     lock.current = true
     setBusy(true)
     setPaymentError('')
+    const paymentForm = new FormData(e.currentTarget)
+    const paymentBody: { metodo: PaymentMethod; entidad?: string } = { metodo: method }
+    if (method === 'PSE') {
+      const entity = String(paymentForm.get('banco') || '')
+      if (entity) paymentBody.entidad = entity
+    }
 
     try {
       let result = await apiRequest<{ id_pago: number; estado: string }>(
         '/venta/compras/' + purchase.id + '/pagos',
         token,
         'POST',
-        { metodo: method },
+        paymentBody,
       )
 
       if (result.estado === 'PENDIENTE') {
