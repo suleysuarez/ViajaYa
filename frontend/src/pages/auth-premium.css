@@ -2239,11 +2239,6 @@
   width: 100%;
 }
 
-/* Se conserva el texto de seguridad de Clerk, sin el isotipo inferior. */
-.auth-premium-card .cl-footer svg {
-  display: none !important;
-}
-
 /* Ocultar la etiqueta de entorno de desarrollo de Clerk. */
 .auth-premium-card .cl-internal-badge,
 .auth-premium-card .cl-development-mode,
@@ -2504,18 +2499,6 @@
   white-space: nowrap !important;
 }
 
-/* Ocultar el pie de marca de Clerk conservando el enlace de cambio de acceso. */
-.auth-premium-card .cl-footer > :not(.cl-footerAction) {
-  display: none !important;
-}
-.auth-premium-card .cl-footer [class*="secured"],
-.auth-premium-card .cl-footer [class*="development"],
-.auth-premium-card [class*="developmentMode"],
-.auth-premium-card [class*="development-mode"],
-.auth-premium-card [data-localization-key*="development"] {
-  display: none !important;
-}
-
 @media (max-width: 1100px) and (min-width: 761px) {
   .auth-premium-grid {
     grid-template-columns: minmax(0, 1fr) minmax(460px, 500px);
@@ -2539,10 +2522,295 @@
 }
 
 
-/* El pie de marca es independiente del enlace de registro/inicio de sesión. */
-.auth-premium-card .cl-footer {
-  display: none !important;
+
+
+/* ==========================================================
+   TARJETA DE AUTENTICACIÓN — GLASS VIAJAYA
+   Solo afecta el panel de Clerk; el fondo y la composición
+   exterior de la página permanecen intactos.
+   ========================================================== */
+.auth-premium-panel {
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
 }
 
+.auth-premium-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  min-height: 0 !important;
+  height: auto !important;
+  display: block !important;
+  padding: 32px;
+  overflow: visible;
+  color: #0f2a47;
+  background: rgba(255, 255, 255, 0.76) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  border-radius: 24px !important;
+  box-shadow:
+    0 18px 48px rgba(15, 42, 71, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+}
 
-.auth-premium-card .cl-footer { display: none !important; }
+/* Identidad y navegación dentro de la tarjeta. */
+.auth-card-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  color: #0f2a47;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: 10px;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.auth-card-back:hover {
+  color: #0f2a47;
+  background: rgba(156, 198, 224, 0.28);
+}
+.auth-card-back:focus-visible {
+  outline: 2px solid #0f2a47;
+  outline-offset: 3px;
+}
+.auth-card-brand {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 16px;
+}
+.auth-card-brand img {
+  display: block;
+  width: 138px;
+  max-width: 62%;
+  height: auto;
+  mix-blend-mode: normal;
+  object-fit: contain;
+}
+
+/* Neutralizar las superficies propias de Clerk sin ocultar su footer. */
+.auth-premium-card .cl-rootBox,
+.auth-premium-card .cl-cardBox,
+.auth-premium-card .cl-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.auth-premium-card .cl-card {
+  padding: 0 !important;
+}
+.auth-premium-card .cl-headerTitle {
+  color: #0f2a47 !important;
+  font-family: var(--body);
+  font-size: 28px;
+  font-weight: 850;
+  letter-spacing: -0.7px;
+  text-shadow: none;
+}
+.auth-premium-card .cl-headerSubtitle {
+  color: #475569 !important;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Google: blanco limpio y borde Baby Blue. */
+.auth-premium-card .cl-socialButtonsBlockButton {
+  position: relative;
+  min-height: 48px;
+  padding: 10px 16px;
+  color: #0f2a47 !important;
+  background: #fff !important;
+  border: 1px solid #9cc6e0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-weight: 750;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.auth-premium-card .cl-socialButtonsBlockButton:hover:not(:disabled) {
+  background: #f1f3f4 !important;
+  border-color: #6fa8cc !important;
+  transform: none;
+  box-shadow: none !important;
+}
+.auth-premium-card .cl-socialButtonsBlockButtonText {
+  color: #0f2a47 !important;
+}
+
+/* La insignia queda en el flujo y no se monta sobre el borde del botón. */
+.auth-premium-card .cl-socialButtonsBlockButtonBadge {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  width: max-content;
+  min-height: 22px;
+  margin-inline-start: 8px;
+  padding: 3px 8px;
+  color: #0f2a47 !important;
+  background: #9cc6e0 !important;
+  border: 1px solid rgba(15, 42, 71, 0.12);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: none !important;
+}
+
+/* Campos: fondo claro, Baby Blue y foco visible. */
+.auth-premium-card .cl-formFieldLabel {
+  color: #0f2a47 !important;
+  font-size: 13px;
+  font-weight: 750;
+}
+.auth-premium-card .cl-formFieldInput {
+  min-height: 48px;
+  padding: 11px 14px;
+  color: #0f2a47 !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid #9cc6e0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+.auth-premium-card .cl-formFieldInput::placeholder {
+  color: #64748b !important;
+  opacity: 1;
+}
+.auth-premium-card .cl-formFieldInput:focus,
+.auth-premium-card .cl-formFieldInput:focus-visible {
+  outline: 2px solid #0f2a47 !important;
+  outline-offset: 2px;
+  border-color: #9cc6e0 !important;
+  box-shadow: 0 0 0 4px rgba(156, 198, 224, 0.4) !important;
+}
+.auth-premium-card .cl-formFieldInputShowPasswordButton {
+  color: #0f2a47 !important;
+  background: transparent !important;
+}
+
+/* Acción principal Scarlet plano, sin degradado ni brillo. */
+.auth-premium-card .cl-formButtonPrimary {
+  min-height: 48px;
+  padding: 11px 18px;
+  color: #fff !important;
+  background: #e4002b !important;
+  border: 1px solid #e4002b !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-size: 15px;
+  font-weight: 800;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.auth-premium-card .cl-formButtonPrimary:hover:not(:disabled) {
+  background: #c70025 !important;
+  border-color: #c70025 !important;
+  transform: none;
+  box-shadow: none !important;
+}
+.auth-premium-card .cl-formButtonPrimary:disabled,
+.auth-premium-card .cl-socialButtonsBlockButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+.auth-premium-card .cl-formButtonPrimary:focus-visible,
+.auth-premium-card .cl-socialButtonsBlockButton:focus-visible,
+.auth-premium-card .cl-formFieldAction:focus-visible,
+.auth-premium-card .cl-footerActionLink:focus-visible {
+  outline: 2px solid #0f2a47 !important;
+  outline-offset: 3px;
+}
+
+/* Separador, enlaces, recuperación y pie de marca de Clerk. */
+.auth-premium-card .cl-dividerLine {
+  background: rgba(15, 42, 71, 0.2) !important;
+}
+.auth-premium-card .cl-dividerText {
+  color: #475569 !important;
+}
+.auth-premium-card .cl-formFieldAction,
+.auth-premium-card .cl-formResendCodeLink,
+.auth-premium-card .cl-footerActionLink {
+  color: #c70025 !important;
+  font-weight: 800;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.auth-premium-card .cl-formFieldAction:hover,
+.auth-premium-card .cl-formResendCodeLink:hover,
+.auth-premium-card .cl-footerActionLink:hover {
+  color: #a90020 !important;
+  text-decoration: underline;
+}
+.auth-premium-card .cl-footer {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0 0 !important;
+  background: transparent !important;
+}
+.auth-premium-card .cl-footer > * {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.auth-premium-card .cl-footer svg {
+  display: inline-block !important;
+}
+.auth-premium-card .cl-footerAction {
+  display: block !important;
+  padding: 8px 0 !important;
+}
+.auth-premium-card .cl-footerActionText {
+  color: #0f2a47 !important;
+  font-size: 13px;
+  font-weight: 650;
+}
+.auth-premium-card .cl-formFieldErrorText,
+.auth-premium-card .cl-formFieldError,
+.auth-premium-card [data-localization-key*="error"] {
+  color: #b42318 !important;
+  font-weight: 650;
+}
+
+/* Fallback de transparencia y tarjeta usable en pantallas pequeñas. */
+@supports not ((backdrop-filter: blur(18px)) or (-webkit-backdrop-filter: blur(18px))) {
+  .auth-premium-card {
+    background: rgba(255, 255, 255, 0.94) !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .auth-premium-card {
+    background: rgba(255, 255, 255, 0.94) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (max-width: 760px) {
+  .auth-premium-panel,
+  .auth-premium-card {
+    width: 100%;
+    max-width: 420px;
+  }
+  .auth-premium-card {
+    padding: 24px 20px;
+    border-radius: 24px !important;
+  }
+}
+@media (max-width: 380px) {
+  .auth-premium-card {
+    padding: 20px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-card-back,
+  .auth-premium-card * {
+    transition: none !important;
+  }
+}
