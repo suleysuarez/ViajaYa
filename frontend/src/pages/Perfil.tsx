@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { CheckCircle, CircleAlert, RotateCcw, Save, Search } from 'lucide-react'
 
 import { ApiError, apiRequest, type Token } from '../services/api'
+import { apiErrorMessage } from '../utils/errors'
 import { clock, colombiaTime, dateLabel, go, money } from '../utils/format'
 import { effectiveOrderState, stateTone } from '../utils/orders'
 import {
@@ -55,9 +56,11 @@ const badge = (state: string) =>
     : 'mc-badge mc-badge--' + stateTone(state)
 
 function loadError(e: unknown) {
-  return e instanceof ApiError
-    ? e.message
-    : 'No se pudieron cargar tus datos. Revisa tu conexión e intenta de nuevo.'
+  return apiErrorMessage(
+    e,
+    'No se pudieron cargar tus datos. Revisa tu conexión e intenta de nuevo.',
+  )
+
 }
 
 export function Perfil({ token }: { token: Token }) {
@@ -139,10 +142,11 @@ export function Perfil({ token }: { token: Token }) {
           num_documento: 'Ese documento ya está registrado en otra cuenta.',
         })
       } else {
-        setFormError(
-          err instanceof ApiError
-            ? err.message
-            : 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.',
+          setFormError(
+          apiErrorMessage(
+            err,
+            'No se pudo guardar. Revisa tu conexión e intenta de nuevo.',
+          ),
         )
       }
     } finally {
@@ -242,8 +246,9 @@ export function Perfil({ token }: { token: Token }) {
                     inputMode="tel"
                     autoComplete="tel"
                     value={values.telefono}
+                    maxLength={20}
                     aria-invalid={Boolean(fieldErrors.telefono)}
-                    aria-describedby="pf-telefono-error"
+                    aria-describedby={fieldErrors.telefono ? 'pf-telefono-error' : undefined}
                     onChange={(e) => change('telefono', e.target.value)}
                   />
                   {fieldErrors.telefono && (
@@ -260,7 +265,7 @@ export function Perfil({ token }: { token: Token }) {
                     name="tipo_documento"
                     value={values.tipo_documento}
                     aria-invalid={Boolean(fieldErrors.tipo_documento)}
-                    aria-describedby="pf-tipo-error"
+                    aria-describedby={fieldErrors.tipo_documento ? 'pf-tipo-error' : undefined}
                     onChange={(e) => change('tipo_documento', e.target.value)}
                   >
                     <option value="">Sin especificar</option>
@@ -284,8 +289,9 @@ export function Perfil({ token }: { token: Token }) {
                     name="num_documento"
                     inputMode="numeric"
                     value={values.num_documento}
+                    maxLength={15}
                     aria-invalid={Boolean(fieldErrors.num_documento)}
-                    aria-describedby="pf-documento-error"
+                    aria-describedby={fieldErrors.num_documento ? 'pf-documento-error' : undefined}
                     onChange={(e) => change('num_documento', e.target.value)}
                   />
                   {fieldErrors.num_documento && (

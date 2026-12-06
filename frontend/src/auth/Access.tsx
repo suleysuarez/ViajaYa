@@ -5,7 +5,7 @@ import { esES } from '@clerk/localizations'
 import type { Member } from '../types/travel'
 import { Notice } from '../components/UI'
 import { apiRequest, ApiError, type Token } from '../services/api'
-import logo from '../assets/images/viajaya-logo.webp'
+import logo from '../assets/images/viajaya-logo-600.webp'
 import { SessionSkeleton } from './SessionSkeleton'
 import '../pages/auth-premium.css'
 

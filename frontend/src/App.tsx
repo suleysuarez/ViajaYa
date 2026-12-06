@@ -8,7 +8,6 @@ import {
 } from './auth/Access'
 
 import { Home } from './pages/Home'
-import { Destinos } from './pages/Destinos'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { AdminNotifications } from './components/AdminNotifications'
 
@@ -24,7 +23,7 @@ import type { Trip } from './types/travel'
 import { go } from './utils/format'
 
 import './admin-layout.css'
-import logo from './assets/images/viajaya-logo.webp'
+import logo from './assets/images/viajaya-logo-400.webp'
 
 
 /* =========================================
@@ -45,6 +44,9 @@ const Perfil = lazy(() =>
 )
 const PurchaseFlow = lazy(() =>
   import('./components/PurchaseFlow').then((m) => ({ default: m.PurchaseFlow })),
+)
+const Destinos = lazy(() =>
+  import('./pages/Destinos').then((m) => ({ default: m.Destinos })),
 )
 const Assistant = lazy(() =>
   import('./components/Assistant').then((m) => ({ default: m.Assistant })),
@@ -307,8 +309,8 @@ function Platform({ access }: { access: Access }) {
               className="logo"
               src={logo}
               alt="ViajaYa"
-              width={600}
-              height={201}
+              width={400}
+              height={133}
             />
           </a>
 
