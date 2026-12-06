@@ -2059,3 +2059,12 @@ input[type="reset"]:disabled {
     padding-inline: 18px;
   }
 }
+
+/* Mantiene el texto y los puntos de consulta en una sola línea, como en la referencia. */
+.vy-assistant .vy-assistant-message-body:has(.vy-assistant-loading-dots) p {
+  display: inline;
+}
+.vy-assistant .vy-assistant-loading-dots {
+  margin: 0 0 0 8px;
+  vertical-align: middle;
+}
