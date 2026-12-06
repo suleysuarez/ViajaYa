@@ -2273,3 +2273,38 @@
     padding: 20px 16px;
   }
 }
+
+
+/* Ajustes compartidos para inicio de sesión y registro. */
+.auth-premium-card .cl-formFieldErrorText,
+.auth-premium-card .cl-formFieldError,
+.auth-premium-card [data-localization-key*="error"] {
+  color: #315d79 !important;
+}
+
+/* Insignia "Último uso" con el baby blue de ViajaYa. */
+.auth-premium-card .cl-badge,
+.auth-premium-card [class*="badge"] {
+  background: #9cc6e0 !important;
+  border: 1px solid rgba(62, 92, 118, 0.22) !important;
+  color: #132e43 !important;
+}
+
+/* Estado inicial de contraseña: mostrar el icono de ojo cerrado. */
+.auth-premium-card .cl-formFieldInputShowPasswordButton {
+  color: #132e43 !important;
+}
+
+.auth-premium-card .cl-formFieldInputShowPasswordButton svg {
+  display: none !important;
+}
+
+.auth-premium-card .cl-formFieldInputShowPasswordButton::after {
+  content: "";
+  display: block;
+  width: 19px;
+  height: 19px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.58 10.58a2 2 0 0 0 2.83 2.83'/%3E%3Cpath d='M16.68 16.68A10.94 10.94 0 0 1 12 18c-5 0-9-6-9-6a17.6 17.6 0 0 1 5.1-4.9'/%3E%3Cpath d='M9.9 5.24A10.8 10.8 0 0 1 12 5c5 0 9 7 9 7a17.3 17.3 0 0 1-2.1 2.7'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.58 10.58a2 2 0 0 0 2.83 2.83'/%3E%3Cpath d='M16.68 16.68A10.94 10.94 0 0 1 12 18c-5 0-9-6-9-6a17.6 17.6 0 0 1 5.1-4.9'/%3E%3Cpath d='M9.9 5.24A10.8 10.8 0 0 1 12 5c5 0 9 7 9 7a17.3 17.3 0 0 1-2.1 2.7'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E") center / contain no-repeat;
+}
