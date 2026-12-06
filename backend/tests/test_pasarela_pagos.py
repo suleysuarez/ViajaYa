@@ -78,3 +78,13 @@ def test_esquema_de_pago_acepta_nequi() -> None:
 def test_esquema_de_pago_rechaza_metodos_no_soportados() -> None:
     with pytest.raises(ValidationError):
         Pago(metodo="CRIPTO")
+
+
+def test_esquema_de_pago_acepta_el_banco_pse() -> None:
+    solicitud = Pago(metodo="PSE", entidad="BANCOLOMBIA")
+    assert solicitud.entidad == "BANCOLOMBIA"
+
+
+def test_esquema_de_pago_rechaza_bancos_no_soportados() -> None:
+    with pytest.raises(ValidationError):
+        Pago(metodo="PSE", entidad="BANCO_FALSO")
