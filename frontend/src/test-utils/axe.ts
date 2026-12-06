@@ -1,11 +1,12 @@
 /* =============================================================================
    Auditoría de accesibilidad automática (axe-core) para las pruebas de pantallas.
    Revisa WCAG 2.0/2.1 A y AA más buenas prácticas.
-   Quedan fuera dos tipos de regla que no se pueden evaluar en jsdom:
+   Quedan fuera tres tipos de regla que no se pueden evaluar en jsdom:
      · color-contrast: jsdom no calcula estilos reales (el contraste se revisa en
        el navegador con axe o Lighthouse);
      · reglas de página completa (landmark-one-main, page-has-heading-one,
-       region): las pantallas se prueban sueltas, sin el encabezado de la app.
+       region): las pantallas se prueban sueltas, sin el encabezado de la app;
+     · no-autoplay-audio: exige descargar el video (ver más abajo).
    ============================================================================= */
 
 import axe from 'axe-core'
@@ -23,6 +24,9 @@ export async function accessibilityViolations(container: Element = document.body
       'color-contrast': { enabled: false },
       'landmark-one-main': { enabled: false },
       'page-has-heading-one': { enabled: false },
+      // Necesita descargar el video para medirlo, algo que jsdom no puede hacer
+      // (axe espera 20 s y se rinde). Los videos del proyecto van siempre silenciados.
+      'no-autoplay-audio': { enabled: false },
       region: { enabled: false },
     },
   })

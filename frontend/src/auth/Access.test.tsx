@@ -1,3 +1,9 @@
+/**
+ * Módulo: Access.test
+ * Autor: [pendiente]
+ * Descripción: Pruebas unitarias de autenticación y configuración de Clerk.
+ * Modificado por: Antigravity
+ */
 // @vitest-environment jsdom
 
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,10 +17,20 @@ const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
   getToken: vi.fn(),
   signOut: vi.fn(),
+  clerkProviderProps: vi.fn(),
 }))
 
 vi.mock('@clerk/react', () => ({
-  ClerkProvider: ({ children }: { children: ReactNode }) => children,
+  ClerkProvider: ({
+    children,
+    ...props
+  }: {
+    children: ReactNode
+    appearance?: unknown
+  }) => {
+    mocks.clerkProviderProps(props)
+    return children
+  },
   SignIn: () => <div>Formulario de inicio de sesión</div>,
   SignUp: () => <div>Formulario de registro</div>,
   UserButton: () => <button>Perfil de usuario</button>,
@@ -299,5 +315,79 @@ describe('Session recovery regression', () => {
     expect(mocks.signOut).toHaveBeenCalledWith({
       redirectUrl: '/#inicio',
     })
+  })
+})
+
+describe('Configuración visual y aviso de desarrollo de Clerk', () => {
+  beforeEach(() => {
+    mocks.useAuth.mockReturnValue({
+      isLoaded: true,
+      isSignedIn: false,
+      getToken: mocks.getToken,
+      sessionId: null,
+    })
+    mocks.useUser.mockReturnValue({ user: null })
+  })
+
+  it('desactiva el aviso de desarrollo por defecto con clave pk_test_', async () => {
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_simulated')
+    await renderAccess()
+
+    expect(mocks.clerkProviderProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appearance: expect.objectContaining({
+          layout: expect.objectContaining({
+            unsafe_disableDevelopmentModeWarnings: true,
+          }),
+          variables: expect.objectContaining({
+            colorPrimary: '#e4002b',
+            colorForeground: '#0f2a47',
+          }),
+        }),
+      }),
+    )
+  })
+
+  it('respeta VITE_CLERK_OCULTAR_AVISO_DEV=false en desarrollo', async () => {
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_simulated')
+    vi.stubEnv('VITE_CLERK_OCULTAR_AVISO_DEV', 'false')
+    await renderAccess()
+
+    expect(mocks.clerkProviderProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appearance: expect.objectContaining({
+          layout: expect.objectContaining({
+            unsafe_disableDevelopmentModeWarnings: false,
+          }),
+        }),
+      }),
+    )
+  })
+
+  it('nunca oculta el aviso cuando la clave es de producción (pk_live_)', async () => {
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_live_production')
+    vi.stubEnv('VITE_CLERK_OCULTAR_AVISO_DEV', 'true')
+    await renderAccess()
+
+    expect(mocks.clerkProviderProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appearance: expect.objectContaining({
+          layout: expect.objectContaining({
+            unsafe_disableDevelopmentModeWarnings: false,
+          }),
+        }),
+      }),
+    )
+  })
+
+  it('renderiza SignIn y SignUp dentro de la tarjeta glass', async () => {
+    const { AuthPage } = await import('./Access')
+    const baseAccess = { member: null, configured: true, controls: null }
+
+    const { rerender } = render(<AuthPage access={baseAccess} register={false} />)
+    expect(screen.getByText('Formulario de inicio de sesión')).toBeInTheDocument()
+
+    rerender(<AuthPage access={baseAccess} register />)
+    expect(screen.getByText('Formulario de registro')).toBeInTheDocument()
   })
 })
