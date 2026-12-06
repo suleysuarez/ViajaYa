@@ -264,6 +264,32 @@ export function AuthPage({
   access: Access
   register: boolean
 }) {
+  useEffect(() => {
+    const hideDevelopmentLabel = () => {
+      const card = document.querySelector('.auth-premium-card')
+      if (!card) return
+
+      card.querySelectorAll<HTMLElement>('*').forEach((element) => {
+        if (
+          element.children.length === 0 &&
+          element.textContent?.trim().toLowerCase() === 'development mode'
+        ) {
+          element.style.setProperty('display', 'none', 'important')
+        }
+      })
+    }
+
+    hideDevelopmentLabel()
+    const observer = new MutationObserver(hideDevelopmentLabel)
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
+
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <main className="auth-premium-page">
       <div className="auth-landscape" aria-hidden="true" />
