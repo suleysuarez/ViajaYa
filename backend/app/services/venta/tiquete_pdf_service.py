@@ -3,9 +3,10 @@
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
@@ -26,7 +27,6 @@ SCARLET = colors.HexColor("#E4002B")
 GREEN = colors.HexColor("#176B45")
 GREEN_BG = colors.HexColor("#E7F7EE")
 MUTED = colors.HexColor("#526474")
-WHITE = colors.white
 
 BANK_LABELS = {
     "BANCOLOMBIA": "Bancolombia",
@@ -98,6 +98,15 @@ def _styles():
     }
 
 
+def _marco(canvas, document) -> None:
+    """Dibuja el borde azul claro del comprobante en cada página."""
+    canvas.saveState()
+    canvas.setStrokeColor(BABY)
+    canvas.setLineWidth(0.8)
+    canvas.roundRect(9 * mm, 9 * mm, A4[0] - 18 * mm, A4[1] - 18 * mm, 5 * mm, stroke=1, fill=0)
+    canvas.restoreState()
+
+
 def generar_comprobante(compra: dict) -> bytes:
     """Genera una página de comprobante por cada tiquete activo de la compra."""
     pagos = compra.get("pagos", [])
@@ -151,7 +160,7 @@ def generar_comprobante(compra: dict) -> bytes:
         )
         title = Paragraph("COMPROBANTE DE PAGO", styles["eyebrow"])
         route = Paragraph(
-            f'{ticket.get("origen", "Origen")} → {ticket.get("destino", "Destino")}',
+            f'{escape(str(ticket.get("origen", "Origen")))} → {escape(str(ticket.get("destino", "Destino")))}',
             styles["route"],
         )
         story.append(Table([[route, reference]], colWidths=[112 * mm, 58 * mm],
@@ -167,7 +176,7 @@ def generar_comprobante(compra: dict) -> bytes:
                 )),
             ],
             [
-                Paragraph(str(ticket.get("nombre_pasajero", "—")), styles["value"]),
+                Paragraph(escape(str(ticket.get("nombre_pasajero", "—"))), styles["value"]),
                 Paragraph(f'<font color="#FFFFFF"><b>Silla {seat}</b></font>',
                           ParagraphStyle(
                               "SeatPill", parent=styles["value"], alignment=TA_RIGHT,
@@ -185,7 +194,7 @@ def generar_comprobante(compra: dict) -> bytes:
                 Paragraph(_fecha(pago.get("fecha")), styles["value_right"]),
             ],
         ]
-        details = Table(passenger_rows, colWidths=[85 * mm, 85 * mm], rowHeights=[8 * mm, 13 * mm, 11 * mm, 13 * mm])
+        details = Table(passenger_rows, colWidths=[85 * mm, 85 * mm])
         details.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), PLATINUM),
             ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#E3E9ED")),
@@ -236,7 +245,7 @@ def generar_comprobante(compra: dict) -> bytes:
         story.extend([
             Spacer(1, 4 * mm),
             Paragraph(
-                f'Tiquete {index + 1} de {len(tiquetes)} · Código: <b>{ticket.get("codigo", "—")}</b>',
+                f'Tiquete {index + 1} de {len(tiquetes)} · Código: <b>{escape(str(ticket.get("codigo", "—")).strip())}</b>',
                 styles["small"],
             ),
             Paragraph(
@@ -245,5 +254,5 @@ def generar_comprobante(compra: dict) -> bytes:
             ),
         ])
 
-    document.build(story)
+    document.build(story, onFirstPage=_marco, onLaterPages=_marco)
     return buffer.getvalue()
