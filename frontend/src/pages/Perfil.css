@@ -120,9 +120,7 @@
   color: var(--mc-muted);
 }
 
-/* ---------- Fondo de cielo y encabezado en vidrio (igual que Mis viajes) ----------
-   Mientras esta pantalla está abierta (:has(.pf)), el logo y la barra de navegación
-   flotan sobre la foto, como en components/PurchaseFlow.css. */
+/* Fondo de cielo del perfil; el encabezado usa el estilo global compartido. */
 
 .pf::before {
   content: "";
