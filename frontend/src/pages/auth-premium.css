@@ -2295,11 +2295,13 @@
   color: #132e43 !important;
 }
 
-.auth-premium-card .cl-formFieldInputShowPasswordButton svg {
+.auth-premium-card .cl-formFieldInputShowPasswordButton[aria-label*="Show password"] svg,
+.auth-premium-card .cl-formFieldInputShowPasswordButton[aria-label*="Mostrar contraseña"] svg {
   display: none !important;
 }
 
-.auth-premium-card .cl-formFieldInputShowPasswordButton::after {
+.auth-premium-card .cl-formFieldInputShowPasswordButton[aria-label*="Show password"]::after,
+.auth-premium-card .cl-formFieldInputShowPasswordButton[aria-label*="Mostrar contraseña"]::after {
   content: "";
   display: block;
   width: 19px;
