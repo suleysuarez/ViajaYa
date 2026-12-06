@@ -3113,6 +3113,15 @@
   padding: 16px 0 0 !important;
 }
 
+/* Respaldo aislado: en @clerk/ui, unsafe_disableDevelopmentModeWarnings no siempre
+   oculta el texto naranja "Development mode" del pie. Solo activo en instancia pk_test_
+   (data-clerk-dev-hidden="true"), conservando intacto "Secured by Clerk" y producción. */
+.auth-premium-card[data-clerk-dev-hidden="true"] .cl-footer p:not(.cl-footerActionText),
+.auth-premium-card[data-clerk-dev-hidden="true"] [data-localization-key*="development" i],
+.auth-premium-card[data-clerk-dev-hidden="true"] [class*="developmentMode" i] {
+  display: none !important;
+}
+
 .auth-premium-card .cl-footerAction {
   display: flex !important;
   flex-wrap: wrap !important;

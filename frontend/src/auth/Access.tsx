@@ -411,6 +411,7 @@ export function AuthPage({
           >
             <div
               className="auth-premium-card"
+              data-clerk-dev-hidden={shouldDisableClerkDevWarnings() ? 'true' : undefined}
               onFocusCapture={(event) => {
                 const target = event.target as HTMLInputElement | HTMLButtonElement
                 if ('form' in target && target.form) {
