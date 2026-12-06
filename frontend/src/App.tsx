@@ -6,6 +6,7 @@ import {
   AuthPage,
   type Access,
 } from './auth/Access'
+import { RecuperarContrasena } from './auth/RecuperarContrasena'
 
 import { Home } from './pages/Home'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -74,7 +75,7 @@ function Platform({ access }: { access: Access }) {
       window.location.hash = 'admin'
     } else if (
       role === 'cliente' &&
-      requestedPage === 'sesion'
+      (requestedPage === 'sesion' || requestedPage === 'recuperar-contrasena')
     ) {
       window.location.hash = 'cuenta'
     }
@@ -96,6 +97,7 @@ function Platform({ access }: { access: Access }) {
         comprar: 'Compra de tiquetes',
         registro: 'Crear cuenta',
         ingresar: 'Iniciar sesión',
+        'recuperar-contrasena': 'Recuperar contraseña',
         sesion: 'Acceso a tu cuenta',
         destinos: 'Destinos y rutas',
       }[page] || 'Página') + ' · ViajaYa'
@@ -138,6 +140,22 @@ function Platform({ access }: { access: Access }) {
   /* =========================================
      AUTENTICACIÓN
      ========================================= */
+
+  else if (page === 'recuperar-contrasena') {
+    content = member ? (
+      <main className="wrap section">
+        <Title
+          label="Cuenta"
+          title="Sesión iniciada"
+        />
+        <LinkButton href={isAdmin ? 'admin' : 'cuenta'}>
+          Ir a mi panel
+        </LinkButton>
+      </main>
+    ) : (
+      <RecuperarContrasena configured={access.configured} />
+    )
+  }
 
   else if (
     page === 'ingresar' ||
