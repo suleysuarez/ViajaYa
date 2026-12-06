@@ -1888,3 +1888,18 @@ input[type="reset"]:disabled {
     height:calc(100dvh - 64px);
   }
 }
+
+.vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body,
+.vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body p {
+  color:#fff !important;
+  background:#0f2a47 !important;
+}
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body,
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body p {
+  color:#0f2a47 !important;
+  background:#fff !important;
+}
+.vy-assistant .vy-assistant-compact-empty > p,
+.vy-assistant .vy-assistant-visitor-panel p,
+.vy-assistant .vy-assistant-basic,
+.vy-assistant .vy-assistant-quota { color:#475569 !important; }
