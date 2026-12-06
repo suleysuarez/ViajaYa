@@ -23,7 +23,6 @@ const cupoVisitante = (restantes = 7) => ({
   dia: { usadas: 7 - restantes, limite: 7, restantes, reinicia_en_segundos: 0 },
   modo: 'modelo' as const,
 })
-
 const token = async () => 'jwt'
 
 beforeEach(() => {
@@ -31,53 +30,50 @@ beforeEach(() => {
   mocks.conversaciones.mockReset()
   mocks.enviar.mockReset()
 })
-
 afterEach(() => cleanup())
 
-async function abrir() {
+async function abrirVisitante() {
   render(<Assistant registered={false} />)
   fireEvent.click(screen.getByRole('button', { name: /Asistente/ }))
   await waitFor(() => expect(mocks.cupo).toHaveBeenCalled())
 }
 
-describe('Assistant · visitantes y cupo', () => {
-  it('permite consultar a un visitante sin pedir sesión y sin historial', async () => {
+describe('Assistant · rediseño y límites', () => {
+  it('permite consultar como visitante y no muestra historial', async () => {
     mocks.cupo.mockResolvedValue(cupoVisitante())
-
-    await abrir()
+    await abrirVisitante()
 
     expect(mocks.cupo).toHaveBeenCalledWith(undefined)
-    expect(screen.getByText(/Te quedan 7 de 7 consultas hoy/)).toBeInTheDocument()
-    expect(screen.getByText(/Modo visitante/)).toBeInTheDocument()
-    expect(screen.queryByLabelText('Historial')).not.toBeInTheDocument()
+    expect(mocks.conversaciones).not.toHaveBeenCalled()
+    expect(screen.getByText('Modo visitante · sin historial')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Regístrate para tener más consultas' })).toBeInTheDocument()
     expect(screen.getByLabelText('Consulta al asistente')).toBeEnabled()
   })
 
-  it('muestra un mensaje claro y bloquea el envío al agotar el cupo diario', async () => {
+  it('bloquea el envío al agotar el cupo diario', async () => {
     mocks.cupo.mockResolvedValue(cupoVisitante(0))
+    await abrirVisitante()
 
-    await abrir()
-
-    expect(
-      screen.getByText(/Alcanzaste tu límite diario de consultas/),
-    ).toBeInTheDocument()
     expect(screen.getByLabelText('Consulta al asistente')).toBeDisabled()
+    expect(screen.getByLabelText('Consulta al asistente')).toHaveAttribute('placeholder', 'Sin consultas disponibles')
     expect(screen.getByRole('button', { name: 'Enviar consulta' })).toBeDisabled()
   })
 
-  it('muestra el historial y usa el cupo del usuario registrado', async () => {
+  it('muestra historial al expandir para un cliente registrado', async () => {
     mocks.conversaciones.mockResolvedValue([])
     mocks.cupo.mockResolvedValue({
-      ...cupoVisitante(20),
+      ...cupoVisitante(7),
       tipo: 'REGISTRADO',
-      dia: { usadas: 0, limite: 20, restantes: 20, reinicia_en_segundos: 0 },
+      dia: { usadas: 0, limite: 25, restantes: 25, reinicia_en_segundos: 0 },
     })
 
     render(<Assistant registered token={token} />)
     fireEvent.click(screen.getByRole('button', { name: /Asistente/ }))
     await waitFor(() => expect(mocks.conversaciones).toHaveBeenCalledWith(token))
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir asistente' }))
 
-    expect(screen.getByLabelText('Historial')).toBeInTheDocument()
-    expect(screen.getByText(/Te quedan 20 de 20 consultas hoy/)).toBeInTheDocument()
+    expect(screen.getByText('Historial reciente')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nueva conversación' })).toBeInTheDocument()
+    expect(screen.getByText('Las conversaciones se conservan 30 días.')).toBeInTheDocument()
   })
 })

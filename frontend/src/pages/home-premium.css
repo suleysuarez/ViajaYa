@@ -3127,3 +3127,82 @@
     font-size: 12px !important;
   }
 }
+
+
+/* Assistant panel sizing and conversation layout on the premium home. */
+#root:has(.home-shell) .chat.card {
+  width: min(440px, calc(100vw - 40px));
+  max-height: min(740px, calc(100dvh - 96px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px;
+  background: rgba(248, 252, 255, .9);
+  border: 1px solid rgba(255,255,255,.92);
+  border-radius: 24px;
+  box-shadow: 0 22px 65px rgba(19,46,67,.2), inset 0 1px rgba(255,255,255,.95);
+}
+#root:has(.home-shell) .chat .chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -2px 0 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(156,198,224,.42);
+}
+#root:has(.home-shell) .chat .chat-sugerencias {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+}
+#root:has(.home-shell) .chat .chat-sugerencias button {
+  min-height: 54px;
+  padding: 10px 12px;
+  color: #25465f;
+  border: 1px solid rgba(156,198,224,.48);
+  border-radius: 13px;
+  background: rgba(255,255,255,.88);
+  text-align: left;
+  font-size: .76rem;
+  line-height: 1.35;
+}
+#root:has(.home-shell) .chat .chat-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+#root:has(.home-shell) .chat form {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid rgba(156,198,224,.72);
+  border-radius: 16px;
+  background: rgba(255,255,255,.96);
+}
+#root:has(.home-shell) .chat form button {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 12px;
+  background: linear-gradient(145deg,#f01842,#e4002b);
+}
+@media (max-width:700px) {
+  #root:has(.home-shell) .chat.card {
+    width: min(440px,calc(100vw - 20px));
+    max-height: calc(100dvh - 84px);
+    padding: 15px;
+  }
+  #root:has(.home-shell) .chat .chat-sugerencias {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+}
+@media (max-width:390px) {
+  #root:has(.home-shell) .chat .chat-sugerencias {
+    grid-template-columns: 1fr;
+  }
+}
