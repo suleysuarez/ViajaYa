@@ -3060,11 +3060,11 @@
 .auth-premium-card .cl-otpCodeFieldErrorText {
   display: flex !important;
   align-items: center !important;
-  gap: 8px !important;
-  padding: 8px 12px;
-  border: 1px solid rgba(180, 35, 24, 0.25);
-  border-radius: 10px;
-  background: rgba(254, 242, 242, 0.88);
+  gap: 6px !important;
+  padding: 0 !important;
+  margin-top: 4px;
+  border: 0 !important;
+  background: transparent !important;
   color: #991b1b !important;
   font-size: 13px;
   font-weight: 700 !important;

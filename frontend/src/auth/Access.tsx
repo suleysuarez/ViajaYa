@@ -409,7 +409,15 @@ export function AuthPage({
             className="auth-premium-panel"
             aria-label={register ? 'Crear cuenta' : 'Iniciar sesión'}
           >
-            <div className="auth-premium-card">
+            <div
+              className="auth-premium-card"
+              onFocusCapture={(event) => {
+                const target = event.target as HTMLInputElement | HTMLButtonElement
+                if ('form' in target && target.form) {
+                  target.form.noValidate = true
+                }
+              }}
+            >
               <div className="auth-card-brand">
                 <img src={logo} alt="ViajaYa" width={600} height={201} />
               </div>
