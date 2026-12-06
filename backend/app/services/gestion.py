@@ -356,7 +356,7 @@ def _indicador_temporal(r: dict) -> dict:
                 100,
             ),
             "porcentaje_cancelaciones": ratio(
-                r.get("cancelaciones", 0),
+                r.get("vendidos_cancelados", 0),
                 resultado["vendidos"],
                 100,
             ),
@@ -459,7 +459,9 @@ def indicadores_avanzados(
     # Cancelaciones.
     cancelaciones_count = cancelaciones_periodo.get("cancelaciones") or 0
     porcentaje_cancelaciones = (
-        Decimal(100) * cancelaciones_count / tiquetes_vendidos if tiquetes_vendidos else Decimal(0)
+        Decimal(100) * resumen_ventas["vendidos_cancelados"] / tiquetes_vendidos
+        if tiquetes_vendidos
+        else Decimal(0)
     )
 
     # Desgloses.
