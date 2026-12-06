@@ -24,11 +24,11 @@ import {
   ChevronsUp,
   Info,
   MapPin,
-  Search,
   Star,
 } from 'lucide-react'
 
 import { useCities } from '../hooks/useCities'
+import { TripSearchForm } from './TripSearchForm'
 import { apiRequest, travelApi, type Token } from '../services/api'
 import type { Seat, Trip } from '../types/travel'
 import { clock, dateLabel, day, duration, money } from '../utils/format'
@@ -111,15 +111,10 @@ function Hero() {
 }
 
 /* ---------- Buscador de ruta ---------- */
+/* ---------- Buscador de ruta ---------- */
 
-function RouteSearch({
-  form,
-  onChange,
-  onSubmit,
-  loading,
-  error,
-  cities,
-}: {
+/* Es el mismo buscador de «Buscar viajes»: ver TripSearchForm. */
+function RouteSearch(props: {
   form: SearchQuery
   onChange: (form: SearchQuery) => void
   onSubmit: (e: FormEvent) => void
@@ -128,66 +123,9 @@ function RouteSearch({
   cities: string[]
 }) {
   return (
-    <form className="ev-glass ev-search ev-up ev-d2" onSubmit={onSubmit}>
-      <label className="ev-field">
-        <MapPin size={22} aria-hidden="true" />
-        <span>
-          Origen
-          <input
-            list="ev-ciudades"
-            value={form.origin}
-            placeholder="Ciudad de salida"
-            onChange={(e) => onChange({ ...form, origin: e.target.value })}
-            required
-          />
-        </span>
-      </label>
-
-      <label className="ev-field">
-        <MapPin size={22} aria-hidden="true" />
-        <span>
-          Destino
-          <input
-            list="ev-ciudades"
-            value={form.destination}
-            placeholder="Ciudad de llegada"
-            onChange={(e) => onChange({ ...form, destination: e.target.value })}
-            required
-          />
-        </span>
-      </label>
-
-      <label className="ev-field">
-        <CalendarDays size={22} aria-hidden="true" />
-        <span>
-          Fecha de salida
-          <input
-            type="date"
-            value={form.date}
-            min={day()}
-            onChange={(e) => onChange({ ...form, date: e.target.value })}
-            required
-          />
-        </span>
-      </label>
-
-      <button type="submit" className="ev-btn-red ev-searchbtn" disabled={loading}>
-        <Search size={20} aria-hidden="true" />
-        {loading ? 'Buscando…' : 'Buscar viajes'}
-      </button>
-
-      <datalist id="ev-ciudades">
-        {cities.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
-
-      {error && (
-        <p className="ev-msg ev-msg--bad" role="alert">
-          {error}
-        </p>
-      )}
-    </form>
+    <div className="ev-glass ev-search ev-up ev-d2">
+      <TripSearchForm {...props} />
+    </div>
   )
 }
 
