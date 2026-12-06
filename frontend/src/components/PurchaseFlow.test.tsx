@@ -332,6 +332,11 @@ describe('PurchaseFlow: reserva', () => {
     fillPassenger(1, 'Ana Pérez', '123456')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reservar' }))
     const paymentDialog = await screen.findByRole('dialog', { name: 'Completa tu pago' })
+    fireEvent.click(within(paymentDialog).getByRole('radio', { name: /Nequi/ }))
+    fireEvent.change(
+      within(paymentDialog).getByLabelText(/Número de celular asociado a Nequi/),
+      { target: { value: '3001234567' } },
+    )
     fireEvent.click(within(paymentDialog).getByRole('button', { name: /Pagar ahora/ }))
 
     expect(await within(paymentDialog).findByRole('alert')).toHaveTextContent('Pago rechazado. Puedes reintentar.')
