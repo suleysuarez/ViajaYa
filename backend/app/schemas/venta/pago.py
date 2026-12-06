@@ -22,6 +22,7 @@ class PagoOut(BaseModel):
     id_pago: int
     id_compra: int
     metodo: str
+    entidad: str | None = None
     monto: Decimal
     fecha: datetime
     referencia_pasarela: str
