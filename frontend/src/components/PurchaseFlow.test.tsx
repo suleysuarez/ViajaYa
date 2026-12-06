@@ -87,7 +87,7 @@ beforeEach(() => {
   mocks.search.mockReset().mockResolvedValue(trips())
   mocks.seats.mockReset().mockResolvedValue(seatList())
   mocks.cities.mockReset().mockResolvedValue([])
-  mocks.apiRequest.mockReset().mockResolvedValue({})
+  mocks.apiRequest.mockReset().mockResolvedValue({ id_compra: 101 })
 })
 
 afterEach(cleanup)
@@ -275,6 +275,8 @@ describe('PurchaseFlow: reserva', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reservar' }))
 
     expect(await screen.findByText(/Reserva creada\. Tienes 10 minutos/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Completa tu pago' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Banco')).toBeInTheDocument()
     expect(mocks.apiRequest).toHaveBeenCalledWith('/venta/compras', token, 'POST', {
       id_viaje: 10,
       pasajeros: [
@@ -283,6 +285,57 @@ describe('PurchaseFlow: reserva', () => {
       ],
     })
     expect(onPurchased).toHaveBeenCalledTimes(1)
+  })
+
+  it('abre el pago inmediatamente y cobra con Nequi usando solo el método', async () => {
+    mocks.apiRequest
+      .mockResolvedValueOnce({ id_compra: 101 })
+      .mockResolvedValueOnce({ id_pago: 22, estado: 'APROBADO' })
+    const dialog = await toDialog()
+    fillPassenger(1, 'Ana Pérez', '123456')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reservar' }))
+
+    const paymentDialog = await screen.findByRole('dialog', { name: 'Completa tu pago' })
+    fireEvent.click(within(paymentDialog).getByRole('radio', { name: /Nequi/ }))
+    const phone = within(paymentDialog).getByLabelText(/Número de celular asociado a Nequi/)
+    fireEvent.change(phone, { target: { value: '3001234567' } })
+    fireEvent.click(within(paymentDialog).getByRole('button', { name: /Pagar ahora/ }))
+
+    expect(await within(paymentDialog).findByText('¡Pago confirmado!')).toBeInTheDocument()
+    expect(mocks.apiRequest).toHaveBeenLastCalledWith(
+      '/venta/compras/101/pagos',
+      token,
+      'POST',
+      { metodo: 'NEQUI' },
+    )
+  })
+
+  it('permite escoger el banco en PSE y no solicita claves ni número de cuenta', async () => {
+    const dialog = await toDialog()
+    fillPassenger(1, 'Ana Pérez', '123456')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reservar' }))
+
+    const paymentDialog = await screen.findByRole('dialog', { name: 'Completa tu pago' })
+    expect(within(paymentDialog).getByRole('option', { name: 'Bancolombia' })).toBeInTheDocument()
+    expect(within(paymentDialog).getByLabelText('Tipo de persona')).toBeInTheDocument()
+    expect(within(paymentDialog).getByLabelText('Tipo de documento')).toBeInTheDocument()
+    expect(within(paymentDialog).getByLabelText('Número de documento')).toBeInTheDocument()
+    expect(within(paymentDialog).getByLabelText('Correo electrónico')).toBeInTheDocument()
+    expect(within(paymentDialog).queryByLabelText(/contraseña|clave|PIN|número de cuenta/i)).toBeNull()
+  })
+
+  it('si la pasarela rechaza el pago mantiene el checkout para reintentar', async () => {
+    mocks.apiRequest
+      .mockResolvedValueOnce({ id_compra: 101 })
+      .mockRejectedValueOnce(Object.assign(new Error('Pago rechazado. Puedes reintentar.'), { status: 402 }))
+    const dialog = await toDialog()
+    fillPassenger(1, 'Ana Pérez', '123456')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reservar' }))
+    const paymentDialog = await screen.findByRole('dialog', { name: 'Completa tu pago' })
+    fireEvent.click(within(paymentDialog).getByRole('button', { name: /Pagar ahora/ }))
+
+    expect(await within(paymentDialog).findByRole('alert')).toHaveTextContent('Pago rechazado. Puedes reintentar.')
+    expect(within(paymentDialog).getByRole('button', { name: /Pagar ahora/ })).toBeEnabled()
   })
 
   it('muestra el error del servidor y deja reintentar', async () => {
