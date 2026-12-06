@@ -9,6 +9,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.platypus import (
+    CondPageBreak,
     LongTable,
     Paragraph,
     SimpleDocTemplate,
@@ -658,6 +659,51 @@ def _excel(sections, metadata):
     return out.getvalue()
 
 
+def _pdf_column_widths(columns, rows, width):
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    weights = []
+
+    for index, column in enumerate(columns):
+        header_width = stringWidth(
+            str(column), "Helvetica-Bold", 8
+        )
+
+        content_width = max(
+            (
+                stringWidth(str(_value(row[index])), "Helvetica", 8.5)
+                for row in rows
+            ),
+            default=0,
+        )
+
+        preferred = max(
+            42,
+            min(header_width + 10, 155),
+            min(content_width + 10, 220),
+        )
+
+        weights.append(preferred)
+
+    total = sum(weights)
+
+    return [width * weight / total for weight in weights]
+
+
+def _pdf_table_groups(columns, rows, limit=8):
+    if len(columns) <= limit:
+        yield columns, rows
+        return
+
+    for start in range(1, len(columns), limit - 1):
+        indices = [0, *range(start, min(start + limit - 1, len(columns)))]
+
+        yield (
+            [columns[i] for i in indices],
+            [[row[i] for i in indices] for row in rows],
+        )
+
+
 def _pdf(sections, metadata, data):
     from pathlib import Path
 
@@ -695,6 +741,8 @@ def _pdf(sections, metadata, data):
         "Head",
         parent=body,
         fontName="Helvetica-Bold",
+        fontSize=8,
+        leading=10,
         textColor=colors.white
     )
 
@@ -719,8 +767,9 @@ def _pdf(sections, metadata, data):
         fontName="Helvetica-Bold",
         fontSize=11,
         leading=15,
-        spaceBefore=10,
-        spaceAfter=5
+        spaceBefore=8,
+        spaceAfter=4,
+        keepWithNext=False
     )
 
     logo = (
@@ -780,59 +829,66 @@ def _pdf(sections, metadata, data):
 
     for title, columns, rows in sections:
 
-        story.append(Paragraph(
-            escape(title.upper()), section_style
-        ))
-
         if not rows:
+            story.append(Paragraph(
+                escape(title.upper()), section_style
+            ))
             story.append(Paragraph(
                 "Sin registros disponibles.", body
             ))
             continue
 
-        data_rows = [[
-            Paragraph(escape(str(c)), head)
-            for c in columns
-        ]]
+        groups = list(_pdf_table_groups(columns, rows))
 
-        for row in rows:
+        for index, (group_columns, group_rows) in enumerate(groups, 1):
+            heading = title.upper()
 
-            data_rows.append([
-                Paragraph(
-                    escape(display(value)),
-                    right if isinstance(value, Number)
-                    and not isinstance(value, bool)
-                    else body
-                )
-                for value in row
-            ])
+            if len(groups) > 1:
+                heading += f" ({index}/{len(groups)})"
 
-        weights = [1] * len(columns)
+            story.append(CondPageBreak(85))
+            story.append(Paragraph(
+                escape(heading), section_style
+            ))
 
-        if len(columns) == 2:
-            weights = [2.3, 1]
+            data_rows = [[
+                Paragraph(escape(str(c)), head)
+                for c in group_columns
+            ]]
 
-        table = LongTable(
-            data_rows,
-            colWidths=[
-                width * weight / sum(weights)
-                for weight in weights
-            ],
-            repeatRows=1,
-            hAlign="CENTER"
-        )
+            for row in group_rows:
+                data_rows.append([
+                    Paragraph(
+                        escape(display(value)),
+                        right if isinstance(value, Number)
+                        and not isinstance(value, bool)
+                        else body
+                    )
+                    for value in row
+                ])
 
-        table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), navy),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1),
-             [colors.white, stripe]),
-            ("LINEBELOW", (0, 1), (-1, -1), .3, line),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4)
-        ]))
+            table = LongTable(
+                data_rows,
+                colWidths=_pdf_column_widths(
+                    group_columns, group_rows, width
+                ),
+                repeatRows=1,
+                hAlign="CENTER"
+            )
 
-        story.extend([table, Spacer(1, 8)])
+            table.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), navy),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1),
+                 [colors.white, stripe]),
+                ("LINEBELOW", (0, 1), (-1, -1), .3, line),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3)
+            ]))
+
+            story.extend([table, Spacer(1, 6)])
 
     def footer(canvas, document):
         canvas.saveState()
