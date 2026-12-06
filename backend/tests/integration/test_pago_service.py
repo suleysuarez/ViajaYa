@@ -131,3 +131,24 @@ def test_reintento_con_misma_clave_idempotente_devuelve_el_mismo_pago(db, compra
         {"id": compra["id_compra"]},
     )
     assert total == 1
+
+
+
+def test_pago_pse_guarda_el_banco_para_el_comprobante(db, compra_pendiente):
+    compra = compra_pendiente
+    _quitar_pago_pendiente(db, compra["id_compra"])
+
+    resultado = pago_service.pagar(
+        db,
+        compra["id_compra"],
+        compra["id_usuario"],
+        "PSE",
+        entidad="BANCOLOMBIA",
+    )
+
+    assert resultado["estado"] == "APROBADO"
+    assert resultado["entidad"] == "BANCOLOMBIA"
+    assert db.scalar(
+        text("SELECT entidad FROM pago WHERE id_pago=:id"),
+        {"id": resultado["id_pago"]},
+    ) == "BANCOLOMBIA"
