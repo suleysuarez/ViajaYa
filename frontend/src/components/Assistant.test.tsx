@@ -72,7 +72,9 @@ describe('Assistant · rediseño y límites', () => {
     await waitFor(() => expect(mocks.conversaciones).toHaveBeenCalledWith(token))
     fireEvent.click(screen.getByRole('button', { name: 'Expandir asistente' }))
 
-    expect(screen.getByText('Historial reciente')).toBeInTheDocument()\n    expect(screen.queryByRole('link', { name: /cuenta|registr/i })).not.toBeInTheDocument()\n    expect(screen.getByText('Te quedan 2 consultas esta hora y 25 hoy.')).toBeInTheDocument()
+    expect(screen.getByText('Historial reciente')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /cuenta|registr/i })).not.toBeInTheDocument()
+    expect(screen.getByText('Te quedan 2 consultas esta hora y 25 hoy.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nueva conversación' })).toBeInTheDocument()
     expect(screen.getByText('Las conversaciones se conservan 30 días.')).toBeInTheDocument()
   })
