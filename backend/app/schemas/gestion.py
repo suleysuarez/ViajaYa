@@ -692,7 +692,10 @@ class IndicadoresOut(BaseModel):
     porcentaje_cancelaciones: Decimal = Field(
         max_digits=6,
         decimal_places=2,
-        description="Porcentaje de cancelaciones sobre vendidos (%).",
+        description=(
+            "Porcentaje de tiquetes vendidos en el periodo "
+            "y cancelados hasta la fecha final (%)."
+        ),
     )
 
     # Desgloses.

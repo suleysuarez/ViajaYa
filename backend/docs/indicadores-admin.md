@@ -100,7 +100,7 @@ duplicados para la misma compra.
 | `viajes_proximos` | integer | Viajes para salir en las próximas 24 h. |
 | `baja_ocupacion` | integer | Viajes con ocupación bajo el umbral. |
 | `cancelaciones` | integer | Número de cancelaciones en el período. |
-| `porcentaje_cancelaciones` | string (decimal) | % de cancelaciones sobre vendidos. |
+| `porcentaje_cancelaciones` | string (decimal) | % de tiquetes vendidos en el periodo y cancelados hasta la fecha final. |
 
 ### `calidad_datos` (reglas D1-D6)
 

@@ -22,6 +22,7 @@ def test_porcentajes_temporales():
             "pagos_aprobados": 6,
             "pagos_rechazados": 2,
             "cancelaciones": 1,
+            "vendidos_cancelados": 1,
             "compras_clientes": 2,
             "puntos_otorgados": 100,
         }
@@ -94,3 +95,29 @@ def test_serie_asistente_sin_denominador():
     }
 
     assert _serie_asistente(uso)[0]["tasa_limite"] is None
+
+
+def test_cancelaciones_temporales_de_ventas_anteriores():
+    r = _indicador_temporal(
+        {
+            "periodo": "2026-12-01",
+            "vendidos": 1,
+            "cancelaciones": 2,
+            "vendidos_cancelados": 0,
+        }
+    )
+
+    assert r["porcentaje_cancelaciones"] == Decimal("0.00")
+
+
+def test_cancelacion_temporal_total():
+    r = _indicador_temporal(
+        {
+            "periodo": "2026-12-01",
+            "vendidos": 1,
+            "cancelaciones": 2,
+            "vendidos_cancelados": 1,
+        }
+    )
+
+    assert r["porcentaje_cancelaciones"] == Decimal("100.00")

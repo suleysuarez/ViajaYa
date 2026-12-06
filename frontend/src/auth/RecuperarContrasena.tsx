@@ -10,6 +10,7 @@ import { ArrowLeft, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { Notice } from '../components/UI'
 import logo from '../assets/images/viajaya-logo-600.webp'
 import { go } from '../utils/format'
+import { ROUTES } from '../constants/routes'
 import '../pages/auth-premium.css'
 
 type Step = 'email' | 'reset' | 'success'
@@ -415,7 +416,7 @@ function RecuperarContrasenaForm() {
 
         <div className="recover-footer">
           <a
-            href="/ingresar"
+            href={`/${ROUTES.ingresar.slice(1)}`}
             className="recover-link"
             onClick={(e) => {
               e.preventDefault()
@@ -607,7 +608,7 @@ function RecuperarContrasenaForm() {
 
       <div className="recover-footer">
         <a
-          href="/ingresar"
+          href={`/${ROUTES.ingresar.slice(1)}`}
           className="recover-link"
           onClick={(e) => {
             e.preventDefault()

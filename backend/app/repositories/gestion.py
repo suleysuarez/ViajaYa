@@ -620,7 +620,12 @@ def _eventos_financieros(
                    v.id_conductor,
                    t.valor AS ventas_brutas,
                    0::numeric AS reembolsos,
-                   1 AS vendidos
+                   1 AS vendidos,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM cancelacion xc
+                       WHERE xc.id_tiquete = t.id_tiquete
+                         AND xc.fecha_cancelacion::date <= :h
+                   ) THEN 1 ELSE 0 END AS vendidos_cancelados
             FROM tiquete t
             JOIN compra c ON c.id_compra = t.id_compra
             JOIN pagos_aprobados p ON p.id_compra = c.id_compra
@@ -636,7 +641,8 @@ def _eventos_financieros(
                    v.id_conductor,
                    0::numeric AS ventas_brutas,
                    x.monto_reembolso AS reembolsos,
-                   0 AS vendidos
+                   0 AS vendidos,
+                   0 AS vendidos_cancelados
             FROM cancelacion x
             JOIN tiquete t ON t.id_tiquete = x.id_tiquete
             JOIN compra c ON c.id_compra = t.id_compra
@@ -712,7 +718,8 @@ def desglose_temporal_periodo(
             SELECT date_trunc('{trunc}', fecha)::date AS periodo,
                    sum(ventas_brutas) AS ventas_brutas,
                    sum(reembolsos) AS reembolsos,
-                   sum(vendidos) AS vendidos
+                   sum(vendidos) AS vendidos,
+                   sum(vendidos_cancelados) AS vendidos_cancelados
             FROM eventos
             GROUP BY 1
         ),
@@ -846,6 +853,7 @@ def desglose_temporal_periodo(
                coalesce(f.ventas_brutas, 0)
                    - coalesce(f.reembolsos, 0) AS ingresos_netos,
                coalesce(f.vendidos, 0) AS vendidos,
+               coalesce(f.vendidos_cancelados, 0) AS vendidos_cancelados,
                coalesce(o.viajes_programados, 0) AS viajes_programados,
                coalesce(o.viajes_despachados, 0) AS viajes_despachados,
                coalesce(o.capacidad_total, 0) AS capacidad_total,
@@ -2147,6 +2155,13 @@ def resumen_ventas_consolidado(
         f"""
         SELECT coalesce(sum(t.valor), 0) AS ventas_brutas,
                count(DISTINCT t.id_tiquete) AS tiquetes_vendidos,
+               count(DISTINCT t.id_tiquete) FILTER (
+                   WHERE EXISTS (
+                       SELECT 1 FROM cancelacion xc
+                       WHERE xc.id_tiquete = t.id_tiquete
+                         AND xc.fecha_cancelacion::date <= :h
+                   )
+               ) AS vendidos_cancelados,
                count(DISTINCT t.id_viaje) AS viajes_con_ventas
         FROM tiquete t
         JOIN compra c ON c.id_compra = t.id_compra
