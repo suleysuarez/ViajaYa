@@ -15,13 +15,14 @@ def test_excel_con_estadisticas_anidadas():
     content = _excel(_sections(data), {"Desde": "2026-01-01"})
     workbook = load_workbook(BytesIO(content))
 
-    assert workbook["Consulta"]["B2"].value == "2026-01-01"
+    assert workbook["Resumen ejecutivo"]["D4"].value == "2026-01-01"
+    assert len([ws for ws in workbook if ws.sheet_state == "visible"]) == 8
 
     for name in workbook.sheetnames:
         assert len(name) <= 31
         assert not any(c in name for c in "/\\:*?[]")
 
-    sheet = workbook.worksheets[2]
+    sheet = workbook["Fuente 01"]
 
     assert sheet["A2"].value == "GENERAL"
     assert sheet["B2"].value == 5
@@ -33,7 +34,11 @@ def test_excel_conserva_valores_numericos():
     content = _excel(_sections(data), {})
     workbook = load_workbook(BytesIO(content))
 
-    assert workbook.worksheets[1]["B2"].value == 150000.50
+    assert any(
+        cell.value == 150000.50
+        for row in workbook["Ventas y pagos"].iter_rows()
+        for cell in row
+    )
 
 
 def test_pdf_con_estadisticas_anidadas():

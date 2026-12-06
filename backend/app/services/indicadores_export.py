@@ -68,44 +68,590 @@ def _value(value):
     return value
 
 
-def _excel(sections, metadata):
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Consulta"
 
-    ws.append(["ViajaYa - Indicadores administrativos"])
+
+def _excel(sections, metadata):
+    from pathlib import Path
+    from numbers import Number
+    from openpyxl.chart import BarChart, LineChart, Reference
+    from openpyxl.styles import Border, Side
+    from openpyxl.drawing.image import Image as ExcelImage
+    from openpyxl.utils import get_column_letter
+
+    navy = "102C45"
+    blue = "41667E"
+    sky = "85B4CE"
+    light = "DCEBF2"
+    stripe = "F1F4F6"
+
+    groups = [
+        "Resumen ejecutivo",
+        "Ventas y pagos",
+        "Operacion",
+        "Cancelaciones",
+        "Clientes",
+        "Estadisticas",
+        "Asistente virtual",
+        "Alertas y calidad"
+    ]
+
+    wb = Workbook()
+    wb.remove(wb.active)
+
+    sheets = {}
+
+    logo = (
+        Path(__file__).resolve().parents[1]
+        / "assets" / "reportes-logo.png"
+    )
+
+    def put(ws, row, col, value, bold=False,
+            fill="FFFFFF", color=navy):
+
+        cell = ws.cell(row, col)
+        cell.value = _value(value)
+
+        if isinstance(cell.value, str):
+            cell.data_type = "s"
+
+        numeric = isinstance(cell.value, Number)
+
+        cell.font = Font(
+            name="Calibri",
+            size=10,
+            bold=bold,
+            color=(
+                "BE1740"
+                if numeric and cell.value < 0
+                else color
+            )
+        )
+
+        cell.fill = PatternFill(
+            "solid", fgColor=fill
+        )
+
+        cell.alignment = Alignment(
+            vertical="center",
+            horizontal="right" if numeric else "left",
+            wrap_text=True
+        )
+
+        cell.border = Border(
+            bottom=Side(
+                style="hair", color="DCE5EA"
+            )
+        )
+
+        if numeric:
+            cell.number_format = "#,##0.##"
+
+        return cell
+
+    def section(ws, row, title, columns=8):
+
+        ws.merge_cells(
+            start_row=row,
+            start_column=1,
+            end_row=row,
+            end_column=columns
+        )
+
+        for j in range(1, columns + 1):
+            ws.cell(row, j).fill = PatternFill(
+                "solid", fgColor=light
+            )
+
+        cell = ws.cell(row, 1)
+        cell.value = title.upper()
+        cell.data_type = "s"
+
+        cell.font = Font(
+            name="Calibri",
+            bold=True, size=11, color=navy
+        )
+
+        cell.alignment = Alignment(
+            vertical="center", indent=1
+        )
+
+        ws.row_dimensions[row].height = 23
+
+    for name in groups:
+
+        ws = wb.create_sheet(name)
+        sheets[name] = ws
+
+        ws.sheet_view.showGridLines = False
+        ws.sheet_view.zoomScale = 85
+        ws.sheet_properties.tabColor = navy
+
+        for j in range(1, 9):
+            ws.column_dimensions[
+                get_column_letter(j)
+            ].width = 15
+
+        ws.merge_cells("C1:H1")
+
+        ws["C1"] = name.upper()
+
+        ws["C1"].font = Font(
+            name="Calibri",
+            bold=True, size=17, color=navy
+        )
+
+        ws["C1"].alignment = Alignment(
+            horizontal="right",
+            vertical="center"
+        )
+
+        ws.row_dimensions[1].height = 39
+
+        if logo.is_file():
+
+            img = ExcelImage(str(logo))
+
+            scale = min(
+                105 / img.width,
+                34 / img.height
+            )
+
+            img.width *= scale
+            img.height *= scale
+
+            ws.add_image(img, "A1")
+
+        else:
+            put(ws, 1, 1, "ViajaYa", True)
+
+        for j in range(1, 9):
+            ws.cell(1, j).border = Border(
+                bottom=Side(
+                    style="medium", color=navy
+                )
+            )
+
+    summary = sheets["Resumen ejecutivo"]
+
+    section(summary, 3, "Periodo y filtros")
+
+    pos = 4
 
     for key, value in metadata.items():
-        ws.append([key, str(value)])
 
-    ws.column_dimensions["A"].width = 45
-    ws.column_dimensions["B"].width = 55
-    ws["A1"].font = Font(bold=True, size=15, color=AZUL)
+        summary.merge_cells(
+            start_row=pos,
+            start_column=1,
+            end_row=pos,
+            end_column=3
+        )
 
-    for i, (title, columns, rows) in enumerate(sections, 1):
-        safe_title = title.translate(str.maketrans({c: "-" for c in "/\\:*?[]"}))
-        sheet = wb.create_sheet(f"{i:02d} {safe_title}"[:31])
-        sheet.append(columns)
+        summary.merge_cells(
+            start_row=pos,
+            start_column=4,
+            end_row=pos,
+            end_column=8
+        )
+
+        put(summary, pos, 1, key, True, stripe)
+        put(summary, pos, 4, str(value))
+
+        summary.row_dimensions[pos].height = 23
+
+        pos += 1
+
+    section(summary, pos + 1, "Indicadores principales")
+
+    summary_end = pos + 3
+
+    cursors = {name: 4 for name in groups}
+    cursors["Resumen ejecutivo"] = summary_end
+
+    def classify(title):
+
+        name = title.lower()
+
+        if "descriptivas" in name:
+            return "Estadisticas"
+
+        if "asistente" in name:
+            return "Asistente virtual"
+
+        if "cliente" in name or "fidelizacion" in name:
+            return "Clientes"
+
+        if "cancelacion" in name or "reembolso" in name:
+            return "Cancelaciones"
+
+        if "alerta" in name or "calidad" in name:
+            return "Alertas y calidad"
+
+        if any(x in name for x in [
+            "operacion", "ocupacion",
+            "demanda", "pareto", "viaje",
+            "capacidad", "asiento"
+        ]):
+            return "Operacion"
+
+        return "Ventas y pagos"
+
+    scalar_rows = {}
+    tables = []
+
+    for title, columns, rows in sections:
+
+        if title == "Indicadores":
+
+            for label, value in rows:
+                scalar_rows[label] = value
+
+        else:
+            tables.append((title, columns, rows))
+
+    # Main executive metrics.
+
+    metrics = [
+        "Ventas brutas",
+        "Ingresos netos",
+        "Tiquetes vendidos",
+        "Ocupacion porcentaje",
+        "Cancelaciones",
+        "Compras pagadas"
+    ]
+
+    for i, label in enumerate(metrics):
+
+        row = summary_end + (i // 2) * 3
+        col = 1 if i % 2 == 0 else 5
+
+        summary.merge_cells(
+            start_row=row,
+            start_column=col,
+            end_row=row,
+            end_column=col + 3
+        )
+
+        put(summary, row, col, label, True, light)
+
+        summary.merge_cells(
+            start_row=row + 1,
+            start_column=col,
+            end_row=row + 1,
+            end_column=col + 3
+        )
+
+        cell = put(
+            summary,
+            row + 1,
+            col,
+            scalar_rows.get(label),
+            True,
+            stripe
+        )
+
+        cell.font = Font(
+            name="Calibri",
+            size=18,
+            bold=True,
+            color=navy
+        )
+
+        if label in ["Ventas brutas", "Ingresos netos"]:
+            cell.number_format = '"$" #,##0.00'
+
+        summary.row_dimensions[row + 1].height = 30
+
+    # Compact executive charts.
+
+    chart_top = summary_end + 11
+
+    section(summary, chart_top, "Graficas principales")
+
+    # Store complete original tables in hidden sheets.
+    # They remain available for inspection and charts.
+
+    references = {}
+    original_names = set(groups)
+
+    for i, (title, columns, rows) in enumerate(tables, 1):
+
+        data_ws = wb.create_sheet(f"Fuente {i:02d}")
+
+        data_ws.append(columns)
 
         for row in rows:
-            sheet.append([_value(v) for v in row])
+            data_ws.append([_value(v) for v in row])
 
-        for row in sheet.iter_rows():
-            for cell in row:
+            for cell in data_ws[data_ws.max_row]:
                 if isinstance(cell.value, str):
                     cell.data_type = "s"
 
-        for cell in sheet[1]:
-            cell.font = Font(bold=True, color="FFFFFF")
-            cell.fill = PatternFill("solid", fgColor=AZUL)
-            cell.alignment = Alignment(wrap_text=True)
+        data_ws.sheet_state = "hidden"
 
-        for column in sheet.columns:
-            width = max(len(str(cell.value or "")) for cell in column)
-            sheet.column_dimensions[column[0].column_letter].width = min(65, max(15, width + 3))
+        references[title.lower()] = (
+            data_ws, columns, rows
+        )
 
-        sheet.freeze_panes = "A2"
-        sheet.auto_filter.ref = sheet.dimensions
+    def chart_for(ws, title, source_name, keys,
+                  anchor, temporal=False):
+
+        source = references.get(source_name.lower())
+
+        if not source:
+            return False
+
+        data_ws, columns, rows = source
+
+        if not rows:
+            return False
+
+        indices = [
+            columns.index(key) + 1
+            for key in keys
+            if key in columns
+        ]
+
+        if not indices:
+            return False
+
+        chart = LineChart() if temporal else BarChart()
+
+        if not temporal:
+            chart.type = "bar"
+
+        for col in indices:
+
+            chart.add_data(
+                Reference(
+                    data_ws,
+                    min_col=col,
+                    min_row=1,
+                    max_row=len(rows) + 1
+                ),
+                titles_from_data=True
+            )
+
+        chart.set_categories(
+            Reference(
+                data_ws,
+                min_col=1,
+                min_row=2,
+                max_row=len(rows) + 1
+            )
+        )
+
+        chart.title = title
+        chart.width = 11
+        chart.height = 6
+        chart.visible_cells_only = False
+
+        if len(indices) == 1:
+            chart.legend = None
+        else:
+            chart.legend.position = "b"
+            chart.legend.overlay = False
+
+        for i, series in enumerate(chart.series):
+
+            color = [navy, sky, blue][i % 3]
+
+            series.graphicalProperties.solidFill = color
+            series.graphicalProperties.line.solidFill = color
+
+        ws.add_chart(chart, anchor)
+
+        return True
+
+    chart_for(
+        summary,
+        "Evolucion financiera",
+        "Desglose temporal",
+        ["Ventas brutas", "Ingresos netos"],
+        f"A{chart_top + 2}",
+        True
+    )
+
+    chart_for(
+        summary,
+        "Tiquetes vendidos",
+        "Desglose temporal",
+        ["Vendidos"],
+        f"E{chart_top + 2}",
+        True
+    )
+
+    chart_for(
+        summary,
+        "Embudo de pagos",
+        "Embudo pagos",
+        ["Cantidad"],
+        f"A{chart_top + 16}"
+    )
+
+    chart_for(
+        summary,
+        "Ocupacion (%)",
+        "Desglose temporal",
+        ["Ocupacion porcentaje"],
+        f"E{chart_top + 16}",
+        True
+    )
+
+    # Every scalar remains available in its thematic sheet.
+
+    scalar_groups = {name: [] for name in groups}
+
+    for label, value in scalar_rows.items():
+        scalar_groups[classify(label)].append(
+            (label, value)
+        )
+
+    for name in groups[1:]:
+
+        ws = sheets[name]
+
+        section(ws, 3, "Indicadores")
+
+        pos = 4
+
+        for label, value in scalar_groups[name]:
+
+            ws.merge_cells(
+                start_row=pos,
+                start_column=1,
+                end_row=pos,
+                end_column=6
+            )
+
+            ws.merge_cells(
+                start_row=pos,
+                start_column=7,
+                end_row=pos,
+                end_column=8
+            )
+
+            fill = stripe if pos % 2 == 0 else "FFFFFF"
+
+            put(ws, pos, 1, label, False, fill)
+            put(ws, pos, 7, value, True, fill)
+
+            ws.row_dimensions[pos].height = 26
+
+            pos += 1
+
+        cursors[name] = pos + 2
+
+    # Reuse the original data without changing its values.
+
+    for title, columns, rows in tables:
+
+        name = classify(title)
+        ws = sheets[name]
+
+        pos = cursors[name]
+        n = len(columns)
+
+        section(ws, pos, title, max(8, n))
+
+        pos += 1
+
+        for j, label in enumerate(columns, 1):
+
+            cell = put(
+                ws, pos, j, label,
+                True, navy, "FFFFFF"
+            )
+
+            cell.alignment = Alignment(
+                vertical="center",
+                wrap_text=True
+            )
+
+            letter = get_column_letter(j)
+
+            ws.column_dimensions[letter].width = max(
+                ws.column_dimensions[letter].width,
+                min(25, max(15, len(label) + 3))
+            )
+
+        ws.row_dimensions[pos].height = 32
+
+        pos += 1
+
+        for row in rows:
+
+            height = 22
+
+            for j, value in enumerate(row, 1):
+
+                put(
+                    ws, pos, j, value,
+                    False,
+                    stripe if pos % 2 == 0
+                    else "FFFFFF"
+                )
+
+                if len(str(value or "")) > 35:
+                    height = max(height, 42)
+
+            ws.row_dimensions[pos].height = height
+            pos += 1
+
+        # Only selected, meaningful charts.
+
+        chart_specs = {
+            "embudo pagos": [
+                ("Embudo de pagos", ["Cantidad"])
+            ],
+            "distribucion reembolsos": [
+                ("Cantidad por tramo", ["Cantidad"]),
+                ("Monto por tramo", ["Monto"])
+            ],
+            "serie asistente": [
+                ("Solicitudes y consultas", [
+                    "Solicitudes", "Consultas"
+                ]),
+                ("Solicitudes rechazadas", ["Rechazadas"])
+            ],
+            "desglose temporal": [
+                ("Evolucion financiera", [
+                    "Ventas brutas",
+                    "Reembolsos",
+                    "Ingresos netos"
+                ])
+            ]
+        }
+
+        specs = chart_specs.get(title.lower(), [])
+
+        if "histograma" in title.lower():
+            specs = [
+                ("Distribucion de frecuencias", ["Cantidad"])
+            ]
+
+        chart_count = 0
+
+        for chart_title, keys in specs:
+
+            col = "A" if chart_count % 2 == 0 else "E"
+            row = pos + 2 + (chart_count // 2) * 14
+
+            created = chart_for(
+                ws, chart_title, title, keys,
+                f"{col}{row}",
+                "temporal" in title.lower()
+                or title.lower() == "serie asistente"
+            )
+
+            if created:
+                chart_count += 1
+
+        if chart_count:
+            pos += ((chart_count + 1) // 2) * 14 + 3
+
+        cursors[name] = pos + 2
+
+    wb.active = 0
 
     out = BytesIO()
     wb.save(out)
@@ -114,716 +660,210 @@ def _excel(sections, metadata):
 
 
 def _pdf(sections, metadata, data):
-    from reportlab.graphics.shapes import (
-        Circle,
-        Drawing,
-        Line,
-        PolyLine,
-        Rect,
-        String,
-    )
-    from reportlab.platypus import KeepTogether, PageBreak, Table
+    from pathlib import Path
+    from reportlab.lib.enums import TA_RIGHT
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.platypus import Image, Table
 
     out = BytesIO()
+
     doc = SimpleDocTemplate(
         out,
         pagesize=landscape(A4),
-        leftMargin=34,
-        rightMargin=34,
-        topMargin=28,
-        bottomMargin=35,
-        title="ViajaYa - Indicadores administrativos",
+        leftMargin=36,
+        rightMargin=36,
+        topMargin=30,
+        bottomMargin=42,
+        title="ViajaYa - Indicadores administrativos"
     )
 
-    styles = getSampleStyleSheet()
-    blue = colors.HexColor("#173B5B")
-    light = colors.HexColor("#EDF4F9")
-    grid = colors.HexColor("#DCE5ED")
-    palette = [
-        colors.HexColor("#397DB4"),
-        colors.HexColor("#C45B5B"),
-        colors.HexColor("#27866A"),
-    ]
+    width = doc.width - 12
 
-    styles["Title"].textColor = blue
-    styles["Heading2"].textColor = blue
-    styles["Heading2"].keepWithNext = True
-    styles["Normal"].fontSize = 9
-    styles["Normal"].leading = 11
+    navy = colors.HexColor("#102C45")
+    line = colors.HexColor("#D1E1E8")
+    stripe = colors.HexColor("#F1F4F6")
 
-    story = []
+    body = ParagraphStyle(
+        "Body",
+        fontName="Helvetica",
+        fontSize=8.5,
+        leading=11,
+        textColor=navy
+    )
 
-    def heading(title):
-        """Agrega un encabezado de seccion al documento PDF."""
-        story.append(Paragraph(escape(title), styles["Heading2"]))
-        story.append(Spacer(1, 5))
+    head = ParagraphStyle(
+        "Head",
+        parent=body,
+        fontName="Helvetica-Bold",
+        textColor=colors.white
+    )
 
-    def note(value):
-        """Agrega una nota descriptiva al documento PDF."""
-        story.append(Paragraph(escape(value), styles["Normal"]))
-        story.append(Spacer(1, 8))
+    right = ParagraphStyle(
+        "Right",
+        parent=body,
+        alignment=TA_RIGHT
+    )
+
+    title_style = ParagraphStyle(
+        "Title",
+        parent=body,
+        fontName="Helvetica-Bold",
+        fontSize=19,
+        leading=24,
+        alignment=TA_RIGHT
+    )
+
+    section_style = ParagraphStyle(
+        "Section",
+        parent=body,
+        fontName="Helvetica-Bold",
+        fontSize=11,
+        leading=15,
+        spaceBefore=10,
+        spaceAfter=5
+    )
+
+    logo = (
+        Path(__file__).resolve().parents[1]
+        / "assets" / "reportes-logo.png"
+    )
+
+    logo_cell = Paragraph("<b>ViajaYa</b>", body)
+
+    if logo.is_file():
+        img = Image(str(logo))
+        scale = min(
+            110 / img.imageWidth,
+            42 / img.imageHeight
+        )
+        img.drawWidth = img.imageWidth * scale
+        img.drawHeight = img.imageHeight * scale
+        logo_cell = img
+
+    header = Table(
+        [[
+            logo_cell,
+            Paragraph(
+                "INDICADORES ADMINISTRATIVOS",
+                title_style
+            )
+        ]],
+        colWidths=[width * .23, width * .77]
+    )
+
+    header.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LINEBELOW", (0, 0), (-1, -1), .8, line),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 12)
+    ]))
+
+    story = [header, Spacer(1, 8)]
+
+    for key, value in metadata.items():
+        story.append(Paragraph(
+            "<b>" + escape(str(key)) + ":</b> "
+            + escape(str(value)),
+            body
+        ))
+
+    story.append(Spacer(1, 8))
+
+    from numbers import Number
 
     def display(value):
-        """Formatea valores para su representacion textual en el reporte."""
-        if value is None:
-            return "No disponible"
-        if isinstance(value, bool):
-            return "Si" if value else "No"
-        if isinstance(value, (int, float)):
-            return str(value)
+        value = _value(value)
+
         if hasattr(value, "quantize"):
             return f"{value:,.2f}"
+
         return str(value)
 
-    def table(columns, rows, widths=None):
-        """Agrega una tabla con encabezados repetibles o una nota sin registros."""
-        if not rows:
-            note("Sin registros disponibles.")
-            return
+    for title, columns, rows in sections:
 
-        body = [[Paragraph(escape(str(c)), styles["Normal"]) for c in columns]]
-
-        body.extend(
-            [[Paragraph(escape(display(v)), styles["Normal"]) for v in row] for row in rows]
-        )
-
-        t = LongTable(
-            body,
-            colWidths=widths or [doc.width / len(columns)] * len(columns),
-            repeatRows=1,
-        )
-
-        t.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, 0), grid),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, light]),
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                    ("TOPPADDING", (0, 0), (-1, -1), 5),
-                ]
-            )
-        )
-
-        story.extend([t, Spacer(1, 12)])
-
-    def bars(title, items, unit=""):
-        """Dibuja barras horizontales para un maximo de diez elementos."""
-        heading(title)
-
-        if not items:
-            note("Sin registros disponibles.")
-            return
-
-        items = items[:10]
-        width = doc.width - 15
-        height = 30 + len(items) * 21
-        drawing = Drawing(width, height)
-
-        maximum = max(1, max(float(v) for _, v in items))
-
-        for i, (label, value) in enumerate(items):
-            y = height - 25 - i * 21
-            n = float(value)
-
-            drawing.add(
-                String(
-                    5,
-                    y + 4,
-                    str(label)[:48],
-                    fontSize=9,
-                    fillColor=blue,
-                )
-            )
-
-            drawing.add(
-                Rect(
-                    235,
-                    y,
-                    width - 310,
-                    12,
-                    fillColor=light,
-                    strokeColor=None,
-                )
-            )
-
-            drawing.add(
-                Rect(
-                    235,
-                    y,
-                    max(0, n / maximum * (width - 310)),
-                    12,
-                    fillColor=palette[0],
-                    strokeColor=None,
-                )
-            )
-
-            drawing.add(
-                String(
-                    width - 5,
-                    y + 3,
-                    f"{n:,.2f}".rstrip("0").rstrip(".") + unit,
-                    fontSize=9,
-                    textAnchor="end",
-                    fillColor=blue,
-                )
-            )
-
-        story.extend([drawing, Spacer(1, 10)])
-
-    def pareto_chart(routes):
-        """Representa ventas por ruta y su porcentaje acumulado."""
-        heading("Pareto de demanda por ruta")
-
-        if not routes:
-            note("Sin ventas disponibles.")
-            return
-
-        w = doc.width - 20
-        drawing = Drawing(w, 205)
-
-        left = 45
-        right = w - 45
-        bottom = 55
-        top = 175
-
-        maximum = max(1, max(r["vendidos"] for r in routes))
-        step = (right - left) / len(routes)
-        points = []
-
-        for pct in (0, 25, 50, 75, 100):
-            y = bottom + pct / 100 * (top - bottom)
-
-            drawing.add(
-                Line(
-                    left,
-                    y,
-                    right,
-                    y,
-                    strokeColor=grid,
-                )
-            )
-
-            drawing.add(
-                String(
-                    left - 7,
-                    y - 3,
-                    f"{maximum * pct / 100:.1f}",
-                    fontSize=8,
-                    textAnchor="end",
-                    fillColor=blue,
-                )
-            )
-
-            drawing.add(
-                String(
-                    right + 7,
-                    y - 3,
-                    f"{pct}%",
-                    fontSize=8,
-                    fillColor=palette[2],
-                )
-            )
-
-        for i, route in enumerate(routes):
-            x = left + step * (i + 0.5)
-            value = float(route["vendidos"])
-            height = value / maximum * (top - bottom)
-            bar_width = min(45, step * 0.55)
-
-            drawing.add(
-                Rect(
-                    x - bar_width / 2,
-                    bottom,
-                    bar_width,
-                    height,
-                    fillColor=palette[0],
-                    strokeColor=None,
-                )
-            )
-
-            drawing.add(
-                String(
-                    x,
-                    bottom - 15,
-                    str(i + 1),
-                    fontSize=9,
-                    textAnchor="middle",
-                    fillColor=blue,
-                )
-            )
-
-            pct = route.get("acumulado")
-
-            if pct is not None:
-                y = bottom + float(pct) / 100 * (top - bottom)
-                points.extend([x, y])
-
-        if len(points) >= 4:
-            drawing.add(
-                PolyLine(
-                    points,
-                    strokeColor=palette[2],
-                    strokeWidth=2,
-                )
-            )
-
-        for i in range(0, len(points), 2):
-            drawing.add(
-                Circle(
-                    points[i],
-                    points[i + 1],
-                    3,
-                    fillColor=palette[2],
-                    strokeColor=None,
-                )
-            )
-
-        drawing.add(
-            String(
-                left,
-                192,
-                "Tiquetes vendidos",
-                fontSize=9,
-                fillColor=palette[0],
-            )
-        )
-
-        drawing.add(
-            String(
-                right,
-                192,
-                "Porcentaje acumulado",
-                fontSize=9,
-                textAnchor="end",
-                fillColor=palette[2],
-            )
-        )
-
-        story.extend([drawing, Spacer(1, 10)])
-
-    def financial_chart():
-        """Dibuja la evolucion de ventas brutas, reembolsos e ingresos netos."""
-        heading("Evolucion financiera")
-
-        rows = data.get("desglose_temporal", [])
+        story.append(Paragraph(
+            escape(title.upper()), section_style
+        ))
 
         if not rows:
-            note("Sin registros disponibles.")
-            return
+            story.append(Paragraph(
+                "Sin registros disponibles.", body
+            ))
+            continue
 
-        keys = ["ventas_brutas", "reembolsos", "ingresos_netos"]
-        labels = ["Ventas brutas", "Reembolsos", "Ingresos netos"]
+        data_rows = [[
+            Paragraph(escape(str(c)), head)
+            for c in columns
+        ]]
 
-        numbers = [float(r.get(key) or 0) for r in rows for key in keys]
+        for row in rows:
 
-        low = min(0, *numbers)
-        high = max(0, *numbers)
-        span = high - low or 1
-
-        w = doc.width - 15
-        drawing = Drawing(w, 205)
-
-        left = 100
-        right = w - 20
-        bottom = 35
-        top = 165
-
-        def x(i):
-            """Convierte el indice del periodo en una coordenada horizontal."""
-            return left + i * (right - left) / max(1, len(rows) - 1)
-
-        def y(v):
-            """Convierte un importe en una coordenada vertical del grafico."""
-            return bottom + (v - low) / span * (top - bottom)
-
-        for i in range(5):
-            value = low + span * i / 4
-            pos = y(value)
-
-            drawing.add(Line(left, pos, right, pos, strokeColor=grid))
-
-            drawing.add(
-                String(
-                    left - 8,
-                    pos - 3,
-                    f"{value:,.0f}",
-                    textAnchor="end",
-                    fontSize=9,
-                    fillColor=blue,
-                )
-            )
-
-        for index, key in enumerate(keys):
-            points = []
-
-            for i, row in enumerate(rows):
-                value = float(row.get(key) or 0)
-                points.extend([x(i), y(value)])
-
-            if len(rows) > 1:
-                drawing.add(
-                    PolyLine(
-                        points,
-                        strokeColor=palette[index],
-                        strokeWidth=1.7,
-                    )
-                )
-            else:
-                drawing.add(
-                    Circle(
-                        points[0],
-                        points[1],
-                        3,
-                        fillColor=palette[index],
-                        strokeColor=None,
-                    )
-                )
-
-            lx = 100 + index * 175
-            drawing.add(
-                Rect(
-                    lx,
-                    187,
-                    10,
-                    10,
-                    fillColor=palette[index],
-                    strokeColor=None,
-                )
-            )
-            drawing.add(
-                String(
-                    lx + 15,
-                    188,
-                    labels[index],
-                    fontSize=9,
-                    fillColor=blue,
-                )
-            )
-
-        indexes = sorted(
-            {
-                0,
-                len(rows) - 1,
-                *range(0, len(rows), max(1, len(rows) // 5)),
-            }
-        )
-
-        for i in indexes:
-            drawing.add(
-                String(
-                    x(i),
-                    18,
-                    str(rows[i]["periodo"]),
-                    fontSize=8,
-                    textAnchor="middle",
-                    fillColor=blue,
-                )
-            )
-
-        story.append(drawing)
-
-    def boxplot(title, stats):
-        """Dibuja un resumen de cinco numeros cuando la muestra es suficiente."""
-        keys = ("minimo", "p25", "mediana", "p75", "maximo")
-
-        if stats.get("muestra_insuficiente"):
-            return
-
-        if any(stats.get(k) is None for k in keys):
-            return
-
-        lo, q1, median, q3, hi = [float(stats[k]) for k in keys]
-
-        w = doc.width - 20
-        drawing = Drawing(w, 85)
-        span = hi - lo
-
-        def x(v):
-            """Proyecta un valor estadistico sobre el eje horizontal."""
-            if span == 0:
-                return w / 2
-            return 55 + (v - lo) / span * (w - 110)
-
-        drawing.add(
-            Line(
-                x(lo),
-                45,
-                x(hi),
-                45,
-                strokeColor=blue,
-            )
-        )
-
-        for value in (lo, hi):
-            drawing.add(
-                Line(
-                    x(value),
-                    32,
-                    x(value),
-                    58,
-                    strokeColor=blue,
-                )
-            )
-
-        drawing.add(
-            Rect(
-                x(q1),
-                27,
-                max(1, x(q3) - x(q1)),
-                36,
-                fillColor=light,
-                strokeColor=blue,
-            )
-        )
-
-        drawing.add(
-            Line(
-                x(median),
-                27,
-                x(median),
-                63,
-                strokeColor=palette[2],
-                strokeWidth=2.5,
-            )
-        )
-
-        for value in sorted(set((lo, hi))):
-            drawing.add(
-                String(
-                    x(value),
-                    12,
-                    f"{value:,.2f}",
-                    fontSize=9,
-                    textAnchor="middle",
-                    fillColor=blue,
-                )
-            )
-
-        drawing.add(
-            String(
-                w / 2,
-                73,
-                f"Mediana: {median:,.2f}",
-                fontSize=9,
-                textAnchor="middle",
-                fillColor=blue,
-            )
-        )
-
-        story.append(
-            KeepTogether(
-                [
-                    Paragraph(escape(title), styles["Heading2"]),
-                    drawing,
-                    Spacer(1, 8),
-                ]
-            )
-        )
-
-    # Page 1: executive summary
-    story.append(Paragraph("ViajaYa | Indicadores administrativos", styles["Title"]))
-
-    filtros = [
-        Paragraph(
-            escape(f"{key}: {value}"),
-            styles["Normal"],
-        )
-        for key, value in metadata.items()
-    ]
-
-    while len(filtros) % 3:
-        filtros.append("")
-
-    story.append(
-        Table(
-            [filtros[i : i + 3] for i in range(0, len(filtros), 3)],
-            colWidths=[doc.width / 3] * 3,
-        )
-    )
-
-    story.append(Spacer(1, 10))
-
-    heading("Resumen ejecutivo")
-
-    metrics = [
-        ("Ventas brutas (COP)", data.get("ventas_brutas")),
-        ("Reembolsos (COP)", data.get("reembolsos")),
-        ("Ingresos netos (COP)", data.get("ingresos_netos")),
-        ("Tiquetes vendidos", data.get("tiquetes_vendidos")),
-        ("Ticket promedio (COP)", data.get("ticket_promedio")),
-        ("Conversion (%)", data.get("conversion_compras")),
-        ("Ocupacion ponderada (%)", data.get("ocupacion_porcentaje")),
-        ("Cancelaciones", data.get("cancelaciones")),
-    ]
-
-    cards = []
-
-    for i in range(0, len(metrics), 4):
-        cards.append(
-            [
+            data_rows.append([
                 Paragraph(
-                    escape(label) + "<br/><b>" + escape(display(value)) + "</b>",
-                    styles["Normal"],
+                    escape(display(value)),
+                    right if isinstance(value, Number)
+                    and not isinstance(value, bool)
+                    else body
                 )
-                for label, value in metrics[i : i + 4]
-            ]
-        )
+                for value in row
+            ])
 
-    summary = Table(cards, colWidths=[doc.width / 4] * 4)
-    summary.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, -1), light),
-                ("BOX", (0, 0), (-1, -1), 0.5, grid),
-                ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.white),
-                ("TOPPADDING", (0, 0), (-1, -1), 10),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
-            ]
-        )
-    )
+        weights = [1] * len(columns)
 
-    story.append(summary)
-    story.append(Spacer(1, 10))
-    financial_chart()
+        if len(columns) == 2:
+            weights = [2.3, 1]
 
-    # Page 2: commercial analysis
-    story.append(PageBreak())
-    heading("Analisis comercial")
-
-    routes = data.get("pareto_rutas", [])
-
-    pareto_chart(routes)
-
-    table(
-        ["Ruta", "Tiquetes", "Acumulado (%)"],
-        [
-            [
-                f"{r['origen']} - {r['destino']}",
-                r["vendidos"],
-                r.get("acumulado"),
-            ]
-            for r in routes
-        ],
-        [doc.width * 0.6, doc.width * 0.2, doc.width * 0.2],
-    )
-
-    bars("Embudo de pagos", [(r["etapa"], r["cantidad"]) for r in data.get("embudo_pagos", [])])
-
-    bars(
-        "Distribucion de reembolsos",
-        [(r["tramo"], r["cantidad"]) for r in data.get("distribucion_reembolsos", [])],
-    )
-
-    # Statistical summary by group
-    story.append(PageBreak())
-    heading("Estadisticas y calidad de datos")
-
-    groups = [
-        ("Operacion", "operacion"),
-        ("Ventas y pagos", "estadisticas_ventas"),
-        ("Cancelaciones", "estadisticas_cancelaciones"),
-        ("Clientes y fidelizacion", "estadisticas_clientes"),
-        ("Asistente virtual", "estadisticas_asistente"),
-        ("Calidad de datos", "calidad_datos"),
-    ]
-
-    for title, key in groups:
-        heading(title)
-
-        values = data.get(key)
-
-        if not isinstance(values, dict):
-            note("No disponible.")
-            continue
-
-        table(
-            ["Indicador", "Valor"],
-            [[_label(k), v] for k, v in values.items() if not isinstance(v, (dict, list))],
-            [doc.width * 0.65, doc.width * 0.35],
-        )
-
-    # Descriptive statistics and histograms
-    story.append(PageBreak())
-    heading("Estadisticas descriptivas")
-
-    for key, stats in data.get("estadisticas_descriptivas", {}).items():
-        if not stats:
-            continue
-
-        heading(_label(key))
-
-        if stats.get("muestra_insuficiente"):
-            note("Muestra insuficiente: menos de cinco observaciones.")
-
-        table(
-            ["N", "Media", "Mediana", "Minimo", "Maximo", "P90"],
-            [
-                [
-                    stats.get("n"),
-                    stats.get("media"),
-                    stats.get("mediana"),
-                    stats.get("minimo"),
-                    stats.get("maximo"),
-                    stats.get("p90"),
-                ]
+        table = LongTable(
+            data_rows,
+            colWidths=[
+                width * weight / sum(weights)
+                for weight in weights
             ],
+            repeatRows=1,
+            hAlign="CENTER"
         )
 
-        if not stats.get("muestra_insuficiente"):
-            bars(
-                "Histograma",
-                [
-                    (
-                        f"{float(r['desde']):.2f} - {float(r['hasta']):.2f}",
-                        r["cantidad"],
-                    )
-                    for r in stats.get("histograma", [])
-                ],
-            )
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), navy),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1),
+             [colors.white, stripe]),
+            ("LINEBELOW", (0, 1), (-1, -1), .3, line),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4)
+        ]))
 
-    story.append(PageBreak())
-    heading("Diagramas de caja")
-
-    for key in ("valor_tiquete", "ocupacion_viaje"):
-        stats = data.get("estadisticas_descriptivas", {}).get(key)
-
-        if stats and not stats.get("muestra_insuficiente"):
-            boxplot(_label(key), stats)
-        else:
-            note(_label(key) + ": muestra insuficiente o no disponible.")
-
-    note(
-        "Las cajas representan los cuartiles 25 y 75. "
-        "La linea interior indica la mediana y los extremos "
-        "representan el minimo y el maximo."
-    )
-
-    heading("Notas del informe")
-    note(
-        "Este PDF presenta un resumen administrativo. "
-        "La exportacion Excel conserva todas las tablas y "
-        "series temporales detalladas del periodo seleccionado. "
-        "Las estadisticas del asistente y calidad de datos "
-        "son globales."
-    )
+        story.extend([table, Spacer(1, 8)])
 
     def footer(canvas, document):
-        """Agrega el pie de pagina del documento de indicadores."""
         canvas.saveState()
-        canvas.setStrokeColor(grid)
-        canvas.line(34, 29, document.pagesize[0] - 34, 29)
-        canvas.setFont("Helvetica", 8)
-        canvas.setFillColor(blue)
-        canvas.drawString(34, 16, "ViajaYa | Uso administrativo")
-        canvas.drawRightString(
-            document.pagesize[0] - 34,
-            16,
-            f"Pagina {document.page}",
+
+        canvas.setStrokeColor(line)
+        canvas.line(
+            36, 30,
+            document.pagesize[0] - 36, 30
         )
+
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(navy)
+
+        canvas.drawString(
+            36, 17,
+            "ViajaYa | Uso administrativo"
+        )
+
+        canvas.drawRightString(
+            document.pagesize[0] - 36,
+            17,
+            f"Pagina {document.page}"
+        )
+
         canvas.restoreState()
 
-    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    doc.build(
+        story,
+        onFirstPage=footer,
+        onLaterPages=footer
+    )
 
     return out.getvalue()
 

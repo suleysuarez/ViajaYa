@@ -29,7 +29,7 @@ def test_archivos_vacios_validos(monkeypatch, tipo, formato):
         assert data.startswith(b"%PDF-")
     else:
         wb = load_workbook(BytesIO(data))
-        assert wb.sheetnames == ["Resumen", "Datos"]
+        assert wb.sheetnames == ["Reporte", "Resumen", "Datos"]
         assert wb["Datos"].max_row == 1
 
 
