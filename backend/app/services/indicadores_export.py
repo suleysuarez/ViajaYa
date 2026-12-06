@@ -8,7 +8,6 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import (
     LongTable,
     Paragraph,
@@ -71,11 +70,12 @@ def _value(value):
 
 
 def _excel(sections, metadata):
-    from pathlib import Path
     from numbers import Number
+    from pathlib import Path
+
     from openpyxl.chart import BarChart, LineChart, Reference
-    from openpyxl.styles import Border, Side
     from openpyxl.drawing.image import Image as ExcelImage
+    from openpyxl.styles import Border, Side
     from openpyxl.utils import get_column_letter
 
     navy = "102C45"
@@ -371,7 +371,6 @@ def _excel(sections, metadata):
     # They remain available for inspection and charts.
 
     references = {}
-    original_names = set(groups)
 
     for i, (title, columns, rows) in enumerate(tables, 1):
 
@@ -661,6 +660,7 @@ def _excel(sections, metadata):
 
 def _pdf(sections, metadata, data):
     from pathlib import Path
+
     from reportlab.lib.enums import TA_RIGHT
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.platypus import Image, Table

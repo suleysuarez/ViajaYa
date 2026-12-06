@@ -128,6 +128,7 @@ def _celda(cell, value, kind):
 
 def _graficas_excel(summary, tipo, rows):
     from collections import Counter
+
     from openpyxl.chart import BarChart, DoughnutChart, Reference
     from openpyxl.chart.series import DataPoint
 
@@ -297,13 +298,15 @@ def _graficas_excel(summary, tipo, rows):
         summary.column_dimensions[get_column_letter(col)].hidden = True
         summary.column_dimensions[get_column_letter(col + 1)].hidden = True
 
-        summary.add_chart(chart, f"{chr(65 + position % 2)}{summary._resumen_end + 3 + (position // 2) * 18}")
+        anchor_col = chr(65 + position % 2)
+        anchor_row = summary._resumen_end + 3 + (position // 2) * 18
+        summary.add_chart(chart, f"{anchor_col}{anchor_row}")
         position += 1
 
 
 def _excel_original(tipo, rows, periodo, filtros, generado):
-    from openpyxl.styles import Border, Side
     from openpyxl.drawing.image import Image as ExcelImage
+    from openpyxl.styles import Border, Side
 
     titulo, nota, columnas = REPORTES[tipo]
 
@@ -454,8 +457,8 @@ def _excel_original(tipo, rows, periodo, filtros, generado):
 
 def _excel(tipo, rows, periodo, filtros, generado):
     from openpyxl import load_workbook
-    from openpyxl.styles import Border, Side
     from openpyxl.drawing.image import Image as ExcelImage
+    from openpyxl.styles import Border, Side
     from openpyxl.worksheet.page import PageMargins
 
     original = _excel_original(
@@ -874,7 +877,7 @@ def _excel(tipo, rows, periodo, filtros, generado):
 
 def _pdf(tipo, rows, periodo, filtros, generado):
     from reportlab.lib.enums import TA_RIGHT
-    from reportlab.platypus import Table, KeepTogether
+    from reportlab.platypus import KeepTogether, Table
 
     titulo, nota, columnas = REPORTES[tipo]
 
