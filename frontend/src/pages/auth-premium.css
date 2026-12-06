@@ -2823,13 +2823,12 @@
   overflow-y: auto;
 }
 
-/* Capa degradada azul marino (#0F2A47) sobre la foto para preservar contraste >= 4.5:1 */
+/* Fondo panorámico sin filtro oscuro adicional, conservando la iluminación original. */
 .auth-landscape::after {
   background: linear-gradient(
-    180deg,
-    rgba(15, 42, 71, 0.16) 0%,
-    rgba(15, 42, 71, 0.28) 55%,
-    rgba(15, 42, 71, 0.48) 100%
+    115deg,
+    #f1f3f425,
+    transparent 50%
   );
 }
 
@@ -2857,15 +2856,16 @@
   padding: 40px !important;
   overflow: visible;
   color: var(--auth-navy);
-  background: rgba(255, 255, 255, 0.56) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.25);
-  backdrop-filter: blur(22px) saturate(1.25);
-  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  background: rgba(255, 255, 255, 0.38) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  backdrop-filter: blur(24px) saturate(1.35);
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
   border-radius: 28px !important;
   box-shadow:
-    0 20px 50px rgba(15, 42, 71, 0.16),
-    0 4px 14px rgba(15, 42, 71, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    0 22px 54px rgba(15, 42, 71, 0.16),
+    0 4px 14px rgba(15, 42, 71, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.28) !important;
 }
 
 .auth-card-brand {
@@ -3057,16 +3057,26 @@
 
 .auth-premium-card .cl-formFieldErrorText,
 .auth-premium-card .cl-formFieldError,
-.auth-premium-card .cl-otpCodeFieldErrorText,
-.auth-premium-card [data-localization-key*="error"] {
-  display: block;
-  padding: 6px 10px;
-  border-left: 3px solid #b42318;
-  border-radius: 8px;
-  background: rgba(254, 242, 242, 0.9);
+.auth-premium-card .cl-otpCodeFieldErrorText {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 12px;
+  border: 1px solid rgba(180, 35, 24, 0.25);
+  border-radius: 10px;
+  background: rgba(254, 242, 242, 0.88);
   color: #991b1b !important;
   font-size: 13px;
   font-weight: 700 !important;
+  line-height: 1.35;
+}
+
+.auth-premium-card .cl-formFieldErrorText svg,
+.auth-premium-card .cl-formFieldError svg,
+.auth-premium-card .cl-otpCodeFieldErrorText svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
 }
 
 /* Botón principal "Continuar": Scarlet #E4002B plano, sin vidrio ni degradado. */
