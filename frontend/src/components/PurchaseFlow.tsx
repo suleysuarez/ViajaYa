@@ -457,7 +457,7 @@ function InfoPanel({
           disabled={!selectedCount || busy}
           onClick={onContinue}
         >
-          {selectedCount ? 'Continuar' : 'Elige una silla'}
+          {selectedCount ? 'Continuar al pago' : 'Elige una silla'}
           <ArrowRight size={22} aria-hidden="true" />
         </button>
       ) : (
