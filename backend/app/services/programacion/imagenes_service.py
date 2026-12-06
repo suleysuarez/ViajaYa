@@ -103,6 +103,8 @@ def _validar_recurso(recurso: dict[str, Any], public_id: str) -> tuple[str, str]
 def _eliminar_sin_bloquear(public_id: str | None) -> None:
     if not public_id:
         return
+    if public_id.startswith("regional_"):
+        return
     try:
         almacenamiento_imagenes.eliminar_recurso(public_id)
     except Exception:

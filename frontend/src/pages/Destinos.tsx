@@ -8,7 +8,7 @@ import {
   Route as RouteIcon,
   Search,
 } from 'lucide-react'
-import { routes } from '../data/destinos'
+import { isRegionalRoute, displayCity, normalizeCity } from '../data/destinos'
 import { travelApi } from '../services/api'
 import { cloudinaryUrl } from '../utils/cloudinary'
 import './destinos.css'
@@ -36,14 +36,14 @@ const formatDuration = (minutes: number) => {
 export function Destinos({ onSelectRoute }: Props) {
   const [search, setSearch] = useState('')
   const [view, setView] = useState<ViewMode>('cards')
-  const [routeItems, setRouteItems] = useState<RouteCard[]>(routes)
+  const [routeItems, setRouteItems] = useState<RouteCard[]>([])
 
   useEffect(() => {
     let active = true
     travelApi.routes()
       .then((items) => {
-        if (!active || items.length === 0) return
-        setRouteItems(items.map((route) => ({
+        if (!active) return
+        setRouteItems(items.filter((route) => isRegionalRoute(route.origen, route.destino)).map((route) => ({
           origin: route.origen,
           destination: route.destino,
           km: route.distancia_km,
@@ -56,24 +56,23 @@ export function Destinos({ onSelectRoute }: Props) {
   }, [])
 
   const filteredRoutes = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase('es-CO')
+    const term = normalizeCity(search)
     if (!term) return routeItems
 
     return routeItems.filter((route) =>
-      `${route.origin} ${route.destination}`
-        .toLocaleLowerCase('es-CO')
-        .includes(term),
+      normalizeCity(route.origin).includes(term) ||
+      normalizeCity(route.destination).includes(term)
     )
   }, [search, routeItems])
 
   return (
     <main className="wrap destinations-page">
       <header className="destinations-heading">
-        <p className="eyebrow"><MapPin size={15} /> EXPLORA COLOMBIA</p>
+        <p className="eyebrow"><MapPin size={15} /> EXPLORA NORTE DE SANTANDER</p>
         <div className="destinations-heading-row">
           <div>
             <h1>Destinos y rutas</h1>
-            <p>Explora las conexiones disponibles y encuentra tu próximo viaje por Colombia.</p>
+            <p>Explora las conexiones disponibles y encuentra tu próximo viaje por Norte de Santander.</p>
           </div>
           <span className="destinations-count">{filteredRoutes.length} de {routeItems.length} rutas</span>
         </div>
@@ -125,7 +124,7 @@ export function Destinos({ onSelectRoute }: Props) {
                 {route.imageUrl ? (
                   <img
                     src={cloudinaryUrl(route.imageUrl, { ancho: 640 })}
-                    alt={`Paisaje del destino ${route.destination}`}
+                    alt={`Paisaje del destino ${displayCity(route.destination)}`}
                     loading="lazy"
                     onError={(event) => { event.currentTarget.hidden = true }}
                   />
@@ -140,12 +139,12 @@ export function Destinos({ onSelectRoute }: Props) {
               <div className="destination-route-cities">
                 <div>
                   <small>ORIGEN</small>
-                  <strong>{route.origin}</strong>
+                  <strong>{displayCity(route.origin)}</strong>
                 </div>
                 <span className="destination-route-arrow" aria-hidden="true"><ArrowRight size={18} /></span>
                 <div>
                   <small>DESTINO</small>
-                  <strong>{route.destination}</strong>
+                  <strong>{displayCity(route.destination)}</strong>
                 </div>
               </div>
               <div className="destination-route-footer">
@@ -172,8 +171,8 @@ export function Destinos({ onSelectRoute }: Props) {
             <tbody>
               {filteredRoutes.map((route) => (
                 <tr key={route.origin + route.destination}>
-                  <td><span className="destination-city"><MapPin size={15} />{route.origin}</span></td>
-                  <td><strong>{route.destination}</strong></td>
+                  <td><span className="destination-city"><MapPin size={15} />{displayCity(route.origin)}</span></td>
+                  <td><strong>{displayCity(route.destination)}</strong></td>
                   <td>{route.km} km</td>
                   <td>{formatDuration(route.minutes)}</td>
                   <td className="destination-table-action">
