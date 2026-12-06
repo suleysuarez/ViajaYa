@@ -18,26 +18,21 @@ class ProviderManager:
             lambda config, model: GeminiService(config, model=model)
         )
 
+    GEMINI_MODEL = "gemini-2.5-flash"
+    GROQ_MODEL = "openai/gpt-oss-20b"
+
     def _proveedores(self) -> list[tuple[str, str, object]]:
         proveedores: list[tuple[str, str, object]] = []
         if self.settings.gemini_api_key:
             proveedores.append((
                 "gemini",
-                self.settings.gemini_model,
-                lambda: self.gemini_service_factory(self.settings, self.settings.gemini_model),
+                self.GEMINI_MODEL,
+                lambda: self.gemini_service_factory(self.settings, self.GEMINI_MODEL),
             ))
-            if self.settings.gemini_fallback_model != self.settings.gemini_model:
-                proveedores.append((
-                    "gemini",
-                    self.settings.gemini_fallback_model,
-                    lambda: self.gemini_service_factory(
-                        self.settings, self.settings.gemini_fallback_model
-                    ),
-                ))
         if self.settings.groq_api_key:
             proveedores.append((
                 "groq",
-                self.settings.groq_model,
+                self.GROQ_MODEL,
                 lambda: GroqService(self.settings),
             ))
         return proveedores
