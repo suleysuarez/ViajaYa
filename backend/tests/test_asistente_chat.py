@@ -325,11 +325,6 @@ def test_chat_transmite_eventos_sse(cliente) -> None:
 def test_chat_traduce_error_de_gemini_a_evento(cliente, monkeypatch) -> None:
     monkeypatch.setattr(router_mod, "GeminiService", GeminiConError)
     monkeypatch.setattr(router_mod.settings, "groq_api_key", None)
-    monkeypatch.setattr(
-        router_mod.settings,
-        "gemini_fallback_model",
-        router_mod.settings.gemini_model,
-    )
 
     respuesta = cliente.post("/asistente/chat", json={"mensaje": "hola"})
 
