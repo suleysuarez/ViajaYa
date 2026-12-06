@@ -111,7 +111,7 @@ def _politica() -> dict:
 
 def _metodos_pago() -> dict:
     return {
-        "metodos": ["TARJETA", "PSE"],
+        "metodos": ["TARJETA", "PSE", "NEQUI"],
         "nota": (
             "El pago es simulado. ViajaYa nunca solicita datos de tarjeta en el chat; "
             "para pagar usa la sección de compras."
