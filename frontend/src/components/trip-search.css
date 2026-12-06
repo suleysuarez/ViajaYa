@@ -1,0 +1,519 @@
+/* =============================================================================
+   TRIP SEARCH FORM · estilos del buscador de viajes
+   Mismo aspecto que «Buscar viajes» (Home). Prefijo: .tsf
+   El selector empieza con #root para ganarle a los estilos globales de
+   label, input y button (styles.css).
+   ============================================================================= */
+
+#root .tsf {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 1fr) 44px minmax(180px, 1fr) minmax(190px, 0.8fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 18px 22px 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ---------- Campos ---------- */
+
+#root .tsf .tsf__field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  cursor: default;
+}
+
+#root .tsf .tsf__label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 18px;
+  color: #29465b;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.1px;
+}
+
+#root .tsf .tsf__label svg {
+  width: 16px;
+  height: 16px;
+  color: #477b99;
+  flex: none;
+}
+
+#root .tsf .tsf__control {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+#root .tsf .tsf__input,
+#root .tsf .tsf__date {
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  border: 1px solid rgba(196, 216, 229, 0.82);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #18384e;
+  font: 600 14px/1.2 inherit;
+  font-family: inherit;
+  box-shadow: 0 4px 0 rgba(223, 233, 240, 0.72), inset 0 1px 0 #fff;
+  transition: border-color 180ms ease, background 180ms ease,
+    box-shadow 180ms ease;
+}
+
+#root .tsf .tsf__input {
+  cursor: text;
+}
+
+#root .tsf .tsf__input::placeholder {
+  color: #5f7384;
+  font-weight: 500;
+}
+
+#root .tsf .tsf__input:hover,
+#root .tsf .tsf__date:hover,
+#root .tsf .tsf__date[aria-expanded='true'] {
+  background: #fff;
+  border-color: rgba(71, 123, 153, 0.55);
+}
+
+#root .tsf .tsf__input:focus,
+#root .tsf .tsf__date:focus-visible {
+  outline: 2px solid rgba(53, 109, 145, 0.7);
+  outline-offset: 2px;
+  border-color: #78a9c7;
+  background: #fff;
+  box-shadow: 0 4px 0 rgba(223, 233, 240, 0.72),
+    0 0 0 4px rgba(156, 198, 224, 0.25);
+}
+
+/* ---------- Fecha ---------- */
+
+#root .tsf .tsf__date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+#root .tsf .tsf__date svg {
+  flex: none;
+  color: #356d91;
+}
+
+/* ---------- Intercambiar ---------- */
+
+#root .tsf .tsf__swap {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  border-radius: 14px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96),
+    rgba(220, 237, 247, 0.82)
+  );
+  color: #356d91;
+  box-shadow: 0 4px 12px rgba(19, 46, 67, 0.1), inset 0 1px 0 #fff;
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+#root .tsf .tsf__swap:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(19, 46, 67, 0.14), inset 0 1px 0 #fff;
+}
+
+/* ---------- Botón buscar ---------- */
+
+#root .tsf .tsf__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 15px;
+  background: linear-gradient(175deg, #ff365a, #e4002b 45%, #bd0024);
+  color: #fff;
+  font: 800 14px/1 inherit;
+  font-family: inherit;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  box-shadow: 0 7px 17px rgba(228, 0, 43, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+#root .tsf .tsf__submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(228, 0, 43, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+#root .tsf .tsf__submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+#root .tsf .tsf__swap:focus-visible,
+#root .tsf .tsf__submit:focus-visible {
+  outline: 3px solid rgba(53, 109, 145, 0.6);
+  outline-offset: 3px;
+}
+
+#root .tsf .tsf__error {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #ffe3e7;
+  color: #a4001f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- Lista de ciudades ---------- */
+
+#root .tsf .tsf__list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 15px;
+  background: rgba(250, 252, 254, 0.98);
+  box-shadow: 0 14px 32px rgba(19, 46, 67, 0.2), inset 0 1px 0 #fff;
+}
+
+#root .tsf .tsf__list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #294b63;
+  font: 600 13px/1.2 inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 150ms ease, padding 150ms ease;
+}
+
+#root .tsf .tsf__list button svg {
+  flex: none;
+  color: #6591ac;
+}
+
+#root .tsf .tsf__list button:hover,
+#root .tsf .tsf__list button[aria-selected='true'] {
+  padding-left: 15px;
+  background: rgba(156, 198, 224, 0.3);
+  color: #123c59;
+}
+
+#root .tsf .tsf__empty {
+  margin: 0;
+  padding: 12px;
+  color: #5f7384;
+  font-size: 13px;
+}
+
+/* ---------- Calendario ---------- */
+
+#root .tsf .tsf__calendar {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(360px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 22px 20px 16px;
+  border: 1px solid rgba(156, 198, 224, 0.78);
+  border-radius: 24px;
+  background: #fff;
+  color: #18384e;
+  box-shadow: 0 18px 44px rgba(19, 46, 67, 0.24);
+  animation: tsf-pop 0.16s ease-out;
+}
+
+@keyframes tsf-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#root .tsf .tsf__cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+#root .tsf .tsf__cal-head > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#root .tsf .tsf__cal-kicker {
+  color: #526a7c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+#root .tsf .tsf__cal-head strong {
+  color: #132e43;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  text-transform: capitalize;
+}
+
+#root .tsf .tsf__cal-nav {
+  display: flex;
+  gap: 6px;
+}
+
+#root .tsf .tsf__cal-nav button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid rgba(156, 198, 224, 0.7);
+  border-radius: 50%;
+  background: #fff;
+  color: #344b5c;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#root .tsf .tsf__cal-nav button:hover:not(:disabled) {
+  background: rgba(156, 198, 224, 0.28);
+}
+
+#root .tsf .tsf__cal-nav button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+#root .tsf .tsf__cal-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+#root .tsf .tsf__cal-quick button {
+  min-height: 30px;
+  padding: 5px 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: rgba(156, 198, 224, 0.25);
+  color: #2f4a5f;
+  font: 700 12px/1 inherit;
+  font-family: inherit;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#root .tsf .tsf__cal-quick button:hover {
+  background: rgba(156, 198, 224, 0.45);
+}
+
+#root .tsf .tsf__cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+#root .tsf .tsf__cal-weekdays {
+  margin-bottom: 4px;
+}
+
+#root .tsf .tsf__cal-weekdays span {
+  padding: 4px 0;
+  color: #596b7a;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+#root .tsf .tsf__cal-day,
+#root .tsf .tsf__cal-blank {
+  aspect-ratio: 1;
+  min-height: 0;
+}
+
+#root .tsf .tsf__cal-day {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: #18384e;
+  font: 700 13px/1 inherit;
+  font-family: inherit;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+#root .tsf .tsf__cal-day:hover:not(:disabled) {
+  background: rgba(156, 198, 224, 0.34);
+  transform: scale(1.06);
+}
+
+#root .tsf .tsf__cal-day.is-today:not(.is-selected) {
+  box-shadow: inset 0 0 0 1.5px #9cc6e0;
+}
+
+#root .tsf .tsf__cal-day.is-selected {
+  background: #c8102e;
+  border-color: #c8102e;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(228, 0, 43, 0.3);
+}
+
+#root .tsf .tsf__cal-day:disabled {
+  color: #8a99a6;
+  background: transparent;
+  cursor: not-allowed;
+}
+
+#root .tsf .tsf__cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(156, 198, 224, 0.4);
+  color: #526a7c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#root .tsf .tsf__cal-foot button {
+  min-height: 28px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font: 800 12px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#root .tsf .tsf__cal-clear {
+  color: #526a7c;
+}
+
+#root .tsf .tsf__cal-today {
+  color: #c8102e;
+}
+
+#root .tsf .tsf__cal-foot button:hover {
+  background: rgba(156, 198, 224, 0.25);
+}
+
+#root .tsf .tsf__cal-day:focus-visible,
+#root .tsf .tsf__cal-nav button:focus-visible,
+#root .tsf .tsf__cal-quick button:focus-visible,
+#root .tsf .tsf__cal-foot button:focus-visible {
+  outline: 2px solid #356d91;
+  outline-offset: 2px;
+}
+
+/* ---------- Pantallas medianas y móvil ---------- */
+
+@media (max-width: 1100px) {
+  #root .tsf {
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  }
+
+  #root .tsf .tsf__field--date {
+    grid-column: 1 / 3;
+  }
+
+  #root .tsf .tsf__submit {
+    grid-column: 3;
+  }
+
+  #root .tsf .tsf__calendar {
+    left: 0;
+    right: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  #root .tsf {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 12px 9px;
+    padding: 16px 14px 18px;
+  }
+
+  #root .tsf .tsf__field--date,
+  #root .tsf .tsf__submit {
+    grid-column: 1 / -1;
+  }
+
+  /* el destino ocupa todo el ancho; el botón de intercambiar queda junto al origen */
+  #root .tsf .tsf__field--destination {
+    grid-column: 1 / -1;
+  }
+
+  #root .tsf .tsf__calendar {
+    width: min(340px, calc(100vw - 40px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root .tsf .tsf__calendar {
+    animation: none;
+  }
+
+  #root .tsf .tsf__swap,
+  #root .tsf .tsf__submit,
+  #root .tsf .tsf__cal-day {
+    transition: none;
+  }
+}

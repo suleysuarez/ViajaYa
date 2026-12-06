@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { Destinos } from './Destinos'
+import { accessibilityViolations, describeViolations } from '../test-utils/axe'
 
 vi.mock('../services/api', () => ({
   travelApi: {
@@ -24,7 +25,7 @@ describe('Destinos regionales', () => {
   it('muestra solo rutas de Norte de Santander', async () => {
     render(<Destinos onSelectRoute={vi.fn()} />)
 
-    expect(await screen.findByText('4 de 4 rutas')).toBeInTheDocument()
+    expect(await screen.findByText('Mostrando 1 - 4 de 4 rutas')).toBeInTheDocument()
     expect(screen.queryByText('Medell\u00edn')).not.toBeInTheDocument()
     expect(screen.queryByText('Bucaramanga')).not.toBeInTheDocument()
     expect(screen.getByText('Mutiscua')).toBeInTheDocument()
@@ -33,7 +34,7 @@ describe('Destinos regionales', () => {
 
   it('permite alternar entre tarjetas y tabla', async () => {
     render(<Destinos onSelectRoute={vi.fn()} />)
-    await screen.findByText('4 de 4 rutas')
+    await screen.findByText('Mostrando 1 - 4 de 4 rutas')
 
     fireEvent.click(screen.getByRole('button', { name: /Tabla/ }))
     expect(screen.getByRole('table')).toBeInTheDocument()
@@ -44,23 +45,136 @@ describe('Destinos regionales', () => {
 
   it('filtra ciudades sin depender de las tildes', async () => {
     render(<Destinos onSelectRoute={vi.fn()} />)
-    await screen.findByText('4 de 4 rutas')
+    await screen.findByText('Mostrando 1 - 4 de 4 rutas')
 
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'chinacota' },
     })
 
-    expect(screen.getByText('1 de 4 rutas')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 - 1 de 1 rutas')).toBeInTheDocument()
     expect(screen.getByText('Chin\u00e1cota')).toBeInTheDocument()
   })
 
   it('conserva la ruta original al buscar un viaje', async () => {
     const onSelectRoute = vi.fn()
     render(<Destinos onSelectRoute={onSelectRoute} />)
-    await screen.findByText('4 de 4 rutas')
+    await screen.findByText('Mostrando 1 - 4 de 4 rutas')
 
     fireEvent.click(screen.getAllByRole('button', { name: /Buscar viaje/ })[0])
 
     expect(onSelectRoute).toHaveBeenCalledWith('Pamplona', 'C\u00facuta')
+  })
+})
+
+describe('Destinos: paginación', () => {
+  const many = Array.from({ length: 25 }, (_, i) => ({
+    origen: 'Pamplona',
+    destino: i % 2 ? 'Cúcuta' : 'Ocaña',
+    distancia_km: 10 + i,
+    duracion_estimada_min: 30 + i,
+  }))
+
+  const load = async (rows: unknown[]) => {
+    const { travelApi } = await import('../services/api')
+    vi.mocked(travelApi.routes).mockResolvedValueOnce(rows as never)
+  }
+
+  it('muestra 10 por página y avanza con la botonera', async () => {
+    await load(many)
+    render(<Destinos onSelectRoute={vi.fn()} />)
+
+    expect(await screen.findByText('Mostrando 1 - 10 de 25 rutas')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Buscar viaje/ })).toHaveLength(10)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página 3' }))
+    expect(screen.getByText('Mostrando 21 - 25 de 25 rutas')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Buscar viaje/ })).toHaveLength(5)
+    expect(screen.getByRole('button', { name: 'Página 3' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('cambia la cantidad por página y vuelve a la primera', async () => {
+    await load(many)
+    render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('Mostrando 1 - 10 de 25 rutas')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página 2' }))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '20' } })
+
+    expect(screen.getByText('Mostrando 1 - 20 de 25 rutas')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Página 1' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('al buscar regresa a la primera página', async () => {
+    await load(many)
+    render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('Mostrando 1 - 10 de 25 rutas')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página 3' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ocana' } })
+
+    expect(screen.getByText('Mostrando 1 - 10 de 13 rutas')).toBeInTheDocument()
+  })
+
+  it('la tabla usa «Ruta intermunicipal» y paginación también', async () => {
+    await load(many)
+    render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('Mostrando 1 - 10 de 25 rutas')
+
+    fireEvent.click(screen.getByRole('button', { name: /Tabla/ }))
+    expect(screen.getByRole('columnheader', { name: 'Ruta intermunicipal' })).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(11)
+  })
+
+  it('no tiene violaciones de accesibilidad en tarjetas ni en tabla', async () => {
+    await load(many)
+    const { container } = render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('Mostrando 1 - 10 de 25 rutas')
+
+    let found = await accessibilityViolations(container)
+    expect(found, describeViolations(found)).toEqual([])
+
+    fireEvent.click(screen.getByRole('button', { name: /Tabla/ }))
+    found = await accessibilityViolations(container)
+    expect(found, describeViolations(found)).toEqual([])
+  })
+})
+
+describe('Destinos: encabezado y diseño', () => {
+  it('la ilustración animada es decorativa y no se anuncia', async () => {
+    const { container } = render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('Mostrando 1 - 4 de 4 rutas')
+
+    const art = container.querySelector('.dest-art')
+    expect(art).toHaveAttribute('aria-hidden', 'true')
+    expect(art?.querySelectorAll('img[alt=""]')).toHaveLength(3)
+  })
+
+  it('el botón de cada ruta dice de dónde a dónde va', async () => {
+    render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('Mostrando 1 - 4 de 4 rutas')
+
+    expect(
+      screen.getByRole('button', { name: 'Buscar viaje de Pamplona a Cúcuta' }),
+    ).toBeInTheDocument()
+  })
+
+  it('sin datos de frecuencia no muestra la columna ni inventa salidas por día', async () => {
+    render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('Mostrando 1 - 4 de 4 rutas')
+
+    expect(screen.queryByText(/salidas?\/día/i)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Tabla/ }))
+    expect(screen.queryByRole('columnheader', { name: 'Frecuencia' })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Duración est.' })).toBeInTheDocument()
+  })
+
+  it('el pie de la tabla trae el resumen, la cantidad por página y la paginación', async () => {
+    render(<Destinos onSelectRoute={vi.fn()} />)
+    await screen.findByText('Mostrando 1 - 4 de 4 rutas')
+    fireEvent.click(screen.getByRole('button', { name: /Tabla/ }))
+
+    expect(screen.getByRole('combobox')).toHaveValue('10')
+    expect(screen.getByRole('navigation', { name: 'Paginación de rutas' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Página 1' })).toHaveAttribute('aria-current', 'page')
   })
 })
