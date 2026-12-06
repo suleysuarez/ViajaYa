@@ -469,7 +469,8 @@ function Platform({ access }: { access: Access }) {
       {/* ASISTENTE PARA CLIENTES Y VISITANTES */}
 
       {!isAdmin &&
-        (page === 'destinos' ||
+        (page === 'inicio' ||
+          page === 'destinos' ||
           page === 'cuenta') && (
                   <Suspense fallback={null}>
             <Assistant
