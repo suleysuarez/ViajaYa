@@ -79,6 +79,13 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   }, [token, puedeHistorial])
 
   useEffect(() => {
+    if (!puedeHistorial) {
+      setConversaciones([])
+      setConversacionId(null)
+    }
+  }, [puedeHistorial])
+
+  useEffect(() => {
     if (open) void recargar()
   }, [open, recargar])
   useEffect(() => {
@@ -332,9 +339,10 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           if (event.key === 'Escape') setExpanded(false)
         }}>
           <aside className="vy-assistant-sidebar">
-            <button type="button" className="vy-assistant-new" onClick={nueva}><Plus size={17} /> Nueva conversación</button>
-            <h2>Historial reciente</h2>
             {puedeHistorial ? (
+              <>
+                <button type="button" className="vy-assistant-new" onClick={nueva}><Plus size={17} /> Nueva conversación</button>
+                <h2>Historial reciente</h2>
               <div className="vy-assistant-history">
                 {conversaciones.map((item) => (
                   <div key={item.id_conversacion} className={'vy-assistant-history-item' + (item.id_conversacion === conversacionId ? ' is-active' : '')}>
@@ -347,12 +355,16 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                 ))}
                 {conversaciones.length === 0 && <p className="vy-assistant-history-empty">Tus conversaciones recientes aparecerán aquí.</p>}
               </div>
+                <div className="vy-assistant-sidebar-footer">Las conversaciones se conservan 30 días.</div>
+              </>
             ) : (
-              <p className="vy-assistant-visitor-note">Modo visitante: no tienes historial. Regístrate para conservar tus conversaciones y obtener más consultas.</p>
+              <div className="vy-assistant-visitor-panel">
+                <span className="vy-assistant-brand"><BusFront size={19} /></span>
+                <h2>Tu historial te espera</h2>
+                <p>Inicia sesión o regístrate para guardar tus conversaciones y consultarlas cuando quieras.</p>
+                <a href="#registro">Registrarse</a>
+              </div>
             )}
-            <div className="vy-assistant-sidebar-footer">
-              {puedeHistorial ? 'Las conversaciones se conservan 30 días.' : <a href="#registro">Regístrate para tener más consultas</a>}
-            </div>
           </aside>
           <div className="vy-assistant-workspace">
             <header className="vy-assistant-full-header">
