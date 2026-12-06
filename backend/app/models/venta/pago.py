@@ -24,7 +24,7 @@ class Pago(Base):
 
     __tablename__ = "pago"
     __table_args__ = (
-        CheckConstraint("metodo IN ('TARJETA','PSE')"),
+        CheckConstraint("metodo IN ('TARJETA','PSE','NEQUI')", name="ck_pago_metodo"),
         CheckConstraint("monto > 0"),
         CheckConstraint("estado IN ('PENDIENTE','APROBADO','RECHAZADO')"),
         CheckConstraint(
