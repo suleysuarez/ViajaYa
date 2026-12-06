@@ -2536,3 +2536,9 @@
   }
   .auth-premium-card { min-height: 0; }
 }
+
+
+/* El pie de marca es independiente del enlace de registro/inicio de sesión. */
+.auth-premium-card .cl-footer {
+  display: none !important;
+}
