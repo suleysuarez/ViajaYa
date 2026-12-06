@@ -11,11 +11,13 @@ const mocks = vi.hoisted(() => ({
   seats: vi.fn(),
   cities: vi.fn(),
   apiRequest: vi.fn(),
+  downloadPurchaseReceipt: vi.fn(),
 }))
 
 vi.mock('../services/api', () => ({
   travelApi: { search: mocks.search, seats: mocks.seats, cities: mocks.cities },
   apiRequest: mocks.apiRequest,
+  downloadPurchaseReceipt: mocks.downloadPurchaseReceipt,
 }))
 
 const token = async () => 'jwt'
@@ -88,6 +90,7 @@ beforeEach(() => {
   mocks.seats.mockReset().mockResolvedValue(seatList())
   mocks.cities.mockReset().mockResolvedValue([])
   mocks.apiRequest.mockReset().mockResolvedValue({ id_compra: 101 })
+  mocks.downloadPurchaseReceipt.mockReset().mockResolvedValue(undefined)
 })
 
 afterEach(cleanup)
@@ -302,6 +305,8 @@ describe('PurchaseFlow: reserva', () => {
     fireEvent.click(within(paymentDialog).getByRole('button', { name: /Pagar ahora/ }))
 
     expect(await within(paymentDialog).findByText('¡Pago confirmado!')).toBeInTheDocument()
+    fireEvent.click(within(paymentDialog).getByRole('button', { name: /Descargar tiquete \(PDF\)/ }))
+    await waitFor(() => expect(mocks.downloadPurchaseReceipt).toHaveBeenCalledWith(101, token))
     expect(mocks.apiRequest).toHaveBeenLastCalledWith(
       '/venta/compras/101/pagos',
       token,
