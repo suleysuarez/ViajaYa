@@ -10,7 +10,7 @@ import {
   type EventoAsistente,
   type Token,
 } from '../services/api'
-import { quotaExhaustedText, quotaText } from '../utils/assistant'
+import { quotaText } from '../utils/assistant'
 
 type Item = {
   id: string
@@ -18,8 +18,6 @@ type Item = {
   contenido: string
   estado: 'pensando' | 'listo' | 'error'
 }
-type Estado = 'desconectado' | 'conectando' | 'conectado' | 'error'
-
 const SUGERENCIAS = [
   'Viajes de mañana a Cúcuta',
   'Precio a Bucaramanga',
@@ -47,7 +45,6 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   const [conversaciones, setConversaciones] = useState<Conversacion[]>([])
   const [conversacionId, setConversacionId] = useState<number | null>(null)
   const [cupo, setCupo] = useState<Cupo | null>(null)
-  const [estado, setEstado] = useState<Estado>('desconectado')
   const [error, setError] = useState<string | null>(null)
   const [ultima, setUltima] = useState<string | null>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -61,7 +58,6 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   const titulo = conversacionActiva?.titulo || (mensajes[0]?.contenido.slice(0, 52) || 'Nueva conversación')
 
   const recargar = useCallback(async () => {
-    setEstado('conectando')
     try {
       const [historial, cupoActual] = await Promise.all([
         puedeHistorial && token ? asistenteApi.conversaciones(token) : Promise.resolve<Conversacion[]>([]),
@@ -69,9 +65,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       ])
       setConversaciones(historial)
       setCupo(cupoActual)
-      setEstado('conectado')
     } catch {
-      setEstado('error')
     }
   }, [token, puedeHistorial])
 
