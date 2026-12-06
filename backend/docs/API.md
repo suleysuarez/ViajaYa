@@ -114,3 +114,9 @@ actualmente sin modificar el contrato utilizado por los consumidores.
 
 Los cambios de URLs deben coordinarse con el frontend y validarse
 mediante una tarea independiente.
+
+
+## Comprobantes de tiquetes
+
+- `GET /venta/compras/{id}/comprobante.pdf`: descarga el comprobante PDF de una compra propia con pago aprobado. Genera una página por cada tiquete activo e incluye referencia, pasajero, silla, ruta, fecha del viaje, fecha y método de pago, banco PSE (cuando aplica), código del tiquete y total.
+- El endpoint requiere autenticación y verifica que la compra pertenezca al usuario.
