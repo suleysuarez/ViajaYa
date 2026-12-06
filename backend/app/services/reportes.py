@@ -66,6 +66,7 @@ REPORTES = {
 
 def _resumen(tipo, rows):
     def total(key):
+        """Calcula el total utilizado en el resumen del reporte."""
         return sum((Decimal(str(row[key] or 0)) for row in rows), Decimal(0))
 
     items = [("Registros", len(rows), "numero")]
@@ -211,6 +212,7 @@ def _pdf(tipo, rows, periodo, filtros, generado):
         story.append(Paragraph("No existen registros para los filtros seleccionados.", meta))
 
     def footer(canvas, document):
+        """Agrega el pie de pagina al reporte PDF."""
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.HexColor("#617B8D"))
@@ -224,6 +226,7 @@ def _pdf(tipo, rows, periodo, filtros, generado):
 
 def generar(db: Connection, tipo: str, formato: str, desde: date, hasta: date,
             ruta: int | None = None, viaje: int | None = None, bus: int | None = None):
+    """Coordina la consulta y generacion del reporte solicitado."""
     if desde > hasta or (hasta - desde).days >= MAX_DIAS:
         raise HTTPException(422, "Selecciona un período válido de hasta 366 días.")
     if tipo == "clientes" and any(x is not None for x in (ruta, viaje, bus)):

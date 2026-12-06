@@ -51,6 +51,7 @@ class AlmacenamientoCloudinary(AlmacenamientoImagenes):
         )
 
     def generar_firma(self, parametros: dict[str, Any]) -> str:
+        """Firma los parametros de carga con el secreto de Cloudinary."""
         self._configurar()
         return cloudinary.utils.api_sign_request(
             parametros,
@@ -58,6 +59,7 @@ class AlmacenamientoCloudinary(AlmacenamientoImagenes):
         )
 
     def obtener_recurso(self, public_id: str) -> dict[str, Any]:
+        """Consulta los metadatos de una imagen cargada en Cloudinary."""
         self._configurar()
         return cloudinary.api.resource(
             public_id,
@@ -66,6 +68,7 @@ class AlmacenamientoCloudinary(AlmacenamientoImagenes):
         )
 
     def eliminar_recurso(self, public_id: str) -> None:
+        """Solicita la eliminacion remota de una imagen e invalida su cache."""
         self._configurar()
         cloudinary.uploader.destroy(
             public_id, resource_type="image", type="upload", invalidate=True

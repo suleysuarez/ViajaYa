@@ -25,14 +25,17 @@ def viajes(
     size: int = Query(50, ge=1, le=100),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
+    """Consulta viajes disponibles por origen, destino y fecha con paginacion."""
     return viaje_service.listar_viajes(db, origen, destino, fecha, page, size, consultar)
 
 
 @router.get("/viajes/{id}", response_model=ViajeOut)
 def viaje(id: int, db: Connection = Depends(conexion)) -> dict:
+    """Recupera la informacion de un viaje disponible por identificador."""
     return viaje_service.obtener_viaje(db, id, consultar)
 
 
 @router.get("/viajes/{id}/sillas", response_model=list[SillaMapaOut])
 def sillas(id: int, db: Connection = Depends(conexion)) -> list[dict]:
+    """Consulta el mapa de sillas de un viaje disponible."""
     return viaje_service.mapa_sillas(db, id, consultar, mapa)

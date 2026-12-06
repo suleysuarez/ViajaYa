@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 
 class SillaMapaOut(BaseModel):
+    """Silla del viaje con categoria, recargo y disponibilidad."""
     id_silla: int
     numero_silla: int
     categoria: str

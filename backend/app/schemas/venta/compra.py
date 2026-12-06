@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 
 class CompraOut(BaseModel):
+    """Resumen de una compra con total, puntos y estado."""
     id_compra: int
     id_usuario: int
     fecha_compra: datetime
@@ -16,6 +17,7 @@ class CompraOut(BaseModel):
 
 
 class CompraDetalleOut(CompraOut):
+    """Detalle de compra con tiquetes, reservas, pagos y expiracion."""
     tiquetes: list[dict]
     reservas: list[dict]
     pagos: list[dict]

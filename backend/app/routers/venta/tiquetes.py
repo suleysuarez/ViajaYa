@@ -19,19 +19,23 @@ def tiquetes(
     u: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
+    """Lista los tiquetes del usuario autenticado mediante paginacion."""
     return tiquete_service.listar_tiquetes(db, u["id_usuario"], page, size)
 
 
 @router.get("/tiquetes/{id}", response_model=TiqueteOut)
 def tiquete(id: int, u: dict = Depends(usuario), db: Connection = Depends(conexion)) -> dict:
+    """Consulta un tiquete perteneciente al usuario autenticado."""
     return tiquete_service.obtener_tiquete(db, u["id_usuario"], id)
 
 
 @router.get("/tiquetes/{id}/reembolso-estimado", response_model=ReembolsoEstimadoOut)
 def estimar(id: int, u: dict = Depends(usuario), db: Connection = Depends(conexion)) -> dict:
+    """Calcula el reembolso estimado sin confirmar la cancelacion."""
     return cancelacion_service.reembolso(db, id, u["id_usuario"], False)
 
 
 @router.post("/tiquetes/{id}/cancelar", response_model=ReembolsoEstimadoOut)
 def cancelar(id: int, u: dict = Depends(usuario), db: Connection = Depends(conexion)) -> dict:
+    """Confirma la cancelacion y aplica las reglas de reembolso del servicio."""
     return cancelacion_service.reembolso(db, id, u["id_usuario"], True)

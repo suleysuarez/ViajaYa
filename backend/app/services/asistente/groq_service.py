@@ -80,6 +80,9 @@ class GroqService:
         db: Connection,
         id_usuario: int | None,
     ) -> AsyncIterator[dict]:
+        """Consulta Groq con limites de salida y rondas de herramientas publicas.
+        Emite eventos de uso, herramientas y respuesta, y traduce errores.
+        """
         limite_salida = (
             self.settings.asistente_max_tokens_salida_registrado
             if id_usuario is not None

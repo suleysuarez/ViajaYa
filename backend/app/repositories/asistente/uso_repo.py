@@ -100,10 +100,14 @@ def registrar_tokens(
 
 
 def eliminar_registro(db: Connection, id_registro: int) -> None:
+    """Elimina un registro de uso mediante su identificador."""
     db.execute(text("DELETE FROM uso_asistente WHERE id=:id"), {"id": id_registro})
 
 
 def contar_ventana(db: Connection, clave: str, desde: datetime) -> dict:
+    """Cuenta consultas no rechazadas posteriores al inicio de la ventana. Devuelve
+    tambien la fecha de la primera consulta contabilizada.
+    """
     row = (
         db.execute(
             text(
@@ -117,6 +121,7 @@ def contar_ventana(db: Connection, clave: str, desde: datetime) -> dict:
 
 
 def contar_dia(db: Connection, clave: str, inicio_dia: datetime) -> int:
+    """Cuenta las consultas no rechazadas de una clave desde el inicio del dia."""
     row = db.execute(
         text(
             """SELECT count(*) AS usadas FROM uso_asistente
@@ -128,6 +133,9 @@ def contar_dia(db: Connection, clave: str, inicio_dia: datetime) -> int:
 
 
 def contar_modelo_dia(db: Connection, inicio_dia: datetime, tipo: str | None = None) -> int:
+    """Cuenta los usos efectivos del modelo no rechazados desde el inicio del dia.
+    Permite filtrar por tipo de solicitante.
+    """
     condicion = "AND tipo=:tipo" if tipo is not None else ""
     parametros: dict[str, object] = {"inicio": inicio_dia}
     if tipo is not None:

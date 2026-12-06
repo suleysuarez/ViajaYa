@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 
 class ViajeOut(BaseModel):
+    """Informacion de una salida, tarifa, disponibilidad y vehiculo asignado."""
     id_viaje: int
     origen: str
     destino: str

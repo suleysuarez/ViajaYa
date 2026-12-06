@@ -17,6 +17,10 @@ from app.core.config import settings
 
 
 def get_engine() -> Engine:
+    """Crea el motor SQLAlchemy con verificacion de conexiones.
+
+    Genera RuntimeError si DATABASE_URL no esta configurada.
+    """
     if not settings.database_url:
         raise RuntimeError("DATABASE_URL no está configurada")
     return create_engine(settings.database_url, pool_pre_ping=True)
@@ -26,6 +30,11 @@ motor = lru_cache(maxsize=1)(get_engine)
 
 
 def conexion() -> Iterator[Connection]:
+    """Proporciona una conexion transaccional para una peticion HTTP.
+
+    Confirma o revierte la transaccion al finalizar y genera
+    HTTP 503 si la base de datos no esta configurada.
+    """
     if not settings.database_url:
         raise HTTPException(503, "Base de datos pendiente de configuración.")
     with motor().begin() as db:

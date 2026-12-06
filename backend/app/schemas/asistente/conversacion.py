@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 
 class ConversacionOut(BaseModel):
+    """Resumen de una conversacion y sus fechas de actividad."""
     id_conversacion: int
     titulo: str | None
     creado_en: datetime
@@ -17,6 +18,7 @@ class ConversacionOut(BaseModel):
 
 
 class ConversacionCreateOut(BaseModel):
+    """Respuesta devuelta al crear una conversacion."""
     id_conversacion: int
     titulo: str | None
     creado_en: datetime
@@ -24,6 +26,7 @@ class ConversacionCreateOut(BaseModel):
 
 
 class MensajeOut(BaseModel):
+    """Mensaje del asistente con metadatos y consumo de tokens."""
     id_mensaje: int
     rol: str
     contenido: str

@@ -26,6 +26,11 @@ async def error_controlado(
     error: HTTPException,
 ) -> JSONResponse:
 
+    """Convierte excepciones HTTP en respuestas JSON de la API.
+
+    Conserva el estado y las cabeceras HTTP, y mantiene
+    el formato especial del error de correo duplicado.
+    """
     codigos = {
         401: "NoAutenticado",
         403: "Prohibido",
@@ -83,6 +88,10 @@ async def error_validacion(
     error: RequestValidationError,
 ) -> JSONResponse:
 
+    """Devuelve HTTP 422 con los campos y mensajes de validacion.
+
+    Identifica de forma especifica los errores del limite de pasajeros.
+    """
     detalles = [
         {
             "campo": list(item["loc"]),
@@ -112,6 +121,11 @@ async def error_integridad(
     error: IntegrityError,
 ) -> JSONResponse:
 
+    """Traduce conflictos de integridad de PostgreSQL a HTTP 409.
+
+    Identifica las restricciones de ocupacion de sillas sin exponer
+    detalles internos de la base de datos.
+    """
     nombre = (
         getattr(
             getattr(error.orig, "diag", None),

@@ -27,6 +27,11 @@ class ConversationService:
         return self.id_usuario
 
     def crear(self, titulo: str | None = None) -> dict:
+        """Crea una conversacion para el usuario autenticado.
+
+        Serializa la operacion por usuario y devuelve HTTP 409 si se alcanza el limite
+        configurado de conversaciones.
+        """
         id_usuario = self._exigir_registrado()
         uso_repo.bloquear_clave(self.db, f"conv:{id_usuario}")
         if conversacion_repo.contar(self.db, id_usuario) >= settings.asistente_max_conversaciones:
@@ -37,9 +42,14 @@ class ConversationService:
         return conversacion_repo.crear(self.db, id_usuario, (titulo or "")[:60] or None)
 
     def listar(self, limite: int = 20, offset: int = 0) -> list[dict]:
+        """Lista las conversaciones propias mediante limite y desplazamiento."""
         return conversacion_repo.listar(self.db, self._exigir_registrado(), limite, offset)
 
     def obtener(self, id_conversacion: int) -> dict:
+        """Recupera una conversacion perteneciente al usuario autenticado.
+
+        Genera HTTP 404 si la conversacion no existe o no le pertenece.
+        """
         resultado = conversacion_repo.obtener(
             self.db, id_conversacion, self._exigir_registrado()
         )
@@ -48,18 +58,21 @@ class ConversationService:
         return resultado
 
     def mensajes(self, id_conversacion: int) -> list[dict]:
+        """Verifica la propiedad de la conversacion y recupera hasta 200 mensajes."""
         self.obtener(id_conversacion)
         return mensaje_repo.listar(
             self.db, id_conversacion, self._exigir_registrado(), 200
         )
 
     def eliminar(self, id_conversacion: int) -> None:
+        """Elimina una conversacion despues de comprobar su propietario."""
         self.obtener(id_conversacion)
         conversacion_repo.eliminar(
             self.db, id_conversacion, self._exigir_registrado()
         )
 
     def eliminar_todas(self) -> int:
+        """Elimina las conversaciones del usuario y devuelve la cantidad eliminada."""
         return conversacion_repo.eliminar_todas(
             self.db, self._exigir_registrado()
         )
@@ -107,6 +120,10 @@ class ConversationService:
         return identificado, self.historial(identificado)
 
     def historial(self, id_conversacion: int) -> list[dict]:
+        """Obtiene el contexto reciente en el formato utilizado por Gemini.
+
+        Aplica el limite configurado o el contexto indicado al crear el servicio.
+        """
         id_usuario = self._exigir_registrado()
         limite = (
             settings.asistente_max_historial_registrado
@@ -134,6 +151,10 @@ class ConversationService:
         modelo: str | None = None,
         origen: str | None = None,
     ) -> dict:
+        """Persiste una respuesta del asistente asociada al usuario autenticado.
+
+        Incluye metadatos, consumo de tokens, modelo y origen cuando se proporcionan.
+        """
         return mensaje_repo.guardar(
             self.db,
             id_conversacion,
