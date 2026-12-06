@@ -264,25 +264,6 @@ export function AuthPage({
   access: Access
   register: boolean
 }) {
-  useEffect(() => {
-    const hideDevelopmentLabel = () => {
-      const card = document.querySelector('.auth-premium-card')
-      if (!card) return
-      card.querySelectorAll<HTMLElement>('*').forEach((element) => {
-        if (
-          element.children.length === 0 &&
-          element.textContent?.trim().toLowerCase() === 'development mode'
-        ) {
-          element.style.setProperty('display', 'none', 'important')
-        }
-      })
-    }
-    hideDevelopmentLabel()
-    const observer = new MutationObserver(hideDevelopmentLabel)
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
-    return () => observer.disconnect()
-  }, [])
-
   return (
     <main className="auth-premium-page">
       <div className="auth-landscape" aria-hidden="true" />
@@ -305,6 +286,13 @@ export function AuthPage({
             aria-label={register ? 'Crear cuenta' : 'Iniciar sesión'}
           >
             <div className="auth-premium-card">
+              <a className="auth-card-back" href="#inicio">
+                <ArrowLeft size={16} aria-hidden="true" />
+                Volver al inicio
+              </a>
+              <div className="auth-card-brand">
+                <img src={logo} alt="ViajaYa" width={600} height={201} />
+              </div>
               {access.configured ? (
                 register ? (
                   <SignUp routing="path" path="/registro" signInUrl="/ingresar" />
