@@ -403,7 +403,6 @@ export function AuthPage({
             <p className="auth-brand-description">
               Descubre Colombia, elige tu destino y disfruta cada kilómetro con ViajaYa.
             </p>
-            <div className="auth-brand-line" aria-hidden="true" />
           </section>
 
           <section

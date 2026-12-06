@@ -3110,16 +3110,32 @@
 
 .auth-premium-card .cl-footer {
   gap: 10px;
-  padding: 16px 0 0 !important;
+  padding: 12px 0 0 !important;
+  border: 0 !important;
+  background: transparent !important;
 }
 
-/* Respaldo aislado: en @clerk/ui, unsafe_disableDevelopmentModeWarnings no siempre
-   oculta el texto naranja "Development mode" del pie. Solo activo en instancia pk_test_
-   (data-clerk-dev-hidden="true"), conservando intacto "Secured by Clerk" y producción. */
-.auth-premium-card[data-clerk-dev-hidden="true"] .cl-footer p:not(.cl-footerActionText),
-.auth-premium-card[data-clerk-dev-hidden="true"] [data-localization-key*="development" i],
-.auth-premium-card[data-clerk-dev-hidden="true"] [class*="developmentMode" i] {
+/* Ocultar la franja/raya naranja y el texto "Secured by Clerk" del pie,
+   conservando .cl-footerAction ("¿No tienes cuenta? Regístrese" / "¿Ya tienes cuenta? Inicia sesión"). */
+.auth-premium-card .cl-footer > :not(.cl-footerAction),
+.auth-premium-card .cl-footer a[href*="clerk.com" i],
+.auth-premium-card .cl-footer [aria-label*="Clerk" i],
+.auth-premium-card [data-localization-key*="development" i],
+.auth-premium-card [class*="developmentMode" i],
+.auth-premium-card .cl-footerPages,
+.auth-premium-card .cl-footerPagesLink,
+.auth-premium-card .cl-internal-b3fm6y,
+.auth-premium-card [class*="cl-internal-"][class*="badge" i] {
   display: none !important;
+}
+
+/* Evitar cualquier l?nea/borde decorativo residual en el pie de Clerk */
+.auth-premium-card .cl-footer,
+.auth-premium-card .cl-footerAction + div,
+.auth-premium-card .cl-footer::before,
+.auth-premium-card .cl-footer::after {
+  border-top: 0 !important;
+  background-image: none !important;
 }
 
 .auth-premium-card .cl-footerAction {
@@ -3294,6 +3310,55 @@
   border-radius: 12px;
   font: 500 15px var(--body);
   transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+/* OTP: 6 cuadritos para el c?digo de verificaci?n */
+.recover-otp {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.recover-otp-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  color: #0f2a47;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #9cc6e0;
+  border-radius: 12px;
+  font: 700 20px var(--body);
+  line-height: 1;
+  text-align: center;
+  caret-color: #0f2a47;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.recover-otp-input:focus,
+.recover-otp-input:focus-visible {
+  background: #ffffff;
+  border-color: #0f2a47;
+  outline: 2px solid #0f2a47;
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px rgba(156, 198, 224, 0.45);
+}
+
+.recover-otp-input[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+@media (max-width: 420px) {
+  .recover-otp {
+    gap: 6px;
+  }
+  .recover-otp-input {
+    height: 46px;
+    font-size: 18px;
+    border-radius: 10px;
+  }
 }
 
 .recover-input--password {
