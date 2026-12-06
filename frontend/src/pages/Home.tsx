@@ -28,6 +28,7 @@ import {
   money,
 } from '../utils/format'
 
+import { isRegionalRoute, normalizeCity, displayCity, regionalCities } from '../data/destinos'
 import { travelApi } from '../services/api'
 import { cloudinaryUrl } from '../utils/cloudinary'
 import { Notice } from '../components/UI'
@@ -40,34 +41,6 @@ type FeaturedDestination = {
   destination: string
   image?: string
 }
-
-const featuredDestinations: readonly FeaturedDestination[] = [
-  {
-    name: 'Medellín',
-    origin: 'Bogotá',
-    destination: 'Medellín',
-  },
-  {
-    name: 'Cali',
-    origin: 'Bogotá',
-    destination: 'Cali',
-  },
-  {
-    name: 'Cartagena',
-    origin: 'Medellín',
-    destination: 'Cartagena',
-  },
-  {
-    name: 'Bogotá',
-    origin: 'Medellín',
-    destination: 'Bogotá',
-  },
-  {
-    name: 'Bucaramanga',
-    origin: 'Bogotá',
-    destination: 'Bucaramanga',
-  },
-] as const
 
 type Props = {
   choose: (t: Trip) => void
@@ -86,27 +59,50 @@ export function Home({
     destination: '',
     date: day(),
   })
-  const cities = useCities([], true)
-  const [featured, setFeatured] = useState<readonly FeaturedDestination[]>(featuredDestinations)
+  const registeredCities = useCities([], true)
+  const cities = regionalCities.map((city) =>
+    registeredCities.find((registered) =>
+      normalizeCity(registered) === normalizeCity(city)
+    ) ?? city
+  )
+  const [featured, setFeatured] = useState<readonly FeaturedDestination[]>([])
 
   useEffect(() => {
     let active = true
     travelApi.routes()
       .then((routes) => {
         if (!active) return
-        setFeatured(featuredDestinations.map((destination) => {
-          const normalizedDestination = destination.destination.toLocaleLowerCase('es-CO')
-          const normalizedOrigin = destination.origin.toLocaleLowerCase('es-CO')
-          const match = routes.find((route) =>
-            route.origen.toLocaleLowerCase('es-CO') === normalizedOrigin &&
-            route.destino.toLocaleLowerCase('es-CO') === normalizedDestination &&
-            route.imagen_url,
-          ) ?? routes.find((route) =>
-            route.destino.toLocaleLowerCase('es-CO') === normalizedDestination &&
-            route.imagen_url,
-          )
-          return { ...destination, image: match?.imagen_url ?? undefined }
-        }))
+        const regional = routes.filter((route) =>
+          isRegionalRoute(route.origen, route.destino)
+        )
+
+        const selected = new Map<string, FeaturedDestination>()
+
+        for (const route of regional) {
+          const key = normalizeCity(route.destino)
+          const previous = selected.get(key)
+
+          if (!previous || (!previous.image && route.imagen_url)) {
+            selected.set(key, {
+              name: displayCity(route.destino),
+              origin: route.origen,
+              destination: route.destino,
+              image: route.imagen_url ?? undefined,
+            })
+          }
+        }
+
+        const priority = ['cucuta', 'pamplona', 'ocana', 'chinacota', 'mutiscua']
+
+        setFeatured(
+          [...selected.values()].sort((a, b) => {
+            const rank = (name: string) => {
+              const index = priority.indexOf(normalizeCity(name))
+              return index < 0 ? priority.length : index
+            }
+            return rank(a.name) - rank(b.name)
+          }).slice(0, 5)
+        )
       })
       .catch(() => undefined)
     return () => { active = false }
@@ -153,8 +149,8 @@ export function Home({
   function citySuggestions(field: 'origin' | 'destination') {
     const value = query[field].trim().toLocaleLowerCase()
     const matches = cities
-      .filter((city) => city.toLocaleLowerCase().includes(value))
-      .slice(0, 8)
+      .filter((city) => normalizeCity(displayCity(city)).includes(normalizeCity(value)))
+      .slice(0, 40)
 
     if (activeCityField !== field || cities.length === 0) return null
 
@@ -173,7 +169,7 @@ export function Home({
             }}
           >
             <MapPin size={15} />
-            <span>{city}</span>
+            <span>{displayCity(city)}</span>
           </button>
         )) : (
           <p className="vy-city-empty">No encontramos esa ciudad</p>
@@ -671,7 +667,7 @@ export function Home({
       >
 
         <div className="featured-heading">
-          <h2>Destinos</h2>
+          <h2>Destinos de Norte de Santander</h2>
         </div>
 
         <div className="featured-destinations">
