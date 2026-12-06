@@ -385,7 +385,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           </div>
         </section>
       )}
-      <button type="button" className="chat-toggle vy-assistant-ai-button" ref={toggle} aria-expanded={open} aria-label={open ? "Cerrar asistente" : "Abrir asistente"} onClick={() => {
+      <button type="button" className="chat-toggle vy-assistant-ai-button" ref={toggle} aria-expanded={open} aria-label="Asistente" onClick={() => {
         if (expanded) { setExpanded(false); setOpen(true) } else setOpen((value) => !value)
       }}>
         <Sparkles size={19} aria-hidden="true" /> <span>Asistente</span>
