@@ -10,7 +10,7 @@ import {
   type EventoAsistente,
   type Token,
 } from '../services/api'
-import { quotaText } from '../utils/assistant'
+import { quotaExhaustedText, quotaText } from '../utils/assistant'
 
 type Item = {
   id: string
@@ -55,7 +55,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   const disponible = !registered || Boolean(token)
   const agotado = Boolean(cupo && (cupo.dia.restantes <= 0 || cupo.hora.restantes <= 0))
   const conversacionActiva = conversaciones.find((item) => item.id_conversacion === conversacionId)
-  const titulo = conversacionActiva?.titulo || (mensajes[0]?.contenido.slice(0, 52) || 'Nueva conversación')
+  const titulo = conversacionActiva?.titulo || (mensajes[0]?.contenido.slice(0, 52) || 'Tu asistente de viajes')
 
   const recargar = useCallback(async () => {
     try {
@@ -228,7 +228,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
 
   const quota = cupo && (
     <div className="vy-assistant-quota" role="status">
-      <span>{cupo.hora.limite - cupo.hora.restantes} de {cupo.hora.limite} esta hora · {cupo.dia.limite - cupo.dia.restantes} de {cupo.dia.limite} hoy</span>
+      <span>{agotado ? quotaExhaustedText(cupo) : quotaText(cupo)}</span>
       <div className="vy-assistant-progress" aria-label={quotaText(cupo)}>
         <span style={{ width: (cupo.hora.limite ? ((cupo.hora.limite - cupo.hora.restantes) / cupo.hora.limite) * 100 : 0) + '%' }} />
       </div>
@@ -304,7 +304,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
             </div>
           </header>
           {quota}
-          {!puedeHistorial && <a className="vy-assistant-visitor-cta" href="#registro">Regístrate para tener más consultas</a>}
+          {!registered && <a className="vy-assistant-visitor-cta" href="#registro">Crea tu cuenta para tener más consultas y guardar tu historial.</a>}
           {puedeHistorial && (
             <div className="vy-assistant-conversation-strip">
               <span>{titulo}</span>
@@ -331,7 +331,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
               </div>
             )}
           </div>
-          <div className="vy-assistant-compact-composer">{composer}<p>Solo consultas sobre viajes · Historial guardado 30 días</p></div>
+          <div className="vy-assistant-compact-composer">{composer}<p>{registered ? 'Consultas sobre viajes · Tu historial se conserva 30 días' : 'Consultas sobre viajes · Sin historial en modo visitante'}</p></div>
         </section>
       )}
       {expanded && (
