@@ -31,7 +31,9 @@ vi.mock('./auth/Access', () => ({
     }
     return <div>Aplicacion disponible</div>
   },
-  AuthPage: () => null,
+  AuthPage: ({ register }: { register: boolean }) => (
+    <div>{register ? 'Pantalla registro' : 'Pantalla ingreso'}</div>
+  ),
 }))
 
 afterEach(() => {
@@ -150,5 +152,49 @@ describe('Integracion de rutas y roles', () => {
     expect(await screen.findByText(
       'Perfil del cliente'
     )).toBeInTheDocument()
+  })
+})
+
+
+describe('Encabezado compartido en auth', () => {
+  it('renderiza el mismo encabezado en ingresar y registrarse', async () => {
+    mocks.platform = true
+
+    window.history.replaceState(null, '', '/#ingresar')
+    const { unmount } = render(<App />)
+    expect(await screen.findByText('Pantalla ingreso')).toBeInTheDocument()
+    const navIngresar = screen.getByRole('navigation', { name: /Navegaci.n principal/i })
+    const linksIngresar = Array.from(navIngresar.querySelectorAll('a')).map((a) => ({
+      text: a.textContent?.replace(/\s+/g, ' ').trim(),
+      href: a.getAttribute('href'),
+    }))
+    expect(linksIngresar).toEqual(expect.arrayContaining([
+      expect.objectContaining({ text: expect.stringContaining('Buscar viajes'), href: '#inicio' }),
+      expect.objectContaining({ text: expect.stringContaining('Destinos'), href: '#destinos' }),
+    ]))
+    expect(screen.getByRole('link', { name: /Ingresar/i })).toHaveAttribute('href', '#ingresar')
+    expect(screen.getByRole('link', { name: /Crear cuenta/i })).toHaveAttribute('href', '#registro')
+    unmount()
+
+    window.history.replaceState(null, '', '/#registro')
+    render(<App />)
+    expect(await screen.findByText('Pantalla registro')).toBeInTheDocument()
+    const navRegistro = screen.getByRole('navigation', { name: /Navegaci.n principal/i })
+    const linksRegistro = Array.from(navRegistro.querySelectorAll('a')).map((a) => ({
+      text: a.textContent?.replace(/\s+/g, ' ').trim(),
+      href: a.getAttribute('href'),
+    }))
+    expect(linksRegistro).toEqual(linksIngresar)
+  })
+
+  it('conserva Destinos con el mismo destino en ambas pantallas', async () => {
+    mocks.platform = true
+    for (const hash of ['#ingresar', '#registro']) {
+      window.history.replaceState(null, '', `/${hash}`)
+      const { unmount } = render(<App />)
+      const destinos = await screen.findByRole('link', { name: /Destinos/i })
+      expect(destinos).toHaveAttribute('href', '#destinos')
+      unmount()
+    }
   })
 })
