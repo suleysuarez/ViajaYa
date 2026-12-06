@@ -162,6 +162,7 @@ function PendingPayment({
         >
           <option>TARJETA</option>
           <option>PSE</option>
+          <option>NEQUI</option>
         </select>
       </label>
 
