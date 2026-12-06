@@ -42,7 +42,11 @@ def pagar(
     """Procesa un pago simulado para una compra del usuario autenticado. Admite una
     clave de idempotencia opcional.
     """
-    return respuesta(pago_service.pagar(db, id, u["id_usuario"], data.metodo, idempotency_key))
+    return respuesta(
+        pago_service.pagar(
+            db, id, u["id_usuario"], data.metodo, idempotency_key, data.entidad
+        )
+    )
 
 
 @router.post("/pagos/{id}/simular-resultado", response_model=PagoOut)
