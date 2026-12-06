@@ -935,20 +935,6 @@
   #root .ev .ev-wrap {
     padding: 24px 14px 48px;
   }
-  #root:has(.ev) .site-header .wrap.nav {
-    width: calc(100% - 28px);
-    margin-top: 12px;
-  }
-  #root:has(.ev) .site-header .logo {
-    width: 110px;
-  }
-  #root:has(.ev) .site-header .nav nav.open {
-    top: 64px;
-    right: 0;
-    padding: 14px 18px;
-    background: rgba(255, 255, 255, 0.82);
-    border-radius: 22px;
-  }
   #root .ev .ev-hero {
     min-height: 340px;
     padding: 12px 4px 0;
