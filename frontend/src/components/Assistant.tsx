@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ChevronDown, Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
-  Send, Square, Trash2, BusFront, Info, Minimize2,
+  Send, Square, Trash2, BusFront, Info, Minimize2, Sparkles,
 } from 'lucide-react'
 import {
   asistenteApi,
@@ -246,7 +246,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       {!disponible && <p className="vy-assistant-inline-note">Inicia sesión para consultar el asistente.</p>}
       {mensajes.length === 0 ? (
         <div className="vy-assistant-empty">
-          <span className="vy-assistant-empty-icon"><BusFront size={25} /></span>
+          <span className="vy-assistant-empty-icon"><Sparkles size={25} /></span>
           <h2>¿A dónde quieres viajar?</h2>
           <p>Pregúntame por rutas, horarios, precios o sillas disponibles.</p>
           <div className="vy-assistant-suggestions">
@@ -265,9 +265,10 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
         <div className="vy-assistant-messages" ref={log} role="log" aria-busy={busy}>
           {mensajes.map((item) => (
             <article key={item.id} className={'vy-assistant-message ' + (item.rol === 'USUARIO' ? 'is-user' : 'is-assistant') + (item.estado === 'error' ? ' is-error' : '')}>
-              {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon"><BusFront size={16} /></span>}
+              {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon" aria-hidden="true"><Sparkles size={16} /></span>}
               <div className="vy-assistant-message-body">
                 <p>{item.contenido || (item.estado === 'pensando' ? 'Estoy consultando los viajes…' : '')}</p>
+                {item.estado === 'pensando' && !item.contenido && <span className="vy-assistant-loading-dots" aria-label="Consultando"><i /><i /><i /></span>}
                 {item.estado === 'pensando' && item.contenido && <span className="vy-assistant-streaming">Generando respuesta…</span>}
               </div>
             </article>
@@ -295,7 +296,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
         }}>
           <header className="vy-assistant-compact-header">
             <div className="vy-assistant-heading">
-              <span className="vy-assistant-brand"><BusFront size={19} /></span>
+              <span className="vy-assistant-brand"><Sparkles size={19} /></span>
               <div><h3>Asistente de viajes</h3><p>{puedeHistorial ? 'Historial guardado' : 'Modo visitante · sin historial'}</p></div>
             </div>
             <div className="vy-assistant-window-actions">
@@ -325,7 +326,10 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                 {mensajes.slice(-4).map((item) => (
                   <article key={item.id} className={'vy-assistant-message ' + (item.rol === 'USUARIO' ? 'is-user' : 'is-assistant')}>
                     {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon"><BusFront size={16} /></span>}
-                    <div className="vy-assistant-message-body"><p>{item.contenido || 'Estoy consultando los viajes…'}</p></div>
+                    <div className="vy-assistant-message-body">
+                      <p>{item.contenido || 'Estoy consultando los viajes…'}</p>
+                      {item.estado === 'pensando' && !item.contenido && <span className="vy-assistant-loading-dots" aria-label="Consultando"><i /><i /><i /></span>}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -381,10 +385,10 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           </div>
         </section>
       )}
-      <button className="chat-toggle" ref={toggle} aria-expanded={open} onClick={() => {
+      <button type="button" className="chat-toggle vy-assistant-ai-button" ref={toggle} aria-expanded={open} aria-label={open ? "Cerrar asistente" : "Abrir asistente"} onClick={() => {
         if (expanded) { setExpanded(false); setOpen(true) } else setOpen((value) => !value)
       }}>
-        <MessageCircle size={18} /> Asistente
+        <Sparkles size={19} aria-hidden="true" /> <span>Asistente</span>
       </button>
     </aside>
   )
