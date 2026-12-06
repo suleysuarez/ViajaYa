@@ -152,7 +152,7 @@
   position: relative;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 108px 32px 64px;
+  padding: 36px 32px 64px;
 }
 
 /* ---------- 3. ENCABEZADO ---------- */
@@ -917,63 +917,6 @@
   opacity: 0.7;
 }
 
-/* ---------- Encabezado de la app en vidrio ----------
-   Solo se aplica mientras esta pantalla está en pantalla (:has(.ev)):
-   el logo y la barra de navegación (con el perfil) flotan sobre la foto. */
-
-#root:has(.ev) {
-  position: relative;
-}
-#root:has(.ev) .site-header {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
-  background: transparent;
-  border-bottom: 0;
-}
-#root:has(.ev) .site-header .wrap.nav {
-  width: min(1176px, calc(100% - 64px));
-  min-height: 0;
-  margin-top: 16px;
-  gap: 16px;
-}
-#root:has(.ev) .site-header .nav > a:first-child,
-#root:has(.ev) .site-header .nav nav,
-#root:has(.ev) .site-header .nav .menu {
-  background: rgba(255, 255, 255, 0.34);
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
-  backdrop-filter: blur(16px) saturate(1.35);
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 18px 40px -26px rgba(15, 46, 76, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-#root:has(.ev) .site-header .nav > a:first-child {
-  display: flex;
-  align-items: center;
-  padding: 6px 20px;
-  border-radius: 26px;
-}
-#root:has(.ev) .site-header .logo {
-  width: 150px;
-  /* Logo con fondo transparente para que el vidrio se vea detrás */
-   content: url("../assets/images/viajaya-logo-400.webp");
-  mix-blend-mode: normal;
-}
-#root:has(.ev) .site-header .nav nav {
-  padding: 8px 12px 8px 26px;
-  border-radius: 28px;
-  gap: 24px;
-  color: #0f2e4c;
-}
-#root:has(.ev) .site-header .nav nav a:not(.button) {
-  color: #0f2e4c;
-}
-#root:has(.ev) .site-header .nav .menu {
-  border-radius: 18px;
-  color: #0f2e4c;
-}
-
 /* ---------- 11. RESPONSIVE (parte "Elige tu viaje") ---------- */
 
 @media (max-width: 1100px) {
@@ -990,7 +933,7 @@
 
 @media (max-width: 760px) {
   #root .ev .ev-wrap {
-    padding: 88px 14px 48px;
+    padding: 24px 14px 48px;
   }
   #root:has(.ev) .site-header .wrap.nav {
     width: calc(100% - 28px);
