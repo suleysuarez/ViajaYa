@@ -13,7 +13,6 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
-    Image as ReportLabImage,
     HRFlowable,
     PageBreak,
     Paragraph,
@@ -22,6 +21,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from reportlab.platypus import Image as ReportLabImage
 
 NAVY = colors.HexColor("#0F2E4C")
 BABY = colors.HexColor("#9CC6E0")
