@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Bot, ChevronDown, Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
-  Send, Square, Trash2, X, BusFront, Info, Minimize2,
+  ChevronDown, Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
+  Send, Square, Trash2, BusFront, Info, Minimize2,
 } from 'lucide-react'
 import {
   asistenteApi,
@@ -302,6 +302,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
             </div>
           </header>
           {quota}
+          {!puedeHistorial && <a className="vy-assistant-visitor-cta" href="#registro">Regístrate para tener más consultas</a>}
           {puedeHistorial && (
             <div className="vy-assistant-conversation-strip">
               <span>{titulo}</span>
