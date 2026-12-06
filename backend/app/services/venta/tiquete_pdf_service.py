@@ -50,7 +50,9 @@ def _fecha(value) -> str:
     if isinstance(value, str):
         value = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if isinstance(value, (datetime, date)):
-        return value.strftime("%d/%m/%Y · %H:%M") if isinstance(value, datetime) else value.strftime("%d/%m/%Y")
+        if isinstance(value, datetime):
+            return value.strftime("%d/%m/%Y · %H:%M")
+        return value.strftime("%d/%m/%Y")
     return "—"
 
 
@@ -133,7 +135,9 @@ def generar_comprobante(compra: dict) -> bytes:
 
         logo_path = Path(__file__).resolve().parents[2] / "assets" / "viajaya-logo-400.webp.b64"
         logo_data = base64.b64decode(logo_path.read_text(encoding="ascii"))
-        logo = ReportLabImage(BytesIO(logo_data), width=55 * mm, height=22 * mm, kind="proportional")
+        logo = ReportLabImage(
+            BytesIO(logo_data), width=55 * mm, height=22 * mm, kind="proportional"
+        )
         paid = Paragraph(
             '<font color="#176B45"><b>✓  Pago aprobado</b></font>',
             ParagraphStyle(
@@ -158,7 +162,8 @@ def generar_comprobante(compra: dict) -> bytes:
         )
         title = Paragraph("COMPROBANTE DE PAGO", styles["eyebrow"])
         route = Paragraph(
-            f'{escape(str(ticket.get("origen", "Origen")))} → {escape(str(ticket.get("destino", "Destino")))}',
+            f'{escape(str(ticket.get("origen", "Origen")))} → '
+            f'{escape(str(ticket.get("destino", "Destino")))}',
             styles["route"],
         )
         story.append(Table([[route, reference]], colWidths=[112 * mm, 58 * mm],
@@ -207,7 +212,8 @@ def generar_comprobante(compra: dict) -> bytes:
 
         method = str(pago.get("metodo", "—"))
         entity = pago.get("entidad")
-        method_label = method + (f" · {BANK_LABELS.get(entity, entity)}" if method == "PSE" and entity else "")
+        bank_label = BANK_LABELS.get(entity, entity) if entity else ""
+        method_label = method + (f" · {bank_label}" if method == "PSE" and bank_label else "")
         payment_row = Table([[
             Paragraph("Método de pago", styles["label"]),
             Paragraph(f"<b>{method_label}</b>", styles["value_right"]),
@@ -239,15 +245,21 @@ def generar_comprobante(compra: dict) -> bytes:
             ("TOPPADDING", (0, 0), (-1, -1), 2 * mm),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 2 * mm),
         ]))
-        story.extend([totals, Spacer(1, 13 * mm), HRFlowable(width="100%", color=BABY, thickness=0.8)])
+        story.extend([
+            totals,
+            Spacer(1, 13 * mm),
+            HRFlowable(width="100%", color=BABY, thickness=0.8),
+        ])
         story.extend([
             Spacer(1, 4 * mm),
             Paragraph(
-                f'Tiquete {index + 1} de {len(tiquetes)} · Código: <b>{escape(str(ticket.get("codigo", "—")).strip())}</b>',
+                f'Tiquete {index + 1} de {len(tiquetes)} · Código: '
+                f'<b>{escape(str(ticket.get("codigo", "—")).strip())}</b>',
                 styles["small"],
             ),
             Paragraph(
-                "Conserva este comprobante y preséntalo al abordar. ViajaYa · Transporte intermunicipal.",
+                "Conserva este comprobante y preséntalo al abordar. "
+                "ViajaYa · Transporte intermunicipal.",
                 styles["small"],
             ),
         ])
