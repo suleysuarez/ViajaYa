@@ -5,8 +5,13 @@
  * Modificado por: Antigravity
  */
 import { useEffect, useState } from 'react'
+import { ROUTES } from '../constants/routes'
 
-const AUTH_PATHS = ['ingresar', 'registro', 'recuperar-contrasena'] as const
+const AUTH_PATHS = [
+  ROUTES.ingresar.slice(1),
+  ROUTES.registro.slice(1),
+  ROUTES.recuperarContrasena.slice(1),
+] as const
 
 export function useNavigation() {
   const current = () => {
