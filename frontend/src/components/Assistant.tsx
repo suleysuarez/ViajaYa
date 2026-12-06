@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MessageCircle, Plus, RotateCcw, Send, Square, Trash2, X } from 'lucide-react'
+import {
+  Bot, ChevronDown, Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
+  Send, Square, Trash2, X, BusFront, Info, Minimize2,
+} from 'lucide-react'
 import {
   asistenteApi,
   type Conversacion,
@@ -7,10 +10,7 @@ import {
   type EventoAsistente,
   type Token,
 } from '../services/api'
-import {
-  quotaExhaustedText,
-  quotaText,
-} from '../utils/assistant'
+import { quotaExhaustedText, quotaText } from '../utils/assistant'
 
 type Item = {
   id: string
@@ -18,24 +18,29 @@ type Item = {
   contenido: string
   estado: 'pensando' | 'listo' | 'error'
 }
-
 type Estado = 'desconectado' | 'conectando' | 'conectado' | 'error'
 
 const SUGERENCIAS = [
-  '¿Qué viajes tengo próximamente?',
-  'Busca salidas de Pamplona a Cúcuta',
-  '¿Cuál es la política de cancelación?',
-  '¿Qué métodos de pago acepta ViajaYa?',
+  'Viajes de mañana a Cúcuta',
+  'Precio a Bucaramanga',
+  'Sillas disponibles esta noche',
+  'Qué día conviene viajar',
 ]
 
-export function Assistant({
-  registered,
-  token,
-}: {
-  token?: Token
-  registered: boolean
-}) {
+const fechaCorta = (value: string) => {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Reciente'
+  const hoy = new Date()
+  const ayer = new Date(hoy)
+  ayer.setDate(hoy.getDate() - 1)
+  if (date.toDateString() === hoy.toDateString()) return 'Hoy'
+  if (date.toDateString() === ayer.toDateString()) return 'Ayer'
+  return date.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+}
+
+export function Assistant({ registered, token }: { token?: Token; registered: boolean }) {
   const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [mensajes, setMensajes] = useState<Item[]>([])
@@ -51,18 +56,15 @@ export function Assistant({
   const abort = useRef<AbortController | null>(null)
   const puedeHistorial = registered && Boolean(token)
   const disponible = !registered || Boolean(token)
-  const agotado = cupo ? (cupo.dia.restantes === 0 || cupo.hora.restantes === 0) : false
-const sinCupo = Boolean(
-    cupo && (cupo.dia.restantes === 0 || cupo.hora.restantes === 0),
-  )
+  const agotado = Boolean(cupo && (cupo.dia.restantes <= 0 || cupo.hora.restantes <= 0))
+  const conversacionActiva = conversaciones.find((item) => item.id_conversacion === conversacionId)
+  const titulo = conversacionActiva?.titulo || (mensajes[0]?.contenido.slice(0, 52) || 'Nueva conversación')
 
   const recargar = useCallback(async () => {
     setEstado('conectando')
     try {
       const [historial, cupoActual] = await Promise.all([
-        puedeHistorial && token
-          ? asistenteApi.conversaciones(token)
-          : Promise.resolve<Conversacion[]>([]),
+        puedeHistorial && token ? asistenteApi.conversaciones(token) : Promise.resolve<Conversacion[]>([]),
         asistenteApi.cupo(puedeHistorial ? token : undefined),
       ])
       setConversaciones(historial)
@@ -74,346 +76,300 @@ const sinCupo = Boolean(
   }, [token, puedeHistorial])
 
   const cargarCupo = useCallback(async () => {
-    if (!token || !registered) return
     try {
-      setCupo(await asistenteApi.cupo(token))
+      setCupo(await asistenteApi.cupo(puedeHistorial ? token : undefined))
     } catch {
-      /* si falla, el chat sigue funcionando sin mostrar el cupo */
+      // El chat puede seguir funcionando aunque el contador no esté disponible.
     }
-  }, [token, registered])
+  }, [token, puedeHistorial])
 
   useEffect(() => {
     if (open) void recargar()
   }, [open, recargar])
-
-  useEffect(() => {
-    if (open) void cargarCupo()
-  }, [open, cargarCupo])
-
   useEffect(() => {
     if (open) field.current?.focus()
-  }, [open])
-
-  // Si se agotó el cupo por hora, actualiza el contador cuando se reinicie.
-  useEffect(() => {
-    if (!open || !cupo || cupo.dia.restantes === 0 || cupo.hora.restantes > 0) return
-    const espera = Math.max(1, cupo.hora.reinicia_en_segundos)
-    const temporizador = window.setTimeout(
-      () => void recargar(),
-      Math.min(espera, 60) * 1000,
-    )
-    return () => window.clearTimeout(temporizador)
-  }, [open, cupo, recargar])
-
+  }, [open, expanded])
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [mensajes])
+  useEffect(() => {
+    if (!open || !cupo || cupo.dia.restantes <= 0 || cupo.hora.restantes > 0) return
+    const espera = Math.max(1, cupo.hora.reinicia_en_segundos)
+    const timer = window.setTimeout(() => void recargar(), Math.min(espera, 60) * 1000)
+    return () => window.clearTimeout(timer)
+  }, [open, cupo, recargar])
 
-  const enviar = useCallback(
-    async (texto: string) => {
-      if (!disponible || !texto.trim()) return
-      abort.current?.abort()
-      const control = new AbortController()
-      abort.current = control
-      const asistenteId = 'a' + Date.now()
-      setUltima(texto)
-      setInput('')
-      setError(null)
-      setBusy(true)
-      setMensajes((actuales) => [
-        ...actuales,
-        { id: 'u' + asistenteId, rol: 'USUARIO', contenido: texto, estado: 'listo' },
-        { id: asistenteId, rol: 'ASISTENTE', contenido: '', estado: 'pensando' },
-      ])
+  const enviar = useCallback(async (texto: string) => {
+    const pregunta = texto.trim()
+    if (!disponible || !pregunta || busy || agotado) return
+    abort.current?.abort()
+    const control = new AbortController()
+    abort.current = control
+    const assistantId = 'a' + Date.now()
+    setUltima(pregunta)
+    setInput('')
+    setError(null)
+    setBusy(true)
+    setMensajes((items) => [
+      ...items,
+      { id: 'u' + assistantId, rol: 'USUARIO', contenido: pregunta, estado: 'listo' },
+      { id: assistantId, rol: 'ASISTENTE', contenido: '', estado: 'pensando' },
+    ])
 
-      const manejar = (evento: EventoAsistente) => {
-        if (evento.tipo === 'inicio') {
-          setConversacionId(evento.conversacion_id)
-        } else if (evento.tipo === 'token') {
-          setMensajes((actuales) =>
-            actuales.map((m) =>
-              m.id === asistenteId
-                ? { ...m, contenido: m.contenido + evento.texto, estado: 'pensando' }
-                : m,
-            ),
-          )
-        } else if (evento.tipo === 'fin') {
-          setMensajes((actuales) =>
-            actuales.map((m) =>
-              m.id === asistenteId
-                ? {
-                    ...m,
-                    contenido: m.contenido || evento.texto || 'No obtuve una respuesta.',
-                    estado: 'listo',
-                  }
-                : m,
-            ),
-          )
-        } else if (evento.tipo === 'error') {
-          setError(evento.mensaje)
-          setMensajes((actuales) =>
-            actuales.map((m) =>
-              m.id === asistenteId ? { ...m, estado: 'error' } : m,
-            ),
-          )
-        }
+    const manejar = (evento: EventoAsistente) => {
+      if (evento.tipo === 'inicio') {
+        setConversacionId(evento.conversacion_id)
+      } else if (evento.tipo === 'token') {
+        setMensajes((items) => items.map((item) => item.id === assistantId
+          ? { ...item, contenido: item.contenido + evento.texto, estado: 'pensando' }
+          : item))
+      } else if (evento.tipo === 'fin') {
+        setMensajes((items) => items.map((item) => item.id === assistantId
+          ? { ...item, contenido: item.contenido || evento.texto || 'No obtuve una respuesta.', estado: 'listo' }
+          : item))
+      } else if (evento.tipo === 'error') {
+        setError(evento.mensaje)
+        setMensajes((items) => items.map((item) => item.id === assistantId ? { ...item, estado: 'error' } : item))
       }
+    }
 
-      try {
-        await asistenteApi.enviar(
-          texto,
-          puedeHistorial ? token : undefined,
-          puedeHistorial ? conversacionId : null,
-          manejar,
-          control.signal,
-        )
-      } catch (e) {
-        if (!control.signal.aborted) {
-          void cargarCupo()
-          const mensaje = (e as Error).message
-          setError(mensaje)
-          setMensajes((actuales) =>
-            actuales.map((m) =>
-              m.id === asistenteId
-                ? { ...m, contenido: m.contenido || mensaje, estado: 'error' }
-                : m,
-            ),
-          )
-        }
-      } finally {
-        if (abort.current === control) abort.current = null
-        setBusy(false)
-        void recargar()
+    try {
+      await asistenteApi.enviar(
+        pregunta,
+        puedeHistorial ? token : undefined,
+        puedeHistorial ? conversacionId : null,
+        manejar,
+        control.signal,
+      )
+    } catch (cause) {
+      if (!control.signal.aborted) {
+        void cargarCupo()
+        const message = (cause as Error).message
+        setError(message)
+        setMensajes((items) => items.map((item) => item.id === assistantId
+          ? { ...item, contenido: item.contenido || message, estado: 'error' }
+          : item))
       }
-    },
-    [token, disponible, puedeHistorial, conversacionId, recargar, cargarCupo],
-  )
+    } finally {
+      if (abort.current === control) abort.current = null
+      setBusy(false)
+      void recargar()
+    }
+  }, [token, disponible, puedeHistorial, conversacionId, recargar, cargarCupo, busy, agotado])
 
   const seleccionar = async (id: number) => {
     if (!token || !puedeHistorial || id === conversacionId || busy) return
     try {
       const items = await asistenteApi.mensajes(id, token)
       setConversacionId(id)
-      setMensajes(
-        items.map((m) => ({
-          id: String(m.id_mensaje),
-          rol: m.rol,
-          contenido: m.contenido,
-          estado: 'listo' as const,
-        })),
-      )
+      setMensajes(items.map((item) => ({
+        id: String(item.id_mensaje), rol: item.rol, contenido: item.contenido, estado: 'listo',
+      })))
       setError(null)
-    } catch (e) {
-      setError((e as Error).message)
+    } catch (cause) {
+      setError((cause as Error).message)
     }
   }
 
-  /** La conversación se crea en el servidor con el primer mensaje, no antes. */
-  const nueva = async () => {
+  const nueva = () => {
     if (busy) abort.current?.abort()
     setConversacionId(null)
     setMensajes([])
     setError(null)
-    if (!token || !puedeHistorial) return
-    try {
-      const creada = await asistenteApi.crearConversacion(token)
-      setConversacionId(creada.id_conversacion)
-      await recargar()
-    } catch (e) {
-      setError((e as Error).message)
-    }
+    setInput('')
+    setBusy(false)
   }
 
   const borrar = async (id: number) => {
     if (!token || !puedeHistorial || busy) return
     try {
       await asistenteApi.eliminarConversacion(id, token)
-      if (id === conversacionId) {
-        setConversacionId(null)
-        setMensajes([])
-      }
+      if (id === conversacionId) nueva()
       await recargar()
-    } catch (e) {
-      setError((e as Error).message)
+    } catch (cause) {
+      setError((cause as Error).message)
     }
   }
 
   const cerrar = () => {
+    setExpanded(false)
     setOpen(false)
     toggle.current?.focus()
   }
 
+  const composer = (
+    <form className="vy-assistant-composer" onSubmit={(event) => {
+      event.preventDefault()
+      void enviar(input)
+    }}>
+      <input
+        ref={field}
+        aria-label="Consulta al asistente"
+        placeholder={agotado ? 'Sin consultas disponibles' : 'Escribe tu pregunta sobre viajes…'}
+        value={input}
+        maxLength={500}
+        disabled={!disponible || busy || agotado}
+        onChange={(event) => setInput(event.target.value)}
+      />
+      <span className="vy-assistant-counter">{input.length} / 500</span>
+      {busy ? (
+        <button type="button" aria-label="Detener respuesta" onClick={() => abort.current?.abort()}>
+          <Square size={16} />
+        </button>
+      ) : (
+        <button type="submit" aria-label="Enviar consulta" disabled={!disponible || agotado || !input.trim()}>
+          <Send size={17} />
+        </button>
+      )}
+    </form>
+  )
+
+  const quota = cupo && (
+    <div className="vy-assistant-quota" role="status">
+      <span>{cupo.hora.limite - cupo.hora.restantes} de {cupo.hora.limite} esta hora · {cupo.dia.limite - cupo.dia.restantes} de {cupo.dia.limite} hoy</span>
+      <div className="vy-assistant-progress" aria-label={quotaText(cupo)}>
+        <span style={{ width: (cupo.hora.limite ? ((cupo.hora.limite - cupo.hora.restantes) / cupo.hora.limite) * 100 : 0) + '%' }} />
+      </div>
+    </div>
+  )
+
+  const conversation = (
+    <>
+      {cupo?.modo === 'basico' && (
+        <div className="vy-assistant-basic" role="note">
+          <Info size={18} />
+          <span>Estás usando el modo básico: respondo con información de rutas y precios, sin estimaciones. Vuelve más tarde para la versión completa.</span>
+        </div>
+      )}
+      {!disponible && <p className="vy-assistant-inline-note">Inicia sesión para consultar el asistente.</p>}
+      {mensajes.length === 0 ? (
+        <div className="vy-assistant-empty">
+          <span className="vy-assistant-empty-icon"><BusFront size={25} /></span>
+          <h2>¿A dónde quieres viajar?</h2>
+          <p>Pregúntame por rutas, horarios, precios o sillas disponibles.</p>
+          <div className="vy-assistant-suggestions">
+            {SUGERENCIAS.map((suggestion, index) => {
+              const icons = [Clock3, MessageCircle, BusFront, Info]
+              const SuggestionIcon = icons[index]
+              return (
+                <button key={suggestion} type="button" onClick={() => void enviar(suggestion)} disabled={!disponible || busy || agotado}>
+                  <span><SuggestionIcon size={18} /></span>{suggestion}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="vy-assistant-messages" ref={log} role="log" aria-busy={busy}>
+          {mensajes.map((item) => (
+            <article key={item.id} className={'vy-assistant-message ' + (item.rol === 'USUARIO' ? 'is-user' : 'is-assistant') + (item.estado === 'error' ? ' is-error' : '')}>
+              {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon"><BusFront size={16} /></span>}
+              <div className="vy-assistant-message-body">
+                <p>{item.contenido || (item.estado === 'pensando' ? 'Estoy consultando los viajes…' : '')}</p>
+                {item.estado === 'pensando' && item.contenido && <span className="vy-assistant-streaming">Generando respuesta…</span>}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      {error && (
+        <div className="vy-assistant-error" role="alert">
+          <span>{error}</span>
+          {ultima && <button type="button" onClick={() => void enviar(ultima)} disabled={busy || agotado}><RotateCcw size={14} /> Reintentar</button>}
+        </div>
+      )}
+      <div className="vy-assistant-composer-wrap">
+        {composer}
+        <p>El asistente solo responde sobre viajes y no puede comprar ni cancelar. No compartas datos personales.</p>
+      </div>
+    </>
+  )
+
   return (
-    <aside className="assistant">
-      {open && (
-        <section
-          className="chat card"
-          aria-label="Asistente de viajes"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') cerrar()
-          }}
-        >
-          <header className="chat-header">
-            <div className="chat-heading">
-              <span className="chat-brand-mark" aria-hidden="true">
-                <MessageCircle size={21} />
-              </span>
-              <div className="chat-heading-copy">
-                <h3>Asistente de viajes</h3>
-                <span>Tu compañero para viajar mejor</span>
-              </div>
+    <aside className={'assistant vy-assistant' + (expanded ? ' assistant--expanded' : '')}>
+      {open && !expanded && (
+        <section className="chat card vy-assistant-compact" aria-label="Asistente de viajes" onKeyDown={(event) => {
+          if (event.key === 'Escape') cerrar()
+        }}>
+          <header className="vy-assistant-compact-header">
+            <div className="vy-assistant-heading">
+              <span className="vy-assistant-brand"><BusFront size={19} /></span>
+              <div><h3>Asistente de viajes</h3><p>{puedeHistorial ? 'Historial guardado' : 'Modo visitante · sin historial'}</p></div>
             </div>
-            <button className="icon chat-close" aria-label="Cerrar asistente" onClick={cerrar}>
-              <X />
-            </button>
+            <div className="vy-assistant-window-actions">
+              <button type="button" aria-label="Expandir asistente" onClick={() => setExpanded(true)}><Maximize2 size={16} /></button>
+              <button type="button" aria-label="Minimizar asistente" onClick={cerrar}><Minimize2 size={17} /></button>
+            </div>
           </header>
-
-          <div className="chat-estado" role="status">
-            <span className={'punto ' + estado} />
-            {!disponible
-              ? 'Inicia sesión para consultar'
-              : estado === 'conectando' || estado === 'desconectado'
-                ? 'Conectando…'
-                : estado === 'error'
-                  ? 'Sin conexión con el asistente'
-                  : puedeHistorial
-                    ? 'Conectado · historial guardado'
-                    : 'Conectado · modo visitante'}
-          </div>
-
-          <p className="chat-aviso chat-aviso--info">
-            El asistente solo responde sobre viajes, rutas y políticas de ViajaYa. Las
-            predicciones son estimaciones basadas en datos históricos. Desde el chat no se
-            puede comprar ni cancelar: hazlo en «Mis viajes».
-          </p>
-
-          {disponible && cupo && (
-            <p className={'chat-cupo' + (agotado ? ' chat-cupo--agotado' : '')} role="status">
-              {agotado ? quotaExhaustedText(cupo) : quotaText(cupo)}
-            </p>
-          )}
-
-          {!registered && (
-            <p className="chat-aviso">
-              Modo visitante: no guardamos tu historial. Inicia sesión para conservarlo
-              y obtener más consultas diarias.
-            </p>
-          )}
-
+          {quota}
           {puedeHistorial && (
-            <div className="chat-historial">
-              <label htmlFor="chat-conversacion">Historial</label>
-              <select
-                id="chat-conversacion"
-                value={conversacionId ?? ''}
-                onChange={(e) => void seleccionar(Number(e.target.value))}
-                disabled={busy}
-              >
-                <option value="">Nueva conversación</option>
-                {conversaciones.map((c) => (
-                  <option key={c.id_conversacion} value={c.id_conversacion}>
-                    {(c.titulo || 'Conversación').slice(0, 48)}
-                  </option>
-                ))}
-              </select>
-              <button
-                className="icon"
-                aria-label="Nueva conversación"
-                title="Nueva conversación"
-                onClick={() => void nueva()}
-                disabled={busy}
-              >
-                <Plus size={16} />
-              </button>
-              {conversacionId !== null && (
-                <button
-                  className="icon"
-                  aria-label="Eliminar conversación"
-                  title="Eliminar conversación"
-                  onClick={() => void borrar(conversacionId)}
-                  disabled={busy}
-                >
-                  <Trash2 size={16} />
-                </button>
-              )}
+            <div className="vy-assistant-conversation-strip">
+              <span>{titulo}</span>
+              <button type="button" onClick={() => setExpanded(true)}>Historial</button>
             </div>
           )}
-
-          {disponible && mensajes.length === 0 && (
-            <div className="chat-sugerencias">
-              <p>¿En qué puedo ayudarte hoy?</p>
-              {SUGERENCIAS.map((s) => (
-                <button key={s} onClick={() => void enviar(s)} disabled={busy || agotado}>
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="chat-log" ref={log} role="log" aria-busy={busy}>
-            {mensajes.map((m) => (
-              <div key={m.id} className={'chat-mensaje ' + m.rol + ' ' + m.estado}>
-                <p>
-                  <b>{m.rol === 'USUARIO' ? 'Tú' : 'ViajaYa'}</b>
-                  {m.rol === 'ASISTENTE' && m.estado === 'pensando' && !m.contenido
-                    ? ' · pensando…'
-                    : ' · ' + m.contenido}
-                </p>
+          <div className="vy-assistant-compact-body">
+            {mensajes.length === 0 ? (
+              <div className="vy-assistant-compact-empty">
+                <span className="vy-assistant-message-icon"><BusFront size={16} /></span>
+                <p>Consulta rutas, horarios, precios y disponibilidad de sillas.</p>
+                <div className="vy-assistant-compact-suggestions">
+                  {SUGERENCIAS.slice(0, 2).map((suggestion) => <button key={suggestion} type="button" onClick={() => void enviar(suggestion)}>{suggestion}</button>)}
+                </div>
               </div>
-            ))}
-          </div>
-
-          {error && (
-            <div className="chat-error" role="alert">
-              <span>{error}</span>
-              {ultima && (
-                <button onClick={() => void enviar(ultima)} disabled={busy || agotado}>
-                  <RotateCcw size={14} /> Reintentar
-                </button>
-              )}
-            </div>
-          )}
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              void enviar(input)
-            }}
-          >
-            <input
-              ref={field}
-              aria-label="Consulta al asistente"
-              placeholder={
-                !disponible
-                  ? 'Inicia sesión para consultar'
-                  : sinCupo
-                    ? 'Sin consultas disponibles'
-                    : 'Pregunta sobre tus viajes, rutas o políticas…'
-              }
-              required
-              disabled={!disponible || busy || agotado}
-              value={input}
-              maxLength={1000}
-              onChange={(e) => setInput(e.target.value)}
-            />
-            {busy ? (
-              <button type="button" aria-label="Detener respuesta" onClick={() => abort.current?.abort()}>
-                <Square size={16} />
-              </button>
             ) : (
-              <button aria-label="Enviar consulta" disabled={!disponible || agotado}>
-                <Send size={16} />
-              </button>
+              <div className="vy-assistant-messages" ref={log} role="log" aria-busy={busy}>
+                {mensajes.slice(-4).map((item) => (
+                  <article key={item.id} className={'vy-assistant-message ' + (item.rol === 'USUARIO' ? 'is-user' : 'is-assistant')}>
+                    {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon"><BusFront size={16} /></span>}
+                    <div className="vy-assistant-message-body"><p>{item.contenido || 'Estoy consultando los viajes…'}</p></div>
+                  </article>
+                ))}
+              </div>
             )}
-          </form>
+          </div>
+          <div className="vy-assistant-compact-composer">{composer}<p>Solo consultas sobre viajes · Historial guardado 30 días</p></div>
         </section>
       )}
-      <button
-        className="chat-toggle"
-        ref={toggle}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
+      {expanded && (
+        <section className="vy-assistant-fullscreen" aria-label="Asistente de viajes" onKeyDown={(event) => {
+          if (event.key === 'Escape') setExpanded(false)
+        }}>
+          <aside className="vy-assistant-sidebar">
+            <button type="button" className="vy-assistant-new" onClick={nueva}><Plus size={17} /> Nueva conversación</button>
+            <h2>Historial reciente</h2>
+            {puedeHistorial ? (
+              <div className="vy-assistant-history">
+                {conversaciones.map((item) => (
+                  <div key={item.id_conversacion} className={'vy-assistant-history-item' + (item.id_conversacion === conversacionId ? ' is-active' : '')}>
+                    <button type="button" onClick={() => void seleccionar(item.id_conversacion)}>
+                      <strong>{item.titulo || 'Conversación sin título'}</strong>
+                      <span>{fechaCorta(item.actualizado_en)}</span>
+                    </button>
+                    <button type="button" aria-label={'Eliminar ' + (item.titulo || 'conversación')} onClick={() => void borrar(item.id_conversacion)} disabled={busy}><Trash2 size={14} /></button>
+                  </div>
+                ))}
+                {conversaciones.length === 0 && <p className="vy-assistant-history-empty">Tus conversaciones recientes aparecerán aquí.</p>}
+              </div>
+            ) : (
+              <p className="vy-assistant-visitor-note">Modo visitante: no tienes historial. Regístrate para conservar tus conversaciones y obtener más consultas.</p>
+            )}
+            <div className="vy-assistant-sidebar-footer">
+              {puedeHistorial ? 'Las conversaciones se conservan 30 días.' : <a href="#registro">Regístrate para tener más consultas</a>}
+            </div>
+          </aside>
+          <div className="vy-assistant-workspace">
+            <header className="vy-assistant-full-header">
+              <div><h1>{titulo}</h1>{quota}</div>
+              <button type="button" aria-label="Minimizar asistente" onClick={() => setExpanded(false)}><ChevronDown size={19} /></button>
+            </header>
+            <main className="vy-assistant-conversation">{conversation}</main>
+          </div>
+        </section>
+      )}
+      <button className="chat-toggle" ref={toggle} aria-expanded={open} onClick={() => {
+        if (expanded) { setExpanded(false); setOpen(true) } else setOpen((value) => !value)
+      }}>
         <MessageCircle size={18} /> Asistente
       </button>
     </aside>
