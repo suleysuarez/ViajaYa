@@ -144,7 +144,11 @@ function PendingPayment({
   }, [open])
 
   function closePayment() {
-    if (dialogRef.current?.open) dialogRef.current.close()
+    const dialog = dialogRef.current
+    if (dialog?.open) {
+      if (typeof dialog.close === 'function') dialog.close()
+      else dialog.removeAttribute('open')
+    }
     setOpen(false)
     if (success) onFinished()
     setSuccess(false)
@@ -162,7 +166,13 @@ function PendingPayment({
         <p>Pago de demostración · Reserva válida por <strong>{minutes}:{seconds}</strong></p>
         <p>Completa el pago para confirmar tus sillas. Puedes usar PSE o Nequi.</p>
         <div className="mc-pay__row">
-          <button type="button" className="mc-btn" disabled={busy} onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            className="mc-btn"
+            disabled={busy}
+            aria-label={`${pending ? 'Resolver pago pendiente' : 'Completar pago'} de la compra ${order.id_compra}`}
+            onClick={() => setOpen(true)}
+          >
             <Landmark size={18} aria-hidden="true" />
             {pending ? 'Resolver pago pendiente' : 'Completar pago'}
           </button>
