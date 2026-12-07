@@ -449,6 +449,17 @@ async def chat(
                 "error",
                 {"codigo": "ProveedorNoDisponible", "mensaje": exc.mensaje},
             )
+        except Exception:
+            logger.exception(
+                "Fallo inesperado durante el streaming del asistente"
+            )
+            yield evento(
+                "error",
+                {
+                    "codigo": "ErrorInterno",
+                    "mensaje": "No se pudo completar la respuesta del asistente.",
+                },
+            )
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers=CABECERAS_SSE)
 

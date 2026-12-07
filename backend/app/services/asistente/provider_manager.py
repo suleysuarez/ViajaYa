@@ -18,16 +18,17 @@ class ProviderManager:
             lambda config, model: GeminiService(config, model=model)
         )
 
-    GEMINI_MODEL = "gemini-2.5-flash"
+    GEMINI_MODEL = "gemini-3.5-flash-lite"
     GROQ_MODEL = "openai/gpt-oss-20b"
 
     def _proveedores(self) -> list[tuple[str, str, object]]:
         proveedores: list[tuple[str, str, object]] = []
         if self.settings.gemini_api_key:
+            modelo_gemini = getattr(self.settings, "gemini_model", None) or self.GEMINI_MODEL
             proveedores.append((
                 "gemini",
-                self.GEMINI_MODEL,
-                lambda: self.gemini_service_factory(self.settings, self.GEMINI_MODEL),
+                modelo_gemini,
+                lambda: self.gemini_service_factory(self.settings, modelo_gemini),
             ))
         if self.settings.groq_api_key:
             proveedores.append((

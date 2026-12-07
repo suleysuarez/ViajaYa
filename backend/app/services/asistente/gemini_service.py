@@ -41,7 +41,7 @@ def estimar_tokens(texto: str) -> int:
 class GeminiService:
     """Orquesta Gemini sin exponer al proveedor datos personales de compras o tiquetes."""
 
-    DEFAULT_MODEL = "gemini-2.5-flash"
+    DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
     def __init__(
         self,
@@ -50,7 +50,7 @@ class GeminiService:
         model: str | None = None,
     ) -> None:
         self.settings = settings or app_settings
-        self.model = model or self.DEFAULT_MODEL
+        self.model = model or self.settings.gemini_model or self.DEFAULT_MODEL
         self._client = client or self._crear_cliente()
 
     def _crear_cliente(self) -> Any:
@@ -58,7 +58,11 @@ class GeminiService:
             raise GeminiError(503, "El asistente de IA no está configurado.")
         return genai.Client(
             api_key=self.settings.gemini_api_key,
-            http_options=types.HttpOptions(timeout=self.settings.gemini_timeout_seconds),
+            # HttpOptions.timeout se expresa en milisegundos (el SDK lo divide
+            # entre 1000 para httpx), mientras que la configuración está en segundos.
+            http_options=types.HttpOptions(
+                timeout=int(self.settings.gemini_timeout_seconds * 1000)
+            ),
         )
 
     def _config(self, id_usuario: int | None = None) -> types.GenerateContentConfig:
@@ -78,8 +82,9 @@ class GeminiService:
             tools=[types.Tool(function_declarations=declaraciones_publicas)],
             tool_config=types.ToolConfig(
                 function_calling_config=types.FunctionCallingConfig(
+                    # En modo AUTO no se permite allowed_function_names
+                    # (la API responde 400 si se envía).
                     mode=types.FunctionCallingConfigMode.AUTO,
-                    allowed_function_names=sorted(PUBLIC_TOOL_NAMES),
                 )
             ),
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
@@ -232,12 +237,14 @@ class GeminiService:
                 contenidos, estimacion_entrada = self._limitar_contenidos(contents, id_usuario)
                 texto: list[str] = []
                 llamadas: list[types.FunctionCall] = []
+                partes_llamada: list[types.Part] = []
                 uso_sdk = None
-                async for chunk in self._client.aio.models.generate_content_stream(
+                stream = await self._client.aio.models.generate_content_stream(
                     model=self.model,
                     contents=contenidos,
                     config=self._config(id_usuario),
-                ):
+                )
+                async for chunk in stream:
                     metadatos = getattr(chunk, "usage_metadata", None)
                     if metadatos is not None:
                         uso_sdk = metadatos
@@ -248,6 +255,9 @@ class GeminiService:
                                 yield {"tipo": "token", "texto": parte.text}
                             if parte.function_call:
                                 llamadas.append(parte.function_call)
+                                # Se conserva la parte original (con su
+                                # thought_signature) para poder reenviarla.
+                                partes_llamada.append(parte)
 
                 salida_texto = "".join(texto)
                 salida_estimable = salida_texto + json.dumps(
@@ -299,7 +309,7 @@ class GeminiService:
                 contents.append(
                     types.Content(
                         role="model",
-                        parts=[types.Part(function_call=llamada) for llamada in llamadas],
+                        parts=partes_llamada,
                     )
                 )
                 respuestas: list[types.Part] = []
