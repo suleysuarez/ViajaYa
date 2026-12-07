@@ -112,8 +112,8 @@ describe('Mis viajes · teclado, etiquetas y mensajes', () => {
     backend(allStates())
     render(<MisCompras token={token} selected={false} />)
 
-    expect(await screen.findByRole('button', { name: 'Simular pago de la compra 4' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Simular pago de la compra 5' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Completar pago de la compra 4' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Completar pago de la compra 5' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Abandonar reserva de la compra 4' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Abandonar reserva de la compra 5' })).toBeInTheDocument()
   })
@@ -157,7 +157,11 @@ describe('Mis viajes · teclado, etiquetas y mensajes', () => {
     })
     render(<MisCompras token={token} selected={false} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: /Simular pago/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Completar pago de la compra 4' }))
+    fireEvent.change(screen.getByLabelText('Banco'), { target: { value: 'BANCOLOMBIA' } })
+    fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '123456789' } })
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'ana@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: /Pagar ahora/ }))
 
     const notice = await screen.findByText(/Pago rechazado por la pasarela/)
 
