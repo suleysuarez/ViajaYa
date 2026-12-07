@@ -51,7 +51,11 @@ def test_fallback_descarta_fragmentos_del_proveedor_fallido(monkeypatch):
 
     assert tokens == ["respuesta correcta"]
     assert proveedores == [
-        {"tipo": "proveedor", "proveedor": "groq", "modelo": provider_manager.ProviderManager.GROQ_MODEL}
+        {
+            "tipo": "proveedor",
+            "proveedor": "groq",
+            "modelo": provider_manager.ProviderManager.GROQ_MODEL,
+        }
     ]
     assert [item["modelo"] for item in eventos if item["tipo"] == "intento"] == [
         provider_manager.ProviderManager.GEMINI_MODEL,
