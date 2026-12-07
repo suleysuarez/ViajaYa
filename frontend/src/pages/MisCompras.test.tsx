@@ -185,7 +185,7 @@ describe('Pagar y refrescar', () => {
 
     backend(state, () => {
       state.orders = [order({ estado: 'PAGADA' })]
-      return {}
+      return { id_pago: 77, estado: 'APROBADO' }
     })
 
     render(<MisCompras token={token} selected={false} />)
