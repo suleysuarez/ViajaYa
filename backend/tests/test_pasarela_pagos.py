@@ -15,13 +15,13 @@ def test_cobro_valido_se_aprueba_con_referencia_estable() -> None:
     primero = pasarela.cobrar(
         id_compra=1,
         monto=Decimal("38000.00"),
-        metodo="TARJETA",
+        metodo="PSE",
         idempotency_key="clave-1",
     )
     segundo = pasarela.cobrar(
         id_compra=1,
         monto=Decimal("38000.00"),
-        metodo="TARJETA",
+        metodo="PSE",
         idempotency_key="clave-1",
     )
 
