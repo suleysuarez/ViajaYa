@@ -41,6 +41,8 @@ def estimar_tokens(texto: str) -> int:
 class GeminiService:
     """Orquesta Gemini sin exponer al proveedor datos personales de compras o tiquetes."""
 
+    DEFAULT_MODEL = "gemini-2.5-flash"
+
     def __init__(
         self,
         settings: Settings | None = None,
@@ -48,7 +50,7 @@ class GeminiService:
         model: str | None = None,
     ) -> None:
         self.settings = settings or app_settings
-        self.model = model or self.settings.gemini_model
+        self.model = model or self.DEFAULT_MODEL
         self._client = client or self._crear_cliente()
 
     def _crear_cliente(self) -> Any:
