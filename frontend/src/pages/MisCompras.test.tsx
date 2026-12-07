@@ -288,7 +288,8 @@ describe('Paginación del historial', () => {
             nombre_pasajero: `Pasajero ${index + 1}`,
             codigo: `TK-${index + 1}`,
           })],
-        )),
+        }),
+      ),
     })
 
     render(<MisCompras token={token} selected={false} />)
