@@ -43,12 +43,20 @@ class GlassTable(Table):
         height = self._height
         canvas.saveState()
         canvas.setFillColor(GLASS_BG)
+        canvas.setFillAlpha(0.82)
         canvas.setStrokeColor(GLASS_EDGE)
-        canvas.setLineWidth(0.65)
+        canvas.setLineWidth(0.8)
         canvas.roundRect(x, y, width, height, 5, fill=1, stroke=1)
+        canvas.setFillAlpha(0.34)
+        canvas.setFillColor(GLASS_HIGHLIGHT)
+        canvas.roundRect(x + 1, y + height - 4, width - 2, 3, 2, fill=1, stroke=0)
         canvas.setStrokeColor(GLASS_HIGHLIGHT)
         canvas.setLineWidth(0.7)
         canvas.line(x + 5, y + height - 1, x + width - 5, y + height - 1)
+        canvas.setStrokeColor(SCARLET)
+        canvas.setLineWidth(1.25)
+        canvas.line(x + 5, y + height - 1, x + 14, y + height - 1)
+        canvas.setFillAlpha(1)
         canvas.restoreState()
         super().drawOn(canvas, x, y, _sW)
 
@@ -112,7 +120,7 @@ def _styles():
         ),
         "total": ParagraphStyle(
             "ReceiptTotal", parent=base["Normal"], fontName="Helvetica-Bold",
-            fontSize=15, leading=17, textColor=NAVY, alignment=TA_RIGHT,
+            fontSize=12.5, leading=15, textColor=NAVY, alignment=TA_RIGHT,
         ),
         "small": ParagraphStyle(
             "ReceiptSmall", parent=base["Normal"], fontName="Helvetica",
@@ -130,9 +138,13 @@ def _marco(canvas, document) -> None:
     canvas.roundRect(3 * mm, 3 * mm, width - 6 * mm, height - 6 * mm, 3 * mm, stroke=1, fill=0)
     # Reflejos de cristal muy tenues en las esquinas, sin afectar la lectura.
     canvas.setFillColor(BABY)
-    canvas.setFillAlpha(0.075)
-    canvas.roundRect(width - 26 * mm, height - 34 * mm, 15 * mm, 18 * mm, 5 * mm, fill=1, stroke=0)
-    canvas.setFillAlpha(0.035)
+    canvas.setFillAlpha(0.16)
+    canvas.roundRect(width - 29 * mm, height - 35 * mm, 19 * mm, 22 * mm, 5 * mm, fill=1, stroke=0)
+    canvas.setFillColor(SCARLET)
+    canvas.setFillAlpha(0.055)
+    canvas.roundRect(5 * mm, height - 24 * mm, 2 * mm, 14 * mm, 1, fill=1, stroke=0)
+    canvas.setFillColor(BABY)
+    canvas.setFillAlpha(0.07)
     canvas.circle(13 * mm, 22 * mm, 9 * mm, fill=1, stroke=0)
     canvas.restoreState()
 
@@ -216,17 +228,10 @@ def generar_comprobante(compra: dict) -> bytes:
             ],
             [
                 Paragraph(escape(str(ticket.get("nombre_pasajero", "—"))), styles["value"]),
-                Paragraph(f'<font color="#FFFFFF"><b>Silla {seat}</b></font>',
-                          ParagraphStyle(
-                              "SeatPill",
-                              parent=styles["value"],
-                              alignment=TA_RIGHT,
-                              fontSize=7.5,
-                              leading=9,
-                              backColor=NAVY,
-                              borderPadding=(5, 9, 5, 9),
-                              borderRadius=8,
-                          )),
+                Paragraph(
+                    f'Silla <font color="#E4002B"><b>{escape(str(seat))}</b></font>',
+                    styles["value_right"],
+                ),
             ],
             [
                 Paragraph("Fecha del viaje", styles["label"]),
@@ -274,14 +279,14 @@ def generar_comprobante(compra: dict) -> bytes:
             [Paragraph("Tarifa de servicio en línea", styles["label"]),
              Paragraph(_dinero(0), styles["value_right"])],
             [Paragraph("Total pagado", styles["total_label"]),
-             Paragraph(_dinero(amount) + ' <font size="10">COP</font>', styles["total"])],
-        ] , colWidths=[38 * mm, 32 * mm], rowHeights=[5.5 * mm, 5.5 * mm, 9 * mm])
+             Paragraph(_dinero(amount) + ' <font size="9">COP</font>', styles["total"])],
+        ], colWidths=[34 * mm, 36 * mm], rowHeights=[5.5 * mm, 5.5 * mm, 11.5 * mm])
         totals.setStyle(TableStyle([
             ("LINEBELOW", (0, 1), (-1, 1), 0.8, colors.HexColor("#CAD7E0")),
-            ("LINEABOVE", (0, 2), (-1, 2), 1, colors.HexColor("#CAD7E0")),
+            ("LINEABOVE", (0, 2), (-1, 2), 1.2, SCARLET),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 0.5 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 0.5 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 1.2 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 1.2 * mm),
         ]))
         story.extend([
             totals,
