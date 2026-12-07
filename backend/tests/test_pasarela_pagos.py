@@ -88,3 +88,8 @@ def test_esquema_de_pago_acepta_el_banco_pse() -> None:
 def test_esquema_de_pago_rechaza_bancos_no_soportados() -> None:
     with pytest.raises(ValidationError):
         Pago(metodo="PSE", entidad="BANCO_FALSO")
+
+
+def test_esquema_de_pago_rechaza_tarjeta() -> None:
+    with pytest.raises(ValidationError):
+        Pago(metodo="TARJETA")
