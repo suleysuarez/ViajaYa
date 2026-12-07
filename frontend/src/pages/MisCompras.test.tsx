@@ -192,7 +192,7 @@ describe('Pagar y refrescar', () => {
     await submitPsePayment()
 
     expect(await screen.findByText('¡Pago confirmado!')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /descargar tiquetes \(pdf\)/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /descargar tiquetes \(pdf\)/i })).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Finalizar' }))
     expect(await screen.findByText('Compra confirmada. Tus tiquetes están activos.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /completar pago/i })).toBeNull()
