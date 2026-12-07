@@ -217,8 +217,14 @@ def generar_comprobante(compra: dict) -> bytes:
                 Paragraph(escape(str(ticket.get("nombre_pasajero", "—"))), styles["value"]),
                 Paragraph(f'<font color="#FFFFFF"><b>Silla {seat}</b></font>',
                           ParagraphStyle(
-                              "SeatPill", parent=styles["value"], alignment=TA_RIGHT, fontSize=7.5, leading=9,
-                              backColor=NAVY, borderPadding=(5, 9, 5, 9), borderRadius=8,
+                              "SeatPill",
+                              parent=styles["value"],
+                              alignment=TA_RIGHT,
+                              fontSize=7.5,
+                              leading=9,
+                              backColor=NAVY,
+                              borderPadding=(5, 9, 5, 9),
+                              borderRadius=8,
                           )),
             ],
             [
