@@ -44,6 +44,7 @@ import { paginateRows } from '../utils/pagination'
 import { Pagination as NumberedPagination } from '../components/Pagination'
 import { clock, colombiaTime, dateLabel, go, money } from '../utils/format'
 
+import '../components/PurchaseFlow.css'
 import './MisCompras.css'
 
 /* =============================================================================
@@ -189,6 +190,7 @@ function PendingPayment({
         </div>
       </div>
 
+      <div className="ev mc-payment-scope">
       <dialog
         ref={dialogRef}
         className="ev-payment-dialog"
@@ -311,6 +313,7 @@ function PendingPayment({
           </form>
         )}
       </dialog>
+      </div>
     </>
   )
 }
