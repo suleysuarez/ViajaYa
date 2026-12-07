@@ -28,9 +28,29 @@ BABY = colors.HexColor("#9CC6E0")
 PLATINUM = colors.HexColor("#F1F3F4")
 SCARLET = colors.HexColor("#E4002B")
 GREEN = colors.HexColor("#176B45")
-GREEN_BG = colors.HexColor("#E7F7EE")
+GREEN_BG = colors.HexColor("#EAF8F1")
+GLASS_BG = colors.HexColor("#F5FAFD")
+GLASS_EDGE = colors.HexColor("#D8EAF4")
+GLASS_HIGHLIGHT = colors.HexColor("#FFFFFF")
 TICKET_PAGE = (155 * mm, 213 * mm)
 MUTED = colors.HexColor("#526474")
+
+class GlassTable(Table):
+    """Panel de cristal sutil: tinte frío, borde translúcido y reflejo superior."""
+
+    def drawOn(self, canvas, x, y, _sW=0):
+        width, height = self.wrapOn(canvas, _sW)
+        canvas.saveState()
+        canvas.setFillColor(GLASS_BG)
+        canvas.setStrokeColor(GLASS_EDGE)
+        canvas.setLineWidth(0.65)
+        canvas.roundRect(x, y, width, height, 5, fill=1, stroke=1)
+        canvas.setStrokeColor(GLASS_HIGHLIGHT)
+        canvas.setLineWidth(0.7)
+        canvas.line(x + 5, y + height - 1, x + width - 5, y + height - 1)
+        canvas.restoreState()
+        super().drawOn(canvas, x, y, _sW)
+
 
 BANK_LABELS = {
     "BANCOLOMBIA": "Bancolombia",
@@ -107,6 +127,12 @@ def _marco(canvas, document) -> None:
     canvas.setStrokeColor(BABY)
     canvas.setLineWidth(0.75)
     canvas.roundRect(6 * mm, 6 * mm, width - 12 * mm, height - 12 * mm, 4 * mm, stroke=1, fill=0)
+    # Reflejos de cristal muy tenues en las esquinas, sin afectar la lectura.
+    canvas.setFillColor(BABY)
+    canvas.setFillAlpha(0.075)
+    canvas.roundRect(width - 26 * mm, height - 34 * mm, 15 * mm, 18 * mm, 5 * mm, fill=1, stroke=0)
+    canvas.setFillAlpha(0.035)
+    canvas.circle(13 * mm, 22 * mm, 9 * mm, fill=1, stroke=0)
     canvas.restoreState()
 
 
@@ -206,10 +232,8 @@ def generar_comprobante(compra: dict) -> bytes:
                 Paragraph(_fecha(pago.get("fecha")), styles["value_right"]),
             ],
         ]
-        details = Table(passenger_rows, colWidths=[67.5 * mm, 67.5 * mm])
+        details = GlassTable(passenger_rows, colWidths=[67.5 * mm, 67.5 * mm])
         details.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), PLATINUM),
-            ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#E3E9ED")),
             ("LEFTPADDING", (0, 0), (-1, -1), 7 * mm),
             ("RIGHTPADDING", (0, 0), (-1, -1), 7 * mm),
             ("TOPPADDING", (0, 0), (-1, -1), 2.2 * mm),
@@ -223,13 +247,11 @@ def generar_comprobante(compra: dict) -> bytes:
         entity = pago.get("entidad")
         bank_label = BANK_LABELS.get(entity, entity) if entity else ""
         method_label = method + (f" · {bank_label}" if method == "PSE" and bank_label else "")
-        payment_row = Table([[
+        payment_row = GlassTable([[
             Paragraph("Método de pago", styles["label"]),
             Paragraph(f"<b>{method_label}</b>", styles["value_right"]),
         ]], colWidths=[67.5 * mm, 67.5 * mm])
         payment_row.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), PLATINUM),
-            ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#E3E9ED")),
             ("LEFTPADDING", (0, 0), (-1, -1), 7 * mm),
             ("RIGHTPADDING", (0, 0), (-1, -1), 7 * mm),
             ("TOPPADDING", (0, 0), (-1, -1), 3.2 * mm),
