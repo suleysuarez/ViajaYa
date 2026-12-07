@@ -1,9 +1,8 @@
 """Pruebas del comprobante PDF de ViajaYa."""
 
+import re
 from datetime import datetime
 from decimal import Decimal
-
-import re
 
 import pytest
 
