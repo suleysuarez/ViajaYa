@@ -12,13 +12,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import {
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
+  ArrowRight,
+  CheckCircle2,
   CircleAlert,
-  CreditCard,
   Download,
+  Landmark,
   Search,
   Ticket as TicketIcon,
+  Smartphone,
   XCircle,
   CheckCircle,
 } from 'lucide-react'
@@ -39,7 +40,8 @@ import {
   refundQuoteNote,
   stateTone,
 } from '../utils/orders'
-import { PAGE_SIZE, previousPageIfEmpty } from '../utils/pagination'
+import { paginateRows } from '../utils/pagination'
+import { Pagination as NumberedPagination } from '../components/Pagination'
 import { clock, colombiaTime, dateLabel, go, money } from '../utils/format'
 
 import './MisCompras.css'
@@ -109,95 +111,207 @@ function orderTone(state: string) {
 
 /* ---------- Pago de una reserva pendiente ---------- */
 
+type HistoryPaymentMethod = 'PSE' | 'NEQUI'
+
 function PendingPayment({
-  order,
-  remaining,
-  busy,
-  onPay,
-  onAbandon,
+  order, remaining, busy, onPay, onAbandon, onDownload, onFinished, downloading,
 }: {
   order: Order
   remaining: number
   busy: boolean
-  onPay: (path: string, body: unknown) => void
+  onPay: (method: HistoryPaymentMethod, entity?: string) => Promise<boolean>
   onAbandon: () => void
+  onDownload: (orderId: number) => void
+  onFinished: () => void
+  downloading: boolean
 }) {
-  const pending = order.pagos.find((p) => p.estado === 'PENDIENTE')
-
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-
-    const values = new FormData(e.currentTarget)
-
-    onPay(
-      pending
-        ? '/venta/pagos/' + pending.id_pago + '/simular-resultado'
-        : '/venta/compras/' + order.id_compra + '/pagos',
-      pending ? undefined : { metodo: values.get('metodo') },
-    )
-  }
-
+  const pending = order.pagos.find((payment) => payment.estado === 'PENDIENTE')
+  const [method, setMethod] = useState<HistoryPaymentMethod>(
+    pending?.metodo === 'NEQUI' ? 'NEQUI' : 'PSE',
+  )
+  const [bank, setBank] = useState(pending?.entidad ?? '')
+  const [open, setOpen] = useState(false)
+  const [success, setSuccess] = useState(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const minutes = Math.floor(remaining / 60)
   const seconds = String(remaining % 60).padStart(2, '0')
-  
-  // El texto visible va dentro del nombre accesible; el número de compra distingue
-  // un botón de otro cuando hay varias reservas pendientes.
-  const payLabel = busy
-    ? 'Procesando…'
-    : pending
-      ? 'Resolver pago pendiente'
-      : 'Simular pago'
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || !open || dialog.open) return
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+  }, [open])
+
+  function closePayment() {
+    const dialog = dialogRef.current
+    if (dialog?.open) {
+      if (typeof dialog.close === 'function') dialog.close()
+      else dialog.removeAttribute('open')
+    }
+    setOpen(false)
+    if (success) onFinished()
+    setSuccess(false)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!event.currentTarget.reportValidity()) return
+    if (await onPay(method, method === 'PSE' ? bank : undefined)) setSuccess(true)
+  }
 
   return (
-    <form className="mc-pay" onSubmit={handleSubmit}>
-      <p>
-        Pago de demostración · Reserva válida por{' '}
-        <strong>
-          {minutes}:{seconds}
-        </strong>
-      </p>
-
-      <label>
-        Método de pago
-        <select
-          name="metodo"
-          disabled={!!pending || busy}
-          defaultValue={pending?.metodo || 'TARJETA'}
-        >
-          <option>TARJETA</option>
-          <option>PSE</option>
-          <option>NEQUI</option>
-        </select>
-      </label>
-
-      <p>
-        El resultado lo decide la pasarela simulada del servidor: no se procesan
-        cobros reales ni se almacenan datos de tarjeta.
-      </p>
-
-      <div className="mc-pay__row">
-        <button
-          type="submit"
-          className="mc-btn"
-          disabled={busy}
-          aria-label={`${payLabel} de la compra ${order.id_compra}`}
-        >
-          <CreditCard size={18} aria-hidden="true" />
-          {payLabel}
-        </button>
-
-        <button
-          type="button"
-          className="mc-btn mc-btn--ghost"
-          disabled={busy}
-          aria-label={`Abandonar reserva de la compra ${order.id_compra}`}
-          onClick={onAbandon}
-        >
-          <XCircle size={18} />
-          Abandonar reserva
-        </button>
+    <>
+      <div className="mc-pay">
+        <p>Pago de demostración · Reserva válida por <strong>{minutes}:{seconds}</strong></p>
+        <p>Completa el pago para confirmar tus sillas. Puedes usar PSE o Nequi.</p>
+        <div className="mc-pay__row">
+          <button
+            type="button"
+            className="mc-btn"
+            disabled={busy}
+            aria-label={`${pending ? 'Resolver pago pendiente' : 'Completar pago'} de la compra ${order.id_compra}`}
+            onClick={() => setOpen(true)}
+          >
+            <Landmark size={18} aria-hidden="true" />
+            {pending ? 'Resolver pago pendiente' : 'Completar pago'}
+          </button>
+          <button
+            type="button"
+            className="mc-btn mc-btn--ghost"
+            disabled={busy}
+            aria-label={`Abandonar reserva de la compra ${order.id_compra}`}
+            onClick={onAbandon}
+          >
+            <XCircle size={18} aria-hidden="true" />
+            Abandonar reserva
+          </button>
+        </div>
       </div>
-    </form>
+
+      <dialog
+        ref={dialogRef}
+        className="ev-payment-dialog"
+        aria-labelledby={`mc-payment-title-${order.id_compra}`}
+        onCancel={(event) => {
+          if (busy) event.preventDefault()
+          else closePayment()
+        }}
+      >
+        {success ? (
+          <section className="ev-payment-success" role="status">
+            <span className="ev-payment-success__icon"><CheckCircle2 size={34} /></span>
+            <h3 id={`mc-payment-title-${order.id_compra}`}>¡Pago confirmado!</h3>
+            <p>Tu compra quedó confirmada y tus tiquetes ya están activos.</p>
+            <strong>{money(order.total)} COP</strong>
+            <button type="button" className="ev-btn-red ev-payment-download" disabled={downloading} onClick={() => onDownload(order.id_compra)}>
+              <Download size={18} aria-hidden="true" />
+              {downloading ? 'Preparando tiquetes…' : 'Descargar tiquetes (PDF)'}
+            </button>
+            <button type="button" className="ev-btn-ghost" onClick={closePayment}>Finalizar</button>
+          </section>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="ev-payment-heading">
+              <span><Landmark size={21} /></span>
+              <div>
+                <h3 id={`mc-payment-title-${order.id_compra}`}>Completa tu pago</h3>
+                <p>Compra {order.id_compra} · Último paso para confirmar tus sillas.</p>
+              </div>
+            </div>
+            <div className="ev-payment-summary">
+              <div>
+                <strong>{order.tiquetes[0]?.origen} → {order.tiquetes[0]?.destino}</strong>
+                <small>{order.tiquetes.length} {order.tiquetes.length === 1 ? 'tiquete' : 'tiquetes'}</small>
+              </div>
+              <div className="ev-payment-summary__seats">
+                {order.tiquetes.map((ticket) => <span key={ticket.id_tiquete}>Silla {ticket.numero_silla}</span>)}
+              </div>
+              <div className="ev-payment-summary__total">
+                <span>Total a pagar</span><strong>{money(order.total)} COP</strong>
+              </div>
+            </div>
+            {pending ? (
+              <div className="ev-payment-fields">
+                <p>Ya existe un pago pendiente por {pending.metodo}{pending.entidad ? ` · ${pending.entidad}` : ''}. Se consultará su resultado con la pasarela simulada.</p>
+              </div>
+            ) : (
+              <>
+                <fieldset className="ev-payment-methods">
+                  <legend>Elige cómo quieres pagar</legend>
+                  <label className={method === 'PSE' ? 'is-selected' : ''}>
+                    <input type="radio" name={`payment-method-${order.id_compra}`} value="PSE" checked={method === 'PSE'} onChange={() => setMethod('PSE')} />
+                    <Landmark size={19} aria-hidden="true" />
+                    <span><b>PSE</b><small>Débito desde tu banco</small></span>
+                  </label>
+                  <label className={method === 'NEQUI' ? 'is-selected' : ''}>
+                    <input type="radio" name={`payment-method-${order.id_compra}`} value="NEQUI" checked={method === 'NEQUI'} onChange={() => setMethod('NEQUI')} />
+                    <Smartphone size={19} aria-hidden="true" />
+                    <span><b>Nequi</b><small>Pago desde tu celular</small></span>
+                  </label>
+                </fieldset>
+                {method === 'PSE' && (
+                  <div className="ev-payment-fields">
+                    <label>Banco
+                      <select name="banco" required value={bank} onChange={(event) => setBank(event.target.value)}>
+                        <option value="" disabled>Selecciona tu banco</option>
+                        <option value="BANCOLOMBIA">Bancolombia</option>
+                        <option value="DAVIVIENDA">Davivienda</option>
+                        <option value="BANCO_BOGOTA">Banco de Bogotá</option>
+                        <option value="BBVA">BBVA Colombia</option>
+                        <option value="BANCO_CAJA_SOCIAL">Banco Caja Social</option>
+                        <option value="BANCO_POPULAR">Banco Popular</option>
+                        <option value="BANCO_OCCIDENTE">Banco de Occidente</option>
+                        <option value="SCOTIABANK_COLPATRIA">Scotiabank Colpatria</option>
+                        <option value="BANCO_AGRARIO">Banco Agrario</option>
+                        <option value="BANCO_AV_VILLAS">Banco AV Villas</option>
+                        <option value="NU">Nu Colombia</option>
+                      </select>
+                    </label>
+                    <div className="ev-payment-fields__grid">
+                      <label>Tipo de persona
+                        <select name="tipo_persona" defaultValue="NATURAL">
+                          <option value="NATURAL">Natural</option><option value="JURIDICA">Jurídica</option>
+                        </select>
+                      </label>
+                      <label>Tipo de documento
+                        <select name="tipo_documento" defaultValue="CC">
+                          <option value="CC">Cédula</option><option value="CE">Cédula de extranjería</option>
+                          <option value="NIT">NIT</option><option value="TI">Tarjeta de identidad</option><option value="PA">Pasaporte</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label>Número de documento
+                      <input name="documento_pse" required inputMode="numeric" maxLength={15} placeholder="Tu número de documento" />
+                    </label>
+                    <label>Correo electrónico
+                      <input name="correo_pse" type="email" required autoComplete="email" placeholder="correo@ejemplo.com" />
+                    </label>
+                    <p className="ev-payment-note">Pago de demostración. No ingreses claves, PIN ni datos de acceso bancario.</p>
+                  </div>
+                )}
+                {method === 'NEQUI' && (
+                  <div className="ev-payment-fields">
+                    <label>Número de celular asociado a Nequi
+                      <input name="nequi_phone" type="tel" required inputMode="numeric" pattern="[0-9]{10}" minLength={10} maxLength={10} placeholder="Ej. 3001234567" />
+                    </label>
+                    <p className="ev-payment-note">Ingresa los 10 dígitos del celular asociado a Nequi. Nunca compartas tu clave ni códigos de seguridad.</p>
+                  </div>
+                )}
+              </>
+            )}
+            <div className="ev-acts ev-payment-actions">
+              <button type="button" className="ev-btn-ghost" disabled={busy} onClick={closePayment}>Pagar más tarde</button>
+              <button type="submit" className="ev-btn-red" disabled={busy}>
+                {busy ? 'Procesando pago…' : pending ? 'Consultar pago' : 'Pagar ahora'}
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <p className="ev-payment-demo">Pago de demostración: el resultado lo determina el servidor; no se realiza un cobro bancario real.</p>
+          </form>
+        )}
+      </dialog>
+    </>
   )
 }
 
@@ -306,6 +420,9 @@ function OrderCard({
   busy,
   quote,
   onAction,
+  onPay,
+  paymentConfirmed,
+  onFinishedPayment,
   onAskRefund,
   onCloseQuote,
   onDownload,
@@ -316,6 +433,9 @@ function OrderCard({
   busy: boolean
   quote: RefundQuote | null
   onAction: (path: string, body?: unknown) => void
+  onPay: (method: HistoryPaymentMethod, entity?: string) => Promise<boolean>
+  paymentConfirmed: boolean
+  onFinishedPayment: () => void
   onAskRefund: (ticketId: number) => void
   onCloseQuote: () => void
   onDownload: (orderId: number) => void
@@ -376,12 +496,15 @@ function OrderCard({
         </div>
       )}
 
-      {canPayOrder(order.estado, remaining) && (
+      {(canPayOrder(order.estado, remaining) || paymentConfirmed) && (
         <PendingPayment
           order={order}
           remaining={remaining}
           busy={busy}
-          onPay={onAction}
+          onPay={onPay}
+          onDownload={onDownload}
+          onFinished={onFinishedPayment}
+          downloading={downloading}
           onAbandon={() => {
             if (window.confirm('¿Deseas abandonar esta reserva?')) {
               onAction('/venta/compras/' + order.id_compra + '/abandonar')
@@ -408,53 +531,6 @@ function OrderCard({
   )
 }
 
-/* ---------- Paginación ---------- */
-
-function Pagination({
-  page,
-  count,
-  isLast,
-  disabled,
-  onPrevious,
-  onNext,
-}: {
-  page: number
-  count: number
-  isLast: boolean
-  disabled: boolean
-  onPrevious: () => void
-  onNext: () => void
-}) {
-  if (page === 1 && count < PAGE_SIZE) return null
-  if (count === 0) return null
-
-  return (
-    <div className="mc__pager">
-      <button
-        type="button"
-        className="mc-btn mc-btn--ghost"
-        disabled={page === 1 || disabled}
-        onClick={onPrevious}
-      >
-        <ChevronLeft size={18} />
-        Anterior
-      </button>
-
-      <span>Página {page}</span>
-
-      <button
-        type="button"
-        className="mc-btn mc-btn--ghost"
-        disabled={count < PAGE_SIZE || isLast || disabled}
-        onClick={onNext}
-      >
-        Siguiente
-        <ChevronRight size={18} />
-      </button>
-    </div>
-  )
-}
-
 /* =============================================================================
    COMPONENTE PRINCIPAL
    ============================================================================= */
@@ -468,10 +544,11 @@ export function MisCompras({
 }) {
   const [orders, setOrders] = useState<Order[]>([])
   const [page, setPage] = useState(1)
-  const [lastPage, setLastPage] = useState<number | null>(null)
+  const [pageSize, setPageSize] = useState(10)
   const [reload, setReload] = useState(0)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [paymentConfirmationOrder, setPaymentConfirmationOrder] = useState<number | null>(null)
   const [searchAgain, setSearchAgain] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -481,55 +558,137 @@ export function MisCompras({
 
   const lock = useRef(false)
 
-  /* ----- Consultar las compras del cliente ----- */
+  /* ----- Consultar todas las compras para paginar igual que Destinos ----- */
   useEffect(() => {
     let active = true
-
     setLoading(true)
 
-    apiRequest<Order[]>(
-      `/venta/mis-compras?size=${PAGE_SIZE}&page=${page}`,
-      token,
-    )
-      .then((list) => {
-        if (!active) return
+    async function loadAllOrders() {
+      try {
+        const all: Order[] = []
+        let requestedPage = 1
+        let chunk: Order[]
+        do {
+          chunk = await apiRequest<Order[]>(
+            `/venta/mis-compras?size=100&page=${requestedPage}`,
+            token,
+          )
+          if (!active) return
+          all.push(...chunk)
+          requestedPage += 1
+        } while (chunk.length === 100)
 
-        // Página vacía (por ejemplo, la última tenía justo 20): vuelve a la anterior
-        const back = previousPageIfEmpty(page, list.length)
-
-        if (back !== null) {
-          setLastPage(back)
-          setPage(back)
-          return
-        }
-
-        setOrders(list)
+        setOrders(all)
         setNow(Date.now())
-      })
-      .catch((e) => {
-        if (active) setError(e.message)
-      })
-      .finally(() => {
+      } catch (e) {
+        if (active) setError((e as Error).message)
+      } finally {
         if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
+      }
     }
-  }, [token, page, reload])
+
+    void loadAllOrders()
+    return () => { active = false }
+  }, [token, reload])
 
   /* ----- Temporizador de las reservas pendientes ----- */
   useEffect(() => {
-    if (!orders.some((o) => o.estado === 'PENDIENTE')) return
+    const needsClock = orders.some((order) =>
+      order.estado === 'PENDIENTE' || order.tiquetes.some((ticket) => ticket.estado === 'ACTIVO'),
+    )
+    if (!needsClock) return
 
     const timer = setInterval(() => setNow(Date.now()), 1000)
 
     return () => clearInterval(timer)
   }, [orders])
 
+  const paged = paginateRows(orders, page, pageSize)
+  const firstOrder = paged.total === 0 ? 0 : (paged.page - 1) * pageSize + 1
+  const lastOrder = firstOrder === 0 ? 0 : firstOrder + paged.rows.length - 1
+
+  useEffect(() => {
+    if (page > paged.pages) setPage(paged.pages)
+  }, [page, paged.pages])
+
   /* ----- Acciones sobre compras y tiquetes ----- */
 
-  /** Ejecuta una operación POST (pagar, abandonar, cancelar) y recarga. */
+  /** Paga una reserva desde el historial con los métodos del checkout. */
+  async function payPendingOrder(
+    order: Order,
+    method: HistoryPaymentMethod,
+    entity?: string,
+  ): Promise<boolean> {
+    if (lock.current) return false
+    lock.current = true
+    setBusy(true)
+    setError('')
+    setSuccess('')
+    setSearchAgain(false)
+
+    try {
+      const existing = order.pagos.find((payment) => payment.estado === 'PENDIENTE')
+      let result: { id_pago: number; estado: string }
+      if (existing) {
+        result = await apiRequest<{ id_pago: number; estado: string }>(
+          `/venta/pagos/${existing.id_pago}/simular-resultado`, token, 'POST',
+        )
+      } else {
+        result = await apiRequest<{ id_pago: number; estado: string }>(
+          `/venta/compras/${order.id_compra}/pagos`, token, 'POST',
+          { metodo: method, ...(method === 'PSE' && entity ? { entidad: entity } : {}) },
+        )
+      }
+
+      if (result.estado === 'PENDIENTE') {
+        result = await apiRequest<{ id_pago: number; estado: string }>(
+          `/venta/pagos/${result.id_pago}/simular-resultado`, token, 'POST',
+        )
+      }
+      if (result.estado !== 'APROBADO') {
+        throw new Error('El pago no pudo confirmarse. Revisa el método elegido e inténtalo nuevamente.')
+      }
+      setSuccess('¡Pago aprobado! Tus tiquetes están confirmados.')
+      setPaymentConfirmationOrder(order.id_compra)
+      setOrders((current) => current.map((item) =>
+        item.id_compra === order.id_compra
+          ? {
+              ...item,
+              estado: 'PAGADA',
+              tiquetes: item.tiquetes.map((ticket) => ({ ...ticket, estado: 'ACTIVO' })),
+              pagos: item.pagos.map((payment) =>
+                payment.estado === 'PENDIENTE'
+                  ? { ...payment, estado: 'APROBADO' }
+                  : payment,
+              ),
+            }
+          : item,
+      ))
+      setQuote(null)
+      setReload((value) => value + 1)
+      return true
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : e instanceof TypeError ? 0 : undefined
+      let orderState: string | undefined
+      if (status === 409 || status === 410) {
+        try {
+          orderState = (await apiRequest<{ estado: string }>(
+            '/venta/compras/' + order.id_compra, token,
+          )).estado
+        } catch { /* conserva el mensaje original */ }
+      }
+      const notice = describeActionError('pay', status, (e as Error).message, orderState)
+      setError(notice.text)
+      setSearchAgain(notice.searchAgain)
+      setReload((value) => value + 1)
+      return false
+    } finally {
+      setBusy(false)
+      lock.current = false
+    }
+  }
+
+  /** Ejecuta una operación POST (abandonar o cancelar) y recarga. */
     async function runAction(path: string, body?: unknown, orderId?: number) {
     if (lock.current) return
 
@@ -587,7 +746,6 @@ export function MisCompras({
       setError(notice.text)
       setSearchAgain(notice.searchAgain)
     } finally {
-      setLastPage(null)
       setReload((n) => n + 1)
       setBusy(false)
       lock.current = false
@@ -631,14 +789,6 @@ export function MisCompras({
     }
   }
 
-  function changePage(delta: number) {
-    setQuote(null)
-    setError('')
-    setSearchAgain(false)
-    setSuccess('')
-    setPage((p) => p + delta)
-  }
-
   /* ----- Pantalla ----- */
   return (
     <main className="mc">
@@ -647,7 +797,6 @@ export function MisCompras({
         token={token}
         onPurchased={() => {
           setPage(1)
-          setLastPage(null)
           setReload((n) => n + 1)
         }}
       />
@@ -728,7 +877,7 @@ export function MisCompras({
             </div>
           ) : (
             <div className="mc__list">
-              {orders.map((order) => (
+              {paged.rows.map((order) => (
                 <OrderCard
                   key={order.id_compra}
                   order={order}
@@ -738,6 +887,12 @@ export function MisCompras({
                   onAction={(path, body) =>
                     void runAction(path, body, order.id_compra)
                   }
+                  onPay={(method, entity) => payPendingOrder(order, method, entity)}
+                  paymentConfirmed={paymentConfirmationOrder === order.id_compra}
+                  onFinishedPayment={() => {
+                    setPaymentConfirmationOrder(null)
+                    setReload((value) => value + 1)
+                  }}
                   onAskRefund={(id) => void askRefund(id)}
                   onCloseQuote={() => setQuote(null)}
                   onDownload={(id) => void handleDownloadOrder(id)}
@@ -747,14 +902,32 @@ export function MisCompras({
             </div>
           )}
 
-          <Pagination
-            page={page}
-            isLast={page === lastPage}
-            count={orders.length}
-            disabled={loading || busy}
-            onPrevious={() => changePage(-1)}
-            onNext={() => changePage(1)}
-          />
+          {paged.total > 0 && (
+            <div className="mc__pagination-footer">
+              <div className="mc__pagination-info">
+                <p aria-live="polite">Mostrando {firstOrder} - {lastOrder} de {paged.total} compras</p>
+                <label>
+                  Mostrar
+                  <select
+                    value={pageSize}
+                    onChange={(event) => {
+                      setPageSize(Number(event.target.value))
+                      setPage(1)
+                    }}
+                  >
+                    {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+                  </select>
+                  por página
+                </label>
+              </div>
+              <NumberedPagination
+                page={paged.page}
+                pages={paged.pages}
+                onChange={setPage}
+                label="Paginación del historial de viajes"
+              />
+            </div>
+          )}
         </section>
       </div>
     </main>

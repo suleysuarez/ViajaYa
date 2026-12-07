@@ -455,3 +455,54 @@
     width: 100%;
   }
 }
+
+
+/* ---------- Paginación numerada del historial (misma estructura que Destinos) ---------- */
+.mc__pagination-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.mc__pagination-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  color: var(--mc-muted);
+  font-size: 13px;
+}
+
+.mc__pagination-info p {
+  margin: 0;
+}
+
+.mc__pagination-info label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.mc__pagination-info select {
+  min-height: 34px;
+  padding: 0 28px 0 10px;
+  border: 1px solid #cfe0e9;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--mc-navy);
+  font: inherit;
+}
+
+.mc__pagination-footer .pager {
+  margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .mc__pagination-info {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
