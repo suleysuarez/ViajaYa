@@ -114,7 +114,7 @@ function orderTone(state: string) {
 type HistoryPaymentMethod = 'PSE' | 'NEQUI'
 
 function PendingPayment({
-  order, remaining, busy, onPay, onAbandon, onDownload, onFinished,
+  order, remaining, busy, onPay, onAbandon, onDownload, onFinished, downloading,
 }: {
   order: Order
   remaining: number
@@ -123,6 +123,7 @@ function PendingPayment({
   onAbandon: () => void
   onDownload: (orderId: number) => void
   onFinished: () => void
+  downloading: boolean
 }) {
   const pending = order.pagos.find((payment) => payment.estado === 'PENDIENTE')
   const [method, setMethod] = useState<HistoryPaymentMethod>(
@@ -193,9 +194,9 @@ function PendingPayment({
             <h3 id={`mc-payment-title-${order.id_compra}`}>¡Pago confirmado!</h3>
             <p>Tu compra quedó confirmada y tus tiquetes ya están activos.</p>
             <strong>{money(order.total)} COP</strong>
-            <button type="button" className="ev-btn-red ev-payment-download" onClick={() => onDownload(order.id_compra)}>
+            <button type="button" className="ev-btn-red ev-payment-download" disabled={downloading} onClick={() => onDownload(order.id_compra)}>
               <Download size={18} aria-hidden="true" />
-              Descargar tiquetes (PDF)
+              {downloading ? 'Preparando tiquetes…' : 'Descargar tiquetes (PDF)'}
             </button>
             <button type="button" className="ev-btn-ghost" onClick={closePayment}>Finalizar</button>
           </section>
@@ -489,6 +490,7 @@ function OrderCard({
           onPay={onPay}
           onDownload={onDownload}
           onFinished={() => setReload((value) => value + 1)}
+          downloading={downloading}
           onAbandon={() => {
             if (window.confirm('¿Deseas abandonar esta reserva?')) {
               onAction('/venta/compras/' + order.id_compra + '/abandonar')
@@ -613,18 +615,18 @@ export function MisCompras({
       const existing = order.pagos.find((payment) => payment.estado === 'PENDIENTE')
       let result: { id_pago: number; estado: string }
       if (existing) {
-        result = await apiRequest(
+        result = await apiRequest<{ id_pago: number; estado: string }>(
           `/venta/pagos/${existing.id_pago}/simular-resultado`, token, 'POST',
         )
       } else {
-        result = await apiRequest(
+        result = await apiRequest<{ id_pago: number; estado: string }>(
           `/venta/compras/${order.id_compra}/pagos`, token, 'POST',
           { metodo: method, ...(method === 'PSE' && entity ? { entidad: entity } : {}) },
         )
       }
 
       if (result.estado === 'PENDIENTE') {
-        result = await apiRequest(
+        result = await apiRequest<{ id_pago: number; estado: string }>(
           `/venta/pagos/${result.id_pago}/simular-resultado`, token, 'POST',
         )
       }
@@ -647,6 +649,7 @@ export function MisCompras({
       const notice = describeActionError('pay', status, (e as Error).message, orderState)
       setError(notice.text)
       setSearchAgain(notice.searchAgain)
+      setReload((value) => value + 1)
       return false
     } finally {
       setBusy(false)
