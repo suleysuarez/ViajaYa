@@ -61,7 +61,7 @@ export function SiteHeader({ page, member, isAdmin, menu, setMenu, controls, tok
                 onClick={close}
               >
                 <span className="site-nav-indicator" aria-hidden="true" />
-                Administraci?n
+                Administración
               </a>
             ) : (
               <>
