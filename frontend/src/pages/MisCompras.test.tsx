@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { MisCompras } from './MisCompras'
 
@@ -85,7 +85,10 @@ beforeEach(() => {
   mocks.apiRequest.mockReset()
   mocks.downloadPurchaseReceipt.mockReset().mockResolvedValue(undefined)
 })
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('Descarga de tiquetes', () => {
   it('muestra la descarga en una compra pagada y solicita el PDF de esa compra', async () => {
@@ -243,6 +246,34 @@ describe('Errores de pago', () => {
 
     expect(await screen.findByText('Pago rechazado. Puedes reintentar.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /volver a buscar el viaje/i })).toBeNull()
+  })
+})
+
+describe('Vencimiento de cancelación', () => {
+  it('oculta Cancelar tiquete automáticamente cuando llega la hora de salida', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2099-01-10T12:59:50Z'))
+    backend({
+      orders: [order({
+        tiquetes: [ticket({ salida: '2099-01-10T08:00:00' })],
+      })],
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByRole('button', { name: /cancelar tiquete/i })).toBeInTheDocument()
+
+    await act(async () => {
+      vi.setSystemTime(new Date('2099-01-10T13:00:01Z'))
+      vi.advanceTimersByTime(1000)
+    })
+
+    expect(screen.queryByRole('button', { name: /cancelar tiquete/i })).not.toBeInTheDocument()
   })
 })
 
