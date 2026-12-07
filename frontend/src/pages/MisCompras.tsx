@@ -421,6 +421,7 @@ function OrderCard({
   quote,
   onAction,
   onPay,
+  paymentConfirmed,
   onAskRefund,
   onCloseQuote,
   onDownload,
@@ -432,6 +433,7 @@ function OrderCard({
   quote: RefundQuote | null
   onAction: (path: string, body?: unknown) => void
   onPay: (method: HistoryPaymentMethod, entity?: string) => Promise<boolean>
+  paymentConfirmed: boolean
   onAskRefund: (ticketId: number) => void
   onCloseQuote: () => void
   onDownload: (orderId: number) => void
@@ -492,14 +494,17 @@ function OrderCard({
         </div>
       )}
 
-      {canPayOrder(order.estado, remaining) && (
+      {(canPayOrder(order.estado, remaining) || paymentConfirmed) && (
         <PendingPayment
           order={order}
           remaining={remaining}
           busy={busy}
           onPay={onPay}
           onDownload={onDownload}
-          onFinished={() => setReload((value) => value + 1)}
+          onFinished={() => {
+            setPaymentConfirmationOrder(null)
+            setReload((value) => value + 1)
+          }}
           downloading={downloading}
           onAbandon={() => {
             if (window.confirm('¿Deseas abandonar esta reserva?')) {
@@ -544,6 +549,7 @@ export function MisCompras({
   const [reload, setReload] = useState(0)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [paymentConfirmationOrder, setPaymentConfirmationOrder] = useState<number | null>(null)
   const [searchAgain, setSearchAgain] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -644,7 +650,9 @@ export function MisCompras({
         throw new Error('El pago no pudo confirmarse. Revisa el método elegido e inténtalo nuevamente.')
       }
       setSuccess('¡Pago aprobado! Tus tiquetes están confirmados.')
+      setPaymentConfirmationOrder(order.id_compra)
       setQuote(null)
+      setReload((value) => value + 1)
       return true
     } catch (e) {
       const status = e instanceof ApiError ? e.status : e instanceof TypeError ? 0 : undefined
@@ -867,6 +875,7 @@ export function MisCompras({
                     void runAction(path, body, order.id_compra)
                   }
                   onPay={(method, entity) => payPendingOrder(order, method, entity)}
+                  paymentConfirmed={paymentConfirmationOrder === order.id_compra}
                   onAskRefund={(id) => void askRefund(id)}
                   onCloseQuote={() => setQuote(null)}
                   onDownload={(id) => void handleDownloadOrder(id)}
