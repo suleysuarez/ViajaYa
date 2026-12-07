@@ -47,8 +47,8 @@ def test_genera_pdf_con_comprobante_de_pago_aprobado(monkeypatch) -> None:
 
     assert pdf.startswith(b"%PDF-")
     assert len(pdf) > 1000
-    assert page_sizes[0][0] == pytest.approx(155 * 72 / 25.4)
-    assert page_sizes[0][1] == pytest.approx(213 * 72 / 25.4)
+    assert page_sizes[0][0] == pytest.approx(80 * 72 / 25.4)
+    assert page_sizes[0][1] == pytest.approx(120 * 72 / 25.4)
 
 
 def test_no_genera_comprobante_si_no_hay_pago_aprobado() -> None:

@@ -28,9 +28,30 @@ BABY = colors.HexColor("#9CC6E0")
 PLATINUM = colors.HexColor("#F1F3F4")
 SCARLET = colors.HexColor("#E4002B")
 GREEN = colors.HexColor("#176B45")
-GREEN_BG = colors.HexColor("#E7F7EE")
-TICKET_PAGE = (155 * mm, 213 * mm)
+GREEN_BG = colors.HexColor("#EAF8F1")
+GLASS_BG = colors.HexColor("#F5FAFD")
+GLASS_EDGE = colors.HexColor("#D8EAF4")
+GLASS_HIGHLIGHT = colors.HexColor("#FFFFFF")
+TICKET_PAGE = (80 * mm, 120 * mm)
 MUTED = colors.HexColor("#526474")
+
+class GlassTable(Table):
+    """Panel de cristal sutil: tinte frío, borde translúcido y reflejo superior."""
+
+    def drawOn(self, canvas, x, y, _sW=0):
+        width = self._width
+        height = self._height
+        canvas.saveState()
+        canvas.setFillColor(GLASS_BG)
+        canvas.setStrokeColor(GLASS_EDGE)
+        canvas.setLineWidth(0.65)
+        canvas.roundRect(x, y, width, height, 5, fill=1, stroke=1)
+        canvas.setStrokeColor(GLASS_HIGHLIGHT)
+        canvas.setLineWidth(0.7)
+        canvas.line(x + 5, y + height - 1, x + width - 5, y + height - 1)
+        canvas.restoreState()
+        super().drawOn(canvas, x, y, _sW)
+
 
 BANK_LABELS = {
     "BANCOLOMBIA": "Bancolombia",
@@ -67,35 +88,35 @@ def _styles():
     return {
         "eyebrow": ParagraphStyle(
             "ReceiptEyebrow", parent=base["Normal"], fontName="Helvetica-Bold",
-            fontSize=9, leading=12, textColor=MUTED, spaceAfter=4,
+            fontSize=7, leading=9, textColor=MUTED, spaceAfter=4,
         ),
         "route": ParagraphStyle(
             "ReceiptRoute", parent=base["Heading1"], fontName="Helvetica-Bold",
-            fontSize=20, leading=24, textColor=NAVY,
+            fontSize=12, leading=14, textColor=NAVY,
         ),
         "label": ParagraphStyle(
             "ReceiptLabel", parent=base["Normal"], fontName="Helvetica",
-            fontSize=9, leading=12, textColor=MUTED,
+            fontSize=7, leading=8.5, textColor=MUTED,
         ),
         "value": ParagraphStyle(
             "ReceiptValue", parent=base["Normal"], fontName="Helvetica-Bold",
-            fontSize=11, leading=15, textColor=NAVY,
+            fontSize=8.5, leading=10.5, textColor=NAVY,
         ),
         "value_right": ParagraphStyle(
             "ReceiptValueRight", parent=base["Normal"], fontName="Helvetica-Bold",
-            fontSize=11, leading=15, textColor=NAVY, alignment=TA_RIGHT,
+            fontSize=8.5, leading=10.5, textColor=NAVY, alignment=TA_RIGHT,
         ),
         "total_label": ParagraphStyle(
             "ReceiptTotalLabel", parent=base["Normal"], fontName="Helvetica-Bold",
-            fontSize=12, leading=16, textColor=NAVY,
+            fontSize=9, leading=11, textColor=NAVY,
         ),
         "total": ParagraphStyle(
             "ReceiptTotal", parent=base["Normal"], fontName="Helvetica-Bold",
-            fontSize=23, leading=27, textColor=NAVY, alignment=TA_RIGHT,
+            fontSize=15, leading=17, textColor=NAVY, alignment=TA_RIGHT,
         ),
         "small": ParagraphStyle(
             "ReceiptSmall", parent=base["Normal"], fontName="Helvetica",
-            fontSize=8, leading=11, textColor=MUTED,
+            fontSize=6.2, leading=7.5, textColor=MUTED,
         ),
     }
 
@@ -106,7 +127,13 @@ def _marco(canvas, document) -> None:
     canvas.saveState()
     canvas.setStrokeColor(BABY)
     canvas.setLineWidth(0.75)
-    canvas.roundRect(6 * mm, 6 * mm, width - 12 * mm, height - 12 * mm, 4 * mm, stroke=1, fill=0)
+    canvas.roundRect(3 * mm, 3 * mm, width - 6 * mm, height - 6 * mm, 3 * mm, stroke=1, fill=0)
+    # Reflejos de cristal muy tenues en las esquinas, sin afectar la lectura.
+    canvas.setFillColor(BABY)
+    canvas.setFillAlpha(0.075)
+    canvas.roundRect(width - 26 * mm, height - 34 * mm, 15 * mm, 18 * mm, 5 * mm, fill=1, stroke=0)
+    canvas.setFillAlpha(0.035)
+    canvas.circle(13 * mm, 22 * mm, 9 * mm, fill=1, stroke=0)
     canvas.restoreState()
 
 
@@ -125,10 +152,10 @@ def generar_comprobante(compra: dict) -> bytes:
     document = SimpleDocTemplate(
         buffer,
         pagesize=portrait(TICKET_PAGE),
-        rightMargin=10 * mm,
-        leftMargin=10 * mm,
-        topMargin=10 * mm,
-        bottomMargin=10 * mm,
+        rightMargin=5 * mm,
+        leftMargin=5 * mm,
+        topMargin=5 * mm,
+        bottomMargin=5 * mm,
         title=f"Comprobante ViajaYa CMP-{compra['id_compra']:06d}",
         author="ViajaYa",
     )
@@ -142,29 +169,29 @@ def generar_comprobante(compra: dict) -> bytes:
         logo_path = Path(__file__).resolve().parents[2] / "assets" / "viajaya-logo-400.webp.b64"
         logo_data = base64.b64decode(logo_path.read_text(encoding="ascii"))
         logo = ReportLabImage(
-            BytesIO(logo_data), width=42 * mm, height=17 * mm, kind="proportional"
+            BytesIO(logo_data), width=27 * mm, height=11 * mm, kind="proportional"
         )
         paid = Paragraph(
             '<font color="#176B45"><b>✓  Pago aprobado</b></font>',
             ParagraphStyle(
                 "PaidBadge", parent=styles["value"], backColor=GREEN_BG,
                 borderColor=colors.HexColor("#BDE8CF"), borderWidth=0.7,
-                borderPadding=7, borderRadius=10, alignment=TA_RIGHT,
+                borderPadding=3, borderRadius=8, alignment=TA_RIGHT,
             ),
         )
-        header = Table([[logo, paid]], colWidths=[82 * mm, 53 * mm])
+        header = Table([[logo, paid]], colWidths=[35 * mm, 35 * mm])
         header.setStyle(TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LINEBELOW", (0, 0), (-1, -1), 0.8, colors.HexColor("#DCE7EE")),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 13),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
         ]))
-        story.extend([header, Spacer(1, 7 * mm)])
+        story.extend([header, Spacer(1, 2.5 * mm)])
 
         reference = Paragraph(
             f'<font color="#526474"><b>REFERENCIA</b></font><br/>'
             f'<font color="#0F2E4C"><b>CMP-{compra["id_compra"]:06d}</b></font>',
-            ParagraphStyle("Reference", parent=styles["value"], alignment=TA_RIGHT, leading=16),
+            ParagraphStyle("Reference", parent=styles["value"], alignment=TA_RIGHT, leading=10),
         )
         title = Paragraph("COMPROBANTE DE PAGO", styles["eyebrow"])
         route = Paragraph(
@@ -174,10 +201,10 @@ def generar_comprobante(compra: dict) -> bytes:
         )
         story.append(Table(
             [[route, reference]],
-            colWidths=[88 * mm, 47 * mm],
+            colWidths=[47 * mm, 23 * mm],
             style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]),
         ))
-        story.extend([title, Spacer(1, 4 * mm)])
+        story.extend([title, Spacer(1, 2 * mm)])
 
         seat = ticket.get("numero_silla", ticket.get("id_silla", "—"))
         passenger_rows = [
@@ -191,8 +218,14 @@ def generar_comprobante(compra: dict) -> bytes:
                 Paragraph(escape(str(ticket.get("nombre_pasajero", "—"))), styles["value"]),
                 Paragraph(f'<font color="#FFFFFF"><b>Silla {seat}</b></font>',
                           ParagraphStyle(
-                              "SeatPill", parent=styles["value"], alignment=TA_RIGHT,
-                              backColor=NAVY, borderPadding=(5, 9, 5, 9), borderRadius=8,
+                              "SeatPill",
+                              parent=styles["value"],
+                              alignment=TA_RIGHT,
+                              fontSize=7.5,
+                              leading=9,
+                              backColor=NAVY,
+                              borderPadding=(5, 9, 5, 9),
+                              borderRadius=8,
                           )),
             ],
             [
@@ -206,37 +239,33 @@ def generar_comprobante(compra: dict) -> bytes:
                 Paragraph(_fecha(pago.get("fecha")), styles["value_right"]),
             ],
         ]
-        details = Table(passenger_rows, colWidths=[67.5 * mm, 67.5 * mm])
+        details = GlassTable(passenger_rows, colWidths=[35 * mm, 35 * mm])
         details.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), PLATINUM),
-            ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#E3E9ED")),
-            ("LEFTPADDING", (0, 0), (-1, -1), 7 * mm),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 7 * mm),
-            ("TOPPADDING", (0, 0), (-1, -1), 2.2 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 2.2 * mm),
+            ("LEFTPADDING", (0, 0), (-1, -1), 2.5 * mm),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 2.5 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 1.1 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 1.1 * mm),
             ("LINEBELOW", (0, 1), (-1, 1), 0.5, colors.HexColor("#D4DEE5")),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ]))
-        story.extend([details, Spacer(1, 6 * mm)])
+        story.extend([details, Spacer(1, 2.5 * mm)])
 
         method = str(pago.get("metodo", "—"))
         entity = pago.get("entidad")
         bank_label = BANK_LABELS.get(entity, entity) if entity else ""
         method_label = method + (f" · {bank_label}" if method == "PSE" and bank_label else "")
-        payment_row = Table([[
+        payment_row = GlassTable([[
             Paragraph("Método de pago", styles["label"]),
             Paragraph(f"<b>{method_label}</b>", styles["value_right"]),
-        ]], colWidths=[67.5 * mm, 67.5 * mm])
+        ]], colWidths=[35 * mm, 35 * mm])
         payment_row.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), PLATINUM),
-            ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#E3E9ED")),
-            ("LEFTPADDING", (0, 0), (-1, -1), 7 * mm),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 7 * mm),
-            ("TOPPADDING", (0, 0), (-1, -1), 3.2 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3.2 * mm),
+            ("LEFTPADDING", (0, 0), (-1, -1), 2.5 * mm),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 2.5 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 1.8 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 1.8 * mm),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ]))
-        story.extend([payment_row, Spacer(1, 7 * mm)])
+        story.extend([payment_row, Spacer(1, 2.5 * mm)])
 
         amount = ticket.get("valor", 0)
         totals = Table([
@@ -246,21 +275,21 @@ def generar_comprobante(compra: dict) -> bytes:
              Paragraph(_dinero(0), styles["value_right"])],
             [Paragraph("Total pagado", styles["total_label"]),
              Paragraph(_dinero(amount) + ' <font size="10">COP</font>', styles["total"])],
-        ] , colWidths=[82 * mm, 53 * mm], rowHeights=[7 * mm, 7 * mm, 13 * mm])
+        ] , colWidths=[38 * mm, 32 * mm], rowHeights=[5.5 * mm, 5.5 * mm, 9 * mm])
         totals.setStyle(TableStyle([
             ("LINEBELOW", (0, 1), (-1, 1), 0.8, colors.HexColor("#CAD7E0")),
             ("LINEABOVE", (0, 2), (-1, 2), 1, colors.HexColor("#CAD7E0")),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 2 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 2 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 0.5 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0.5 * mm),
         ]))
         story.extend([
             totals,
-            Spacer(1, 8 * mm),
+            Spacer(1, 2.5 * mm),
             HRFlowable(width="100%", color=BABY, thickness=0.8),
         ])
         story.extend([
-            Spacer(1, 2.5 * mm),
+            Spacer(1, 1.2 * mm),
             Paragraph(
                 f'Tiquete {index + 1} de {len(tiquetes)} · Código: '
                 f'<b>{escape(str(ticket.get("codigo", "—")).strip())}</b>',
