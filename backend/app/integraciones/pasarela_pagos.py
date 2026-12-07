@@ -1,7 +1,7 @@
 """Pasarela de pagos simulada de ViajaYa.
 
 La pasarela es un actor externo simulado: el servidor decide el resultado y el
-cliente nunca envía APROBADO/RECHAZADO. No se guardan datos de tarjeta.
+cliente nunca envía APROBADO/RECHAZADO. No se almacenan credenciales financieras.
 
 Caso de prueba documentado: cualquier monto con centavos ``.99`` se rechaza;
 el resto de montos válidos se aprueba. Así el comportamiento es determinista y

@@ -579,7 +579,7 @@ function PassengerDialog({
 
 /* ---------- Ventana: pago inmediato de la reserva ---------- */
 
-type PaymentMethod = 'PSE' | 'NEQUI' | 'TARJETA'
+type PaymentMethod = 'PSE' | 'NEQUI'
 
 type ReservedPurchase = {
   id: number
@@ -685,11 +685,6 @@ function PaymentDialog({
               <Smartphone size={19} aria-hidden="true" />
               <span><b>Nequi</b><small>Pago desde tu celular</small></span>
             </label>
-            <label className={method === 'TARJETA' ? 'is-selected' : ''}>
-              <input type="radio" name="payment-method" value="TARJETA" checked={method === 'TARJETA'} onChange={() => setMethod('TARJETA')} />
-              <CreditCard size={19} aria-hidden="true" />
-              <span><b>Tarjeta</b><small>Simulación de pago</small></span>
-            </label>
           </fieldset>
 
           {method === 'PSE' && (
@@ -752,9 +747,6 @@ function PaymentDialog({
             </div>
           )}
 
-          {method === 'TARJETA' && (
-            <p className="ev-payment-note">La tarjeta está disponible únicamente como método de demostración. No ingreses números de tarjeta ni códigos de seguridad.</p>
-          )}
 
           {error && <p className="ev-msg ev-msg--bad" role="alert">{error}</p>}
 

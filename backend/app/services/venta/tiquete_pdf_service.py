@@ -9,7 +9,7 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import portrait
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
@@ -29,6 +29,7 @@ PLATINUM = colors.HexColor("#F1F3F4")
 SCARLET = colors.HexColor("#E4002B")
 GREEN = colors.HexColor("#176B45")
 GREEN_BG = colors.HexColor("#E7F7EE")
+TICKET_PAGE = (155 * mm, 213 * mm)
 MUTED = colors.HexColor("#526474")
 
 BANK_LABELS = {
@@ -100,11 +101,12 @@ def _styles():
 
 
 def _marco(canvas, document) -> None:
-    """Dibuja el borde azul claro del comprobante en cada página."""
+    """Dibuja el borde fino y redondeado del tiquete compacto."""
+    width, height = TICKET_PAGE
     canvas.saveState()
     canvas.setStrokeColor(BABY)
-    canvas.setLineWidth(0.8)
-    canvas.roundRect(9 * mm, 9 * mm, A4[0] - 18 * mm, A4[1] - 18 * mm, 5 * mm, stroke=1, fill=0)
+    canvas.setLineWidth(0.75)
+    canvas.roundRect(6 * mm, 6 * mm, width - 12 * mm, height - 12 * mm, 4 * mm, stroke=1, fill=0)
     canvas.restoreState()
 
 
@@ -121,8 +123,12 @@ def generar_comprobante(compra: dict) -> bytes:
 
     buffer = BytesIO()
     document = SimpleDocTemplate(
-        buffer, pagesize=A4, rightMargin=18 * mm, leftMargin=18 * mm,
-        topMargin=16 * mm, bottomMargin=16 * mm,
+        buffer,
+        pagesize=portrait(TICKET_PAGE),
+        rightMargin=10 * mm,
+        leftMargin=10 * mm,
+        topMargin=10 * mm,
+        bottomMargin=10 * mm,
         title=f"Comprobante ViajaYa CMP-{compra['id_compra']:06d}",
         author="ViajaYa",
     )
@@ -136,7 +142,7 @@ def generar_comprobante(compra: dict) -> bytes:
         logo_path = Path(__file__).resolve().parents[2] / "assets" / "viajaya-logo-400.webp.b64"
         logo_data = base64.b64decode(logo_path.read_text(encoding="ascii"))
         logo = ReportLabImage(
-            BytesIO(logo_data), width=55 * mm, height=22 * mm, kind="proportional"
+            BytesIO(logo_data), width=42 * mm, height=17 * mm, kind="proportional"
         )
         paid = Paragraph(
             '<font color="#176B45"><b>✓  Pago aprobado</b></font>',
@@ -146,14 +152,14 @@ def generar_comprobante(compra: dict) -> bytes:
                 borderPadding=7, borderRadius=10, alignment=TA_RIGHT,
             ),
         )
-        header = Table([[logo, paid]], colWidths=[105 * mm, 65 * mm])
+        header = Table([[logo, paid]], colWidths=[82 * mm, 53 * mm])
         header.setStyle(TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LINEBELOW", (0, 0), (-1, -1), 0.8, colors.HexColor("#DCE7EE")),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 13),
             ("TOPPADDING", (0, 0), (-1, -1), 5),
         ]))
-        story.extend([header, Spacer(1, 12 * mm)])
+        story.extend([header, Spacer(1, 7 * mm)])
 
         reference = Paragraph(
             f'<font color="#526474"><b>REFERENCIA</b></font><br/>'
@@ -166,9 +172,12 @@ def generar_comprobante(compra: dict) -> bytes:
             f'{escape(str(ticket.get("destino", "Destino")))}',
             styles["route"],
         )
-        story.append(Table([[route, reference]], colWidths=[112 * mm, 58 * mm],
-                           style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")])))
-        story.extend([title, Spacer(1, 7 * mm)])
+        story.append(Table(
+            [[route, reference]],
+            colWidths=[88 * mm, 47 * mm],
+            style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]),
+        ))
+        story.extend([title, Spacer(1, 4 * mm)])
 
         seat = ticket.get("numero_silla", ticket.get("id_silla", "—"))
         passenger_rows = [
@@ -197,18 +206,18 @@ def generar_comprobante(compra: dict) -> bytes:
                 Paragraph(_fecha(pago.get("fecha")), styles["value_right"]),
             ],
         ]
-        details = Table(passenger_rows, colWidths=[85 * mm, 85 * mm])
+        details = Table(passenger_rows, colWidths=[67.5 * mm, 67.5 * mm])
         details.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), PLATINUM),
             ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#E3E9ED")),
             ("LEFTPADDING", (0, 0), (-1, -1), 7 * mm),
             ("RIGHTPADDING", (0, 0), (-1, -1), 7 * mm),
-            ("TOPPADDING", (0, 0), (-1, -1), 3 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 2.2 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2.2 * mm),
             ("LINEBELOW", (0, 1), (-1, 1), 0.5, colors.HexColor("#D4DEE5")),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ]))
-        story.extend([details, Spacer(1, 9 * mm)])
+        story.extend([details, Spacer(1, 6 * mm)])
 
         method = str(pago.get("metodo", "—"))
         entity = pago.get("entidad")
@@ -217,17 +226,17 @@ def generar_comprobante(compra: dict) -> bytes:
         payment_row = Table([[
             Paragraph("Método de pago", styles["label"]),
             Paragraph(f"<b>{method_label}</b>", styles["value_right"]),
-        ]], colWidths=[85 * mm, 85 * mm])
+        ]], colWidths=[67.5 * mm, 67.5 * mm])
         payment_row.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), PLATINUM),
             ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#E3E9ED")),
             ("LEFTPADDING", (0, 0), (-1, -1), 7 * mm),
             ("RIGHTPADDING", (0, 0), (-1, -1), 7 * mm),
-            ("TOPPADDING", (0, 0), (-1, -1), 5 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 3.2 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3.2 * mm),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ]))
-        story.extend([payment_row, Spacer(1, 10 * mm)])
+        story.extend([payment_row, Spacer(1, 7 * mm)])
 
         amount = ticket.get("valor", 0)
         totals = Table([
@@ -237,7 +246,7 @@ def generar_comprobante(compra: dict) -> bytes:
              Paragraph(_dinero(0), styles["value_right"])],
             [Paragraph("Total pagado", styles["total_label"]),
              Paragraph(_dinero(amount) + ' <font size="10">COP</font>', styles["total"])],
-        ], colWidths=[105 * mm, 65 * mm], rowHeights=[10 * mm, 10 * mm, 17 * mm])
+        ] , colWidths=[82 * mm, 53 * mm], rowHeights=[7 * mm, 7 * mm, 13 * mm])
         totals.setStyle(TableStyle([
             ("LINEBELOW", (0, 1), (-1, 1), 0.8, colors.HexColor("#CAD7E0")),
             ("LINEABOVE", (0, 2), (-1, 2), 1, colors.HexColor("#CAD7E0")),
@@ -247,11 +256,11 @@ def generar_comprobante(compra: dict) -> bytes:
         ]))
         story.extend([
             totals,
-            Spacer(1, 13 * mm),
+            Spacer(1, 8 * mm),
             HRFlowable(width="100%", color=BABY, thickness=0.8),
         ])
         story.extend([
-            Spacer(1, 4 * mm),
+            Spacer(1, 2.5 * mm),
             Paragraph(
                 f'Tiquete {index + 1} de {len(tiquetes)} · Código: '
                 f'<b>{escape(str(ticket.get("codigo", "—")).strip())}</b>',

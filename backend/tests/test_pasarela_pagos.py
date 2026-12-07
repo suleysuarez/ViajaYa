@@ -15,13 +15,13 @@ def test_cobro_valido_se_aprueba_con_referencia_estable() -> None:
     primero = pasarela.cobrar(
         id_compra=1,
         monto=Decimal("38000.00"),
-        metodo="TARJETA",
+        metodo="PSE",
         idempotency_key="clave-1",
     )
     segundo = pasarela.cobrar(
         id_compra=1,
         monto=Decimal("38000.00"),
-        metodo="TARJETA",
+        metodo="PSE",
         idempotency_key="clave-1",
     )
 
@@ -88,3 +88,8 @@ def test_esquema_de_pago_acepta_el_banco_pse() -> None:
 def test_esquema_de_pago_rechaza_bancos_no_soportados() -> None:
     with pytest.raises(ValidationError):
         Pago(metodo="PSE", entidad="BANCO_FALSO")
+
+
+def test_esquema_de_pago_rechaza_tarjeta() -> None:
+    with pytest.raises(ValidationError):
+        Pago(metodo="TARJETA")
