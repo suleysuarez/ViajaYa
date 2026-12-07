@@ -47,6 +47,9 @@ def pagar(
     """Cobra con la pasarela simulada; el servidor decide el resultado."""
     from app.repositories.venta import operaciones as ops
 
+    if metodo not in {"PSE", "NEQUI"}:
+        raise HTTPException(422, "Método de pago no soportado. Usa PSE o Nequi.")
+
     pasarela = obtener_pasarela()
     c = ops.compra(db, id, user, True)
 
