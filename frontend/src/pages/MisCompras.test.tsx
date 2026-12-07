@@ -246,6 +246,66 @@ describe('Errores de pago', () => {
   })
 })
 
+describe('Paginación del historial', () => {
+  it('usa páginas numeradas y permite cambiar la cantidad de compras visibles', async () => {
+    backend({
+      orders: Array.from({ length: 12 }, (_, index) =>
+        order({
+          id_compra: index + 1,
+          tiquetes: [ticket({
+            id_tiquete: index + 1,
+            nombre_pasajero: `Pasajero ${index + 1}`,
+            codigo: `TK-${index + 1}`,
+          })],
+        )),
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+
+    expect(await screen.findByText('Mostrando 1 - 10 de 12 compras')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Página 2' }))
+    expect(await screen.findByText('Mostrando 11 - 12 de 12 compras')).toBeInTheDocument()
+    expect(screen.getByText('Pasajero 12')).toBeInTheDocument()
+  })
+})
+
+describe('Métodos de pago del historial', () => {
+  it('envía PSE y el banco elegido, nunca TARJETA', async () => {
+    backend({ orders: [order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })] })
+
+    render(<MisCompras token={token} selected={false} />)
+    await submitPsePayment()
+
+    expect(mocks.apiRequest).toHaveBeenCalledWith(
+      '/venta/compras/1/pagos',
+      token,
+      'POST',
+      { metodo: 'PSE', entidad: 'BANCOLOMBIA' },
+    )
+    expect(screen.getByText('¡Pago confirmado!')).toBeInTheDocument()
+  })
+
+  it('permite pagar con Nequi y valida el número celular', async () => {
+    backend({ orders: [order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })] })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /completar pago/i }))
+    fireEvent.click(screen.getByRole('radio', { name: /nequi/i }))
+    fireEvent.change(screen.getByLabelText(/número de celular asociado a nequi/i), {
+      target: { value: '3001234567' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /pagar ahora/i }))
+
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith(
+      '/venta/compras/1/pagos',
+      token,
+      'POST',
+      { metodo: 'NEQUI' },
+    ))
+    expect(await screen.findByText('¡Pago confirmado!')).toBeInTheDocument()
+  })
+})
+
 describe('Abandonar', () => {
   it('si la compra ya estaba pagada, avisa y no la presenta como abandonada', async () => {
     const state = { orders: [order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })] as unknown[] }
