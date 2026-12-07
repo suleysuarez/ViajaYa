@@ -42,7 +42,7 @@ def test_pago_unico_aprueba_y_actualiza_compra_tiquete_reserva(db, compra_pendie
         db,
         compra["id_compra"],
         compra["id_usuario"],
-        "TARJETA",
+        "PSE",
     )
 
     assert resultado["estado"] == "APROBADO"
@@ -85,11 +85,11 @@ def test_doble_pago_devuelve_409_y_no_duplica_pago_ni_puntos(db, compra_pendient
     compra = compra_pendiente
     _quitar_pago_pendiente(db, compra["id_compra"])
 
-    pago_service.pagar(db, compra["id_compra"], compra["id_usuario"], "TARJETA")
+    pago_service.pagar(db, compra["id_compra"], compra["id_usuario"], "PSE")
     puntos_tras_primer_pago = _puntos_usuario(db, compra["id_usuario"])
 
     with pytest.raises(HTTPException) as exc:
-        pago_service.pagar(db, compra["id_compra"], compra["id_usuario"], "TARJETA")
+        pago_service.pagar(db, compra["id_compra"], compra["id_usuario"], "PSE")
 
     assert exc.value.status_code == 409
 
@@ -113,14 +113,14 @@ def test_reintento_con_misma_clave_idempotente_devuelve_el_mismo_pago(db, compra
         db,
         compra["id_compra"],
         compra["id_usuario"],
-        "TARJETA",
+        "PSE",
         idempotency_key=clave,
     )
     segundo = pago_service.pagar(
         db,
         compra["id_compra"],
         compra["id_usuario"],
-        "TARJETA",
+        "PSE",
         idempotency_key=clave,
     )
 
