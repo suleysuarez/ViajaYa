@@ -268,7 +268,7 @@ def generar_comprobante(compra: dict) -> bytes:
              Paragraph(_dinero(0), styles["value_right"])],
             [Paragraph("Total pagado", styles["total_label"]),
              Paragraph(_dinero(amount) + ' <font size="10">COP</font>', styles["total"])],
-        ] , colWidths=[43 * mm, 27 * mm], rowHeights=[5.5 * mm, 5.5 * mm, 9 * mm])
+        ] , colWidths=[38 * mm, 32 * mm], rowHeights=[5.5 * mm, 5.5 * mm, 9 * mm])
         totals.setStyle(TableStyle([
             ("LINEBELOW", (0, 1), (-1, 1), 0.8, colors.HexColor("#CAD7E0")),
             ("LINEABOVE", (0, 2), (-1, 2), 1, colors.HexColor("#CAD7E0")),
