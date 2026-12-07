@@ -314,7 +314,7 @@ describe('Métodos de pago del historial', () => {
       'POST',
       { metodo: 'PSE', entidad: 'BANCOLOMBIA' },
     )
-    expect(screen.getByText('¡Pago confirmado!')).toBeInTheDocument()
+    expect(await screen.findByText('¡Pago confirmado!')).toBeInTheDocument()
   })
 
   it('permite pagar con Nequi y valida el número celular', async () => {
