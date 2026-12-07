@@ -100,7 +100,7 @@ class GroqService:
             for _ in range(MAX_RONDAS_HERRAMIENTAS):
                 respuesta = await asyncio.wait_for(
                     self.client.chat.completions.create(
-                        model=self.settings.groq_model,
+                        model="openai/gpt-oss-20b",
                         messages=mensajes,
                         tools=_herramientas_publicas(),
                         tool_choice="auto",

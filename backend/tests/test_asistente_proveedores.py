@@ -12,10 +12,7 @@ from app.services.asistente.gemini_service import GeminiError
 def _settings(**overrides):
     valores = {
         "gemini_api_key": "gemini-key",
-        "gemini_model": "gemini-primary",
-        "gemini_fallback_model": "gemini-secondary",
         "groq_api_key": "groq-key",
-        "groq_model": "groq-model",
     }
     valores.update(overrides)
     return SimpleNamespace(**valores)
@@ -35,9 +32,7 @@ def test_fallback_descarta_fragmentos_del_proveedor_fallido(monkeypatch):
     monkeypatch.setattr(
         provider_manager,
         "GeminiService",
-        lambda _settings, model: (
-            ServicioFallido() if model == "gemini-primary" else ServicioExitoso()
-        ),
+        lambda _settings, model: ServicioFallido(),
     )
     monkeypatch.setattr(
         provider_manager, "GroqService", lambda _settings: ServicioExitoso()
@@ -56,11 +51,15 @@ def test_fallback_descarta_fragmentos_del_proveedor_fallido(monkeypatch):
 
     assert tokens == ["respuesta correcta"]
     assert proveedores == [
-        {"tipo": "proveedor", "proveedor": "gemini", "modelo": "gemini-secondary"}
+        {
+            "tipo": "proveedor",
+            "proveedor": "groq",
+            "modelo": provider_manager.ProviderManager.GROQ_MODEL,
+        }
     ]
     assert [item["modelo"] for item in eventos if item["tipo"] == "intento"] == [
-        "gemini-primary",
-        "gemini-secondary",
+        provider_manager.ProviderManager.GEMINI_MODEL,
+        provider_manager.ProviderManager.GROQ_MODEL,
     ]
 
 
