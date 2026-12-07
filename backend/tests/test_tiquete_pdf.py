@@ -50,6 +50,7 @@ def test_genera_pdf_con_comprobante_de_pago_aprobado(monkeypatch) -> None:
     assert page_sizes[0][0] == pytest.approx(155 * 72 / 25.4)
     assert page_sizes[0][1] == pytest.approx(213 * 72 / 25.4)
 
+
 def test_no_genera_comprobante_si_no_hay_pago_aprobado() -> None:
     compra = compra_pagada()
     compra["pagos"][0]["estado"] = "RECHAZADO"
@@ -63,4 +64,4 @@ def test_no_genera_comprobante_sin_tiquetes_activos() -> None:
     compra["tiquetes"][0]["estado"] = "CANCELADO"
 
     with pytest.raises(ValueError, match="tiquetes activos"):
-        generar_comprobante(compra)
+        tiquete_pdf_service.generar_comprobante(compra)
