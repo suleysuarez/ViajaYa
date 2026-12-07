@@ -39,7 +39,7 @@ def test_genera_pdf_con_comprobante_de_pago_aprobado() -> None:
 
     assert pdf.startswith(b"%PDF-")
     assert len(pdf) > 1000
-    media_box = re.search(rb"/MediaBox\s+\[0\s+0\s+([\d.]+)\s+([\d.]+)\]", pdf)
+    media_box = re.search(rb"/MediaBox\s+\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", pdf)
     assert media_box is not None
     assert float(media_box.group(1)) == pytest.approx(439.37, abs=0.02)
     assert float(media_box.group(2)) == pytest.approx(603.78, abs=0.02)
