@@ -95,7 +95,7 @@ def _styles():
         ),
         "label": ParagraphStyle(
             "ReceiptLabel", parent=base["Normal"], fontName="Helvetica",
-            fontSize=9, leading=12, textColor=MUTED,
+            fontSize=7, leading=8.5, textColor=MUTED,
         ),
         "value": ParagraphStyle(
             "ReceiptValue", parent=base["Normal"], fontName="Helvetica-Bold",
@@ -175,22 +175,22 @@ def generar_comprobante(compra: dict) -> bytes:
             ParagraphStyle(
                 "PaidBadge", parent=styles["value"], backColor=GREEN_BG,
                 borderColor=colors.HexColor("#BDE8CF"), borderWidth=0.7,
-                borderPadding=7, borderRadius=10, alignment=TA_RIGHT,
+                borderPadding=3, borderRadius=8, alignment=TA_RIGHT,
             ),
         )
         header = Table([[logo, paid]], colWidths=[35 * mm, 35 * mm])
         header.setStyle(TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LINEBELOW", (0, 0), (-1, -1), 0.8, colors.HexColor("#DCE7EE")),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 13),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
         ]))
         story.extend([header, Spacer(1, 2.5 * mm)])
 
         reference = Paragraph(
             f'<font color="#526474"><b>REFERENCIA</b></font><br/>'
             f'<font color="#0F2E4C"><b>CMP-{compra["id_compra"]:06d}</b></font>',
-            ParagraphStyle("Reference", parent=styles["value"], alignment=TA_RIGHT, leading=16),
+            ParagraphStyle("Reference", parent=styles["value"], alignment=TA_RIGHT, leading=10),
         )
         title = Paragraph("COMPROBANTE DE PAGO", styles["eyebrow"])
         route = Paragraph(
@@ -250,10 +250,10 @@ def generar_comprobante(compra: dict) -> bytes:
         payment_row = GlassTable([[
             Paragraph("Método de pago", styles["label"]),
             Paragraph(f"<b>{method_label}</b>", styles["value_right"]),
-        ]], colWidths=[67.5 * mm, 67.5 * mm])
+        ]], colWidths=[35 * mm, 35 * mm])
         payment_row.setStyle(TableStyle([
-            ("LEFTPADDING", (0, 0), (-1, -1), 7 * mm),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 7 * mm),
+            ("LEFTPADDING", (0, 0), (-1, -1), 2.5 * mm),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 2.5 * mm),
             ("TOPPADDING", (0, 0), (-1, -1), 1.8 * mm),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 1.8 * mm),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -268,13 +268,13 @@ def generar_comprobante(compra: dict) -> bytes:
              Paragraph(_dinero(0), styles["value_right"])],
             [Paragraph("Total pagado", styles["total_label"]),
              Paragraph(_dinero(amount) + ' <font size="10">COP</font>', styles["total"])],
-        ] , colWidths=[43 * mm, 27 * mm], rowHeights=[4.5 * mm, 4.5 * mm, 8 * mm])
+        ] , colWidths=[43 * mm, 27 * mm], rowHeights=[5.5 * mm, 5.5 * mm, 9 * mm])
         totals.setStyle(TableStyle([
             ("LINEBELOW", (0, 1), (-1, 1), 0.8, colors.HexColor("#CAD7E0")),
             ("LINEABOVE", (0, 2), (-1, 2), 1, colors.HexColor("#CAD7E0")),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 2 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 2 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 0.5 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0.5 * mm),
         ]))
         story.extend([
             totals,
