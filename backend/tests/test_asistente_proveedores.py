@@ -12,6 +12,7 @@ from app.services.asistente.gemini_service import GeminiError
 def _settings(**overrides):
     valores = {
         "gemini_api_key": "gemini-key",
+        "gemini_model": provider_manager.ProviderManager.GEMINI_MODEL,
         "groq_api_key": "groq-key",
     }
     valores.update(overrides)

@@ -37,7 +37,8 @@ class ModelosFalsos:
         self._flujos = list(flujos)
         self.llamadas = 0
 
-    def generate_content_stream(self, **kwargs):
+    async def generate_content_stream(self, **kwargs):
+        """Imita el SDK real: es ``async def`` y devuelve un iterador asíncrono."""
         self.llamadas += 1
         return self._flujos.pop(0)
 
@@ -114,7 +115,7 @@ def test_stream_ejecuta_herramientas_permitidas(monkeypatch) -> None:
 
 def test_cuota_agotada_se_traduce_a_503() -> None:
     class ModelosConCuota(ModelosFalsos):
-        def generate_content_stream(self, **kwargs):
+        async def generate_content_stream(self, **kwargs):
             raise genai_errors.APIError(429, {"error": {"message": "quota"}})
 
     cliente = SimpleNamespace(

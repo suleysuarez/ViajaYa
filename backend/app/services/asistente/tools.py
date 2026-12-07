@@ -24,10 +24,11 @@ PUBLIC_TOOL_NAMES = frozenset(
 
 
 def _obj(**properties: types.Schema) -> types.Schema:
+    # Nota: no se envía ``additional_properties``; la API de Gemini rechaza ese
+    # campo con 400 INVALID_ARGUMENT ("Unknown name additional_properties").
     return types.Schema(
         type=types.Type.OBJECT,
         properties=properties,
-        additional_properties=False,
     )
 
 

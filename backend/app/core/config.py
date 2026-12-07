@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     puntos_por_pesos: int = 1000
 
     gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_timeout_seconds: float = 20.0
     groq_api_key: str | None = None
     groq_timeout_seconds: float = 20.0
