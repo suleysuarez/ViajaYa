@@ -39,7 +39,8 @@ class GlassTable(Table):
     """Panel de cristal sutil: tinte frío, borde translúcido y reflejo superior."""
 
     def drawOn(self, canvas, x, y, _sW=0):
-        width, height = self.wrapOn(canvas, _sW)
+        width = self._width
+        height = self._height
         canvas.saveState()
         canvas.setFillColor(GLASS_BG)
         canvas.setStrokeColor(GLASS_EDGE)
