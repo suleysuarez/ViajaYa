@@ -651,6 +651,20 @@ export function MisCompras({
       }
       setSuccess('¡Pago aprobado! Tus tiquetes están confirmados.')
       setPaymentConfirmationOrder(order.id_compra)
+      setOrders((current) => current.map((item) =>
+        item.id_compra === order.id_compra
+          ? {
+              ...item,
+              estado: 'PAGADA',
+              tiquetes: item.tiquetes.map((ticket) => ({ ...ticket, estado: 'ACTIVO' })),
+              pagos: item.pagos.map((payment) =>
+                payment.estado === 'PENDIENTE'
+                  ? { ...payment, estado: 'APROBADO' }
+                  : payment,
+              ),
+            }
+          : item,
+      ))
       setQuote(null)
       setReload((value) => value + 1)
       return true
