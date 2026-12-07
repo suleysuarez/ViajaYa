@@ -12,11 +12,13 @@ const mocks = vi.hoisted(() => ({
   seats: vi.fn(),
   cities: vi.fn(),
   apiRequest: vi.fn(),
+  downloadPurchaseReceipt: vi.fn(),
 }))
 
 vi.mock('../services/api', () => ({
   travelApi: { search: mocks.search, seats: mocks.seats, cities: mocks.cities },
   apiRequest: mocks.apiRequest,
+  downloadPurchaseReceipt: mocks.downloadPurchaseReceipt,
 }))
 
 const token = async () => 'jwt'
@@ -77,7 +79,7 @@ beforeEach(() => {
   mocks.search.mockReset().mockResolvedValue([trip(), trip({ id: '11', price: 38000, bus: 'XYZ987' })])
   mocks.seats.mockReset().mockResolvedValue(seatList())
   mocks.cities.mockReset().mockResolvedValue([])
-  mocks.apiRequest.mockReset().mockResolvedValue({})
+  mocks.apiRequest.mockReset().mockResolvedValue({ id_compra: 101 })
 })
 
 afterEach(cleanup)
@@ -99,6 +101,21 @@ describe('Selección de sillas · accesibilidad automática (axe)', () => {
 
     const violations = await accessibilityViolations()
 
+    expect(violations, describeViolations(violations)).toEqual([])
+  })
+
+  it('el checkout de pago PSE abierto no tiene violaciones', async () => {
+    await chooseTrip()
+    fireEvent.click(seatButton(1))
+    fireEvent.click(screen.getByRole('button', { name: /Continuar al pago/ }))
+    const passengerDialog = document.querySelector('dialog') as HTMLDialogElement
+    fireEvent.change(passengerDialog.querySelector('input[name="nombre1"]')!, { target: { value: 'Ana Pérez' } })
+    fireEvent.change(passengerDialog.querySelector('input[name="documento1"]')!, { target: { value: '123456' } })
+    fireEvent.click(within(passengerDialog).getByRole('button', { name: 'Reservar' }))
+
+    const paymentDialog = await screen.findByRole('dialog', { name: 'Completa tu pago' })
+    expect(within(paymentDialog).getByLabelText('Banco')).toBeInTheDocument()
+    const violations = await accessibilityViolations()
     expect(violations, describeViolations(violations)).toEqual([])
   })
 

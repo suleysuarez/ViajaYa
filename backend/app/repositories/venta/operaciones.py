@@ -42,6 +42,7 @@ pago_aprobado_compra = pago_repo.aprobado_de_compra
 pago_de_usuario = pago_repo.obtener_de_usuario
 crear_pago = pago_repo.crear
 actualizar_pago = pago_repo.actualizar_estado
+actualizar_entidad_pago = pago_repo.actualizar_entidad
 sumar_reembolso = pago_repo.sumar_reembolso
 rechazar_pendientes = pago_repo.rechazar_pendientes
 
@@ -71,6 +72,7 @@ __all__ = [
     "activar_tiquetes",
     "activo_con_salida",
     "actualizar_pago",
+    "actualizar_entidad_pago",
     "anular_pendientes",
     "asignar_puntos",
     "bloquear_usuario",

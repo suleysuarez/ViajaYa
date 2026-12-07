@@ -13,6 +13,7 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Cliente | GET y PATCH /acceso/me | Perfil, puntos, rol local, documento y teléfono |
 | Cliente | POST /venta/compras | Reservar entre una y cinco sillas del viaje |
 | Cliente | GET /venta/mis-compras, /venta/compras/{id} | Historial o estado, tiquetes, reservas y pagos |
+| Cliente | GET /venta/compras/{id}/comprobante.pdf | Descargar el comprobante PDF de una compra pagada (una página por tiquete activo) |
 | Cliente | POST /venta/compras/{id}/pagos, /venta/pagos/{id}/simular-resultado | Cobrar con la pasarela simulada o resolver un pago pendiente |
 | Cliente | POST /venta/compras/{id}/abandonar | Liberar las sillas pendientes |
 | Cliente | GET /venta/mis-tiquetes, /venta/tiquetes/{id} | Consultar los tiquetes propios |
@@ -32,7 +33,7 @@ Ejemplo de creación de reserva:
 {"id_viaje":1,"pasajeros":[{"id_silla":2,"nombre":"Pasajero demo","documento":"DEMO123"}]}
 ```
 
-El servidor fija el valor del tiquete y la expiración. Para cobrar usa `POST /venta/compras/{id}/pagos` con `{"metodo":"PSE"}` y, opcionalmente, la cabecera `Idempotency-Key`. El cliente nunca envía `APROBADO` ni `RECHAZADO`: el resultado lo decide la pasarela simulada en el servidor. Un reintento con la misma clave devuelve el pago original sin cobrar dos veces. Un rechazo devuelve HTTP 402 y permite reintentar mientras la reserva sea válida. Si el pago queda `PENDIENTE`, `POST /venta/pagos/{id}/simular-resultado` consulta la pasarela y aplica el resultado. El reembolso se calcula en el servidor al confirmar; se suma a `pago.reembolsado` solo después de que la pasarela simulada confirma, usando la clave idempotente `cancelacion:{id_tiquete}`.
+El servidor fija el valor del tiquete y la expiración. Para cobrar usa `POST /venta/compras/{id}/pagos` con `{"metodo":"PSE","entidad":"BANCOLOMBIA"}`, `{"metodo":"NEQUI"}` o `{"metodo":"TARJETA"}` y, opcionalmente, la cabecera `Idempotency-Key`. El cliente nunca envía `APROBADO` ni `RECHAZADO`: el resultado lo decide la pasarela simulada en el servidor. Un reintento con la misma clave devuelve el pago original sin cobrar dos veces. Un rechazo devuelve HTTP 402 y permite reintentar mientras la reserva sea válida. Si el pago queda `PENDIENTE`, `POST /venta/pagos/{id}/simular-resultado` consulta la pasarela y aplica el resultado. El reembolso se calcula en el servidor al confirmar; se suma a `pago.reembolsado` solo después de que la pasarela simulada confirma, usando la clave idempotente `cancelacion:{id_tiquete}`.
 
 La pasarela simulada aprueba los montos válidos y rechaza de forma determinista los montos con centavos `.99`, lo que permite probar el flujo de rechazo sin exponer datos de tarjeta. `PASARELA_MODO=simulado` es el único valor admitido: cualquier otro valor impide el arranque.
 
@@ -114,3 +115,9 @@ actualmente sin modificar el contrato utilizado por los consumidores.
 
 Los cambios de URLs deben coordinarse con el frontend y validarse
 mediante una tarea independiente.
+
+
+## Comprobantes de tiquetes
+
+- `GET /venta/compras/{id}/comprobante.pdf`: descarga el comprobante PDF de una compra propia con pago aprobado. Genera una página por cada tiquete activo e incluye referencia, pasajero, silla, ruta, fecha del viaje, fecha y método de pago, banco PSE (cuando aplica), código del tiquete y total.
+- El endpoint requiere autenticación y verifica que la compra pertenezca al usuario.

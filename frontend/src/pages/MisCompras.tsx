@@ -16,6 +16,7 @@ import {
   ChevronRight,
   CircleAlert,
   CreditCard,
+  Download,
   Search,
   Ticket as TicketIcon,
   XCircle,
@@ -24,7 +25,7 @@ import {
 
 
 import { PurchaseFlow } from '../components/PurchaseFlow'
-import { ApiError, apiRequest, type Token } from '../services/api'
+import { ApiError, apiRequest, downloadPurchaseReceipt, type Token } from '../services/api'
 import {
   type CancellationResult,
   abandonNotice,
@@ -65,11 +66,14 @@ type Order = {
   estado: string
   total: number
   fecha_expiracion: string
+  fecha_compra?: string
   tiquetes: Ticket[]
   pagos: {
     id_pago: number
     estado: string
     metodo: string
+    fecha?: string
+    entidad?: string | null
   }[]
 }
 
@@ -162,6 +166,7 @@ function PendingPayment({
         >
           <option>TARJETA</option>
           <option>PSE</option>
+          <option>NEQUI</option>
         </select>
       </label>
 
@@ -303,6 +308,8 @@ function OrderCard({
   onAction,
   onAskRefund,
   onCloseQuote,
+  onDownload,
+  downloading,
 }: {
   order: Order
   now: number
@@ -311,6 +318,8 @@ function OrderCard({
   onAction: (path: string, body?: unknown) => void
   onAskRefund: (ticketId: number) => void
   onCloseQuote: () => void
+  onDownload: (orderId: number) => void
+  downloading: boolean
 }) {
   const first = order.tiquetes[0]
 
@@ -351,6 +360,20 @@ function OrderCard({
 
             {orderHint(state) && (
         <p className="mc-order__hint">{orderHint(state)}</p>
+      )}
+
+      {order.estado === 'PAGADA' && order.tiquetes.some((ticket) => ticket.estado === 'ACTIVO') && (
+        <div className="mc-order__downloads">
+          <button
+            type="button"
+            className="mc-btn"
+            disabled={busy || downloading}
+            onClick={() => onDownload(order.id_compra)}
+          >
+            <Download size={17} aria-hidden="true" />
+            {downloading ? 'Preparando PDF…' : 'Descargar tiquetes (PDF)'}
+          </button>
+        </div>
       )}
 
       {canPayOrder(order.estado, remaining) && (
@@ -454,6 +477,7 @@ export function MisCompras({
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(Date.now)
   const [quote, setQuote] = useState<RefundQuote | null>(null)
+  const [downloadingOrder, setDownloadingOrder] = useState<number | null>(null)
 
   const lock = useRef(false)
 
@@ -569,6 +593,19 @@ export function MisCompras({
       lock.current = false
     }
   
+  }
+
+  async function handleDownloadOrder(orderId: number) {
+    if (downloadingOrder !== null) return
+    setDownloadingOrder(orderId)
+    setError('')
+    try {
+      await downloadPurchaseReceipt(orderId, token)
+    } catch (e) {
+      setError((e as Error).message || 'No se pudo descargar el tiquete.')
+    } finally {
+      setDownloadingOrder(null)
+    }
   }
 
   /** Consulta cuánto se reembolsaría al cancelar un tiquete. */
@@ -703,6 +740,8 @@ export function MisCompras({
                   }
                   onAskRefund={(id) => void askRefund(id)}
                   onCloseQuote={() => setQuote(null)}
+                  onDownload={(id) => void handleDownloadOrder(id)}
+                  downloading={downloadingOrder === order.id_compra}
                 />
               ))}
             </div>

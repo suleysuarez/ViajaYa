@@ -440,3 +440,18 @@
   background: #e3f6ea;
   color: #11693a;
 }
+
+/* Descarga del comprobante de las compras pagadas */
+.mc-order__downloads {
+  display: flex;
+  justify-content: flex-start;
+}
+.mc-order__downloads .mc-btn {
+  min-height: 44px;
+  padding: 0 20px;
+}
+@media (max-width: 560px) {
+  .mc-order__downloads .mc-btn {
+    width: 100%;
+  }
+}

@@ -101,7 +101,7 @@ def test_metodos_pago_solo_informan() -> None:
     resultado = tool_runner.execute("get_payment_methods", {}, Mock(), 1)
 
     assert resultado["ok"] is True
-    assert resultado["datos"]["metodos"] == ["TARJETA", "PSE"]
+    assert resultado["datos"]["metodos"] == ["TARJETA", "PSE", "NEQUI"]
 
 
 def test_visitante_no_puede_consultar_herramientas_privadas() -> None:

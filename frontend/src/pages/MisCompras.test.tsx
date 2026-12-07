@@ -7,6 +7,7 @@ import { MisCompras } from './MisCompras'
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
+  downloadPurchaseReceipt: vi.fn(),
 }))
 
 vi.mock('../services/api', () => {
@@ -18,7 +19,7 @@ vi.mock('../services/api', () => {
     }
   }
 
-  return { apiRequest: mocks.apiRequest, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
+  return { apiRequest: mocks.apiRequest, downloadPurchaseReceipt: mocks.downloadPurchaseReceipt, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
 })
 
 // El flujo de compra tiene sus propias pruebas; aquí solo se prueba el historial.
@@ -72,8 +73,22 @@ function backend(state: { orders: unknown[] }, post: (path: string) => unknown =
 
 beforeEach(() => {
   mocks.apiRequest.mockReset()
+  mocks.downloadPurchaseReceipt.mockReset().mockResolvedValue(undefined)
 })
 afterEach(() => cleanup())
+
+describe('Descarga de tiquetes', () => {
+  it('muestra la descarga en una compra pagada y solicita el PDF de esa compra', async () => {
+    backend({ orders: [order({ id_compra: 412, estado: 'PAGADA' })] })
+    render(<MisCompras token={token} selected={false} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /Descargar tiquetes \(PDF\)/ }))
+
+    await waitFor(() => {
+      expect(mocks.downloadPurchaseReceipt).toHaveBeenCalledWith(412, token)
+    })
+  })
+})
 
 describe('Historial de compras · estados', () => {
   it('muestra los 4 estados de compra con su explicación', async () => {

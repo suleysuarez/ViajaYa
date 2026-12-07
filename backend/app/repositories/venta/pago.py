@@ -72,15 +72,16 @@ def crear(
     referencia: str,
     estado: str,
     idempotency_key: str,
+    entidad: str | None = None,
 ) -> int:
     """Registra un pago con referencia, estado y clave de idempotencia. Devuelve su
     identificador y registra la hora local de Colombia.
     """
     return db.scalar(
         text("""INSERT INTO pago(
-            id_compra,metodo,monto,fecha,referencia_pasarela,estado,idempotency_key)
+            id_compra,metodo,monto,fecha,referencia_pasarela,estado,idempotency_key,entidad)
         VALUES(:id,:metodo,:monto,timezone('America/Bogota',clock_timestamp()),
-            :ref,:estado,:clave) RETURNING id_pago"""),
+            :ref,:estado,:clave,:entidad) RETURNING id_pago"""),
         {
             "id": id_compra,
             "metodo": metodo,
@@ -88,6 +89,7 @@ def crear(
             "ref": referencia,
             "estado": estado,
             "clave": idempotency_key,
+            "entidad": entidad,
         },
     )
 
@@ -118,4 +120,12 @@ def rechazar_pendientes(db: Connection, id_compra: int) -> None:
     db.execute(
         text("UPDATE pago SET estado='RECHAZADO' WHERE id_compra=:id AND estado='PENDIENTE'"),
         {"id": id_compra},
+    )
+
+
+def actualizar_entidad(db: Connection, id_pago: int, entidad: str) -> None:
+    """Guarda el banco PSE elegido en un pago que ya estaba pendiente."""
+    db.execute(
+        text("UPDATE pago SET entidad=:entidad WHERE id_pago=:id"),
+        {"entidad": entidad, "id": id_pago},
     )
