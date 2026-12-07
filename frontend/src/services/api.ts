@@ -1,3 +1,4 @@
+// Modificado por: Suley.
 import type { Search, Trip, Seat } from '../types/travel'
 import { colombiaTime } from '../utils/format' 
 // NUEVO
@@ -223,11 +224,35 @@ export type Cupo = {
   modo: 'modelo' | 'basico'
 }
 
+export type OrigenRespuesta = 'modelo' | 'reglas' | 'cache'
+
+export type ViajeRelacionado = {
+  id_viaje?: number
+  origen?: string
+  destino?: string
+  fecha_salida?: string
+  hora_salida?: string
+  precio?: number | string
+  sillas_disponibles?: number
+}
+
 export type EventoAsistente =
-  | { tipo: 'inicio'; conversacion_id: number | null }
+  | { tipo: 'inicio'; conversacion_id: number | null; origen?: OrigenRespuesta; modo_basico?: boolean }
   | { tipo: 'token'; texto: string }
   | { tipo: 'herramienta'; nombre: string; estado: string }
-  | { tipo: 'fin'; mensaje_id: number | null; texto?: string }
+  | {
+      tipo: 'fin'
+      mensaje_id: number | null
+      texto?: string
+      origen?: OrigenRespuesta
+      modelo?: string | null
+      modo_basico?: boolean
+      tokens_entrada?: number
+      tokens_salida?: number
+      viajes_relacionados?: ViajeRelacionado[]
+      sugerencias_seguimiento?: string[]
+      cupo?: Cupo
+    }
   | { tipo: 'error'; codigo: string; mensaje: string }
 
 export const asistenteApi = {
@@ -262,43 +287,79 @@ export const asistenteApi = {
     }
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (jwt) headers.Authorization = 'Bearer ' + jwt
-    const response = await fetch(apiBase + '/asistente/chat', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ mensaje, conversacion_id: conversacionId }),
-      signal,
-    })
+    let response: Response
+    try {
+      response = await fetch(apiBase + '/asistente/chat', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ mensaje, conversacion_id: conversacionId }),
+        signal,
+      })
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === 'AbortError') throw cause
+      throw new Error(NETWORK_ERROR)
+    }
     if (!response.ok) {
       const cuerpo = await response.json().catch(() => ({}))
       const error =
         cuerpo?.detail && typeof cuerpo.detail === 'object' ? cuerpo.detail : cuerpo
-      const detalle = typeof error.detail === 'string' ? error.detail : error.mensaje
+      const detalle =
+        (typeof error.detail === 'string' && error.detail) ||
+        (typeof error.mensaje === 'string' && error.mensaje) ||
+        (typeof cuerpo?.detail === 'string' && cuerpo.detail) ||
+        ''
       const espera = Number(response.headers.get('Retry-After') || 0)
-      const tipoLimite = error?.detalle?.tipo_limite
       const esperaTexto =
-        response.status === 429 && espera && tipoLimite === 'HORA'
+        response.status === 429 && espera > 0
           ? ' Intenta en ' + Math.max(1, Math.ceil(espera / 60)) + ' min.'
           : ''
-      throw new Error((detalle || 'No se pudo iniciar la conversación.') + esperaTexto)
+      const mensaje =
+        response.status === 401
+          ? 'Inicia sesión para usar el asistente.'
+          : response.status === 429
+            ? detalle || 'Alcanzaste el límite de consultas del asistente.'
+            : response.status === 503
+              ? 'El asistente no está disponible en este momento. Intenta de nuevo en unos minutos.'
+              : detalle || 'No se pudo iniciar la conversación.'
+      throw new Error(mensaje + esperaTexto)
     }
     if (!response.body) throw new Error('El servidor no devolvió una transmisión.')
 
     const lector = response.body.getReader()
     const decodificar = new TextDecoder()
     let pendiente = ''
-    while (true) {
-      const { done, value } = await lector.read()
-      if (done) break
-      pendiente += decodificar.decode(value, { stream: true })
-      const bloques = pendiente.split('\n\n')
-      pendiente = bloques.pop() ?? ''
-      for (const bloque of bloques) {
-        const nombre = /^event:\s*(.+)$/m.exec(bloque)?.[1]
-        const datos = /^data:\s*(.+)$/m.exec(bloque)?.[1]
-        if (nombre && datos) {
-          onEvento(JSON.parse(datos) as EventoAsistente)
+    let finalizado = false
+    try {
+      while (true) {
+        const { done, value } = await lector.read()
+        if (done) break
+        pendiente += decodificar.decode(value, { stream: true })
+        const bloques = pendiente.split('\n\n')
+        pendiente = bloques.pop() ?? ''
+        for (const bloque of bloques) {
+          const nombre = /^event:\s*(.+)$/m.exec(bloque)?.[1]
+          const datos = /^data:\s*(.+)$/m.exec(bloque)?.[1]
+          if (nombre && datos) {
+            let evento: EventoAsistente
+            try {
+              evento = JSON.parse(datos) as EventoAsistente
+            } catch {
+              throw new Error('El servidor devolvió una respuesta inválida.')
+            }
+            onEvento(evento)
+            if (evento.tipo === 'fin' || evento.tipo === 'error') {
+              finalizado = true
+              await lector.cancel()
+              return
+            }
+          }
         }
       }
+    } finally {
+      lector.releaseLock()
+    }
+    if (!finalizado) {
+      throw new Error('La conexión terminó antes de completar la respuesta del asistente.')
     }
   },
 }

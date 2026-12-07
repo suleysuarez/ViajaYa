@@ -1,4 +1,8 @@
-"""Proveedor Groq mediante la API compatible con OpenAI."""
+"""Proveedor Groq mediante la API compatible con OpenAI.
+
+Autor: Suley.
+Modificado por: Suley.
+"""
 
 import asyncio
 import json
@@ -96,6 +100,7 @@ class GroqService:
                 mensajes.append({"role": rol, "content": contenido})
 
         total_entrada = total_salida = 0
+        viajes_relacionados: list[dict] = []
         try:
             for _ in range(MAX_RONDAS_HERRAMIENTAS):
                 respuesta = await asyncio.wait_for(
@@ -135,6 +140,7 @@ class GroqService:
                         "respuesta": texto,
                         "tokens_entrada": total_entrada,
                         "tokens_salida": total_salida,
+                        "viajes_relacionados": viajes_relacionados,
                     }
                     return
 
@@ -160,12 +166,26 @@ class GroqService:
                     else:
                         try:
                             argumentos = json.loads(llamada.function.arguments or "{}")
-                            resultado = execute(nombre, argumentos, db, id_usuario)
+                            if not isinstance(argumentos, dict):
+                                raise ValueError("Argumentos de herramienta inválidos.")
+                            # La consulta a PostgreSQL es síncrona: se ejecuta
+                            # fuera del bucle de eventos.
+                            resultado = await asyncio.to_thread(
+                                execute, nombre, argumentos, db, id_usuario
+                            )
                         except (TypeError, ValueError):
                             resultado = {
                                 "ok": False,
                                 "error": "Argumentos de herramienta inválidos.",
                             }
+                    datos = resultado.get("datos")
+                    if (
+                        nombre == "search_routes"
+                        and resultado.get("ok")
+                        and isinstance(datos, dict)
+                        and isinstance(datos.get("viajes"), list)
+                    ):
+                        viajes_relacionados = datos["viajes"][:5]
                     serializado = json.dumps(resultado, ensure_ascii=False, default=str)
                     if len(serializado) > MAX_RESULTADO_HERRAMIENTA:
                         resultado = {

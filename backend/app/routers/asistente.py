@@ -1,9 +1,11 @@
 """Asistente de ViajaYa: consultas, privacidad, tokens e historial.
 
 Autor: Suley.
+Modificado por: Suley.
 Tarea: Historial de chats y control de tokens.
 """
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator, Callable
@@ -31,7 +33,7 @@ from app.services.asistente.conversation_service import ConversationService
 from app.services.asistente.gemini_service import GeminiError, GeminiService, estimar_tokens
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.provider_manager import ProviderManager
-from app.services.asistente.rules_service import RulesService
+from app.services.asistente.rules_service import RulesService, debe_usar_reglas
 from app.services.asistente.sesiones import SesionBajoDemanda
 from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
 
@@ -196,6 +198,25 @@ def _registrar_tokens(
     return entrada, salida
 
 
+def _plazo_total() -> float:
+    """Plazo máximo de una consulta, también para la respuesta por reglas."""
+    valor = getattr(settings, "asistente_plazo_total_segundos", None)
+    return float(valor) if valor and valor > 0 else 25.0
+
+
+def _sin_proveedores() -> bool:
+    """Sin claves de IA se responde en modo básico sin intentar el modelo."""
+    return not settings.gemini_api_key and not settings.groq_api_key
+
+
+def _liberar_reserva_segura(id_registro: int) -> None:
+    """Devuelve la cuota reservada cuando el stream termina sin respuesta."""
+    _registrar_seguro(
+        "liberar la reserva de la consulta fallida",
+        lambda db: limites_service.liberar_reserva(db, id_registro),
+    )
+
+
 @router.get("/cupo", response_model=CupoOut)
 def obtener_cupo(
     request: Request,
@@ -230,6 +251,10 @@ async def consultar_asistente(
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
     tokens_entrada = tokens_salida = 0
+    if modo == "modelo" and (
+        _sin_proveedores() or debe_usar_reglas(data.mensaje)
+    ):
+        modo = "basico"
     if modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
         modo = limites_service.verificar_presupuesto_tokens(
@@ -239,50 +264,93 @@ async def consultar_asistente(
     origen = "reglas" if modo == "basico" else "modelo"
     herramientas: list[dict] = []
     texto: list[str] = []
+    viajes_relacionados: list[dict] = []
     respuesta = ""
     proveedor_usado: str | None = None
     modelo_usado: str | None = None
+    primer_modelo = True
 
     if origen == "reglas":
-        async for parte in RulesService().stream(data.mensaje, db, id_usuario):
-            if parte["tipo"] == "token":
-                texto.append(parte["texto"])
-            elif parte["tipo"] == "herramienta":
-                herramientas.append({"nombre": parte["nombre"], "estado": parte["estado"]})
-            elif parte["tipo"] == "fin":
-                respuesta = parte["respuesta"] or "".join(texto)
-                break
+        try:
+            async with asyncio.timeout(_plazo_total()):
+                async for parte in RulesService().stream(data.mensaje, db, id_usuario):
+                    if parte["tipo"] == "token":
+                        texto.append(parte["texto"])
+                    elif parte["tipo"] == "herramienta":
+                        herramientas.append(
+                            {"nombre": parte["nombre"], "estado": parte["estado"]}
+                        )
+                    elif parte["tipo"] == "fin":
+                        respuesta = parte["respuesta"] or "".join(texto)
+                        viajes_relacionados = (parte.get("viajes_relacionados") or [])[:5]
+                        break
+        except TimeoutError as exc:
+            limites_service.liberar_reserva(db, id_registro)
+            raise HTTPException(
+                504, "El asistente tardó demasiado en responder. Intenta de nuevo."
+            ) from exc
         if not respuesta:
             respuesta = "".join(texto)
     else:
         manager = ProviderManager(settings, gemini_service_factory=_crear_gemini_para_manager)
-        primer_intento = True
         try:
-            async for parte in manager.stream(historial, db, id_usuario):
-                if parte["tipo"] == "intento":
-                    limites_service.registrar_intento_modelo(
-                        db, solicitante, f'{parte["proveedor"]}:{parte["modelo"]}',
-                        id_registro_base=id_registro if primer_intento else None,
-                    )
-                    primer_intento = False
-                elif parte["tipo"] == "proveedor":
-                    proveedor_usado = parte["proveedor"]
-                    modelo_usado = parte["modelo"]
-                elif parte["tipo"] == "token":
-                    texto.append(parte["texto"])
-                elif parte["tipo"] == "herramienta":
-                    herramientas.append({"nombre": parte["nombre"], "estado": parte["estado"]})
-                elif parte["tipo"] == "uso":
-                    tokens_entrada += int(parte.get("tokens_entrada", 0))
-                    tokens_salida += int(parte.get("tokens_salida", 0))
-                    limites_service.registrar_consumo_tokens(
-                        db, id_registro, parte.get("tokens_entrada", 0),
-                        parte.get("tokens_salida", 0)
-                    )
-                elif parte["tipo"] == "fin":
-                    respuesta = parte["respuesta"] or "".join(texto)
+            async with asyncio.timeout(_plazo_total()):
+                async for parte in manager.stream(historial, db, id_usuario):
+                    tipo = parte["tipo"]
+                    if tipo == "proveedor":
+                        proveedor_usado = parte["proveedor"]
+                        if proveedor_usado == "reglas":
+                            # El proveedor de reglas no consume presupuesto de modelo.
+                            origen = "reglas"
+                            modelo_usado = None
+                        else:
+                            modelo_usado = parte["modelo"]
+                            limites_service.registrar_intento_modelo(
+                                db,
+                                solicitante,
+                                f"{proveedor_usado}:{modelo_usado}",
+                                id_registro_base=id_registro if primer_modelo else None,
+                            )
+                            primer_modelo = False
+                    elif tipo == "token":
+                        texto.append(parte["texto"])
+                    elif tipo == "herramienta":
+                        herramientas.append(
+                            {"nombre": parte["nombre"], "estado": parte["estado"]}
+                        )
+                    elif tipo == "uso":
+                        entrada = int(parte.get("tokens_entrada", 0))
+                        salida = int(parte.get("tokens_salida", 0))
+                        tokens_entrada += entrada
+                        tokens_salida += salida
+                        limites_service.registrar_consumo_tokens(
+                            db, id_registro, entrada, salida
+                        )
+                    elif tipo == "fin":
+                        respuesta = parte["respuesta"] or "".join(texto)
+                        viajes_relacionados = (parte.get("viajes_relacionados") or [])[:5]
         except GeminiError as exc:
+            # Se libera de forma explícita y la transacción se revierte: la
+            # consulta fallida no consume cuota ni presupuesto de modelo.
+            limites_service.liberar_reserva(db, id_registro)
             raise HTTPException(exc.status_code, exc.mensaje) from exc
+        except TimeoutError as exc:
+            limites_service.liberar_reserva(db, id_registro)
+            raise HTTPException(
+                504, "El asistente tardó demasiado en responder. Intenta de nuevo."
+            ) from exc
+        except Exception as exc:
+            limites_service.liberar_reserva(db, id_registro)
+            logger.exception("Fallo al completar la consulta del asistente")
+            raise HTTPException(
+                503, "No se pudo completar la consulta del asistente. Intenta de nuevo."
+            ) from exc
+
+    if not respuesta.strip():
+        limites_service.liberar_reserva(db, id_registro)
+        raise HTTPException(
+            502, "El asistente no devolvió una respuesta. Intenta de nuevo."
+        )
 
     mensaje_id: int | None = None
     if id_conversacion is not None:
@@ -303,6 +371,7 @@ async def consultar_asistente(
         )
         mensaje_id = mensaje["id_mensaje"]
 
+    modo = "basico" if origen == "reglas" else modo
     cupo["modo"] = modo
     cupo["tokens"] = limites_service.consultar_tokens(db, solicitante)
     return {
@@ -311,6 +380,13 @@ async def consultar_asistente(
         "respuesta": respuesta,
         "origen": origen,
         "modo": modo,
+        "modelo": None if origen == "reglas" else modelo_usado,
+        "viajes_relacionados": viajes_relacionados,
+        "sugerencias_seguimiento": (
+            ["¿Qué horarios tienen esos viajes?", "¿Cuántas sillas quedan disponibles?"]
+            if viajes_relacionados
+            else ["¿Desde qué ciudad viajas?", "¿Qué otras rutas están disponibles?"]
+        ),
         "cupo": cupo,
         "aviso_privacidad": AVISO_PRIVACIDAD,
     }
@@ -326,19 +402,19 @@ async def chat(
     """Transmite respuesta SSE; visitantes no generan registros de conversaciones."""
     solicitante, id_usuario, conversacion = _contexto_solicitante(request, info, db)
     _validar_mensaje(data.mensaje, id_usuario is not None)
-    id_registro, modo, _cupo = limites_service.verificar_y_reservar(db, solicitante)
+    id_registro, modo, cupo = limites_service.verificar_y_reservar(db, solicitante)
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
+    if modo == "modelo" and (
+        _sin_proveedores() or debe_usar_reglas(data.mensaje)
+    ):
+        modo = "basico"
     if modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
         modo = limites_service.verificar_presupuesto_tokens(db, solicitante, estimacion)
+    cupo["modo"] = modo
 
     modo_basico = modo == "basico"
-    if not modo_basico and not settings.gemini_api_key and not settings.groq_api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="El asistente no tiene proveedores de IA configurados.",
-        )
     origen = "reglas" if modo_basico else "modelo"
     # El generador se ejecuta después de que FastAPI cerró ``db``. Se entrega
     # una fábrica de sesiones para que cada herramienta abra la suya.
@@ -350,6 +426,11 @@ async def chat(
             settings, gemini_service_factory=_crear_gemini_para_manager
         ).stream(historial, db_proveedor, id_usuario)
 
+    async def proveedor_con_plazo() -> AsyncIterator[dict]:
+        async with asyncio.timeout(_plazo_total()):
+            async for parte in proveedor_stream:
+                yield parte
+
     async def stream() -> AsyncIterator[str]:
         """Transmite eventos SSE, contabiliza el uso de proveedores y persiste la
         respuesta cuando corresponde.
@@ -360,7 +441,11 @@ async def chat(
         tokens_salida_total = 0
         proveedor_usado: str | None = None
         modelo_usado: str | None = None
-        primer_intento = True
+        origen_efectivo = origen
+        modo_basico_efectivo = modo_basico
+        primer_modelo = True
+        respuesta_entregada = False
+        viajes_relacionados: list[dict] = []
         yield evento(
             "inicio",
             {
@@ -371,25 +456,32 @@ async def chat(
             },
         )
         try:
-            async for parte in proveedor_stream:
+            async for parte in proveedor_con_plazo():
                 tipo = parte["tipo"]
-                if tipo == "intento":
-                    modelo_intento = f'{parte["proveedor"]}:{parte["modelo"]}'
-                    id_base = id_registro if primer_intento else None
-
-                    def registrar_intento(db, modelo=modelo_intento, base=id_base):
-                        """Registra el intento de ejecucion del proveedor."""
-                        limites_service.registrar_intento_modelo(
-                            db, solicitante, modelo, id_registro_base=base
-                        )
-
-                    _registrar_seguro(
-                        "registrar el intento del modelo", registrar_intento
-                    )
-                    primer_intento = False
-                elif tipo == "proveedor":
+                if tipo == "proveedor":
                     proveedor_usado = parte["proveedor"]
-                    modelo_usado = parte["modelo"]
+                    if proveedor_usado == "reglas":
+                        # Fallback transparente: se respondió sin consumir modelo.
+                        origen_efectivo = "reglas"
+                        modo_basico_efectivo = True
+                        modelo_usado = None
+                    else:
+                        modelo_usado = parte["modelo"]
+                        id_base = id_registro if primer_modelo else None
+
+                        def registrar_intento(db, modelo=modelo_usado, base=id_base):
+                            """Registra el modelo solo cuando ya respondió bien."""
+                            limites_service.registrar_intento_modelo(
+                                db,
+                                solicitante,
+                                f"{proveedor_usado}:{modelo}",
+                                id_registro_base=base,
+                            )
+
+                        _registrar_seguro(
+                            "registrar el modelo usado", registrar_intento
+                        )
+                        primer_modelo = False
                 elif tipo == "token":
                     texto.append(parte["texto"])
                     yield evento("token", {"texto": parte["texto"]})
@@ -411,6 +503,10 @@ async def chat(
                     )
                 elif tipo == "fin":
                     respuesta = parte["respuesta"] or "".join(texto)
+                    viajes_relacionados = parte.get("viajes_relacionados", [])
+                    if not respuesta.strip():
+                        raise GeminiError(502, "El asistente no devolvió una respuesta.")
+                    respuesta_entregada = True
                     tokens_entrada = tokens_entrada_total
                     tokens_salida = tokens_salida_total
                     mensaje_id: int | None = None
@@ -421,35 +517,82 @@ async def chat(
                             respuesta,
                             {
                                 "herramientas": herramientas,
-                                "modelo": None if modo_basico else modelo_usado,
+                                "modelo": None if modo_basico_efectivo else modelo_usado,
                                 "proveedor": proveedor_usado,
-                                "origen": origen,
-                                "modo_basico": modo_basico,
+                                "origen": origen_efectivo,
+                                "modo_basico": modo_basico_efectivo,
                             },
                             tokens_entrada,
                             tokens_salida,
-                            None if modo_basico else f"{proveedor_usado}:{modelo_usado}",
-                            origen,
+                            None
+                            if modo_basico_efectivo
+                            else f"{proveedor_usado}:{modelo_usado}",
+                            origen_efectivo,
+                        )
+                    cupo_actual = cupo
+
+                    def consultar_cupo_actual(db):
+                        nonlocal cupo_actual
+                        cupo_actual = limites_service.consultar_cupo(db, solicitante)
+
+                    _registrar_seguro(
+                        "consultar el cupo actualizado", consultar_cupo_actual
+                    )
+                    if cupo_actual is not None:
+                        cupo_actual["modo"] = (
+                            "basico" if modo_basico_efectivo else "modelo"
                         )
                     yield evento(
                         "fin",
                         {
                             "mensaje_id": mensaje_id,
                             "texto": respuesta,
-                            "origen": origen,
+                            "origen": origen_efectivo,
                             "proveedor": proveedor_usado,
                             "modelo": modelo_usado,
-                            "modo_basico": modo_basico,
+                            "modo_basico": modo_basico_efectivo,
                             "tokens_entrada": tokens_entrada,
                             "tokens_salida": tokens_salida,
+                            "viajes_relacionados": viajes_relacionados,
+                            "sugerencias_seguimiento": (
+                                [
+                                    "¿Qué horarios tienen esos viajes?",
+                                    "¿Cuántas sillas quedan disponibles?",
+                                ]
+                                if viajes_relacionados
+                                else [
+                                    "¿Desde qué ciudad viajas?",
+                                    "¿Qué otras rutas están disponibles?",
+                                ]
+                            ),
+                            "cupo": cupo_actual,
                         },
                     )
+                    return
         except GeminiError as exc:
+            if not respuesta_entregada:
+                _liberar_reserva_segura(id_registro)
             yield evento(
                 "error",
                 {"codigo": "ProveedorNoDisponible", "mensaje": exc.mensaje},
             )
+        except TimeoutError:
+            if not respuesta_entregada:
+                _liberar_reserva_segura(id_registro)
+            logger.warning("El asistente agotó el plazo total sin respuesta")
+            yield evento(
+                "error",
+                {
+                    "codigo": "TiempoAgotado",
+                    "mensaje": (
+                        "El asistente tardó demasiado en responder. "
+                        "Intenta de nuevo en unos segundos."
+                    ),
+                },
+            )
         except Exception:
+            if not respuesta_entregada:
+                _liberar_reserva_segura(id_registro)
             logger.exception(
                 "Fallo inesperado durante el streaming del asistente"
             )

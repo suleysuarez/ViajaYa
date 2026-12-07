@@ -1,4 +1,7 @@
-"""Prepara una red nacional ficticia. Ejecutar manualmente en una base de demostración."""
+"""Prepara una red nacional ficticia. Ejecutar manualmente en una base de demostración.
+
+Modificado por: Suley.
+"""
 
 import json
 from datetime import datetime, time, timedelta
@@ -15,7 +18,9 @@ def catalogo() -> list[dict]:
     local = Path(__file__).resolve()
     mounted = local.with_name("red-nacional.json")
     archivo = (
-        mounted if mounted.is_file() else local.parents[2] / "frontend/src/data/red-nacional.json"
+        mounted
+        if mounted.is_file() and mounted.stat().st_size > 0
+        else local.parents[2] / "frontend/src/data/red-nacional.json"
     )
     return json.loads(archivo.read_text(encoding="utf-8"))
 

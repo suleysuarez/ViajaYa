@@ -1,6 +1,7 @@
 """Configuración central de ViajaYa y límites del asistente.
 
 Autor: Suley.
+Modificado por: Suley.
 Tarea: Historial de chats y control de tokens.
 """
 
@@ -46,6 +47,11 @@ class Settings(BaseSettings):
     gemini_timeout_seconds: float = 20.0
     groq_api_key: str | None = None
     groq_timeout_seconds: float = 20.0
+    # Plazo total de una consulta: garantiza que /asistente/consultas y
+    # /asistente/chat terminen incluso si un proveedor deja de responder.
+    asistente_plazo_total_segundos: float = Field(default=25.0, gt=0)
+    # Tiempo máximo por intento de proveedor antes de pasar al siguiente.
+    asistente_timeout_segundos: float = Field(default=9.0, gt=0)
     asistente_contexto_mensajes: int = 10
     asistente_limite_registrado: int = 30
     asistente_limite_hora_publico: int = Field(default=2, ge=0)

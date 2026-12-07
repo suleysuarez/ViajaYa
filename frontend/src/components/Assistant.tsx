@@ -1,3 +1,4 @@
+// Modificado por: Suley.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ChevronDown, Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
@@ -9,6 +10,7 @@ import {
   type Cupo,
   type EventoAsistente,
   type Token,
+  type ViajeRelacionado,
 } from '../services/api'
 import { quotaExhaustedText, quotaText } from '../utils/assistant'
 
@@ -17,6 +19,8 @@ type Item = {
   rol: 'USUARIO' | 'ASISTENTE'
   contenido: string
   estado: 'pensando' | 'listo' | 'error'
+  viajes?: ViajeRelacionado[]
+  sugerencias?: string[]
 }
 const SUGERENCIAS = [
   'Viajes de mañana a Cúcuta',
@@ -24,6 +28,21 @@ const SUGERENCIAS = [
   'Sillas disponibles esta noche',
   'Qué día conviene viajar',
 ]
+
+/** Aborta la consulta si el backend no cierra la transmisión. */
+const ESPERA_MAXIMA_MS = 35_000
+/** Aviso dentro del chat cuando la respuesta tarda más de lo normal. */
+const AVISO_LENTO_MS = 8_000
+const TEXTO_TIEMPO_AGOTADO =
+  'El asistente tardó demasiado en responder. Revisa tu conexión e intenta de nuevo.'
+const TEXTO_CANCELADO = 'Consulta cancelada.'
+
+const precioViaje = (valor: number | string | undefined) => {
+  const numero = Number(valor)
+  return Number.isFinite(numero)
+    ? '$' + numero.toLocaleString('es-CO', { maximumFractionDigits: 0 })
+    : 'Precio no disponible'
+}
 
 const fechaCorta = (value: string) => {
   const date = new Date(value)
@@ -34,6 +53,43 @@ const fechaCorta = (value: string) => {
   if (date.toDateString() === hoy.toDateString()) return 'Hoy'
   if (date.toDateString() === ayer.toDateString()) return 'Ayer'
   return date.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+}
+
+function detallesRespuesta(
+  item: Item,
+  enviar: (texto: string) => void,
+  busy: boolean,
+  agotado: boolean,
+) {
+  return (
+    <>
+      {item.viajes && item.viajes.length > 0 && (
+        <div className="vy-assistant-trip-cards" aria-label="Viajes relacionados">
+          {item.viajes.map((viaje, index) => (
+            <article key={viaje.id_viaje ?? index} className="vy-assistant-trip-card">
+              <strong>{viaje.origen} → {viaje.destino}</strong>
+              <span>{precioViaje(viaje.precio)}</span>
+              {(viaje.fecha_salida || viaje.hora_salida) && (
+                <small>{[viaje.fecha_salida, viaje.hora_salida?.slice(0, 5)].filter(Boolean).join(' · ')}</small>
+              )}
+              {typeof viaje.sillas_disponibles === 'number' && (
+                <small>{viaje.sillas_disponibles} sillas disponibles</small>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+      {item.sugerencias && item.sugerencias.length > 0 && (
+        <div className="vy-assistant-followups">
+          {item.sugerencias.map((suggestion) => (
+            <button key={suggestion} type="button" onClick={() => enviar(suggestion)} disabled={busy || agotado}>
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  )
 }
 
 export function Assistant({ registered, token }: { token?: Token; registered: boolean }) {
@@ -47,10 +103,16 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   const [cupo, setCupo] = useState<Cupo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ultima, setUltima] = useState<string | null>(null)
+  const [lento, setLento] = useState(false)
+  const [modoBasico, setModoBasico] = useState(false)
   const field = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const abort = useRef<AbortController | null>(null)
+  const enviando = useRef(false)
+  const solicitud = useRef(0)
+  const temporizador = useRef<number | null>(null)
+  const avisoLento = useRef<number | null>(null)
   const puedeHistorial = registered && Boolean(token)
   const disponible = !registered || Boolean(token)
   const agotado = Boolean(cupo && (cupo.dia.restantes <= 0 || cupo.hora.restantes <= 0))
@@ -101,37 +163,73 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
     return () => window.clearTimeout(timer)
   }, [open, cupo, recargar])
 
+  useEffect(() => () => {
+    if (temporizador.current) window.clearTimeout(temporizador.current)
+    if (avisoLento.current) window.clearTimeout(avisoLento.current)
+    abort.current?.abort()
+  }, [])
+
   const enviar = useCallback(async (texto: string) => {
     const pregunta = texto.trim()
-    if (!disponible || !pregunta || busy || agotado) return
+    // ``enviando`` evita dos envíos seguidos antes de que React actualice ``busy``.
+    if (!disponible || !pregunta || busy || agotado || enviando.current) return
+    enviando.current = true
+    const miSolicitud = ++solicitud.current
     abort.current?.abort()
     const control = new AbortController()
     abort.current = control
-    const assistantId = 'a' + Date.now()
+    const assistantId = 'a' + Date.now() + Math.random().toString(36).slice(2, 6)
+    let tiempoAgotado = false
     setUltima(pregunta)
     setInput('')
     setError(null)
+    setLento(false)
+    setModoBasico(false)
     setBusy(true)
+
+    if (temporizador.current) window.clearTimeout(temporizador.current)
+    if (avisoLento.current) window.clearTimeout(avisoLento.current)
+    temporizador.current = window.setTimeout(() => {
+      tiempoAgotado = true
+      control.abort()
+    }, ESPERA_MAXIMA_MS)
+    avisoLento.current = window.setTimeout(() => setLento(true), AVISO_LENTO_MS)
+
     setMensajes((items) => [
       ...items,
       { id: 'u' + assistantId, rol: 'USUARIO', contenido: pregunta, estado: 'listo' },
       { id: assistantId, rol: 'ASISTENTE', contenido: '', estado: 'pensando' },
     ])
 
+    const marcarError = (mensaje: string) => {
+      setError(mensaje)
+      setMensajes((items) => items.map((item) => item.id === assistantId
+        ? { ...item, contenido: item.contenido || mensaje, estado: 'error' }
+        : item))
+    }
+
     const manejar = (evento: EventoAsistente) => {
       if (evento.tipo === 'inicio') {
         setConversacionId(evento.conversacion_id)
+        if (evento.modo_basico) setModoBasico(true)
       } else if (evento.tipo === 'token') {
         setMensajes((items) => items.map((item) => item.id === assistantId
           ? { ...item, contenido: item.contenido + evento.texto, estado: 'pensando' }
           : item))
       } else if (evento.tipo === 'fin') {
+        if (evento.modo_basico || evento.origen === 'reglas') setModoBasico(true)
+        if (evento.cupo) setCupo(evento.cupo)
         setMensajes((items) => items.map((item) => item.id === assistantId
-          ? { ...item, contenido: item.contenido || evento.texto || 'No obtuve una respuesta.', estado: 'listo' }
+          ? {
+              ...item,
+              contenido: item.contenido || evento.texto || 'No obtuve una respuesta.',
+              estado: 'listo',
+              viajes: evento.viajes_relacionados ?? [],
+              sugerencias: evento.sugerencias_seguimiento ?? [],
+            }
           : item))
       } else if (evento.tipo === 'error') {
-        setError(evento.mensaje)
-        setMensajes((items) => items.map((item) => item.id === assistantId ? { ...item, estado: 'error' } : item))
+        marcarError(evento.mensaje)
       }
     }
 
@@ -144,18 +242,33 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
         control.signal,
       )
     } catch (cause) {
-      if (!control.signal.aborted) {
-        void cargarCupo()
-        const message = (cause as Error).message
-        setError(message)
-        setMensajes((items) => items.map((item) => item.id === assistantId
-          ? { ...item, contenido: item.contenido || message, estado: 'error' }
+      if (tiempoAgotado) {
+        marcarError(TEXTO_TIEMPO_AGOTADO)
+      } else if (control.signal.aborted) {
+        // Detención manual: siempre se retira el indicador de «pensando».
+        setMensajes((items) => items.map((item) => item.id === assistantId && item.estado === 'pensando'
+          ? { ...item, contenido: item.contenido || TEXTO_CANCELADO, estado: 'listo' }
           : item))
+      } else {
+        void cargarCupo()
+        marcarError((cause as Error).message || 'No se pudo completar la consulta.')
       }
     } finally {
-      if (abort.current === control) abort.current = null
-      setBusy(false)
-      void recargar()
+      if (solicitud.current === miSolicitud) {
+        if (temporizador.current) {
+          window.clearTimeout(temporizador.current)
+          temporizador.current = null
+        }
+        if (avisoLento.current) {
+          window.clearTimeout(avisoLento.current)
+          avisoLento.current = null
+        }
+        if (abort.current === control) abort.current = null
+        enviando.current = false
+        setLento(false)
+        setBusy(false)
+        void recargar()
+      }
     }
   }, [token, disponible, puedeHistorial, conversacionId, recargar, cargarCupo, busy, agotado])
 
@@ -175,10 +288,19 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
 
   const nueva = () => {
     if (busy) abort.current?.abort()
+    if (temporizador.current) window.clearTimeout(temporizador.current)
+    if (avisoLento.current) window.clearTimeout(avisoLento.current)
+    temporizador.current = null
+    avisoLento.current = null
+    abort.current = null
+    solicitud.current += 1
+    enviando.current = false
     setConversacionId(null)
     setMensajes([])
     setError(null)
     setInput('')
+    setLento(false)
+    setModoBasico(false)
     setBusy(false)
   }
 
@@ -237,7 +359,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
 
   const conversation = (
     <>
-      {cupo?.modo === 'basico' && (
+      {(cupo?.modo === 'basico' || modoBasico) && (
         <div className="vy-assistant-basic" role="note">
           <Info size={18} />
           <span>Estás usando el modo básico: respondo con información de rutas y precios, sin estimaciones. Vuelve más tarde para la versión completa.</span>
@@ -270,6 +392,10 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                 <p>{item.contenido || (item.estado === 'pensando' ? 'Estoy consultando los viajes…' : '')}</p>
                 {item.estado === 'pensando' && !item.contenido && <span className="vy-assistant-loading-dots" aria-label="Consultando"><i /><i /><i /></span>}
                 {item.estado === 'pensando' && item.contenido && <span className="vy-assistant-streaming">Generando respuesta…</span>}
+                {item.estado === 'pensando' && lento && (
+                  <span className="vy-assistant-streaming" role="status">Esto está tardando más de lo normal…</span>
+                )}
+                {detallesRespuesta(item, enviar, busy, agotado)}
               </div>
             </article>
           ))}
@@ -305,6 +431,12 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
             </div>
           </header>
           {quota}
+          {(cupo?.modo === 'basico' || modoBasico) && (
+            <div className="vy-assistant-basic" role="note">
+              <Info size={18} />
+              <span>Estás usando el modo básico: respondo con información de rutas y precios, sin estimaciones. Vuelve más tarde para la versión completa.</span>
+            </div>
+          )}
           {!registered && <a className="vy-assistant-visitor-cta" href="#registro">Crea tu cuenta para tener más consultas y guardar tu historial.</a>}
           {puedeHistorial && (
             <div className="vy-assistant-conversation-strip">
@@ -329,12 +461,22 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                     <div className="vy-assistant-message-body">
                       <p>{item.contenido || 'Estoy consultando los viajes…'}</p>
                       {item.estado === 'pensando' && !item.contenido && <span className="vy-assistant-loading-dots" aria-label="Consultando"><i /><i /><i /></span>}
+                      {item.estado === 'pensando' && lento && (
+                        <span className="vy-assistant-streaming" role="status">Esto está tardando más de lo normal…</span>
+                      )}
+                      {detallesRespuesta(item, enviar, busy, agotado)}
                     </div>
                   </article>
                 ))}
               </div>
             )}
           </div>
+          {error && (
+            <div className="vy-assistant-error" role="alert">
+              <span>{error}</span>
+              {ultima && <button type="button" onClick={() => void enviar(ultima)} disabled={busy || agotado}><RotateCcw size={14} /> Reintentar</button>}
+            </div>
+          )}
           <div className="vy-assistant-compact-composer">{composer}<p>{registered ? 'Consultas sobre viajes · Tu historial se conserva 30 días' : 'Consultas sobre viajes · Sin historial en modo visitante'}</p></div>
         </section>
       )}

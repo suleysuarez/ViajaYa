@@ -1,9 +1,12 @@
 """Pruebas del proveedor de reglas para el modo básico del asistente."""
 
+# Modificado por: Suley.
+
 import asyncio
+from threading import get_ident
 from unittest.mock import Mock
 
-from app.services.asistente import rules_service
+from app.services.asistente import rules_service, tool_runner
 from app.services.asistente.rules_service import RulesService
 
 
@@ -68,3 +71,142 @@ def test_reglas_busca_rutas_por_texto(monkeypatch) -> None:
     assert eventos[0]["nombre"] == "search_routes"
     assert "Pamplona" in eventos[-1]["respuesta"]
     assert "Cúcuta" in eventos[-1]["respuesta"]
+
+
+def test_reglas_responde_precio_a_bucaramanga_sin_origen(monkeypatch) -> None:
+    capturado: dict = {}
+
+    def falso_execute(nombre, args, db, id_usuario):
+        capturado.update(args)
+        return {
+            "ok": True,
+            "datos": {
+                "origen": None,
+                "destino": "Bucaramanga",
+                "viajes": [
+                    {"origen": "Pamplona", "precio": 38000},
+                    {"origen": "Cúcuta", "precio": 45000},
+                    {"origen": "Pamplona", "precio": 42000},
+                ],
+                "cantidad": 3,
+            },
+        }
+
+    monkeypatch.setattr(rules_service, "execute", falso_execute)
+
+    eventos = _recolectar("Precio a Bucaramanga", None)
+
+    assert eventos[0] == {"tipo": "herramienta", "nombre": "search_routes", "estado": "ok"}
+    assert capturado == {"destino": "Bucaramanga"}
+    respuesta = eventos[-1]["respuesta"]
+    assert "Pamplona → Bucaramanga desde $38.000" in respuesta
+    assert "Cúcuta → Bucaramanga desde $45.000" in respuesta
+    assert "desde qué ciudad" in respuesta.lower()
+
+
+def test_reglas_responde_precio_de_pamplona_a_cucuta(monkeypatch) -> None:
+    capturado: dict = {}
+
+    def falso_execute(nombre, args, db, id_usuario):
+        capturado.update(args)
+        return {
+            "ok": True,
+            "datos": {
+                "origen": "Pamplona",
+                "destino": "Cúcuta",
+                "viajes": [{"precio": 38000, "fecha_salida": "2027-01-10",
+                            "hora_salida": "08:00:00", "sillas_disponibles": 4}],
+                "cantidad": 1,
+            },
+        }
+
+    monkeypatch.setattr(rules_service, "execute", falso_execute)
+
+    eventos = _recolectar("¿Cuánto cuesta ir de Pamplona a Cúcuta?", None)
+
+    assert capturado["origen"] == "Pamplona"
+    assert capturado["destino"] == "Cúcuta"
+    assert "desde $38.000" in eventos[-1]["respuesta"]
+
+
+def test_reglas_responde_salidas_de_manana_a_cucuta(monkeypatch) -> None:
+    capturado: dict = {}
+
+    def falso_execute(nombre, args, db, id_usuario):
+        capturado.update(args)
+        return {
+            "ok": True,
+            "datos": {
+                "origen": None,
+                "destino": "Cúcuta",
+                "fecha": args.get("fecha"),
+                "viajes": [
+                    {
+                        "origen": "Pamplona",
+                        "fecha_salida": args.get("fecha"),
+                        "hora_salida": "08:00:00",
+                        "precio": 38000,
+                        "sillas_disponibles": 4,
+                    }
+                ],
+                "cantidad": 1,
+            },
+        }
+
+    monkeypatch.setattr(rules_service, "execute", falso_execute)
+
+    eventos = _recolectar("Viajes de mañana a Cúcuta", None)
+
+    respuesta = eventos[-1]["respuesta"]
+    assert capturado["destino"] == "Cúcuta"
+    assert capturado.get("origen") is None
+    assert "fecha" in capturado
+    assert "Salidas hacia Cúcuta" in respuesta
+    assert "Pamplona → Cúcuta" in respuesta
+
+
+def test_consulta_de_rutas_se_ejecuta_fuera_del_event_loop(monkeypatch) -> None:
+    hilo_event_loop = get_ident()
+    hilos_ejecucion: list[int] = []
+    monkeypatch.setattr(
+        rules_service,
+        "execute",
+        lambda *_args: hilos_ejecucion.append(get_ident()) or {
+            "ok": True,
+            "datos": {"origen": None, "destino": "Cúcuta", "viajes": []},
+        },
+    )
+
+    _recolectar("Viajes a Cúcuta", None)
+
+    assert hilos_ejecucion
+    assert hilos_ejecucion[0] != hilo_event_loop
+
+
+def test_preguntas_directas_de_precio_y_salidas_se_resuelven_con_reglas() -> None:
+    assert RulesService.debe_usar_reglas("Precio a Bucaramanga")
+    assert RulesService.debe_usar_reglas("¿Cuánto cuesta ir de Pamplona a Cúcuta?")
+    assert RulesService.debe_usar_reglas("Viajes de mañana a Cúcuta")
+    assert not RulesService.debe_usar_reglas("¿Qué día conviene viajar?")
+
+
+def test_busqueda_sin_origen_consulta_hasta_cien_viajes(monkeypatch) -> None:
+    argumentos: dict = {}
+
+    def consultar(_db, origen, destino, fecha, pagina, limite):
+        argumentos.update({
+            "origen": origen,
+            "destino": destino,
+            "fecha": fecha,
+            "pagina": pagina,
+            "limite": limite,
+        })
+        return []
+
+    monkeypatch.setattr(tool_runner, "consultar", consultar)
+    respuesta = tool_runner._buscar_rutas(Mock(), {"destino": "Bucaramanga"})
+
+    assert respuesta["viajes"] == []
+    assert argumentos["origen"] is None
+    assert argumentos["destino"] == "Bucaramanga"
+    assert argumentos["limite"] == 100

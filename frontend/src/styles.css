@@ -1,3 +1,4 @@
+/* Modificado por: Suley. */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 @import '@fontsource-variable/manrope/index.css';
 @import '@fontsource-variable/playfair-display/index.css';
@@ -1670,6 +1671,11 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-inline-note { padding:10px 12px; color:var(--vy-slate); background:#fff; border:1px solid var(--vy-line); border-radius:10px; font-size:12px; }
 .vy-assistant .vy-assistant-error { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; color:#9f1239; font-size:11px; }
 .vy-assistant .vy-assistant-error button { min-height:0; padding:5px 8px; color:#9f1239; background:#fff; border:1px solid #f1bdc8; border-radius:8px; font-size:10px; }
+.vy-assistant .vy-assistant-trip-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:7px; margin-top:9px; white-space:normal; }
+.vy-assistant .vy-assistant-trip-card { display:grid; gap:3px; padding:9px; color:var(--vy-navy); background:#f6fafc; border:1px solid var(--vy-line); border-radius:10px; }
+.vy-assistant .vy-assistant-trip-card small { color:var(--vy-slate); font-size:10px; }
+.vy-assistant .vy-assistant-followups { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.vy-assistant .vy-assistant-followups button { padding:5px 8px; color:var(--vy-navy); background:#f6fafc; border:1px solid var(--vy-line); border-radius:8px; font-size:10px; }
 .vy-assistant .assistant--expanded { z-index:100; }
 
 /* Vista amplia: el encabezado global queda fuera del área del asistente. */

@@ -1,4 +1,8 @@
-"""Ejecución restringida de herramientas contra repositorios existentes."""
+"""Ejecución restringida de herramientas contra repositorios existentes.
+
+Modificado por: Suley.
+Tarea: Permitir consultas de precio por destino sin origen.
+"""
 
 from datetime import date
 from typing import Any
@@ -74,15 +78,21 @@ def _tiquetes(db: Connection, id_usuario: int, id_tiquete: Any) -> list[dict]:
 
 
 def _buscar_rutas(db: Connection, args: dict) -> dict:
-    origen = _texto(args.get("origen"), "origen")
+    # El destino es obligatorio, pero el origen puede omitirse para responder
+    # preguntas como «precio a Bucaramanga» con todas las rutas que llegan allí.
     destino = _texto(args.get("destino"), "destino")
+    origen = None
+    if args.get("origen"):
+        origen = _texto(args.get("origen"), "origen")
     fecha = None
     if args.get("fecha"):
         try:
             fecha = date.fromisoformat(str(args["fecha"]))
         except ValueError as exc:
             raise ValueError("La fecha debe tener formato AAAA-MM-DD.") from exc
-    viajes = consultar(db, origen, destino, fecha, 1, 5)
+    # Sin origen se piden más resultados para cubrir varias ciudades de salida.
+    limite = 100 if origen is None else 5
+    viajes = consultar(db, origen, destino, fecha, 1, limite)
     return {"origen": origen, "destino": destino, "viajes": viajes, "cantidad": len(viajes)}
 
 

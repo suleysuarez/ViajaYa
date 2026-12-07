@@ -308,6 +308,16 @@ def verificar_y_reservar(db: Connection, solicitante: Solicitante) -> tuple[int,
     return id_registro, modo, cupo
 
 
+def liberar_reserva(db: Connection, id_registro: int) -> None:
+    """Devuelve la cuota reservada cuando no se entrega ninguna respuesta.
+
+    Se usa en el streaming: la reserva ya quedó confirmada antes de abrir el
+    generador, así que un error posterior debe eliminarla para que la consulta
+    fallida no consuma el cupo del usuario ni el presupuesto del modelo.
+    """
+    uso_repo.eliminar_registro(db, id_registro)
+
+
 def registrar_intento_modelo(
     db: Connection,
     solicitante: Solicitante,
