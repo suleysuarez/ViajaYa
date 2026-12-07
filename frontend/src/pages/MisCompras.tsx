@@ -512,53 +512,6 @@ function OrderCard({
   )
 }
 
-/* ---------- Paginación ---------- */
-
-function Pagination({
-  page,
-  count,
-  isLast,
-  disabled,
-  onPrevious,
-  onNext,
-}: {
-  page: number
-  count: number
-  isLast: boolean
-  disabled: boolean
-  onPrevious: () => void
-  onNext: () => void
-}) {
-  if (page === 1 && count < PAGE_SIZE) return null
-  if (count === 0) return null
-
-  return (
-    <div className="mc__pager">
-      <button
-        type="button"
-        className="mc-btn mc-btn--ghost"
-        disabled={page === 1 || disabled}
-        onClick={onPrevious}
-      >
-        <ChevronLeft size={18} />
-        Anterior
-      </button>
-
-      <span>Página {page}</span>
-
-      <button
-        type="button"
-        className="mc-btn mc-btn--ghost"
-        disabled={count < PAGE_SIZE || isLast || disabled}
-        onClick={onNext}
-      >
-        Siguiente
-        <ChevronRight size={18} />
-      </button>
-    </div>
-  )
-}
-
 /* =============================================================================
    COMPONENTE PRINCIPAL
    ============================================================================= */
@@ -798,14 +751,6 @@ export function MisCompras({
         describeActionError('cancel', status, (e as Error).message).text,
       )
     }
-  }
-
-  function changePage(delta: number) {
-    setQuote(null)
-    setError('')
-    setSearchAgain(false)
-    setSuccess('')
-    setPage((p) => p + delta)
   }
 
   /* ----- Pantalla ----- */
