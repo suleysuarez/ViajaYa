@@ -422,6 +422,7 @@ function OrderCard({
   onAction,
   onPay,
   paymentConfirmed,
+  onFinishedPayment,
   onAskRefund,
   onCloseQuote,
   onDownload,
@@ -434,6 +435,7 @@ function OrderCard({
   onAction: (path: string, body?: unknown) => void
   onPay: (method: HistoryPaymentMethod, entity?: string) => Promise<boolean>
   paymentConfirmed: boolean
+  onFinishedPayment: () => void
   onAskRefund: (ticketId: number) => void
   onCloseQuote: () => void
   onDownload: (orderId: number) => void
@@ -501,10 +503,7 @@ function OrderCard({
           busy={busy}
           onPay={onPay}
           onDownload={onDownload}
-          onFinished={() => {
-            setPaymentConfirmationOrder(null)
-            setReload((value) => value + 1)
-          }}
+          onFinished={onFinishedPayment}
           downloading={downloading}
           onAbandon={() => {
             if (window.confirm('¿Deseas abandonar esta reserva?')) {
@@ -890,6 +889,10 @@ export function MisCompras({
                   }
                   onPay={(method, entity) => payPendingOrder(order, method, entity)}
                   paymentConfirmed={paymentConfirmationOrder === order.id_compra}
+                  onFinishedPayment={() => {
+                    setPaymentConfirmationOrder(null)
+                    setReload((value) => value + 1)
+                  }}
                   onAskRefund={(id) => void askRefund(id)}
                   onCloseQuote={() => setQuote(null)}
                   onDownload={(id) => void handleDownloadOrder(id)}
