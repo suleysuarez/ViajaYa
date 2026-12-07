@@ -114,7 +114,7 @@ function orderTone(state: string) {
 type HistoryPaymentMethod = 'PSE' | 'NEQUI'
 
 function PendingPayment({
-  order, remaining, busy, onPay, onAbandon, onDownload,
+  order, remaining, busy, onPay, onAbandon, onDownload, onFinished,
 }: {
   order: Order
   remaining: number
@@ -122,6 +122,7 @@ function PendingPayment({
   onPay: (method: HistoryPaymentMethod, entity?: string) => Promise<boolean>
   onAbandon: () => void
   onDownload: (orderId: number) => void
+  onFinished: () => void
 }) {
   const pending = order.pagos.find((payment) => payment.estado === 'PENDIENTE')
   const [method, setMethod] = useState<HistoryPaymentMethod>(
@@ -144,6 +145,7 @@ function PendingPayment({
   function closePayment() {
     if (dialogRef.current?.open) dialogRef.current.close()
     setOpen(false)
+    if (success) onFinished()
     setSuccess(false)
   }
 
@@ -486,6 +488,7 @@ function OrderCard({
           busy={busy}
           onPay={onPay}
           onDownload={onDownload}
+          onFinished={() => setReload((value) => value + 1)}
           onAbandon={() => {
             if (window.confirm('¿Deseas abandonar esta reserva?')) {
               onAction('/venta/compras/' + order.id_compra + '/abandonar')
@@ -630,7 +633,6 @@ export function MisCompras({
       }
       setSuccess('¡Pago aprobado! Tus tiquetes están confirmados.')
       setQuote(null)
-      setReload((value) => value + 1)
       return true
     } catch (e) {
       const status = e instanceof ApiError ? e.status : e instanceof TypeError ? 0 : undefined
