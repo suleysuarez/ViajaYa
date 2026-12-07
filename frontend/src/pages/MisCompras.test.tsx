@@ -75,6 +75,7 @@ function backend(state: { orders: unknown[] }, post: (path: string) => unknown =
 
 async function submitPsePayment() {
   fireEvent.click(await screen.findByRole('button', { name: /completar pago/i }))
+  expect(screen.getByRole('dialog').parentElement).toHaveClass('ev', 'mc-payment-scope')
   fireEvent.change(screen.getByLabelText('Banco'), { target: { value: 'BANCOLOMBIA' } })
   fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '123456789' } })
   fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'ana@example.com' } })
