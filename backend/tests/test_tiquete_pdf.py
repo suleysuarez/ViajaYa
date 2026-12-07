@@ -1,12 +1,12 @@
 """Pruebas del comprobante PDF de ViajaYa."""
 
-import re
 from datetime import datetime
 from decimal import Decimal
 
 import pytest
+from reportlab.platypus import SimpleDocTemplate as ReportLabSimpleDocTemplate
 
-from app.services.venta.tiquete_pdf_service import generar_comprobante
+from app.services.venta import tiquete_pdf_service
 
 
 def compra_pagada() -> dict:
@@ -34,23 +34,28 @@ def compra_pagada() -> dict:
     }
 
 
-def test_genera_pdf_con_comprobante_de_pago_aprobado() -> None:
-    pdf = generar_comprobante(compra_pagada())
+def test_genera_pdf_con_comprobante_de_pago_aprobado(monkeypatch) -> None:
+    page_sizes = []
+
+    class RecordingDocTemplate(ReportLabSimpleDocTemplate):
+        def __init__(self, *args, **kwargs):
+            page_sizes.append(kwargs["pagesize"])
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(tiquete_pdf_service, "SimpleDocTemplate", RecordingDocTemplate)
+    pdf = tiquete_pdf_service.generar_comprobante(compra_pagada())
 
     assert pdf.startswith(b"%PDF-")
     assert len(pdf) > 1000
-    media_box = re.search(rb"/MediaBox\s+\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", pdf)
-    assert media_box is not None
-    assert float(media_box.group(1)) == pytest.approx(439.37, abs=0.02)
-    assert float(media_box.group(2)) == pytest.approx(603.78, abs=0.02)
-
+    assert page_sizes[0][0] == pytest.approx(155 * 72 / 25.4)
+    assert page_sizes[0][1] == pytest.approx(213 * 72 / 25.4)
 
 def test_no_genera_comprobante_si_no_hay_pago_aprobado() -> None:
     compra = compra_pagada()
     compra["pagos"][0]["estado"] = "RECHAZADO"
 
     with pytest.raises(ValueError, match="pago aprobado"):
-        generar_comprobante(compra)
+        tiquete_pdf_service.generar_comprobante(compra)
 
 
 def test_no_genera_comprobante_sin_tiquetes_activos() -> None:
