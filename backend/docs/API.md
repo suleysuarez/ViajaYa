@@ -1,5 +1,7 @@
 # Contrato HTTP de ViajaYa
 
+Modificado por: Suley.
+
 La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en /openapi.json. Todas las fechas de programación se expresan en hora local de Colombia.
 
 | Nivel | Método y ruta | Operación |
@@ -7,7 +9,8 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Público | GET /health | Estado del proceso |
 | Público | GET /programacion/rutas, /programacion/viajes | Filtrar por origen y destino. Los viajes también admiten fecha, page y size |
 | Público | GET /programacion/viajes/{id}, /programacion/viajes/{id}/sillas | Detalle, categoría, precio adicional y disponibilidad |
-| Público / Cliente | POST /asistente/chat | Conversación con Gemini por SSE; sesión opcional y cupo por solicitante |
+| Público / Cliente | POST /asistente/chat | Conversación por SSE; sesión opcional y cupo por solicitante |
+| Público / Cliente | POST /asistente/consultas | Consulta JSON con origen, respuesta, viajes relacionados, sugerencias y cupo actualizado |
 | Cliente | GET /asistente/conversaciones?limit=20&offset=0, POST /asistente/conversaciones | Listar conversaciones propias de forma paginada o crear una vacía |
 | Cliente | GET y DELETE /asistente/conversaciones/{id}, DELETE /asistente/conversaciones | Recuperar mensajes, eliminar una conversación o borrar todo el historial propio |
 | Cliente | GET y PATCH /acceso/me | Perfil, puntos, rol local, documento y teléfono |
@@ -52,11 +55,13 @@ event: herramienta
 data: {"nombre": "get_upcoming_trips", "estado": "ok"}
 
 event: fin
-data: {"mensaje_id": 34, "texto": "Tienes un viaje..."}
+data: {"mensaje_id": 34, "texto": "Tienes un viaje...", "origen": "modelo", "modelo": "gemini-...", "cupo": {}}
 
 event: error
 data: {"codigo": "ProveedorNoDisponible", "mensaje": "..."}
 ```
+
+`fin` es el cierre explícito de una respuesta correcta; `error` cierra una respuesta fallida. Ambos endpoints respetan `ASISTENTE_PLAZO_TOTAL_SEGUNDOS` (25 s por defecto), y cada intento de proveedor respeta `ASISTENTE_TIMEOUT_SEGUNDOS` (9 s por defecto). `/asistente/consultas` responde JSON con `respuesta`, `viajes_relacionados`, `sugerencias_seguimiento`, `origen`, `modelo` y `cupo`. Los errores del servidor liberan la consulta reservada; las respuestas del proveedor de reglas sí cuentan como consultas aceptadas, pero no consumen presupuesto de modelo.
 
 Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas que recibe Gemini se limitan a datos públicos: `search_routes`, `get_cancellation_policy` y `get_payment_methods`. Las consultas personales de viajes y tiquetes se excluyen del esquema de herramientas enviado al proveedor. No se envían nombres, documentos, compras ni tiquetes al modelo. Las acciones de compra, pago, reserva, cancelación y reembolso no se ejecutan desde el chat.
 

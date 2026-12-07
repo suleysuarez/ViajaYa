@@ -1,6 +1,7 @@
 """Comunicación con Gemini: Function Calling público y métricas de tokens.
 
 Autor: Suley.
+Modificado por: Suley.
 Tarea: Historial de chats y control de tokens.
 """
 
@@ -232,6 +233,7 @@ class GeminiService:
         tokens_salida_total = 0
         estimacion_entrada_total = 0
         estimacion_salida_total = 0
+        viajes_relacionados: list[dict] = []
         try:
             for _ in range(MAX_RONDAS_HERRAMIENTAS):
                 contenidos, estimacion_entrada = self._limitar_contenidos(contents, id_usuario)
@@ -244,20 +246,38 @@ class GeminiService:
                     contents=contenidos,
                     config=self._config(id_usuario),
                 )
-                async for chunk in stream:
-                    metadatos = getattr(chunk, "usage_metadata", None)
-                    if metadatos is not None:
-                        uso_sdk = metadatos
-                    for candidato in chunk.candidates or []:
-                        for parte in candidato.content.parts or []:
-                            if parte.text:
-                                texto.append(parte.text)
-                                yield {"tipo": "token", "texto": parte.text}
-                            if parte.function_call:
-                                llamadas.append(parte.function_call)
-                                # Se conserva la parte original (con su
-                                # thought_signature) para poder reenviarla.
-                                partes_llamada.append(parte)
+                # El SDK devuelve un iterador asíncrono que debe cerrarse también
+                # cuando el plazo total cancela la consulta a mitad de la respuesta.
+                try:
+                    async for chunk in stream:
+                        metadatos = getattr(chunk, "usage_metadata", None)
+                        if metadatos is not None:
+                            uso_sdk = metadatos
+                        for candidato in chunk.candidates or []:
+                            for parte in candidato.content.parts or []:
+                                if parte.text:
+                                    texto.append(parte.text)
+                                    yield {"tipo": "token", "texto": parte.text}
+                                if parte.function_call:
+                                    llamadas.append(parte.function_call)
+                                    # Se conserva la parte original (con su
+                                    # thought_signature) para poder reenviarla.
+                                    partes_llamada.append(parte)
+                finally:
+                    cerrar = getattr(stream, "aclose", None)
+                    if cerrar is not None:
+                        tarea_cierre = asyncio.create_task(cerrar())
+                        try:
+                            await asyncio.wait_for(
+                                asyncio.shield(tarea_cierre), timeout=0.2
+                            )
+                        except asyncio.TimeoutError:
+                            tarea_cierre.cancel()
+                        except asyncio.CancelledError:
+                            tarea_cierre.cancel()
+                            raise
+                        except Exception:  # noqa: BLE001 - cierre best-effort
+                            pass
 
                 salida_texto = "".join(texto)
                 salida_estimable = salida_texto + json.dumps(
@@ -303,6 +323,7 @@ class GeminiService:
                         "respuesta": salida_texto,
                         "tokens_entrada": tokens_entrada_total + estimacion_entrada_total,
                         "tokens_salida": tokens_salida_total + estimacion_salida_total,
+                        "viajes_relacionados": viajes_relacionados,
                     }
                     return
 
@@ -318,9 +339,36 @@ class GeminiService:
                     if nombre not in PUBLIC_TOOL_NAMES:
                         resultado = {"ok": False, "error": "Herramienta no disponible."}
                     else:
-                        resultado = execute(
-                            nombre, dict(llamada.args or {}), db, id_usuario
-                        )
+                        try:
+                            if not isinstance(llamada.args, dict):
+                                raise ValueError("Argumentos de herramienta inválidos.")
+                            argumentos = dict(llamada.args)
+                        except (TypeError, ValueError):
+                            resultado = {
+                                "ok": False,
+                                "error": "Argumentos de herramienta inválidos.",
+                            }
+                            argumentos = None
+                        try:
+                            if argumentos is not None:
+                                # La consulta a PostgreSQL se ejecuta fuera del
+                                # bucle de eventos.
+                                resultado = await asyncio.to_thread(
+                                    execute, nombre, argumentos, db, id_usuario
+                                )
+                        except Exception:  # noqa: BLE001 - se devuelve error seguro
+                            resultado = {
+                                "ok": False,
+                                "error": "No se pudo ejecutar la herramienta.",
+                            }
+                    datos = resultado.get("datos")
+                    if (
+                        nombre == "search_routes"
+                        and resultado.get("ok")
+                        and isinstance(datos, dict)
+                        and isinstance(datos.get("viajes"), list)
+                    ):
+                        viajes_relacionados = datos["viajes"][:5]
                     # Nunca se adjuntan al prompt datos de compras, documentos o tiquetes.
                     serializado = json.dumps(resultado, ensure_ascii=False, default=str)
                     if len(serializado) > MAX_RESULTADO_HERRAMIENTA:

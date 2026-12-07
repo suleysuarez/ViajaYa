@@ -1,9 +1,11 @@
 """Punto de entrada FastAPI y tareas programadas de ViajaYa.
 
 Autor: Suley.
+Modificado por: Suley.
 Tarea: Retención del historial del asistente.
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -56,6 +58,11 @@ async def lifespan(app: FastAPI):
     conversaciones. Detiene el planificador al finalizar la aplicacion.
     """
     scheduler = BackgroundScheduler(timezone="America/Bogota")
+
+    if not settings.gemini_api_key and not settings.groq_api_key:
+        logging.getLogger(__name__).warning(
+            "El asistente no tiene claves de IA configuradas; responderá en modo básico."
+        )
 
     if settings.database_url:
         scheduler.add_job(
