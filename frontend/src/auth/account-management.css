@@ -229,3 +229,73 @@
     animation: none !important;
   }
 }
+
+
+/* Corrección de distribución del UserProfile de Clerk.
+   El panel usa flex para evitar que el contenido principal colapse dentro
+   del grid interno que Clerk genera para el perfil. */
+.cl-modalContent:has(.cl-userProfile-root) {
+  display: block !important;
+  box-sizing: border-box !important;
+  color-scheme: light !important;
+}
+.cl-userProfile-root {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: min(590px, calc(92dvh - 2px)) !important;
+  height: min(700px, calc(92dvh - 2px)) !important;
+  max-height: min(700px, calc(92dvh - 2px)) !important;
+  box-sizing: border-box !important;
+  color-scheme: light !important;
+  background: #fff !important;
+}
+.cl-userProfile-navbar {
+  flex: 0 0 270px !important;
+  width: 270px !important;
+  min-width: 270px !important;
+  max-width: 270px !important;
+  box-sizing: border-box !important;
+  color: #475569 !important;
+  background: #f1f3f4 !important;
+}
+.cl-userProfile-page {
+  flex: 1 1 0% !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  color: #0f172a !important;
+  background: #fff !important;
+}
+.cl-userProfile-page > *,
+.cl-userProfile-page [class*="profileSection"] {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+@media (max-width: 700px) {
+  .cl-userProfile-root {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 20px) !important;
+    overflow-y: auto !important;
+  }
+  .cl-userProfile-navbar {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  .cl-userProfile-page {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
