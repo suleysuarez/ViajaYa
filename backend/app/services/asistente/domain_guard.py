@@ -27,7 +27,7 @@ RECHAZO_CAMBIO_DE_ROL = (
 _SENALES_VIAJE_FUERTES = re.compile(
     r"\b("
     r"viaj\w*|ruta\w*|destino\w*|origen\w*|salida\w*|llegada\w*|"
-    r"tiquete\w*|boleto\w*|pasaje\w*|"
+    r"tiquete\w*|boleto\w*|pasaje\w*|cmp-\d{1,12}|referencia de compra|"
     r"bus\w*|autobus\w*|silla\w*|asiento\w*|terminal\w*|plataforma\w*|viajaya|"
     r"cancel\w*|reembols\w*|devoluc\w*|"
     r"equipaje\w*|maleta\w*|conductor\w*|recorrido\w*|"
