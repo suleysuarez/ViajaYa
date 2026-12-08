@@ -523,7 +523,8 @@ async def chat(
         _liberar_reserva_segura(id_registro)
         raise HTTPException(
             429,
-            "No hay presupuesto de IA disponible para esta consulta. Inténtalo más tarde; no se responderá mediante reglas.",
+            "No hay presupuesto de IA disponible para esta consulta. Inténtalo más tarde; "
+            "no se responderá mediante reglas.",
         )
     cupo["modo"] = modo
 
