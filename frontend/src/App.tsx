@@ -18,7 +18,7 @@ import {
 
 import { useNavigation } from './hooks/useNavigation'
 
-import type { Trip } from './types/travel'
+import type { Search, Trip } from './types/travel'
 
 import { go } from './utils/format'
 import { ROUTES } from './constants/routes'
@@ -58,6 +58,7 @@ function Platform({ access }: { access: Access }) {
   const [menu, setMenu] = useState(false)
 
   const [trip, setTrip] = useState<Trip | null>(null)
+  const [tripSearch, setTripSearch] = useState<Search | null>(null)
   const [destinationRoute, setDestinationRoute] = useState<{ origin: string; destination: string } | null>(null)
   const clearDestinationRoute = useCallback(() => setDestinationRoute(null), [])
 
@@ -102,8 +103,9 @@ function Platform({ access }: { access: Access }) {
       }[page] || 'Página') + ' · ViajaYa'
   }, [page])
 
-  const choose = (value: Trip) => {
+  const choose = (value: Trip, search: Search) => {
     setTrip(value)
+    setTripSearch({ ...search })
     go('comprar')
   }
 
@@ -193,6 +195,7 @@ function Platform({ access }: { access: Access }) {
         <PurchaseFlow
         key={trip.id}
         initialTrip={trip}
+        initialSearch={tripSearch ?? undefined}
         token={member ? access.token : undefined}
         onPurchased={() => go('cuenta')}
       />

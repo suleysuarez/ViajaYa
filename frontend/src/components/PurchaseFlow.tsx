@@ -770,23 +770,28 @@ function PaymentDialog({
 export function PurchaseFlow({
   token,
   initialTrip,
+  initialSearch,
   onPurchased,
 }: {
   /** Sin token la pantalla es de solo consulta (pide iniciar sesión para reservar). */
   token?: Token
   /** Viaje elegido antes (por ejemplo, desde el inicio). */
   initialTrip?: Trip
+  /** Criterios exactos del buscador que seleccionó el viaje. */
+  initialSearch?: SearchQuery
   onPurchased?: () => void
 }) {
   /* Búsqueda */
   const [form, setForm] = useState<SearchQuery>(() =>
-    initialTrip
-      ? {
-          origin: initialTrip.origin,
-          destination: initialTrip.destination,
-          date: day(initialTrip.departure),
-        }
-      : { origin: 'Cúcuta', destination: 'Pamplona', date: day() },
+    initialSearch
+      ? { ...initialSearch }
+      : initialTrip
+        ? {
+            origin: initialTrip.origin,
+            destination: initialTrip.destination,
+            date: day(initialTrip.departure),
+          }
+        : { origin: 'Cúcuta', destination: 'Pamplona', date: day() },
   )
   const [query, setQuery] = useState<SearchQuery>(form)
   const cities = useCities()

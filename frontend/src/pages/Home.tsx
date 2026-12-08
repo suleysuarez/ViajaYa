@@ -50,7 +50,7 @@ const optionId = (field: 'origin' | 'destination', index: number) =>
   `${suggestionsId(field)}-${index}`
 
 type Props = {
-  choose: (t: Trip) => void
+  choose: (t: Trip, search: Search) => void
   initialRoute?: { origin: string; destination: string } | null
   onInitialRouteConsumed?: () => void
 }
@@ -710,7 +710,7 @@ export function Home({
                   <button
                     type="button"
                     disabled={!free}
-                    onClick={() => choose(t)}
+                    onClick={() => choose(t, { ...query })}
                   >
 
                     {free

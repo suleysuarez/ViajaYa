@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import '@testing-library/jest-dom/vitest'
 import { Home } from './Home'
 import { day } from '../utils/format'
-import type { Trip } from '../types/travel'
+import type { Search, Trip } from '../types/travel'
 
 const mocks = vi.hoisted(() => ({ search: vi.fn(), cities: vi.fn(), routes: vi.fn() }))
 
@@ -31,7 +31,7 @@ const trip = (over: Partial<Trip> = {}): Trip => ({
 })
 
 type Overrides = Partial<{
-  choose: (t: Trip) => void
+  choose: (t: Trip, search: Search) => void
 }>
 
 function setup(over: Overrides = {}) {
@@ -172,6 +172,22 @@ describe('Home: búsqueda con la API', () => {
     expect(screen.getAllByRole('button', { name: /Seleccionar/ })).toHaveLength(2)
   })
 
+  it('conserva la ruta y fecha de la búsqueda al seleccionar una salida', async () => {
+    const selected = vi.fn()
+    mocks.search.mockResolvedValue([trip()])
+    render(<Home choose={selected} />)
+    fill('Bogotá', 'Medellín')
+    submit()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Seleccionar/ }))
+
+    expect(selected).toHaveBeenCalledWith(trip(), {
+      origin: 'Bogotá',
+      destination: 'Medellín',
+      date: day(departure),
+    })
+  })
+
   it('usa el singular cuando hay un solo viaje', async () => {
     mocks.search.mockResolvedValue([trip()])
     setup()
@@ -274,7 +290,11 @@ describe('Home: búsqueda con la API', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Seleccionar/ }))
 
-    expect(choose).toHaveBeenCalledWith(t)
+    expect(choose).toHaveBeenCalledWith(t, {
+      origin: 'Bogotá',
+      destination: 'Medellín',
+      date: day(departure),
+    })
   })
 
   it('muestra sugerencias de ciudades filtradas al enfocar el origen', async () => {
