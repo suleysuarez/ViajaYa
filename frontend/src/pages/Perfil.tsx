@@ -13,7 +13,7 @@ import { Award, ArrowRight, BusFront, CheckCircle, CircleAlert, ImagePlus, Rotat
 import { ApiError, apiRequest, type Token } from '../services/api'
 import { apiErrorMessage } from '../utils/errors'
 import { clock, colombiaTime, dateLabel, go, money } from '../utils/format'
-import { effectiveOrderState, stateTone } from '../utils/orders'
+import { stateTone } from '../utils/orders'
 import {
   DOCUMENT_TYPES,
   pendingOrders,
