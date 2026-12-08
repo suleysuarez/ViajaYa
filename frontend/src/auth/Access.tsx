@@ -5,8 +5,8 @@
  * Modificado por: Antigravity
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { AlertCircle, ArrowLeft, ChevronDown, Headset, LogOut, RefreshCw, ShieldAlert, UserRound } from 'lucide-react'
-import { ClerkProvider, SignIn, SignUp, useAuth, useUser } from '@clerk/react'
+import { AlertCircle, ArrowLeft, Headset, RefreshCw, ShieldAlert } from 'lucide-react'
+import { ClerkProvider, SignIn, SignUp, UserButton, useAuth, useUser } from '@clerk/react'
 import { esES } from '@clerk/localizations'
 import type { Member } from '../types/travel'
 import { Notice } from '../components/UI'
@@ -185,55 +185,6 @@ export type Access = {
 }
 
 type Render = (access: Access) => ReactNode
-
-function AccountControls({
-  name,
-  imageUrl,
-  role,
-  onSignOut,
-}: {
-  name: string
-  imageUrl?: string
-  role: Member['role']
-  onSignOut: () => void
-}) {
-  const [open, setOpen] = useState(false)
-  const destination = role === 'admin' ? ROUTES.admin : ROUTES.perfil
-  const destinationLabel = role === 'admin' ? 'Administración' : 'Mi perfil'
-  const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
-
-  return (
-    <div className="site-account-menu">
-      <button
-        type="button"
-        className="site-account-trigger"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => setOpen((current) => !current)}
-      >
-        {imageUrl ? (
-          <img className="site-account-avatar" src={imageUrl} alt="" />
-        ) : (
-          <span className="site-account-avatar site-account-avatar-fallback">{initials || <UserRound size={15} />}</span>
-        )}
-        <span className="site-account-name">{name}</span>
-        <ChevronDown size={15} aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="site-account-dropdown" role="menu">
-          <a href={destination} role="menuitem" onClick={() => setOpen(false)}>
-            <UserRound size={16} aria-hidden="true" />
-            {destinationLabel}
-          </a>
-          <button type="button" role="menuitem" onClick={onSignOut}>
-            <LogOut size={16} aria-hidden="true" />
-            Cerrar sesión
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
 
 function verificationMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -438,7 +389,7 @@ function ClerkSession({ render }: { render: Render }) {
     member,
     configured: true,
     token: getToken,
-    controls: member ? (\n      <AccountControls\n        name={member.name}\n        imageUrl={user?.imageUrl}\n        role={member.role}\n        onSignOut={() => void signOut({ redirectUrl: '/#inicio' })}\n      />\n    ) : null,
+    controls: member ? <UserButton showName /> : null,
     profileImageUrl: user?.imageUrl,
     updateProfileImage: async (file) => { await user?.setProfileImage({ file }) },
     removeProfileImage: async () => { await user?.setProfileImage({ file: null }) },
