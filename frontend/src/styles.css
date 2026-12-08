@@ -2306,3 +2306,24 @@ input[type="reset"]:disabled {
   .vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body { max-width: calc(100% - 34px); }
   .vy-assistant .vy-assistant-suggestions button { min-height: 50px; }
 }
+
+
+/* El encabezado global debe seguir siendo interactivo cuando el asistente se amplía. */
+.vy-assistant.assistant--expanded {
+  z-index: 40 !important;
+}
+.site-header {
+  z-index: 50 !important;
+  pointer-events: auto !important;
+}
+.vy-assistant.assistant--expanded .vy-assistant-full-header > button {
+  min-width: 40px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #bfd5e3;
+  border-radius: 10px;
+  color: #0f2a47;
+  background: #ffffff;
+  cursor: pointer;
+}
