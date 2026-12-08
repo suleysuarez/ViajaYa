@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.core.clerk import administrador, usuario
 from app.core.config import settings
 from app.integraciones import almacenamiento_imagenes
+from app.routers.programacion import router as programacion_router
 from app.routers.programacion.imagenes import router
 from app.services.programacion import imagenes_service as service
 
@@ -17,7 +18,7 @@ from app.services.programacion import imagenes_service as service
 @pytest.fixture
 def cliente_admin():
     app = FastAPI()
-    app.include_router(router)
+    app.include_router(programacion_router)
     app.dependency_overrides[administrador] = lambda: {"rol": "ADMINISTRADOR"}
     return TestClient(app)
 
@@ -35,7 +36,7 @@ def cloudinary_config(monkeypatch):
 
 def test_sin_sesion_retorna_401():
     app = FastAPI()
-    app.include_router(router)
+    app.include_router(programacion_router)
     response = TestClient(app).post(
         "/programacion/imagenes/firma",
         json={"tipo": "destino"},
@@ -45,7 +46,7 @@ def test_sin_sesion_retorna_401():
 
 def test_cliente_no_puede_generar_firma():
     app = FastAPI()
-    app.include_router(router)
+    app.include_router(programacion_router)
     app.dependency_overrides[usuario] = lambda: {"rol": "CLIENTE"}
     response = TestClient(app).post(
         "/programacion/imagenes/firma",
