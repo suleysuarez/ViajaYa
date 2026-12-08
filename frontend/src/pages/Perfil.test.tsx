@@ -88,7 +88,7 @@ describe('Perfil · datos', () => {
     expect(await screen.findByText('42')).toBeInTheDocument()
     expect(screen.getByText(/Silla 12 · Preferencial · recargo/)).toBeInTheDocument()
     expect(screen.getByText('+3 puntos')).toBeInTheDocument()
-    expect(screen.getByText('PAGADA')).toBeInTheDocument()
+    expect(screen.getByText('ACTIVO')).toBeInTheDocument()
     expect(screen.queryByText('Historial reciente')).not.toBeInTheDocument()
     expect(screen.getByText('¿Por qué tengo estos puntos?')).toBeInTheDocument()
   })
