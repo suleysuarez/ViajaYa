@@ -1,7 +1,7 @@
 // Modificado por: Suley.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ChevronDown, Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
+  Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
   Send, Square, Trash2, BusFront, Info, Minimize2, Sparkles,
 } from 'lucide-react'
 import {
