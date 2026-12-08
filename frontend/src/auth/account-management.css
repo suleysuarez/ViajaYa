@@ -367,3 +367,34 @@
   background: #ffffff !important;
   color: #475569 !important;
 }
+
+
+/* Ajuste puntual: la navegación lateral de Clerk aún conserva el fondo oscuro
+   en su contenedor interno. Forzar fondo claro en toda la columna. */
+.cl-userProfile-navbar,
+.cl-userProfile-navbar > *,
+.cl-userProfile-navbar [class],
+.cl-userProfile-navbar [class]::before,
+.cl-userProfile-navbar [class]::after {
+  background-color: #f1f3f4 !important;
+  background-image: none !important;
+}
+.cl-userProfile-navbar .cl-navbarButton,
+.cl-userProfile-navbar button {
+  background-color: transparent !important;
+  color: #475569 !important;
+}
+.cl-userProfile-navbar .cl-navbarButton[data-active="true"],
+.cl-userProfile-navbar .cl-navbarButton[aria-current="page"],
+.cl-userProfile-navbar button[aria-current="page"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+.cl-userProfile-navbar .cl-navbarButton svg,
+.cl-userProfile-navbar button svg {
+  color: #64748b !important;
+}
+.cl-userProfile-navbar .cl-navbarButton[data-active="true"] svg,
+.cl-userProfile-navbar .cl-navbarButton[aria-current="page"] svg {
+  color: #e4002b !important;
+}
