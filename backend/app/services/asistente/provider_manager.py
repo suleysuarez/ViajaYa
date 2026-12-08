@@ -6,10 +6,10 @@ Tarea: Evitar que el asistente quede sin respuesta y encadenar reglas.
 """
 
 import asyncio
-from contextlib import nullcontext
 import hashlib
 import logging
 from collections.abc import AsyncIterator
+from contextlib import nullcontext
 from typing import Any
 
 from sqlalchemy.engine import Connection
