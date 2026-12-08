@@ -34,7 +34,7 @@ from app.services.asistente.domain_guard import DecisionDominio, evaluar_mensaje
 from app.services.asistente.gemini_service import GeminiError, GeminiService, estimar_tokens
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.provider_manager import ProviderManager
-from app.services.asistente.rules_service import RulesService, debe_usar_reglas
+from app.services.asistente.rules_service import RulesService
 from app.services.asistente.sesiones import SesionBajoDemanda
 from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
 
@@ -357,7 +357,8 @@ async def consultar_asistente(
         limites_service.liberar_reserva(db, id_registro)
         raise HTTPException(
             429,
-            "No hay presupuesto de IA disponible para esta consulta. Inténtalo más tarde; no se responderá mediante reglas.",
+            "No hay presupuesto de IA disponible para esta consulta. Inténtalo más tarde; "
+            "no se responderá mediante reglas.",
         )
 
     origen = "reglas" if modo == "basico" else "modelo"
