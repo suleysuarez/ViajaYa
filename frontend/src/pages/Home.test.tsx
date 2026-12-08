@@ -75,7 +75,7 @@ describe('Home: presentación', () => {
     expect(screen.getByText('Transporte intermunicipal')).toBeInTheDocument()
     expect(screen.queryByText(/Encuentra rutas, compara horarios/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Busca tu viaje/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Destinos de Norte de Santander' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Destinos destacados' })).toBeInTheDocument()
     expect(screen.queryByText('Explora Colombia')).not.toBeInTheDocument()
     expect(screen.queryByText('Explorar destinos')).not.toBeInTheDocument()
     expect(screen.queryByText(/Rutas populares, nuevos lugares/)).not.toBeInTheDocument()
