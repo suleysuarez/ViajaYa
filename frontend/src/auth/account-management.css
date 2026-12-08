@@ -299,3 +299,10 @@
     overflow: visible !important;
   }
 }
+
+/* La máscara detrás del panel de cuenta debe ser translúcida, no negra. */
+.cl-modalBackdrop {
+  background: rgba(15, 23, 42, 0.18) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+  backdrop-filter: blur(2px) !important;
+}
