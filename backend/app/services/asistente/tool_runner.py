@@ -4,8 +4,8 @@ Modificado por: Suley.
 Tarea: Permitir consultas de precio por destino sin origen.
 """
 
-from datetime import date
 import re
+from datetime import date
 from typing import Any
 
 from fastapi import HTTPException
