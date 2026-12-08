@@ -2327,3 +2327,49 @@ input[type="reset"]:disabled {
   background: #ffffff;
   cursor: pointer;
 }
+
+
+/* Controles de salida siempre visibles en la vista ampliada. */
+.vy-assistant.assistant--expanded {
+  position: fixed !important;
+  inset: 70px 0 0 !important;
+  z-index: 49 !important;
+  height: calc(100dvh - 70px) !important;
+  pointer-events: auto !important;
+}
+.site-header {
+  position: sticky !important;
+  z-index: 60 !important;
+  pointer-events: auto !important;
+}
+.vy-assistant .vy-assistant-full-header {
+  position: relative;
+  z-index: 2;
+}
+.vy-assistant .vy-assistant-full-header .vy-assistant-minimize {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 112px;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid #9cc6e0 !important;
+  border-radius: 11px;
+  color: #0f172a !important;
+  background: #ffffff !important;
+  font: 700 12px Inter, sans-serif;
+  cursor: pointer;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.vy-assistant .vy-assistant-full-header .vy-assistant-minimize:hover {
+  border-color: #e4002b !important;
+  background: #fff7f8 !important;
+}
+@media (max-width: 760px) {
+  .vy-assistant.assistant--expanded {
+    inset: 64px 0 0 !important;
+    height: calc(100dvh - 64px) !important;
+  }
+}
