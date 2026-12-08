@@ -342,7 +342,9 @@ export const asistenteApi = {
           if (nombre && datos) {
             let evento: EventoAsistente
             try {
-              evento = JSON.parse(datos) as EventoAsistente
+              // El nombre del evento SSE viaja en la línea "event:"; el JSON de
+              // "data:" no incluye "tipo". Se combina aquí para discriminar la unión.
+              evento = { ...JSON.parse(datos), tipo: nombre } as EventoAsistente
             } catch {
               throw new Error('El servidor devolvió una respuesta inválida.')
             }

@@ -84,7 +84,7 @@ describe('Errores con el formato del backend y fallos de red', () => {
     it('procesa el evento final del contrato SSE y envía el token', async () => {
       vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test')
       const fetchMock = vi.fn().mockResolvedValue(new Response(
-        'event: fin\ndata: {"tipo":"fin","texto":"Listo","origen":"reglas","modelo":null,"cupo":null}\n\n',
+        'event: fin\ndata: {"texto":"Listo","origen":"reglas","modelo":null,"cupo":null}\n\n',
         { headers: { 'Content-Type': 'text/event-stream' } },
       ))
       vi.stubGlobal('fetch', fetchMock)
@@ -104,6 +104,24 @@ describe('Errores con el formato del backend y fallos de red', () => {
         texto: 'Listo',
         origen: 'reglas',
       }))
+    })
+
+    it('toma el tipo del nombre del evento cuando data no lo incluye', async () => {
+      vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test')
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+        'event: error\ndata: {"codigo":"ProveedorNoDisponible","mensaje":"Sin cupo"}\n\n',
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      )))
+      const { asistenteApi } = await import('./api')
+      const onEvento = vi.fn()
+
+      await asistenteApi.enviar('Precio a Bucaramanga', undefined, null, onEvento)
+
+      expect(onEvento).toHaveBeenCalledWith({
+        tipo: 'error',
+        codigo: 'ProveedorNoDisponible',
+        mensaje: 'Sin cupo',
+      })
     })
 
     it('no acepta una transmisión que termina sin evento fin o error', async () => {
