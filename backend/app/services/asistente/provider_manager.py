@@ -16,7 +16,6 @@ from sqlalchemy.engine import Connection
 from app.core.config import Settings
 from app.services.asistente.gemini_service import GeminiError, GeminiService
 from app.services.asistente.groq_service import GroqService
-from app.services.asistente.rules_service import RulesService
 from app.services.asistente.sesiones import SesionBajoDemanda
 
 logger = logging.getLogger(__name__)
@@ -30,7 +29,6 @@ ESTADOS_SIN_SIGUIENTE_PROVEEDOR = frozenset({400, 401, 403})
 
 PLAZO_TOTAL_POR_DEFECTO = 25.0
 TIMEOUT_INTENTO_POR_DEFECTO = 9.0
-RESERVA_REGLAS_MAXIMA = 5.0
 
 
 def _texto_ultimo_usuario(historial: list[Any]) -> str | None:
@@ -156,25 +154,6 @@ class ProviderManager:
                 await _cerrar_generador(generador)
         return eventos
 
-    async def _recolectar_reglas(
-        self,
-        mensaje: str,
-        db: Connection | SesionBajoDemanda,
-        id_usuario: int | None,
-        segundos: float,
-        historial: list[dict] | None = None,
-    ) -> list[dict]:
-        """Recolecta la respuesta de reglas dentro del plazo reservado."""
-        eventos: list[dict] = []
-        generador = RulesService().stream(mensaje, db, id_usuario, historial)
-        try:
-            async with asyncio.timeout(segundos):
-                async for evento in generador:
-                    eventos.append(evento)
-        finally:
-            await _cerrar_generador(generador)
-        return eventos
-
     async def stream(
         self,
         historial: list[dict],
@@ -192,16 +171,9 @@ class ProviderManager:
         loop = asyncio.get_running_loop()
         plazo = self._plazo_total()
         limite = loop.time() + plazo
-        # Reserva parte del plazo para que las reglas puedan responder incluso
-        # con configuraciones de prueba muy cortas.
-        reserva = min(
-            RESERVA_REGLAS_MAXIMA,
-            max(0.2, plazo * 0.2),
-            max(0.05, plazo * 0.5),
-        )
 
         for proveedor, modelo, crear_servicio in self._proveedores():
-            restante = limite - loop.time() - reserva
+            restante = limite - loop.time()
             if restante <= 0.05:
                 logger.warning(
                     "Se agotó el plazo antes de intentar el proveedor %s:%s",
@@ -274,25 +246,5 @@ class ProviderManager:
                     loop.time() - inicio,
                     type(exc).__name__,
                 )
-
-        if mensaje:
-            restante_reglas = limite - loop.time()
-            if restante_reglas <= 0.05:
-                raise ultimo_error
-            try:
-                eventos = await self._recolectar_reglas(
-                    mensaje, db, id_usuario, restante_reglas, historial
-                )
-                if _respuesta_completa(eventos):
-                    logger.info("El asistente respondió con reglas tras fallar los modelos")
-                    yield {"tipo": "proveedor", "proveedor": "reglas", "modelo": None}
-                    for evento in eventos:
-                        yield evento
-                    return
-                logger.warning("Las reglas no produjeron una respuesta final")
-            except TimeoutError:
-                logger.warning("Las reglas agotaron el plazo de respuesta")
-            except Exception as exc:  # noqa: BLE001 - nunca dejamos el stream abierto
-                logger.warning("Las reglas fallaron (%s)", type(exc).__name__)
 
         raise ultimo_error
