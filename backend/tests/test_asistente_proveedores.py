@@ -5,7 +5,6 @@
 import asyncio
 from types import SimpleNamespace
 
-
 from app.services.asistente import provider_manager
 from app.services.asistente.gemini_service import GeminiError
 
