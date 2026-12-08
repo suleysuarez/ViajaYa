@@ -161,6 +161,7 @@ class ProviderManager:
         historial: list[dict],
         db: Connection | SesionBajoDemanda,
         id_usuario: int | None,
+        forzar_reglas: bool = False,
     ) -> AsyncIterator[dict]:
         """Intenta los proveedores configurados y cae a reglas si ninguno responde.
 
@@ -173,7 +174,8 @@ class ProviderManager:
         plazo = self._plazo_total()
         limite = loop.time() + plazo
 
-        for proveedor, modelo, crear_servicio in self._proveedores():
+        proveedores = [] if forzar_reglas else self._proveedores()
+        for proveedor, modelo, crear_servicio in proveedores:
             restante = limite - loop.time()
             if restante <= 0.05:
                 logger.warning(
