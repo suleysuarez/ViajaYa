@@ -552,7 +552,19 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           <div className="vy-assistant-workspace">
             <header className="vy-assistant-full-header">
               <div><h1>{titulo}</h1>{quota}</div>
-              <button type="button" aria-label="Minimizar asistente" onClick={() => setExpanded(false)}><ChevronDown size={19} /></button>
+              <button
+                type="button"
+                className="vy-assistant-minimize"
+                aria-label="Minimizar asistente"
+                title="Minimizar asistente"
+                onClick={() => {
+                  setExpanded(false)
+                  setOpen(true)
+                }}
+              >
+                <Minimize2 size={17} />
+                <span>Minimizar</span>
+              </button>
             </header>
             <main className="vy-assistant-conversation">{conversation}</main>
           </div>
