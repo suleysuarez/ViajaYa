@@ -5,6 +5,7 @@ Tarea: Permitir consultas de precio por destino sin origen.
 """
 
 from datetime import date
+import re
 from typing import Any
 
 from fastapi import HTTPException
@@ -81,8 +82,6 @@ def _compra_por_referencia(
     db: Connection, id_usuario: int, referencia: Any
 ) -> dict | None:
     """Consulta una compra propia mediante su referencia pública CMP-000014."""
-    import re
-
     texto = _texto(referencia, "referencia", 40).upper()
     coincidencia = re.fullmatch(r"(?:REF\.?\s*)?CMP-(\d{1,12})", texto)
     if not coincidencia:
