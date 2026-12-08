@@ -136,6 +136,22 @@ describe('PurchaseFlow: salidas', () => {
     expect(mocks.search).not.toHaveBeenCalled()
   })
 
+  it('usa la fecha y ruta originales del buscador del Home para listar todas las salidas', async () => {
+    const search = {
+      origin: 'Bogotá',
+      destination: 'Medellín',
+      date: '2026-12-18',
+    }
+    setup({
+      initialTrip: trip({ id: '11', origin: search.origin, destination: search.destination }),
+      initialSearch: search,
+    })
+
+    await screen.findByText(/2 salidas el/)
+    expect(mocks.search).toHaveBeenCalledWith(search)
+    expect(screen.getAllByRole('radio')).toHaveLength(2)
+  })
+
   it('con un viaje inicial lo deja preseleccionado y pide sus sillas', async () => {
     setup({ initialTrip: trip({ id: '11' }) })
 
