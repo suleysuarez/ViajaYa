@@ -113,9 +113,9 @@ describe('Perfil · datos', () => {
     const orders = Array.from({ length: 7 }, (_, i) => order({ id_compra: i + 1, tiquetes: [ticket({ id_tiquete: i + 1, codigo: `TK${i + 1}`, numero_silla: i + 1 })] }))
     backend(user(), orders)
     render(<Perfil token={token} />)
-    expect(await screen.findByText('TK1')).toBeInTheDocument()
-    expect(screen.getByText('TK5')).toBeInTheDocument()
-    expect(screen.queryByText('TK6')).not.toBeInTheDocument()
+    expect(await screen.findByText('Tiquete TK1')).toBeInTheDocument()
+    expect(screen.getByText('Tiquete TK5')).toBeInTheDocument()
+    expect(screen.queryByText('Tiquete TK6')).not.toBeInTheDocument()
   })
 
   it('lista las reservas pendientes de pago', async () => {
