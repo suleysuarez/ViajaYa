@@ -547,7 +547,7 @@ export function MisCompras({
 }) {
   const [orders, setOrders] = useState<Order[]>([])
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
+  const pageSize = 5
   const [reload, setReload] = useState(0)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -607,8 +607,6 @@ export function MisCompras({
   }, [orders])
 
   const paged = paginateRows(orders, page, pageSize)
-  const firstOrder = paged.total === 0 ? 0 : (paged.page - 1) * pageSize + 1
-  const lastOrder = firstOrder === 0 ? 0 : firstOrder + paged.rows.length - 1
 
   useEffect(() => {
     if (page > paged.pages) setPage(paged.pages)
@@ -907,22 +905,6 @@ export function MisCompras({
 
           {paged.total > 0 && (
             <div className="mc__pagination-footer">
-              <div className="mc__pagination-info">
-                <p aria-live="polite">Mostrando {firstOrder} - {lastOrder} de {paged.total} compras</p>
-                <label>
-                  Mostrar
-                  <select
-                    value={pageSize}
-                    onChange={(event) => {
-                      setPageSize(Number(event.target.value))
-                      setPage(1)
-                    }}
-                  >
-                    {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
-                  </select>
-                  por página
-                </label>
-              </div>
               <NumberedPagination
                 page={paged.page}
                 pages={paged.pages}
