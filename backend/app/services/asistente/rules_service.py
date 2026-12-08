@@ -470,7 +470,11 @@ class RulesService:
             if not compra:
                 return "No encontré una compra con esa referencia asociada a tu cuenta."
             lineas = [
-                f"- {t.get('origen')} → {t.get('destino')} · salida {t.get('salida')} · {t.get('estado_tiquete')}"
+                (
+                    f"- {t.get('origen')} → {t.get('destino')} "
+                    f"· salida {t.get('salida')} · "
+                    f"{t.get('estado_tiquete')}"
+                )
                 for t in tiquetes
             ]
             detalle = "\n".join(lineas) if lineas else "La compra no tiene tiquetes asociados."
