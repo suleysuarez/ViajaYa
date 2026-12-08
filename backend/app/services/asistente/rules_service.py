@@ -18,6 +18,7 @@ from app.core import tiempo
 from app.services.asistente.tool_runner import execute
 
 _PATRON_FECHA = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+_PATRON_REFERENCIA_COMPRA = re.compile(r"\b(?:REF\.?\s*)?CMP-\d{1,12}\b", re.IGNORECASE)
 _PATRON_RUTA = re.compile(
     r"(?:de|desde)\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]{2,40}?)\s+"
     r"(?:a|hasta|hacia)\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]{2,40}?)(?:\s+el\s+\d{4}-\d{2}-\d{2}|[?.!,]|$)",
@@ -260,6 +261,8 @@ def _fecha_legible(valor: object) -> str:
 
 def debe_usar_reglas(mensaje: str) -> bool:
     """Prioriza datos de cartelera para preguntas directas de precios y salidas."""
+    if _PATRON_REFERENCIA_COMPRA.search(mensaje):
+        return True
     normalizado = _normalizar(mensaje)
     pregunta_de_ruta = any(
         termino in normalizado
@@ -302,7 +305,19 @@ class RulesService:
         viajes_relacionados: list[dict] = []
         pide_precio = _pide_precio(normalizado)
 
-        if any(p in normalizado for p in ("cancel", "reembols", "devoluc", "politica")):
+        referencia = _PATRON_REFERENCIA_COMPRA.search(mensaje)
+        if referencia:
+            if id_usuario is None:
+                respuesta = (
+                    "Para consultar esa compra, inicia sesión en ViajaYa. "
+                    "Solo puedo mostrar referencias asociadas a tu propia cuenta."
+                )
+                yield {"tipo": "token", "texto": respuesta}
+                yield {"tipo": "fin", "respuesta": respuesta}
+                return
+            herramienta = "get_purchase_by_reference"
+            args = {"referencia": referencia.group(0)}
+        elif any(p in normalizado for p in ("cancel", "reembols", "devoluc", "politica")):
             herramienta = "get_cancellation_policy"
         elif any(p in normalizado for p in ("pago", "pagar", "tarjeta", "pse", "metodo")):
             herramienta = "get_payment_methods"
@@ -448,6 +463,21 @@ class RulesService:
         if not resultado.get("ok"):
             return resultado.get("error") or "No pude consultar esa información en este momento."
         datos = resultado.get("datos")
+
+        if herramienta == "get_purchase_by_reference":
+            compra = datos.get("compra") or {}
+            tiquetes = datos.get("tiquetes") or []
+            if not compra:
+                return "No encontré una compra con esa referencia asociada a tu cuenta."
+            lineas = [
+                f"- {t.get('origen')} → {t.get('destino')} · salida {t.get('salida')} · {t.get('estado_tiquete')}"
+                for t in tiquetes
+            ]
+            detalle = "\n".join(lineas) if lineas else "La compra no tiene tiquetes asociados."
+            return (
+                f"Encontré tu compra {datos.get('referencia')}. Estado: {compra.get('estado')}. "
+                f"Total: {_pesos(compra.get('total'))}.\nTus viajes:\n{detalle}"
+            )
 
         if herramienta == "get_cancellation_policy":
             reglas = datos.get("reglas", [])
