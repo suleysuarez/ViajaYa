@@ -16,6 +16,7 @@ import { ROUTES, AUTH_REDIRECT_URL } from '../constants/routes'
 import logo from '../assets/images/viajaya-logo-600.webp'
 import { SessionSkeleton } from './SessionSkeleton'
 import '../pages/auth-premium.css'
+import './account-management.css'
 
 type AuthenticatedUser = {
   clerk_user_id: string
