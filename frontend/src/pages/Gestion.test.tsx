@@ -481,3 +481,75 @@ describe('Integracion de endpoints administrativos', () => {
     })
   })
 })
+
+
+describe('Cancelacion administrativa de viajes', () => {
+  it('muestra el motivo del rechazo junto al viaje afectado', async () => {
+    const { ApiError } = await import('../services/api')
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const mensaje = 'El viaje tiene reservas o ventas vigentes.'
+
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/venta/admin/indicadores?')) {
+        return indicatorsFixture
+      }
+
+      if (path === '/programacion/viajes/2622/cancelar') {
+        throw new ApiError(mensaje, 409)
+      }
+
+      if (path.includes('/listados/viajes?')) {
+        return {
+          registros: [{
+            id_viaje: 2622,
+            origen: 'Pamplona',
+            destino: 'Cucuta',
+            placa: 'TST901',
+            estado: 'PROGRAMADO',
+            fecha_salida: '2026-12-08',
+            hora_salida: '18:00:00',
+            precio: 25000,
+          }],
+          total: 1,
+          estados: ['PROGRAMADO'],
+          page: 1,
+          size: 20,
+          total_paginas: 1,
+        }
+      }
+
+      return []
+    })
+
+    try {
+      render(<Gestion token={token} />)
+
+      fireEvent.click(screen.getByRole('button', {
+        name: /^Programaci.n$/i,
+      }))
+
+      const button = await screen.findByRole('button', {
+        name: 'Cancelar viaje',
+      })
+
+      const row = button.closest('tr')!
+
+      fireEvent.click(button)
+
+      expect(await within(row).findByText(mensaje))
+        .toBeInTheDocument()
+
+      expect(within(row).getByText('PROGRAMADO'))
+        .toBeInTheDocument()
+
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        '/programacion/viajes/2622/cancelar',
+        token,
+        'PATCH',
+        undefined,
+      )
+    } finally {
+      confirm.mockRestore()
+    }
+  })
+})
