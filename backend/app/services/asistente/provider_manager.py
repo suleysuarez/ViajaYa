@@ -25,10 +25,6 @@ _PROVEEDORES_CON_CREDENCIALES_INVALIDAS: set[tuple[str, str, str]] = set()
 
 # Estados en los que tiene sentido probar otro modelo o caer a reglas.
 ESTADOS_CON_FALLBACK = frozenset({400, 401, 403, 404, 408, 429, 500, 502, 503, 504})
-# Errores de configuración: no se reintenta el siguiente modelo, pero sí se
-# intenta responder con reglas para no dejar al usuario sin respuesta.
-ESTADOS_SIN_SIGUIENTE_PROVEEDOR = frozenset({400, 401, 403})
-
 PLAZO_TOTAL_POR_DEFECTO = 25.0
 TIMEOUT_INTENTO_POR_DEFECTO = 9.0
 
