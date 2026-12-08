@@ -162,10 +162,11 @@ class ProviderManager:
         db: Connection | SesionBajoDemanda,
         id_usuario: int | None,
         segundos: float,
+        historial: list[dict] | None = None,
     ) -> list[dict]:
         """Recolecta la respuesta de reglas dentro del plazo reservado."""
         eventos: list[dict] = []
-        generador = RulesService().stream(mensaje, db, id_usuario)
+        generador = RulesService().stream(mensaje, db, id_usuario, historial)
         try:
             async with asyncio.timeout(segundos):
                 async for evento in generador:
@@ -280,7 +281,7 @@ class ProviderManager:
                 raise ultimo_error
             try:
                 eventos = await self._recolectar_reglas(
-                    mensaje, db, id_usuario, restante_reglas
+                    mensaje, db, id_usuario, restante_reglas, historial
                 )
                 if _respuesta_completa(eventos):
                     logger.info("El asistente respondió con reglas tras fallar los modelos")

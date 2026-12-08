@@ -591,3 +591,118 @@ def test_visitante_no_persiste_historial(cliente, monkeypatch) -> None:
     assert respuesta.status_code == 200
     assert ConversacionFalsa.ultimo is None
     app.dependency_overrides.clear()
+
+
+def test_chat_visitante_rechaza_tema_ajeno_sin_llamar_al_modelo(monkeypatch) -> None:
+    app.dependency_overrides.clear()
+    app.dependency_overrides[conexion] = lambda: Mock()
+    monkeypatch.setattr(router_mod.settings, "gemini_api_key", "clave-de-prueba")
+    monkeypatch.setattr(router_mod, "ConversationService", ConversacionFalsa)
+    llamado = {"modelo": False}
+
+    class GeminiEspia(GeminiFalso):
+        async def stream(self, *args):
+            llamado["modelo"] = True
+            async for parte in super().stream(*args):
+                yield parte
+
+    monkeypatch.setattr(router_mod, "GeminiService", GeminiEspia)
+    monkeypatch.setattr(
+        limites_service,
+        "verificar_y_reservar",
+        lambda db, sol: (
+            1,
+            "modelo",
+            {
+                "tipo": "VISITANTE",
+                "hora": {"usadas": 1, "limite": 2, "restantes": 1, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 7, "restantes": 6, "reinicia_en_segundos": 0},
+                "modo": "modelo",
+            },
+        ),
+    )
+    monkeypatch.setattr(
+        limites_service,
+        "consultar_tokens",
+        lambda db, sol: {"usados_dia": 0, "limite_dia": 100},
+    )
+    ConversacionFalsa.ultimo = None
+
+    respuesta = TestClient(app).post(
+        "/asistente/chat", json={"mensaje": "¿Cómo hago una rutina de gimnasio?"}
+    )
+
+    assert respuesta.status_code == 200
+    secuencia = eventos(respuesta.text)
+    texto = secuencia[-1][1]["texto"]
+    assert secuencia[-1][1]["origen"] == "reglas"
+    assert secuencia[-1][1]["mensaje_id"] is None
+    assert "ViajaYa" in texto
+    assert "gimnasio" not in texto.lower()
+    assert "rutina" not in texto.lower()
+    assert llamado["modelo"] is False
+    assert ConversacionFalsa.ultimo is None
+    app.dependency_overrides.clear()
+
+
+def test_chat_registrado_rechazado_reserva_cupo_y_no_persiste(cliente, monkeypatch) -> None:
+    reservas = {"total": 0}
+
+    def reservar(db, sol):
+        reservas["total"] += 1
+        return (
+            1,
+            "basico",
+            {
+                "tipo": sol.tipo,
+                "hora": {"usadas": 1, "limite": 10, "restantes": 9, "reinicia_en_segundos": 0},
+                "dia": {"usadas": 1, "limite": 20, "restantes": 19, "reinicia_en_segundos": 0},
+                "modo": "basico",
+            },
+        )
+
+    monkeypatch.setattr(limites_service, "verificar_y_reservar", reservar)
+    ConversacionFalsa.ultimo = None
+
+    respuesta = cliente.post(
+        "/asistente/chat",
+        json={"mensaje": "Dame una receta de pasta", "conversacion_id": 5},
+    )
+
+    assert respuesta.status_code == 200
+    secuencia = eventos(respuesta.text)
+    assert secuencia[-1][1]["origen"] == "reglas"
+    assert secuencia[-1][1]["mensaje_id"] is None
+    assert "ViajaYa" in secuencia[-1][1]["texto"]
+    assert "receta" not in secuencia[-1][1]["texto"].lower()
+    assert reservas["total"] == 1
+    assert ConversacionFalsa.ultimo is None
+
+
+def test_consultas_rechaza_tema_ajeno_sin_persistir(cliente) -> None:
+    ConversacionFalsa.ultimo = None
+
+    respuesta = cliente.post(
+        "/asistente/consultas",
+        json={"mensaje": "Escríbeme un programa en Python"},
+    )
+
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert datos["origen"] == "reglas"
+    assert datos["mensaje_id"] is None
+    assert "ViajaYa" in datos["respuesta"]
+    assert "python" not in datos["respuesta"].lower()
+    assert ConversacionFalsa.ultimo is None
+
+
+def test_chat_permite_consulta_de_viaje_valida(cliente) -> None:
+    ConversacionFalsa.ultimo = None
+
+    respuesta = cliente.post("/asistente/chat", json={"mensaje": "Quiero planear un viaje"})
+
+    assert respuesta.status_code == 200
+    secuencia = eventos(respuesta.text)
+    assert secuencia[-1][1]["origen"] == "modelo"
+    assert secuencia[-1][1]["texto"] == "Tienes un viaje."
+    assert ConversacionFalsa.ultimo is not None

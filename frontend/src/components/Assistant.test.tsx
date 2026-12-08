@@ -54,6 +54,18 @@ describe('Assistant · rediseño y límites', () => {
     expect(screen.getByLabelText('Consulta al asistente')).toBeEnabled()
   })
 
+  it('muestra la tarjeta de personalidad y el estado disponible', async () => {
+    mocks.cupo.mockResolvedValue(cupoVisitante())
+    await abrirVisitante()
+
+    const tarjeta = screen.getByRole('region', { name: 'Asistente ViajaYa' })
+    expect(tarjeta).toHaveTextContent('Asistente ViajaYa')
+    expect(tarjeta).toHaveTextContent('Tu compañero de viaje')
+    expect(tarjeta).toHaveTextContent('Estoy aquí para ayudarte a descubrir rutas, consultar viajes y encontrar tu próximo destino.')
+    expect(screen.getByText('Disponible ahora').closest('[role="status"]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Viajes de mañana a Cúcuta' })).toBeEnabled()
+  })
+
   it('bloquea el envío al agotar el cupo diario', async () => {
     mocks.cupo.mockResolvedValue(cupoVisitante(0))
     await abrirVisitante()

@@ -55,6 +55,30 @@ const fechaCorta = (value: string) => {
   return date.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
 }
 
+function TarjetaPersonalidad({ compact = false }: { compact?: boolean }) {
+  return (
+    <section
+      className={'vy-assistant-personality' + (compact ? ' is-compact' : '')}
+      aria-label="Asistente ViajaYa"
+    >
+      <span className="vy-assistant-avatar" aria-hidden="true">
+        <Sparkles size={compact ? 19 : 23} />
+        <i className="vy-assistant-status-dot" />
+      </span>
+      <div className="vy-assistant-personality-copy">
+        <div className="vy-assistant-personality-head">
+          <strong>Asistente ViajaYa</strong>
+          <span className="vy-assistant-status" role="status">
+            <i aria-hidden="true" />Disponible ahora
+          </span>
+        </div>
+        <span className="vy-assistant-tagline">Tu compañero de viaje</span>
+        <p>Estoy aquí para ayudarte a descubrir rutas, consultar viajes y encontrar tu próximo destino.</p>
+      </div>
+    </section>
+  )
+}
+
 function detallesRespuesta(
   item: Item,
   enviar: (texto: string) => void,
@@ -351,7 +375,14 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   const quota = cupo && (
     <div className="vy-assistant-quota" role="status">
       <span>{agotado ? quotaExhaustedText(cupo) : quotaText(cupo)}</span>
-      <div className="vy-assistant-progress" aria-label={quotaText(cupo)}>
+      <div
+        className="vy-assistant-progress"
+        role="progressbar"
+        aria-label={quotaText(cupo)}
+        aria-valuemin={0}
+        aria-valuemax={cupo.hora.limite}
+        aria-valuenow={Math.max(0, cupo.hora.limite - cupo.hora.restantes)}
+      >
         <span style={{ width: (cupo.hora.limite ? ((cupo.hora.limite - cupo.hora.restantes) / cupo.hora.limite) * 100 : 0) + '%' }} />
       </div>
     </div>
@@ -368,7 +399,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       {!disponible && <p className="vy-assistant-inline-note">Inicia sesión para consultar el asistente.</p>}
       {mensajes.length === 0 ? (
         <div className="vy-assistant-empty">
-          <span className="vy-assistant-empty-icon"><Sparkles size={25} /></span>
+          <TarjetaPersonalidad />
           <h2>¿A dónde quieres viajar?</h2>
           <p>Pregúntame por rutas, horarios, precios o sillas disponibles.</p>
           <div className="vy-assistant-suggestions">
@@ -447,7 +478,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           <div className="vy-assistant-compact-body">
             {mensajes.length === 0 ? (
               <div className="vy-assistant-compact-empty">
-                <span className="vy-assistant-message-icon" aria-hidden="true"><Sparkles size={16} /></span>
+                <TarjetaPersonalidad compact />
                 <p>Consulta rutas, horarios, precios y disponibilidad de sillas.</p>
                 <div className="vy-assistant-compact-suggestions">
                   {SUGERENCIAS.slice(0, 2).map((suggestion) => <button key={suggestion} type="button" onClick={() => void enviar(suggestion)}>{suggestion}</button>)}

@@ -3,6 +3,7 @@
 # Modificado por: Suley.
 
 import asyncio
+from datetime import datetime
 from threading import get_ident
 from unittest.mock import Mock
 
@@ -10,11 +11,18 @@ from app.services.asistente import rules_service, tool_runner
 from app.services.asistente.rules_service import RulesService
 
 
-def _recolectar(mensaje: str, id_usuario: int | None, db: object | None = None) -> list[dict]:
+def _recolectar(
+    mensaje: str,
+    id_usuario: int | None,
+    db: object | None = None,
+    historial: list[dict] | None = None,
+) -> list[dict]:
     async def correr() -> list[dict]:
         return [
             evento
-            async for evento in RulesService().stream(mensaje, db or Mock(), id_usuario)
+            async for evento in RulesService().stream(
+                mensaje, db or Mock(), id_usuario, historial
+            )
         ]
 
     return asyncio.run(correr())
@@ -210,3 +218,141 @@ def test_busqueda_sin_origen_consulta_hasta_cien_viajes(monkeypatch) -> None:
     assert argumentos["origen"] is None
     assert argumentos["destino"] == "Bucaramanga"
     assert argumentos["limite"] == 100
+
+
+def test_reglas_conserva_contexto_y_usa_pamplona_como_origen(monkeypatch) -> None:
+    capturado: dict = {}
+    monkeypatch.setattr(
+        rules_service.tiempo, "ahora", lambda: datetime(2026, 12, 1, 9, 0, 0)
+    )
+
+    def falso_execute(nombre, args, db, id_usuario):
+        capturado.update(args)
+        return {
+            "ok": True,
+            "datos": {
+                "origen": args["origen"],
+                "destino": args["destino"],
+                "fecha": args.get("fecha"),
+                "viajes": [
+                    {
+                        "origen": args["origen"],
+                        "destino": args["destino"],
+                        "fecha_salida": args.get("fecha"),
+                        "hora_salida": "08:00:00",
+                        "precio": 38000,
+                        "sillas_disponibles": 4,
+                    }
+                ],
+            },
+        }
+
+    monkeypatch.setattr(rules_service, "execute", falso_execute)
+    historial = [
+        {
+            "role": "user",
+            "parts": [{"text": "Quiero viajar a Cúcuta el 7 de diciembre"}],
+        }
+    ]
+
+    eventos = _recolectar("Pamplona", None, historial=historial)
+
+    assert capturado == {
+        "destino": "Cúcuta",
+        "origen": "Pamplona",
+        "fecha": "2026-12-07",
+    }
+    respuesta = eventos[-1]["respuesta"]
+    assert "Pamplona" in respuesta
+    assert "Cúcuta" in respuesta
+
+
+def test_reglas_sin_resultados_no_inventa_datos_y_pide_origen(monkeypatch) -> None:
+    monkeypatch.setattr(
+        rules_service,
+        "execute",
+        lambda nombre, args, db, id_usuario: {
+            "ok": True,
+            "datos": {
+                "origen": args.get("origen"),
+                "destino": args.get("destino"),
+                "fecha": args.get("fecha"),
+                "viajes": [],
+            },
+        },
+    )
+
+    eventos = _recolectar("Viajes de mañana a Cúcuta", None)
+    respuesta = eventos[-1]["respuesta"]
+
+    assert "No encontré salidas" in respuesta
+    assert "Cúcuta" in respuesta
+    assert "desde qué ciudad" in respuesta.lower()
+    assert "$" not in respuesta
+
+
+def test_reglas_ofrece_alternativas_reales_en_otras_fechas(monkeypatch) -> None:
+    def falso_execute(nombre, args, db, id_usuario):
+        if "fecha" in args:
+            return {
+                "ok": True,
+                "datos": {
+                    "origen": args.get("origen"),
+                    "destino": args["destino"],
+                    "fecha": args["fecha"],
+                    "viajes": [],
+                },
+            }
+        return {
+            "ok": True,
+            "datos": {
+                "origen": "Pamplona",
+                "destino": "Cúcuta",
+                "viajes": [
+                    {
+                        "origen": "Pamplona",
+                        "destino": "Cúcuta",
+                        "fecha_salida": "2026-12-09",
+                        "hora_salida": "08:00:00",
+                        "precio": 38000,
+                        "sillas_disponibles": 4,
+                    }
+                ],
+            },
+        }
+
+    monkeypatch.setattr(rules_service, "execute", falso_execute)
+
+    eventos = _recolectar("Viajes de mañana a Cúcuta", None)
+    respuesta = eventos[-1]["respuesta"]
+
+    assert "otras fechas" in respuesta
+    assert "Pamplona → Cúcuta" in respuesta
+    assert "$38.000" in respuesta
+
+
+def test_reglas_registrado_consulta_sus_proximos_viajes(monkeypatch) -> None:
+    monkeypatch.setattr(
+        rules_service,
+        "execute",
+        lambda nombre, args, db, id_usuario: {
+            "ok": True,
+            "datos": [
+                {
+                    "origen": "Pamplona",
+                    "destino": "Cúcuta",
+                    "salida": "2026-12-10 08:00",
+                    "estado_viaje": "PROGRAMADO",
+                }
+            ],
+        },
+    )
+
+    eventos = _recolectar("¿Cuáles son mis próximos viajes?", 1)
+
+    assert eventos[0] == {
+        "tipo": "herramienta",
+        "nombre": "get_upcoming_trips",
+        "estado": "ok",
+    }
+    assert "Pamplona → Cúcuta" in eventos[-1]["respuesta"]

@@ -30,6 +30,7 @@ from app.schemas.asistente import (
 from app.services.acceso import auth_service
 from app.services.asistente import limites_service
 from app.services.asistente.conversation_service import ConversationService
+from app.services.asistente.domain_guard import DecisionDominio, evaluar_mensaje
 from app.services.asistente.gemini_service import GeminiError, GeminiService, estimar_tokens
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.provider_manager import ProviderManager
@@ -151,6 +152,93 @@ def _validar_mensaje(mensaje: str, registrado: bool) -> None:
         )
 
 
+def _historial_dominio(
+    data: ChatRequest, id_usuario: int | None, conversacion: ConversationService
+) -> list[str]:
+    """Texto previo del usuario para validar el contexto de la intención.
+
+    Los visitantes envían su contexto efímero. Los registrados se leen de la
+    conversación propia, lo que también verifica que no se acceda a otra cuenta.
+    """
+    textos = [item.texto for item in data.historial if item.role == "user"]
+    if id_usuario is not None and data.conversacion_id is not None:
+        filas = conversacion.mensajes(data.conversacion_id)
+        textos = [
+            str(fila.get("contenido") or "")
+            for fila in filas
+            if fila.get("rol") == "USUARIO"
+        ][-6:]
+    return textos
+
+
+def _sugerencias_dominio() -> list[str]:
+    return [
+        "¿Qué rutas y destinos tienen?",
+        "¿Cuánto cuesta viajar a Bucaramanga?",
+    ]
+
+
+def _respuesta_chat_rechazada(
+    decision: DecisionDominio,
+    cupo: dict,
+    id_conversacion: int | None,
+) -> StreamingResponse:
+    """Responde una consulta ajena sin llamar al modelo ni persistir historial."""
+    modo = str(cupo.get("modo") or "basico")
+
+    async def stream() -> AsyncIterator[str]:
+        yield evento(
+            "inicio",
+            {
+                "conversacion_id": id_conversacion,
+                "origen": "reglas",
+                "modo_basico": True,
+                "aviso_privacidad": AVISO_PRIVACIDAD,
+            },
+        )
+        yield evento("token", {"texto": decision.respuesta})
+        yield evento(
+            "fin",
+            {
+                "mensaje_id": None,
+                "texto": decision.respuesta,
+                "origen": "reglas",
+                "proveedor": "reglas",
+                "modelo": None,
+                "modo_basico": True,
+                "tokens_entrada": 0,
+                "tokens_salida": 0,
+                "viajes_relacionados": [],
+                "sugerencias_seguimiento": _sugerencias_dominio(),
+                "cupo": {**cupo, "modo": modo},
+            },
+        )
+
+    return StreamingResponse(
+        stream(), media_type="text/event-stream", headers=CABECERAS_SSE
+    )
+
+
+def _respuesta_consulta_rechazada(
+    decision: DecisionDominio,
+    cupo: dict,
+    id_conversacion: int | None,
+) -> dict:
+    """Equivalente JSON de una consulta fuera del dominio de ViajaYa."""
+    return {
+        "conversacion_id": id_conversacion,
+        "mensaje_id": None,
+        "respuesta": decision.respuesta,
+        "origen": "reglas",
+        "modo": cupo.get("modo") or "basico",
+        "modelo": None,
+        "viajes_relacionados": [],
+        "sugerencias_seguimiento": _sugerencias_dominio(),
+        "cupo": cupo,
+        "aviso_privacidad": AVISO_PRIVACIDAD,
+    }
+
+
 def _historial_modelo(
     data: ChatRequest, id_usuario: int | None, conversacion: ConversationService
 ) -> tuple[int | None, list[dict]]:
@@ -248,6 +336,15 @@ async def consultar_asistente(
     solicitante, id_usuario, conversacion = _contexto_solicitante(request, info, db)
     _validar_mensaje(data.mensaje, id_usuario is not None)
     id_registro, modo, cupo = limites_service.verificar_y_reservar(db, solicitante)
+    decision = evaluar_mensaje(
+        data.mensaje, _historial_dominio(data, id_usuario, conversacion)
+    )
+    if not decision.permitida:
+        cupo["modo"] = "basico"
+        cupo["tokens"] = limites_service.consultar_tokens(db, solicitante)
+        return _respuesta_consulta_rechazada(
+            decision, cupo, data.conversacion_id if id_usuario else None
+        )
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
     tokens_entrada = tokens_salida = 0
@@ -273,7 +370,9 @@ async def consultar_asistente(
     if origen == "reglas":
         try:
             async with asyncio.timeout(_plazo_total()):
-                async for parte in RulesService().stream(data.mensaje, db, id_usuario):
+                async for parte in RulesService().stream(
+                    data.mensaje, db, id_usuario, historial
+                ):
                     if parte["tipo"] == "token":
                         texto.append(parte["texto"])
                     elif parte["tipo"] == "herramienta":
@@ -403,6 +502,15 @@ async def chat(
     solicitante, id_usuario, conversacion = _contexto_solicitante(request, info, db)
     _validar_mensaje(data.mensaje, id_usuario is not None)
     id_registro, modo, cupo = limites_service.verificar_y_reservar(db, solicitante)
+    decision = evaluar_mensaje(
+        data.mensaje, _historial_dominio(data, id_usuario, conversacion)
+    )
+    if not decision.permitida:
+        cupo["modo"] = "basico"
+        cupo["tokens"] = limites_service.consultar_tokens(db, solicitante)
+        return _respuesta_chat_rechazada(
+            decision, cupo, data.conversacion_id if id_usuario else None
+        )
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
     if modo == "modelo" and (
@@ -420,7 +528,9 @@ async def chat(
     # una fábrica de sesiones para que cada herramienta abra la suya.
     db_proveedor = SesionBajoDemanda(sesion_stream)
     if modo_basico:
-        proveedor_stream = RulesService().stream(data.mensaje, db_proveedor, id_usuario)
+        proveedor_stream = RulesService().stream(
+            data.mensaje, db_proveedor, id_usuario, historial
+        )
     else:
         proveedor_stream = ProviderManager(
             settings, gemini_service_factory=_crear_gemini_para_manager
