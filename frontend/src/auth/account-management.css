@@ -1,0 +1,231 @@
+/* ViajaYa — personalización visual del panel nativo de Clerk: Administrar cuenta.
+   Se conserva el flujo real de perfil, seguridad, correo y proveedores conectados. */
+.cl-modalContent:has(.cl-userProfile-root) {
+  width: min(1080px, calc(100vw - 40px)) !important;
+  max-width: 1080px !important;
+  max-height: min(92dvh, 760px) !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  border: 1px solid rgba(15, 46, 67, .12) !important;
+  border-radius: 22px !important;
+  background: #fff !important;
+  box-shadow: 0 28px 90px rgba(15, 46, 67, .2) !important;
+}
+.cl-userProfile-root {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 270px minmax(0, 1fr) !important;
+  width: 100% !important;
+  min-height: 590px !important;
+  max-height: min(92dvh, 760px) !important;
+  overflow: hidden !important;
+  border-top: 4px solid transparent !important;
+  border-image: linear-gradient(90deg, #e4002b 0%, #e4002b 28%, #9cc6e0 100%) 1 !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  color: #132e43 !important;
+  font-family: 'Inter', 'Manrope Variable', sans-serif !important;
+}
+.cl-userProfile-navbar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  padding: 30px 28px 22px !important;
+  border-right: 1px solid #d9e2e8 !important;
+  background: linear-gradient(180deg, #f8fafb 0%, #f1f3f4 100%) !important;
+}
+.cl-userProfile-navbar::before {
+  content: 'TU CUENTA';
+  display: block;
+  margin: 2px 0 8px;
+  color: #e4002b;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .13em;
+}
+.cl-userProfile-navbar::after {
+  content: 'Protegido por ViajaYa';
+  display: block;
+  margin-top: auto;
+  padding: 18px 0 2px 26px;
+  border-top: 1px solid #d9e2e8;
+  color: #536777;
+  font-size: 12px;
+  font-weight: 650;
+}
+.cl-userProfile-navbar .cl-navbarButton {
+  min-height: 52px !important;
+  justify-content: flex-start !important;
+  padding: 0 15px !important;
+  border: 1px solid transparent !important;
+  border-radius: 13px !important;
+  color: #526273 !important;
+  background: transparent !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+}
+.cl-userProfile-navbar .cl-navbarButton:hover {
+  border-color: #d8e5ec !important;
+  background: #fff !important;
+  color: #132e43 !important;
+}
+.cl-userProfile-navbar .cl-navbarButton[data-active="true"],
+.cl-userProfile-navbar .cl-navbarButton[aria-current="page"] {
+  border-color: #b9d5e4 !important;
+  background: #fff !important;
+  color: #132e43 !important;
+  box-shadow: 0 4px 12px rgba(15,46,67,.04) !important;
+}
+.cl-userProfile-navbar .cl-navbarButton[data-active="true"] svg,
+.cl-userProfile-navbar .cl-navbarButton[aria-current="page"] svg {
+  color: #e4002b !important;
+}
+.cl-userProfile-page {
+  min-width: 0 !important;
+  padding: 30px 36px 36px !important;
+  overflow-y: auto !important;
+  background: #fff !important;
+}
+.cl-userProfile-page .cl-headerTitle,
+.cl-userProfile-page .cl-profileSectionTitle {
+  color: #132e43 !important;
+  font-family: 'Plus Jakarta Sans', 'Manrope Variable', sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: -.025em !important;
+}
+.cl-userProfile-page .cl-headerTitle {
+  font-size: 25px !important;
+}
+.cl-userProfile-page .cl-headerSubtitle {
+  color: #657584 !important;
+}
+.cl-userProfile-page .cl-profileSection {
+  padding: 20px 0 !important;
+  border-top: 1px solid #dce4e9 !important;
+}
+.cl-userProfile-page .cl-profileSection:first-of-type {
+  margin-top: 10px !important;
+}
+.cl-userProfile-page .cl-profileSectionTitle {
+  font-size: 15px !important;
+}
+.cl-userProfile-page .cl-profileSectionContent {
+  color: #526273 !important;
+}
+.cl-userProfile-page .cl-profileSectionPrimaryButton,
+.cl-userProfile-page .cl-formButtonPrimary {
+  min-height: 40px !important;
+  padding: 0 17px !important;
+  border: 1px solid #b9d5e4 !important;
+  border-radius: 12px !important;
+  color: #c20b31 !important;
+  background: #fff !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+  box-shadow: none !important;
+}
+.cl-userProfile-page .cl-profileSectionPrimaryButton:hover,
+.cl-userProfile-page .cl-formButtonPrimary:hover {
+  border-color: #e4002b !important;
+  background: #fff7f8 !important;
+}
+.cl-userProfile-page .cl-profileSection__profile,
+.cl-userProfile-page .cl-profileSection__emailAddresses,
+.cl-userProfile-page .cl-profileSection__connectedAccounts {
+  border-color: #dce5ea !important;
+}
+.cl-userProfile-page .cl-profileSection__emailAddresses .cl-badge,
+.cl-userProfile-page .cl-badge {
+  border-radius: 999px !important;
+  color: #132e43 !important;
+  background: #e7f0f5 !important;
+  font-weight: 750 !important;
+}
+.cl-userProfile-page .cl-avatarBox {
+  border: 2px solid rgba(228,0,43,.28) !important;
+  box-shadow: 0 0 0 4px rgba(156,198,224,.18) !important;
+}
+.cl-userProfile-page .cl-formFieldInput {
+  min-height: 44px !important;
+  border: 1px solid #d5e0e6 !important;
+  border-radius: 11px !important;
+  color: #132e43 !important;
+  background: #fff !important;
+}
+.cl-userProfile-page .cl-formFieldInput:focus {
+  border-color: #9cc6e0 !important;
+  box-shadow: 0 0 0 3px rgba(156,198,224,.22) !important;
+}
+.cl-userProfile-page .cl-iconButton {
+  border: 1px solid #d5e0e6 !important;
+  border-radius: 10px !important;
+  color: #526273 !important;
+  background: #fff !important;
+}
+.cl-userProfile-page .cl-menuButton,
+.cl-userProfile-page .cl-menuButton__trigger {
+  color: #526273 !important;
+}
+.cl-userProfile-page .cl-navbarMobileMenuButton {
+  border: 1px solid #d5e0e6 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+}
+.cl-userProfile-root :focus-visible {
+  outline: 3px solid rgba(156,198,224,.8) !important;
+  outline-offset: 2px !important;
+}
+@media (max-width: 700px) {
+  .cl-modalContent:has(.cl-userProfile-root) {
+    width: calc(100vw - 20px) !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 16px !important;
+  }
+  .cl-userProfile-root {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 20px) !important;
+    overflow-y: auto !important;
+  }
+  .cl-userProfile-navbar {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 16px 16px 12px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #d9e2e8 !important;
+  }
+  .cl-userProfile-navbar::before {
+    flex: 0 0 100%;
+    margin-bottom: 2px;
+  }
+  .cl-userProfile-navbar::after {
+    display: none !important;
+  }
+  .cl-userProfile-navbar .cl-navbarButton {
+    min-height: 42px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+  }
+  .cl-userProfile-page {
+    padding: 18px 18px 26px !important;
+    overflow: visible !important;
+  }
+  .cl-userProfile-page .cl-headerTitle {
+    font-size: 21px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-userProfile-root *,
+  .cl-userProfile-root *::before,
+  .cl-userProfile-root *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
