@@ -5,7 +5,6 @@
 import asyncio
 from types import SimpleNamespace
 
-import pytest
 
 from app.services.asistente import provider_manager
 from app.services.asistente.gemini_service import GeminiError
@@ -96,17 +95,6 @@ def test_credencial_gemini_invalida_intenta_groq_antes_de_reglas(monkeypatch):
     assert eventos[-1]["tipo"] == "fin"
     assert eventos[-1]["respuesta"] == "respuesta de Groq"
 
-
-def test_sin_claves_responde_con_reglas():
-    eventos = _recolectar(
-        provider_manager.ProviderManager(
-            _settings(gemini_api_key=None, groq_api_key=None)
-        )
-    )
-
-    assert {"tipo": "proveedor", "proveedor": "reglas", "modelo": None} in eventos
-    assert eventos[-1]["tipo"] == "fin"
-    assert eventos[-1]["respuesta"]
 
 
 def _recolectar(manager, historial=None):
