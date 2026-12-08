@@ -9,6 +9,7 @@ import asyncio
 import hashlib
 import logging
 from collections.abc import AsyncIterator
+from contextlib import nullcontext
 from typing import Any
 
 from sqlalchemy.engine import Connection
@@ -24,13 +25,8 @@ _PROVEEDORES_CON_CREDENCIALES_INVALIDAS: set[tuple[str, str, str]] = set()
 
 # Estados en los que tiene sentido probar otro modelo o caer a reglas.
 ESTADOS_CON_FALLBACK = frozenset({400, 401, 403, 404, 408, 429, 500, 502, 503, 504})
-# Errores de configuración: no se reintenta el siguiente modelo, pero sí se
-# intenta responder con reglas para no dejar al usuario sin respuesta.
-ESTADOS_SIN_SIGUIENTE_PROVEEDOR = frozenset({400, 401, 403})
-
 PLAZO_TOTAL_POR_DEFECTO = 25.0
 TIMEOUT_INTENTO_POR_DEFECTO = 9.0
-RESERVA_REGLAS_MAXIMA = 5.0
 
 
 def _texto_ultimo_usuario(historial: list[Any]) -> str | None:
@@ -156,30 +152,12 @@ class ProviderManager:
                 await _cerrar_generador(generador)
         return eventos
 
-    async def _recolectar_reglas(
-        self,
-        mensaje: str,
-        db: Connection | SesionBajoDemanda,
-        id_usuario: int | None,
-        segundos: float,
-        historial: list[dict] | None = None,
-    ) -> list[dict]:
-        """Recolecta la respuesta de reglas dentro del plazo reservado."""
-        eventos: list[dict] = []
-        generador = RulesService().stream(mensaje, db, id_usuario, historial)
-        try:
-            async with asyncio.timeout(segundos):
-                async for evento in generador:
-                    eventos.append(evento)
-        finally:
-            await _cerrar_generador(generador)
-        return eventos
-
     async def stream(
         self,
         historial: list[dict],
         db: Connection | SesionBajoDemanda,
         id_usuario: int | None,
+        forzar_reglas: bool = False,
     ) -> AsyncIterator[dict]:
         """Intenta los proveedores configurados y cae a reglas si ninguno responde.
 
@@ -187,21 +165,14 @@ class ProviderManager:
         los fragmentos de proveedores fallidos. El plazo total garantiza que el
         consumidor siempre reciba una respuesta final o un error controlado.
         """
-        mensaje = _texto_ultimo_usuario(historial)
         ultimo_error = GeminiError(503, "No hay proveedores de IA configurados.")
         loop = asyncio.get_running_loop()
         plazo = self._plazo_total()
         limite = loop.time() + plazo
-        # Reserva parte del plazo para que las reglas puedan responder incluso
-        # con configuraciones de prueba muy cortas.
-        reserva = min(
-            RESERVA_REGLAS_MAXIMA,
-            max(0.2, plazo * 0.2),
-            max(0.05, plazo * 0.5),
-        )
 
-        for proveedor, modelo, crear_servicio in self._proveedores():
-            restante = limite - loop.time() - reserva
+        proveedores = [] if forzar_reglas else self._proveedores()
+        for proveedor, modelo, crear_servicio in proveedores:
+            restante = limite - loop.time()
             if restante <= 0.05:
                 logger.warning(
                     "Se agotó el plazo antes de intentar el proveedor %s:%s",
@@ -261,8 +232,6 @@ class ProviderManager:
                 )
                 if exc.status_code not in ESTADOS_CON_FALLBACK:
                     break
-                if exc.status_code in ESTADOS_SIN_SIGUIENTE_PROVEEDOR:
-                    break
             except Exception as exc:  # noqa: BLE001 - se traduce a error seguro
                 ultimo_error = GeminiError(
                     502, "No se pudo contactar con uno de los proveedores de IA."
@@ -275,24 +244,29 @@ class ProviderManager:
                     type(exc).__name__,
                 )
 
+        mensaje = _texto_ultimo_usuario(historial)
         if mensaje:
-            restante_reglas = limite - loop.time()
-            if restante_reglas <= 0.05:
-                raise ultimo_error
+            contexto = (
+                db.abrir()
+                if isinstance(db, SesionBajoDemanda)
+                else nullcontext(db)
+            )
             try:
-                eventos = await self._recolectar_reglas(
-                    mensaje, db, id_usuario, restante_reglas, historial
-                )
-                if _respuesta_completa(eventos):
-                    logger.info("El asistente respondió con reglas tras fallar los modelos")
+                with contexto as conexion:
+                    eventos_reglas = []
+                    async for evento in RulesService().stream(
+                        mensaje, conexion, id_usuario, historial
+                    ):
+                        eventos_reglas.append(evento)
+                if _respuesta_completa(eventos_reglas):
+                    logger.info("La consulta se respondió mediante reglas")
                     yield {"tipo": "proveedor", "proveedor": "reglas", "modelo": None}
-                    for evento in eventos:
+                    for evento in eventos_reglas:
                         yield evento
                     return
-                logger.warning("Las reglas no produjeron una respuesta final")
-            except TimeoutError:
-                logger.warning("Las reglas agotaron el plazo de respuesta")
-            except Exception as exc:  # noqa: BLE001 - nunca dejamos el stream abierto
-                logger.warning("Las reglas fallaron (%s)", type(exc).__name__)
-
+            except Exception as exc:  # noqa: BLE001 - error seguro del último recurso
+                logger.exception("También falló el proveedor de reglas")
+                raise GeminiError(
+                    502, "No se pudo completar la consulta con los proveedores disponibles."
+                ) from exc
         raise ultimo_error

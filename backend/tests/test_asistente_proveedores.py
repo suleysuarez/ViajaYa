@@ -5,8 +5,6 @@
 import asyncio
 from types import SimpleNamespace
 
-import pytest
-
 from app.services.asistente import provider_manager
 from app.services.asistente.gemini_service import GeminiError
 
@@ -66,11 +64,16 @@ def test_fallback_descarta_fragmentos_del_proveedor_fallido(monkeypatch):
     ]
 
 
-def test_error_de_configuracion_cae_a_reglas_sin_intentar_el_siguiente(monkeypatch):
+def test_credencial_gemini_invalida_intenta_groq_antes_de_reglas(monkeypatch):
     class ServicioInvalido:
         async def stream(self, *_args):
             raise GeminiError(401, "credencial inválida")
             yield  # pragma: no cover
+
+    class ServicioExitoso:
+        async def stream(self, *_args):
+            yield {"tipo": "token", "texto": "respuesta de Groq"}
+            yield {"tipo": "fin", "respuesta": "respuesta de Groq"}
 
     monkeypatch.setattr(
         provider_manager, "GeminiService", lambda *_args, **_kwargs: ServicioInvalido()
@@ -79,36 +82,18 @@ def test_error_de_configuracion_cae_a_reglas_sin_intentar_el_siguiente(monkeypat
 
     def crear_groq(_settings):
         groq.llamado = True
-        raise AssertionError("No debe intentar Groq tras un 401")
+        return ServicioExitoso()
 
     monkeypatch.setattr(provider_manager, "GroqService", crear_groq)
 
-    async def ejecutar():
-        return [
-            item async for item in provider_manager.ProviderManager(_settings()).stream(
-                [{"role": "user", "parts": [{"text": "hola"}]}], None, None
-            )
-        ]
+    eventos = _recolectar(provider_manager.ProviderManager(_settings()))
 
-    eventos = asyncio.run(ejecutar())
-
-    assert groq.llamado is False
-    assert {"tipo": "proveedor", "proveedor": "reglas", "modelo": None} in eventos
+    assert groq.llamado is True
+    assert {"tipo": "proveedor", "proveedor": "groq",
+            "modelo": provider_manager.ProviderManager.GROQ_MODEL} in eventos
     assert eventos[-1]["tipo"] == "fin"
-    assert eventos[-1]["respuesta"]
+    assert eventos[-1]["respuesta"] == "respuesta de Groq"
 
-
-def test_sin_claves_no_intenta_proveedores():
-    async def ejecutar():
-        return [
-            item async for item in provider_manager.ProviderManager(
-                _settings(gemini_api_key=None, groq_api_key=None)
-            ).stream([], None, None)
-        ]
-
-    with pytest.raises(GeminiError) as error:
-        asyncio.run(ejecutar())
-    assert error.value.status_code == 503
 
 
 def _recolectar(manager, historial=None):

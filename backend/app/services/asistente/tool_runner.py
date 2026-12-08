@@ -4,6 +4,7 @@ Modificado por: Suley.
 Tarea: Permitir consultas de precio por destino sin origen.
 """
 
+import re
 from datetime import date
 from typing import Any
 
@@ -77,6 +78,36 @@ def _tiquetes(db: Connection, id_usuario: int, id_tiquete: Any) -> list[dict]:
     return filas(db, sql, **params)
 
 
+def _compra_por_referencia(
+    db: Connection, id_usuario: int, referencia: Any
+) -> dict | None:
+    """Consulta una compra propia mediante su referencia pública CMP-000014."""
+    texto = _texto(referencia, "referencia", 40).upper()
+    coincidencia = re.fullmatch(r"(?:REF\.?\s*)?CMP-(\d{1,12})", texto)
+    if not coincidencia:
+        raise ValueError("La referencia debe tener el formato CMP-000014.")
+    id_compra = int(coincidencia.group(1))
+    compra = primero(
+        db,
+        """SELECT id_compra,estado,fecha_compra,total,puntos_ganados
+        FROM compra WHERE id_compra=:id AND id_usuario=:u""",
+        id=id_compra,
+        u=id_usuario,
+    )
+    if not compra:
+        return None
+    tiquetes = filas(
+        db,
+        """SELECT t.codigo,t.estado AS estado_tiquete,t.valor,
+        r.origen,r.destino,v.fecha_salida+v.hora_salida AS salida
+        FROM tiquete t JOIN viaje v ON v.id_viaje=t.id_viaje
+        JOIN ruta r ON r.id_ruta=v.id_ruta
+        WHERE t.id_compra=:id ORDER BY t.id_tiquete""",
+        id=id_compra,
+    )
+    return {"referencia": f"CMP-{id_compra:06d}", "compra": compra, "tiquetes": tiquetes}
+
+
 def _buscar_rutas(db: Connection, args: dict) -> dict:
     # El destino es obligatorio, pero el origen puede omitirse para responder
     # preguntas como «precio a Bucaramanga» con todas las rutas que llegan allí.
@@ -133,6 +164,10 @@ def _consultar_bd(
     name: str, args: dict, db: Connection, id_usuario: int | None
 ) -> object:
     """Herramientas que necesitan leer de la base de datos."""
+    if name == "get_purchase_by_reference":
+        return _compra_por_referencia(
+            db, id_usuario, args.get("referencia")
+        )  # type: ignore[arg-type]
     if name == "get_my_trips":
         return _mis_viajes(db, id_usuario, False, 20)  # type: ignore[arg-type]
     if name == "get_upcoming_trips":

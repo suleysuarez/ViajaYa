@@ -8,6 +8,7 @@ TOOL_NAMES = frozenset(
         "get_upcoming_trips",
         "get_trip_details",
         "get_ticket_details",
+        "get_purchase_by_reference",
         "search_routes",
         "get_cancellation_policy",
         "get_payment_methods",
@@ -84,6 +85,21 @@ FUNCTION_DECLARATIONS = [
         ),
     ),
     types.FunctionDeclaration(
+        name="get_purchase_by_reference",
+        description=(
+            "Consulta una compra propia por su referencia visible CMP-000014 o REF. CMP-000014. "
+            "Devuelve estado, fecha, total y origen, destino y fecha de salida de sus tiquetes. "
+            "Solo funciona para el usuario autenticado y nunca consulta compras ajenas."
+        ),
+        parameters=_obj(
+            referencia=types.Schema(
+                type=types.Type.STRING,
+                description="Referencia de compra, por ejemplo REF. CMP-000014.",
+                max_length=40,
+            )
+        ),
+    ),
+    types.FunctionDeclaration(
         name="search_routes",
         description=(
             "Busca salidas futuras disponibles entre dos ciudades, con fecha opcional. "
@@ -129,6 +145,7 @@ for _declaration, _required in zip(
         [],
         ["id_viaje"],
         [],
+        ["referencia"],
         ["origen", "destino"],
         [],
         [],

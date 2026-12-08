@@ -34,7 +34,7 @@ from app.services.asistente.domain_guard import DecisionDominio, evaluar_mensaje
 from app.services.asistente.gemini_service import GeminiError, GeminiService, estimar_tokens
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.provider_manager import ProviderManager
-from app.services.asistente.rules_service import RulesService, debe_usar_reglas
+from app.services.asistente.rules_service import RulesService
 from app.services.asistente.sesiones import SesionBajoDemanda
 from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
 
@@ -348,11 +348,9 @@ async def consultar_asistente(
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
     tokens_entrada = tokens_salida = 0
-    if modo == "modelo" and (
-        _sin_proveedores() or debe_usar_reglas(data.mensaje)
-    ):
+    if getattr(RulesService, "debe_usar_reglas", lambda _mensaje: False)(data.mensaje):
         modo = "basico"
-    if modo == "modelo":
+    elif modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
         modo = limites_service.verificar_presupuesto_tokens(
             db, solicitante, estimacion
@@ -387,6 +385,12 @@ async def consultar_asistente(
             limites_service.liberar_reserva(db, id_registro)
             raise HTTPException(
                 504, "El asistente tardó demasiado en responder. Intenta de nuevo."
+            ) from exc
+        except Exception as exc:
+            limites_service.liberar_reserva(db, id_registro)
+            logger.exception("Falló el respaldo por reglas del asistente")
+            raise HTTPException(
+                502, "No se pudo completar la consulta con el respaldo disponible."
             ) from exc
         if not respuesta:
             respuesta = "".join(texto)
@@ -513,11 +517,9 @@ async def chat(
         )
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
-    if modo == "modelo" and (
-        _sin_proveedores() or debe_usar_reglas(data.mensaje)
-    ):
+    if getattr(RulesService, "debe_usar_reglas", lambda _mensaje: False)(data.mensaje):
         modo = "basico"
-    if modo == "modelo":
+    elif modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
         modo = limites_service.verificar_presupuesto_tokens(db, solicitante, estimacion)
     cupo["modo"] = modo
@@ -527,14 +529,9 @@ async def chat(
     # El generador se ejecuta después de que FastAPI cerró ``db``. Se entrega
     # una fábrica de sesiones para que cada herramienta abra la suya.
     db_proveedor = SesionBajoDemanda(sesion_stream)
-    if modo_basico:
-        proveedor_stream = RulesService().stream(
-            data.mensaje, db_proveedor, id_usuario, historial
-        )
-    else:
-        proveedor_stream = ProviderManager(
-            settings, gemini_service_factory=_crear_gemini_para_manager
-        ).stream(historial, db_proveedor, id_usuario)
+    proveedor_stream = ProviderManager(
+        settings, gemini_service_factory=_crear_gemini_para_manager
+    ).stream(historial, db_proveedor, id_usuario, forzar_reglas=modo == "basico")
 
     async def proveedor_con_plazo() -> AsyncIterator[dict]:
         async with asyncio.timeout(_plazo_total()):
