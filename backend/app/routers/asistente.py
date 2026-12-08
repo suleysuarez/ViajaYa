@@ -386,6 +386,12 @@ async def consultar_asistente(
             raise HTTPException(
                 504, "El asistente tardó demasiado en responder. Intenta de nuevo."
             ) from exc
+        except Exception as exc:
+            limites_service.liberar_reserva(db, id_registro)
+            logger.exception("Falló el respaldo por reglas del asistente")
+            raise HTTPException(
+                502, "No se pudo completar la consulta con el respaldo disponible."
+            ) from exc
         if not respuesta:
             respuesta = "".join(texto)
     else:
