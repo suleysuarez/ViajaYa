@@ -6,6 +6,7 @@ Tarea: Evitar que el asistente quede sin respuesta y encadenar reglas.
 """
 
 import asyncio
+from contextlib import nullcontext
 import hashlib
 import logging
 from collections.abc import AsyncIterator
@@ -16,6 +17,7 @@ from sqlalchemy.engine import Connection
 from app.core.config import Settings
 from app.services.asistente.gemini_service import GeminiError, GeminiService
 from app.services.asistente.groq_service import GroqService
+from app.services.asistente.rules_service import RulesService
 from app.services.asistente.sesiones import SesionBajoDemanda
 
 logger = logging.getLogger(__name__)
@@ -232,8 +234,6 @@ class ProviderManager:
                 )
                 if exc.status_code not in ESTADOS_CON_FALLBACK:
                     break
-                if exc.status_code in ESTADOS_SIN_SIGUIENTE_PROVEEDOR:
-                    break
             except Exception as exc:  # noqa: BLE001 - se traduce a error seguro
                 ultimo_error = GeminiError(
                     502, "No se pudo contactar con uno de los proveedores de IA."
@@ -246,4 +246,29 @@ class ProviderManager:
                     type(exc).__name__,
                 )
 
+        mensaje = _texto_ultimo_usuario(historial)
+        if mensaje:
+            contexto = (
+                db.abrir()
+                if isinstance(db, SesionBajoDemanda)
+                else nullcontext(db)
+            )
+            try:
+                with contexto as conexion:
+                    eventos_reglas = []
+                    async for evento in RulesService().stream(
+                        mensaje, conexion, id_usuario, historial
+                    ):
+                        eventos_reglas.append(evento)
+                if _respuesta_completa(eventos_reglas):
+                    logger.info("La consulta se respondió mediante reglas")
+                    yield {"tipo": "proveedor", "proveedor": "reglas", "modelo": None}
+                    for evento in eventos_reglas:
+                        yield evento
+                    return
+            except Exception as exc:  # noqa: BLE001 - error seguro del último recurso
+                logger.exception("También falló el proveedor de reglas")
+                raise GeminiError(
+                    503, "No hay proveedores de IA ni respaldo por reglas disponibles."
+                ) from exc
         raise ultimo_error
