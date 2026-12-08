@@ -241,6 +241,7 @@ export function Perfil({ token }: { token: Token }) {
                   <label htmlFor="pf-telefono">Teléfono celular</label>
                   <div className="pf__phone"><span aria-hidden="true">+57</span><input
                     id="pf-telefono"
+                    aria-label="Teléfono"
                     name="telefono"
                     inputMode="tel"
                     autoComplete="tel"
