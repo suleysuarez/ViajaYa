@@ -42,7 +42,9 @@ def _normalizar_schema(valor: Any) -> Any:
 def _herramientas_disponibles(id_usuario: int | None) -> list[dict]:
     herramientas = []
     for declaracion in FUNCTION_DECLARATIONS:
-        if declaracion.name not in TOOL_NAMES or (id_usuario is None and declaracion.name not in PUBLIC_TOOL_NAMES):
+        if declaracion.name not in TOOL_NAMES or (
+            id_usuario is None and declaracion.name not in PUBLIC_TOOL_NAMES
+        ):
             continue
         parametros = declaracion.parameters.model_dump(mode="json", exclude_none=True)
         herramientas.append({
@@ -161,7 +163,9 @@ class GroqService:
                 })
                 for llamada in llamadas:
                     nombre = llamada.function.name
-                    if nombre not in TOOL_NAMES or (id_usuario is None and nombre not in PUBLIC_TOOL_NAMES):
+                    if nombre not in TOOL_NAMES or (
+                        id_usuario is None and nombre not in PUBLIC_TOOL_NAMES
+                    ):
                         resultado = {"ok": False, "error": "Herramienta no disponible."}
                     else:
                         try:
