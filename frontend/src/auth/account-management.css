@@ -306,3 +306,64 @@
   -webkit-backdrop-filter: blur(2px) !important;
   backdrop-filter: blur(2px) !important;
 }
+
+
+/* Clerk: forzar tema claro también en los componentes internos del perfil y del menú. */
+.cl-userProfile-root,
+.cl-userProfile-root *,
+.cl-userButtonPopoverCard,
+.cl-userButtonPopoverCard *,
+.cl-userButtonPopoverActions,
+.cl-userButtonPopoverFooter {
+  color-scheme: light !important;
+}
+.cl-userProfile-root,
+.cl-userProfile-root [class*="navbar"],
+.cl-userProfile-root [class*="Navbar"],
+.cl-userProfile-root [class*="sidebar"],
+.cl-userProfile-root [class*="Sidebar"] {
+  background-color: #f1f3f4 !important;
+}
+.cl-userProfile-root [class*="page"],
+.cl-userProfile-root [class*="Page"],
+.cl-userProfile-root [class*="content"],
+.cl-userProfile-root [class*="Content"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+.cl-userProfile-root [class*="navbar"] *,
+.cl-userProfile-root [class*="Navbar"] *,
+.cl-userProfile-root [class*="sidebar"] *,
+.cl-userProfile-root [class*="Sidebar"] * {
+  color: #475569 !important;
+}
+.cl-userProfile-root [class*="navbar"] button,
+.cl-userProfile-root [class*="Navbar"] button,
+.cl-userProfile-root [class*="sidebar"] button,
+.cl-userProfile-root [class*="Sidebar"] button {
+  background-color: transparent !important;
+}
+.cl-userProfile-root [class*="navbar"] button[aria-current="page"],
+.cl-userProfile-root [class*="navbar"] button[data-active="true"],
+.cl-userProfile-root [class*="Navbar"] button[aria-current="page"],
+.cl-userProfile-root [class*="Navbar"] button[data-active="true"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+.cl-userProfile-page,
+.cl-userProfile-page * {
+  color-scheme: light !important;
+}
+.cl-userButtonPopoverCard,
+.cl-userButtonPopoverActions,
+.cl-userButtonPopoverFooter {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+.cl-userButtonPopoverCard [class*="action"],
+.cl-userButtonPopoverCard [class*="Action"],
+.cl-userButtonPopoverCard [class*="footer"],
+.cl-userButtonPopoverCard [class*="Footer"] {
+  background: #ffffff !important;
+  color: #475569 !important;
+}
