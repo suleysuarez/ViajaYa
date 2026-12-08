@@ -348,7 +348,7 @@ async def consultar_asistente(
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
     tokens_entrada = tokens_salida = 0
-    if RulesService.debe_usar_reglas(data.mensaje):
+    if getattr(RulesService, "debe_usar_reglas", lambda _mensaje: False)(data.mensaje):
         modo = "basico"
     elif modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
@@ -524,8 +524,8 @@ async def chat(
         modo = limites_service.verificar_presupuesto_tokens(db, solicitante, estimacion)
     cupo["modo"] = modo
 
-    modo_basico = False
-    origen = "modelo"
+    modo_basico = modo == "basico"
+    origen = "reglas" if modo_basico else "modelo"
     # El generador se ejecuta después de que FastAPI cerró ``db``. Se entrega
     # una fábrica de sesiones para que cada herramienta abra la suya.
     db_proveedor = SesionBajoDemanda(sesion_stream)
