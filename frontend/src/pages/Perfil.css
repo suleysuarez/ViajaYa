@@ -189,3 +189,17 @@
 @media (prefers-reduced-motion:reduce) {
   .pf * { transition:none !important; }
 }
+
+
+/* Foto de perfil administrada directamente por Clerk. */
+.pf__avatar-wrap { display:flex; flex-direction:column; align-items:center; gap:7px; flex:0 0 auto; }
+.pf__avatar { overflow:hidden; }
+.pf__avatar img { width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.pf__photo-actions { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:7px; }
+.pf__photo-button { position:relative; min-height:30px !important; padding:0 9px !important; font-size:10px !important; cursor:pointer; }
+.pf__photo-button input { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+.pf__remove-photo { display:inline-flex; align-items:center; gap:4px; min-height:30px; padding:0 8px; border:1px solid #f0d4da; border-radius:9px; color:#b4233c; background:#fff; font:650 10px var(--body,"Inter",sans-serif); cursor:pointer; }
+.pf__remove-photo:disabled,.pf__photo-button:has(input:disabled) { opacity:.55; cursor:wait; }
+.pf__points-detail { margin-top:8px; color:#526779; font-size:11px; }
+.pf__points-detail summary { width:max-content; max-width:100%; color:#31546d; font-weight:750; cursor:pointer; }
+.pf__points-detail p { margin:7px 0 0; line-height:1.5; }
