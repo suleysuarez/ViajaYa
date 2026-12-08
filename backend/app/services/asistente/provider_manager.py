@@ -166,7 +166,6 @@ class ProviderManager:
         los fragmentos de proveedores fallidos. El plazo total garantiza que el
         consumidor siempre reciba una respuesta final o un error controlado.
         """
-        mensaje = _texto_ultimo_usuario(historial)
         ultimo_error = GeminiError(503, "No hay proveedores de IA configurados.")
         loop = asyncio.get_running_loop()
         plazo = self._plazo_total()
