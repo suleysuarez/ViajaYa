@@ -81,7 +81,7 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('Perfil · datos', () => {
-  it('muestra puntos, próximos viajes con categoría y recargo, y el historial', async () => {
+  it('muestra puntos y próximos viajes, sin duplicar el historial de compras', async () => {
     backend()
     render(<Perfil token={token} />)
 
@@ -89,6 +89,8 @@ describe('Perfil · datos', () => {
     expect(screen.getByText(/Silla 12 · Preferencial · recargo/)).toBeInTheDocument()
     expect(screen.getByText('+3 puntos')).toBeInTheDocument()
     expect(screen.getByText('PAGADA')).toBeInTheDocument()
+    expect(screen.queryByText('Historial reciente')).not.toBeInTheDocument()
+    expect(screen.getByText('¿Por qué tengo estos puntos?')).toBeInTheDocument()
   })
 
   it('nunca muestra puntos negativos', async () => {
@@ -104,7 +106,16 @@ describe('Perfil · datos', () => {
 
     expect(await screen.findByText(/No tienes viajes próximos/)).toBeInTheDocument()
     expect(screen.getByText('No tienes reservas pendientes de pago.')).toBeInTheDocument()
-    expect(screen.getByText('Todavía no tienes compras.')).toBeInTheDocument()
+    expect(screen.queryByText('Historial reciente')).not.toBeInTheDocument()
+  })
+
+  it('limita la lista de próximos viajes a cinco', async () => {
+    const orders = Array.from({ length: 7 }, (_, i) => order({ id_compra: i + 1, tiquetes: [ticket({ id_tiquete: i + 1, codigo: `TK${i + 1}`, numero_silla: i + 1 })] }))
+    backend(user(), orders)
+    render(<Perfil token={token} />)
+    expect(await screen.findByText('TK1')).toBeInTheDocument()
+    expect(screen.getByText('TK5')).toBeInTheDocument()
+    expect(screen.queryByText('TK6')).not.toBeInTheDocument()
   })
 
   it('lista las reservas pendientes de pago', async () => {
