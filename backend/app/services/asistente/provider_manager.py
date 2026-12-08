@@ -271,6 +271,6 @@ class ProviderManager:
             except Exception as exc:  # noqa: BLE001 - error seguro del último recurso
                 logger.exception("También falló el proveedor de reglas")
                 raise GeminiError(
-                    503, "No hay proveedores de IA ni respaldo por reglas disponibles."
+                    502, "No se pudo completar la consulta con los proveedores disponibles."
                 ) from exc
         raise ultimo_error
