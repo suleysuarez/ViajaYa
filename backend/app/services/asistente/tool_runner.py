@@ -84,7 +84,7 @@ def _compra_por_referencia(
     import re
 
     texto = _texto(referencia, "referencia", 40).upper()
-    coincidencia = re.fullmatch(r"(?:REF\\.?\\s*)?CMP-(\\d{1,12})", texto)
+    coincidencia = re.fullmatch(r"(?:REF\.?\s*)?CMP-(\d{1,12})", texto)
     if not coincidencia:
         raise ValueError("La referencia debe tener el formato CMP-000014.")
     id_compra = int(coincidencia.group(1))
