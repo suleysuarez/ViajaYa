@@ -279,7 +279,7 @@ describe('Vencimiento de cancelación', () => {
 })
 
 describe('Paginación del historial', () => {
-  it('usa páginas numeradas y permite cambiar la cantidad de compras visibles', async () => {
+  it('muestra cinco compras por página, conserva las páginas numeradas y no ofrece selector de cantidad', async () => {
     backend({
       orders: Array.from({ length: 12 }, (_, index) =>
         order({
@@ -295,10 +295,20 @@ describe('Paginación del historial', () => {
 
     render(<MisCompras token={token} selected={false} />)
 
-    expect(await screen.findByText('Mostrando 1 - 10 de 12 compras')).toBeInTheDocument()
+    expect(await screen.findByText('Pasajero 1')).toBeInTheDocument()
+    expect(screen.getByText('Pasajero 5')).toBeInTheDocument()
+    expect(screen.queryByText('Pasajero 6')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: 'Página 2' }))
-    expect(await screen.findByText('Mostrando 11 - 12 de 12 compras')).toBeInTheDocument()
+    expect(await screen.findByText('Pasajero 6')).toBeInTheDocument()
+    expect(screen.getByText('Pasajero 10')).toBeInTheDocument()
+    expect(screen.queryByText('Pasajero 11')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página 3' }))
+    expect(await screen.findByText('Pasajero 11')).toBeInTheDocument()
     expect(screen.getByText('Pasajero 12')).toBeInTheDocument()
+    expect(screen.queryByText('Pasajero 10')).not.toBeInTheDocument()
   })
 })
 
