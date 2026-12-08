@@ -147,6 +147,30 @@ const clerkAppearance = {
       textDecoration: 'underline',
       textUnderlineOffset: '3px',
     },
+    userButtonBox: {
+      display: 'flex',
+      alignItems: 'center',
+    },
+    userButtonTrigger: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '8px',
+      minHeight: '42px',
+      padding: '4px 9px 4px 5px',
+      border: '1px solid rgba(156, 198, 224, 0.65)',
+      borderRadius: '999px',
+      backgroundColor: '#ffffff',
+      boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)',
+    },
+    userButtonAvatarBox: {
+      width: '30px',
+      height: '30px',
+    },
+    userButtonOuterIdentifier: {
+      color: '#334155',
+      fontSize: '12px',
+      fontWeight: 700,
+    },
   },
 }
 
@@ -365,7 +389,7 @@ function ClerkSession({ render }: { render: Render }) {
     member,
     configured: true,
     token: getToken,
-    controls: member ? <UserButton /> : null,
+    controls: member ? <UserButton showName /> : null,
     profileImageUrl: user?.imageUrl,
     updateProfileImage: async (file) => { await user?.setProfileImage({ file }) },
     removeProfileImage: async () => { await user?.setProfileImage({ file: null }) },
