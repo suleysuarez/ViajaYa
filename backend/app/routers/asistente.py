@@ -515,10 +515,6 @@ async def chat(
         )
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
-    if modo == "modelo" and (
-        _sin_proveedores() or debe_usar_reglas(data.mensaje)
-    ):
-        modo = "basico"
     if modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
         modo = limites_service.verificar_presupuesto_tokens(db, solicitante, estimacion)
@@ -530,19 +526,14 @@ async def chat(
         )
     cupo["modo"] = modo
 
-    modo_basico = modo == "basico"
-    origen = "reglas" if modo_basico else "modelo"
+    modo_basico = False
+    origen = "modelo"
     # El generador se ejecuta después de que FastAPI cerró ``db``. Se entrega
     # una fábrica de sesiones para que cada herramienta abra la suya.
     db_proveedor = SesionBajoDemanda(sesion_stream)
-    if modo_basico:
-        proveedor_stream = RulesService().stream(
-            data.mensaje, db_proveedor, id_usuario, historial
-        )
-    else:
-        proveedor_stream = ProviderManager(
-            settings, gemini_service_factory=_crear_gemini_para_manager
-        ).stream(historial, db_proveedor, id_usuario)
+    proveedor_stream = ProviderManager(
+        settings, gemini_service_factory=_crear_gemini_para_manager
+    ).stream(historial, db_proveedor, id_usuario)
 
     async def proveedor_con_plazo() -> AsyncIterator[dict]:
         async with asyncio.timeout(_plazo_total()):
