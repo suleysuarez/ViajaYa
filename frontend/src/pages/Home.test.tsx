@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import '@testing-library/jest-dom/vitest'
 import { Home } from './Home'
 import { day } from '../utils/format'
-import type { Trip } from '../types/travel'
+import type { Search, Trip } from '../types/travel'
 
 const mocks = vi.hoisted(() => ({ search: vi.fn(), cities: vi.fn(), routes: vi.fn() }))
 
@@ -31,7 +31,7 @@ const trip = (over: Partial<Trip> = {}): Trip => ({
 })
 
 type Overrides = Partial<{
-  choose: (t: Trip) => void
+  choose: (t: Trip, search: Search) => void
 }>
 
 function setup(over: Overrides = {}) {
@@ -290,7 +290,11 @@ describe('Home: búsqueda con la API', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Seleccionar/ }))
 
-    expect(choose).toHaveBeenCalledWith(t)
+    expect(choose).toHaveBeenCalledWith(t, {
+      origin: 'Bogotá',
+      destination: 'Medellín',
+      date: day(departure),
+    })
   })
 
   it('muestra sugerencias de ciudades filtradas al enfocar el origen', async () => {
