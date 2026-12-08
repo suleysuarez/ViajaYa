@@ -46,7 +46,7 @@ const clerkAppearance = {
     colorPrimaryForeground: '#ffffff',
     colorForeground: '#0f2a47',
     colorMutedForeground: '#475569',
-    colorBackground: 'transparent',
+    colorBackground: '#ffffff',
     colorInput: 'rgba(255, 255, 255, 0.46)',
     colorInputForeground: '#0f2a47',
     colorDanger: '#b42318',
@@ -146,6 +146,35 @@ const clerkAppearance = {
       fontWeight: 700,
       textDecoration: 'underline',
       textUnderlineOffset: '3px',
+    },
+    userProfileRoot: {
+      colorScheme: 'light',
+      backgroundColor: '#ffffff',
+      color: '#0f172a',
+    },
+    userProfileNavbar: {
+      backgroundColor: '#f1f3f4',
+      color: '#475569',
+      borderRight: '1px solid #d9e2e8',
+    },
+    userProfilePage: {
+      backgroundColor: '#ffffff',
+      color: '#0f172a',
+    },
+    userProfilePageScrollBox: {
+      backgroundColor: '#ffffff',
+      color: '#0f172a',
+    },
+    userProfilePageContent: {
+      backgroundColor: '#ffffff',
+      color: '#0f172a',
+    },
+    navbarButton: {
+      color: '#475569',
+      backgroundColor: 'transparent',
+    },
+    navbarButtonIcon: {
+      color: '#64748b',
     },
     userButtonBox: {
       display: 'flex',
