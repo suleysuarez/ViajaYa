@@ -144,6 +144,7 @@ for _declaration, _required in zip(
         [],
         [],
         ["id_viaje"],
+        [],
         ["referencia"],
         ["origen", "destino"],
         [],
