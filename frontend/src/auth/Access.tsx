@@ -155,6 +155,9 @@ export type Access = {
   configured: boolean
   token?: Token
   controls: ReactNode
+  profileImageUrl?: string
+  updateProfileImage?: (file: File) => Promise<void>
+  removeProfileImage?: () => Promise<void>
 }
 
 type Render = (access: Access) => ReactNode
@@ -363,6 +366,9 @@ function ClerkSession({ render }: { render: Render }) {
     configured: true,
     token: getToken,
     controls: member ? <UserButton /> : null,
+    profileImageUrl: user?.imageUrl,
+    updateProfileImage: async (file) => { await user?.setProfileImage({ file }) },
+    removeProfileImage: async () => { await user?.setProfileImage({ file: null }) },
   })
 }
 

@@ -250,7 +250,14 @@ function Platform({ access }: { access: Access }) {
     member?.role === 'cliente' &&
     access.token
   ) {
-    content = <Perfil token={access.token} />
+    content = (
+      <Perfil
+        token={access.token}
+        profileImageUrl={access.profileImageUrl}
+        updateProfileImage={access.updateProfileImage}
+        removeProfileImage={access.removeProfileImage}
+      />
+    )
   }
 
   /* =========================================
