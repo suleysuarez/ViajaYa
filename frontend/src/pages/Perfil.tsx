@@ -8,7 +8,7 @@
    ============================================================================= */
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Award, ArrowRight, BusFront, CheckCircle, CircleAlert, ImagePlus, RotateCcw, Save, Search, Trash2, UserRound } from 'lucide-react'
+import { Award, ArrowRight, BusFront, CheckCircle, CircleAlert, Camera, ImagePlus, RotateCcw, Save, Search, Trash2, UserRound } from 'lucide-react'
 
 import { ApiError, apiRequest, type Token } from '../services/api'
 import { apiErrorMessage } from '../utils/errors'
@@ -211,9 +211,24 @@ export function Perfil({ token, profileImageUrl, updateProfileImage, removeProfi
             <div className="pf__identity-main">
               <div className="pf__avatar-wrap">
                 <div className="pf__avatar" aria-hidden="true">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : initials || <UserRound size={25} />}</div>
+                {updateProfileImage && <label className="pf__avatar-camera" title="Cambiar foto de perfil">
+                  <Camera size={13} />
+                  <input aria-label="Seleccionar foto de perfil" type="file" accept="image/png,image/jpeg,image/webp" disabled={photoBusy} onChange={async (event) => {
+                    const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''
+                    if (!file) return
+                    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { setPhotoError('Selecciona una imagen PNG, JPG o WebP de máximo 5 MB.'); return }
+                    setPhotoBusy(true); setPhotoError('')
+                    try { await updateProfileImage(file) } catch { setPhotoError('No se pudo actualizar la foto. Inténtalo de nuevo.') } finally { setPhotoBusy(false) }
+                  }} />
+                </label>}
+              </div>
+              <div className="pf__identity-copy">
+                <div className="pf__eyebrow"><i /> Tu cuenta <span>·</span> Mi perfil</div>
+                <h1 id="pf-titulo">{user.nombre} {user.apellido}</h1>
+                <p>{user.correo}</p>
                 {updateProfileImage && <div className="pf__photo-actions">
                   <label className="mc-btn mc-btn--ghost pf__photo-button">
-                    <ImagePlus size={15} /> {profileImageUrl ? 'Cambiar foto' : 'Agregar foto'}
+                    <ImagePlus size={14} /> {photoBusy ? 'Actualizando…' : profileImageUrl ? 'Cambiar foto' : 'Agregar foto'}
                     <input aria-label="Seleccionar foto de perfil" type="file" accept="image/png,image/jpeg,image/webp" disabled={photoBusy} onChange={async (event) => {
                       const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''
                       if (!file) return
@@ -226,13 +241,9 @@ export function Perfil({ token, profileImageUrl, updateProfileImage, removeProfi
                     setPhotoBusy(true); setPhotoError('')
                     try { await removeProfileImage() } catch { setPhotoError('No se pudo eliminar la foto. Inténtalo de nuevo.') } finally { setPhotoBusy(false) }
                   }}><Trash2 size={14} /> Eliminar</button>}
+                  <span className="pf__photo-hint">JPG, PNG o WebP · máximo 5 MB</span>
                 </div>}
                 {photoError && <span className="pf-field__error" role="alert">{photoError}</span>}
-              </div>
-              <div className="pf__identity-copy">
-                <div className="pf__eyebrow"><i /> Tu cuenta <span>·</span> Mi perfil</div>
-                <h1 id="pf-titulo">{user.nombre} {user.apellido}</h1>
-                <p>{user.correo}</p>
               </div>
             </div>
             <div className="pf__identity-actions">
