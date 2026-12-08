@@ -368,7 +368,7 @@ function ClerkSession({ render }: { render: Render }) {
     controls: member ? <UserButton /> : null,
     profileImageUrl: user?.imageUrl,
     updateProfileImage: async (file) => { await user?.setProfileImage({ file }) },
-    removeProfileImage: async () => { await user?.deleteProfileImage() },
+    removeProfileImage: async () => { await user?.setProfileImage({ file: null }) },
   })
 }
 
