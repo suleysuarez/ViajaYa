@@ -517,7 +517,7 @@ async def chat(
         )
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
-    if RulesService.debe_usar_reglas(data.mensaje):
+    if getattr(RulesService, "debe_usar_reglas", lambda _mensaje: False)(data.mensaje):
         modo = "basico"
     elif modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
