@@ -348,14 +348,16 @@ async def consultar_asistente(
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
     tokens_entrada = tokens_salida = 0
-    if modo == "modelo" and (
-        _sin_proveedores() or debe_usar_reglas(data.mensaje)
-    ):
-        modo = "basico"
     if modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
         modo = limites_service.verificar_presupuesto_tokens(
             db, solicitante, estimacion
+        )
+    if modo != "modelo":
+        limites_service.liberar_reserva(db, id_registro)
+        raise HTTPException(
+            429,
+            "No hay presupuesto de IA disponible para esta consulta. Inténtalo más tarde; no se responderá mediante reglas.",
         )
 
     origen = "reglas" if modo == "basico" else "modelo"
@@ -520,6 +522,12 @@ async def chat(
     if modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
         modo = limites_service.verificar_presupuesto_tokens(db, solicitante, estimacion)
+    if modo != "modelo":
+        _liberar_reserva_segura(id_registro)
+        raise HTTPException(
+            429,
+            "No hay presupuesto de IA disponible para esta consulta. Inténtalo más tarde; no se responderá mediante reglas.",
+        )
     cupo["modo"] = modo
 
     modo_basico = modo == "basico"
