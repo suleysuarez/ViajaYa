@@ -120,14 +120,14 @@ def sillas_bus(db: Connection, id: int) -> list[dict]:
 
 
 def categoria_silla(db: Connection, id: int, silla: int, data: Categoria) -> dict:
-    """Actualiza la categoria y el recargo de una silla. La categoria ESTANDAR exige
-    recargo cero y PREFERENCIAL exige uno positivo.
+    """Actualiza la categoria y el recargo de una silla. ESTANDAR no tiene recargo;
+    PREFERENCIAL y VIP requieren un recargo positivo.
     """
-    if (data.categoria == "PREFERENCIAL" and data.recargo <= 0) or (
+    if (data.categoria in ("PREFERENCIAL", "VIP") and data.recargo <= 0) or (
         data.categoria == "ESTANDAR" and data.recargo != 0
     ):
         raise HTTPException(
-            422, "Normal usa tarifa base. Premium requiere un recargo mayor que cero."
+            422, "Estándar usa tarifa base. Premium y VIP requieren un recargo mayor que cero."
         )
     return repo.actualizar_categoria(db, id, silla, data.categoria, data.recargo)
 
