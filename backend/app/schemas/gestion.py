@@ -103,7 +103,7 @@ class Salida(Asignar):
 
 class Categoria(BaseModel):
     """Categoria de una silla y recargo monetario solicitado."""
-    categoria: Literal["ESTANDAR", "PREFERENCIAL"]
+    categoria: Literal["ESTANDAR", "PREFERENCIAL", "VIP"]
     recargo: Decimal = Field(
         ge=0,
         le=Decimal("99999999.99"),
