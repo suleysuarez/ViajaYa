@@ -544,11 +544,11 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
             </div>
           </div>
           <div className="dashboard-occupancy-footer">
-            <span>Ver detalle por viaje <span aria-hidden="true">→</span></span>
+            <details className="dashboard-trip-details">
+              <summary>Ver detalle por viaje <span aria-hidden="true">→</span></summary>
+              <IndicadoresViajes data={metrics.ocupacion_por_viaje.map(v => ({ id_viaje: v.id_viaje, capacidad: v.capacidad, ocupadas: v.ocupadas }))} />
+            </details>
             <small>Ingreso prom. {money(num(metrics.ingreso_promedio_por_viaje))}</small>
-          </div>
-          <div className="dashboard-occupancy-trips">
-            <IndicadoresViajes data={metrics.ocupacion_por_viaje.map(v => ({ id_viaje: v.id_viaje, capacidad: v.capacidad, ocupadas: v.ocupadas }))} />
           </div>
         </section>
       </div>
