@@ -31,16 +31,12 @@ export function IndicadoresFiltros({
   onApply,
   busy = false,
   compactDashboard = false,
-  canal = '',
-  onCanalChange,
 }: {
   token: Token
   applied?: IndicatorFilters
   onApply?: (value: IndicatorFilters) => void
   busy?: boolean
   compactDashboard?: boolean
-  canal?: string
-  onCanalChange?: (value: string) => void
 }) {
   const [filters, setFilters] = useState<IndicatorFilters>(applied)
   const [routes, setRoutes] = useState<RouteOption[]>([])
@@ -79,7 +75,6 @@ export function IndicadoresFiltros({
 
   function reset() {
     setFilters(emptyFilters)
-    onCanalChange?.('')
     onApply?.(emptyFilters)
   }
 
@@ -88,7 +83,7 @@ export function IndicadoresFiltros({
       <section className="a1-filters dashboard-advanced-filters dashboard-funnel-panel" aria-label="Filtros del dashboard">
         <div className="dashboard-funnel-heading">
           <div><span className="dashboard-funnel-status-dot" /> <strong>FILTROS</strong></div>
-          <span className="dashboard-funnel-active">{[filters.id_ruta, filters.estado_compra, canal].filter(Boolean).length} activo{[filters.id_ruta, filters.estado_compra, canal].filter(Boolean).length === 1 ? '' : 's'}</span>
+          <span className="dashboard-funnel-active">{[filters.id_ruta, filters.estado_compra].filter(Boolean).length} activo{[filters.id_ruta, filters.estado_compra].filter(Boolean).length === 1 ? '' : 's'}</span>
         </div>
         <label className="dashboard-funnel-route">
           <span>RUTA</span>
@@ -108,21 +103,6 @@ export function IndicadoresFiltros({
               { label: 'Cancelado', value: 'CANCELADA' },
             ].map(option => (
               <button key={option.value || 'all'} type="button" aria-pressed={filters.estado_compra === option.value} disabled={busy} onClick={() => update('estado_compra', option.value)}>
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="dashboard-funnel-field">
-          <span>CANAL DE VENTA</span>
-          <div className="dashboard-funnel-segmented dashboard-funnel-channel" role="group" aria-label="Canal de venta">
-            {[
-              { label: 'Todos', value: '' },
-              { label: 'Web', value: 'WEB' },
-              { label: 'Taquilla', value: 'TAQUILLA' },
-              { label: 'IA', value: 'IA' },
-            ].map(option => (
-              <button key={option.value || 'all'} type="button" aria-pressed={canal === option.value} disabled={busy} onClick={() => onCanalChange?.(option.value)}>
                 {option.label}
               </button>
             ))}
