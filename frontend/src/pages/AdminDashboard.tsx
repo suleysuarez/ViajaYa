@@ -467,11 +467,12 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
   const total = metrics.capacidad_total
   const occupied = metrics.asientos_ocupados
   const free = Math.max(0, total - occupied)
-  const routes = metrics.pareto_rutas.map(route => ({
-    origen: route.origen,
-    destino: route.destino,
+  const routes = metrics.demanda_por_ruta.map(route => ({
+    origen: route.nombre.split(' — ')[0] ?? route.nombre,
+    destino: route.nombre.split(' — ')[1] ?? '',
     vendidos: route.vendidos,
-    acumulado: Number(route.acumulado),
+    ingresos: Number(route.ingresos_netos),
+    acumulado: 0,
   }))
   const trend = metrics.desglose_temporal ?? []
   const trendValues = trend.map(item => num(item.ingresos_netos))
