@@ -14,6 +14,7 @@ import {
 
 import { apiRequest, type Token } from '../services/api'
 import { Notice, Empty } from '../components/UI'
+import { TableSkeleton } from '../components/AdminModuleLoading'
 import { money } from '../utils/format'
 
 import './gestion-clientes.css'
@@ -380,7 +381,7 @@ function DetalleCliente({
    MÓDULO ADMINISTRATIVO DE CLIENTES
    ========================================= */
 
-export function GestionClientes({ token }: { token: Token }) {
+export function GestionClientes({ token, onLoadingChange }: { token: Token; onLoadingChange?: (loading: boolean) => void }) {
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -395,8 +396,8 @@ export function GestionClientes({ token }: { token: Token }) {
     let active = true
 
     setBusy(true)
+    onLoadingChange?.(true)
     setError('')
-    setData(null)
 
     const params = new URLSearchParams({
       page: String(page),
@@ -416,13 +417,16 @@ export function GestionClientes({ token }: { token: Token }) {
         if (active) setError(errorMessage(e))
       })
       .finally(() => {
-        if (active) setBusy(false)
+        if (active) {
+          setBusy(false)
+          onLoadingChange?.(false)
+        }
       })
 
     return () => {
       active = false
     }
-  }, [token, search, page, revision])
+  }, [token, search, page, revision, onLoadingChange])
 useEffect(() => {
   const texto = input.trim()
 
@@ -474,9 +478,10 @@ useEffect(() => {
           type="button"
           className="gestion-secondary clientes-refresh"
           disabled={busy}
+          aria-busy={busy}
           onClick={() => setRevision((old) => old + 1)}
         >
-          <RefreshCw size={17} />
+          <RefreshCw size={17} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
           Actualizar
         </button>
       </div>
@@ -529,15 +534,11 @@ useEffect(() => {
           </button>
         </form>
 
-        {busy && (
-          <p className="clientes-loading" role="status">
-            Consultando clientes...
-          </p>
-        )}
+
 
         {error && <Notice>{error}</Notice>}
 
-        {!busy && !error && data && (
+        {busy && !data ? <div className="clientes-skeleton-wrap"><div className="module-kpi-skeleton-grid">{Array.from({ length: 3 }, (_, i) => <div className="module-kpi-skeleton-card card" key={i}><span className="module-shimmer-line is-label" /><span className="module-shimmer-line is-value" /></div>)}</div><TableSkeleton columns={6} /></div> : !error && data && (
           <>
             {data.clientes.length === 0 ? (
               <Empty title="No se encontraron clientes">
