@@ -97,14 +97,26 @@ async def lifespan(app: FastAPI):
 
 
 class ViajaYaApp(FastAPI):
-    """FastAPI con CORS y cabeceras de seguridad aplicados globalmente."""
+    """FastAPI con CORS como middleware ASGI más externo."""
 
     def build_middleware_stack(self) -> ASGIApp:
         application = super().build_middleware_stack()
-        application = CORSMiddleware(
+
+        # Las cabeceras de seguridad quedan dentro de CORS. Así, incluso las
+        # respuestas de preflight y los errores generados por la aplicación
+        # atraviesan primero el middleware CORS y reciben sus cabeceras.
+        if settings.is_production:
+            application = BaseHTTPMiddleware(
+                app=application,
+                dispatch=security_headers,
+            )
+
+        # CORS debe ser el middleware más externo para interceptar OPTIONS
+        # antes de cualquier middleware, dependencia o autenticación.
+        return CORSMiddleware(
             app=application,
             allow_origins=settings.allowed_origins,
-            allow_credentials=False,
+            allow_credentials=True,
             allow_methods=[
                 "GET",
                 "POST",
@@ -115,19 +127,14 @@ class ViajaYaApp(FastAPI):
                 "HEAD",
             ],
             allow_headers=[
+                "Accept",
                 "Authorization",
                 "Content-Type",
+                "Origin",
+                "X-Requested-With",
             ],
             expose_headers=["Retry-After"],
         )
-
-        if settings.is_production:
-            application = BaseHTTPMiddleware(
-                app=application,
-                dispatch=security_headers,
-            )
-
-        return application
 
 
 app = ViajaYaApp(
