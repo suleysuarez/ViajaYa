@@ -219,7 +219,11 @@ def test_crear_conversacion_sin_limite_de_cantidad(monkeypatch) -> None:
     crear = Mock(return_value={"id_conversacion": 11})
     monkeypatch.setattr(conversacion_repo, "contar", contar)
     monkeypatch.setattr(conversacion_repo, "crear", crear)
-    monkeypatch.setattr(conversation_service.settings, "asistente_max_conversaciones_por_usuario", 200)
+    monkeypatch.setattr(
+        conversation_service.settings,
+        "asistente_max_conversaciones_por_usuario",
+        200,
+    )
 
     servicio = conversation_service.ConversationService(Mock(), 5)
 
@@ -236,7 +240,11 @@ def test_crear_conversacion_sin_validar_contador(monkeypatch) -> None:
     crear = Mock(return_value={"id_conversacion": 11})
     monkeypatch.setattr(conversacion_repo, "contar", contar)
     monkeypatch.setattr(conversacion_repo, "crear", crear)
-    monkeypatch.setattr(conversation_service.settings, "asistente_max_conversaciones_por_usuario", 200)
+    monkeypatch.setattr(
+        conversation_service.settings,
+        "asistente_max_conversaciones_por_usuario",
+        200,
+    )
 
     servicio = conversation_service.ConversationService(Mock(), 5)
 

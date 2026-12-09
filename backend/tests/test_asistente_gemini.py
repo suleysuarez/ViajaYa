@@ -159,7 +159,12 @@ def test_configuracion_gemini_excluye_herramientas_personales() -> None:
         for herramienta in config.tools
         for declaracion in herramienta.function_declarations
     }
-    assert nombres == {"search_routes", "get_cancellation_policy", "get_payment_methods", "buscar_viajes"}
+    assert nombres == {
+        "search_routes",
+        "get_cancellation_policy",
+        "get_payment_methods",
+        "buscar_viajes",
+    }
     assert config.max_output_tokens == 600
 
 
