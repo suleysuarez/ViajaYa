@@ -152,7 +152,7 @@
   position: relative;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 108px 32px 64px;
+  padding: 36px 32px 64px;
 }
 
 /* ---------- 3. ENCABEZADO ---------- */
@@ -917,63 +917,6 @@
   opacity: 0.7;
 }
 
-/* ---------- Encabezado de la app en vidrio ----------
-   Solo se aplica mientras esta pantalla está en pantalla (:has(.ev)):
-   el logo y la barra de navegación (con el perfil) flotan sobre la foto. */
-
-#root:has(.ev) {
-  position: relative;
-}
-#root:has(.ev) .site-header {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
-  background: transparent;
-  border-bottom: 0;
-}
-#root:has(.ev) .site-header .wrap.nav {
-  width: min(1176px, calc(100% - 64px));
-  min-height: 0;
-  margin-top: 16px;
-  gap: 16px;
-}
-#root:has(.ev) .site-header .nav > a:first-child,
-#root:has(.ev) .site-header .nav nav,
-#root:has(.ev) .site-header .nav .menu {
-  background: rgba(255, 255, 255, 0.34);
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
-  backdrop-filter: blur(16px) saturate(1.35);
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 18px 40px -26px rgba(15, 46, 76, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-#root:has(.ev) .site-header .nav > a:first-child {
-  display: flex;
-  align-items: center;
-  padding: 6px 20px;
-  border-radius: 26px;
-}
-#root:has(.ev) .site-header .logo {
-  width: 150px;
-  /* Logo con fondo transparente para que el vidrio se vea detrás */
-   content: url("../assets/images/viajaya-logo-400.webp");
-  mix-blend-mode: normal;
-}
-#root:has(.ev) .site-header .nav nav {
-  padding: 8px 12px 8px 26px;
-  border-radius: 28px;
-  gap: 24px;
-  color: #0f2e4c;
-}
-#root:has(.ev) .site-header .nav nav a:not(.button) {
-  color: #0f2e4c;
-}
-#root:has(.ev) .site-header .nav .menu {
-  border-radius: 18px;
-  color: #0f2e4c;
-}
-
 /* ---------- 11. RESPONSIVE (parte "Elige tu viaje") ---------- */
 
 @media (max-width: 1100px) {
@@ -990,21 +933,7 @@
 
 @media (max-width: 760px) {
   #root .ev .ev-wrap {
-    padding: 88px 14px 48px;
-  }
-  #root:has(.ev) .site-header .wrap.nav {
-    width: calc(100% - 28px);
-    margin-top: 12px;
-  }
-  #root:has(.ev) .site-header .logo {
-    width: 110px;
-  }
-  #root:has(.ev) .site-header .nav nav.open {
-    top: 64px;
-    right: 0;
-    padding: 14px 18px;
-    background: rgba(255, 255, 255, 0.82);
-    border-radius: 22px;
+    padding: 24px 14px 48px;
   }
   #root .ev .ev-hero {
     min-height: 340px;
@@ -1133,4 +1062,281 @@
   #root .ev .ev-bg::before {
     background-image: url('../assets/images/auth-background-hd-768.webp');
   }
+}
+
+/* ---------- 10B. CHECKOUT DE PAGO INMEDIATO ---------- */
+
+#root .ev .ev-payment-dialog {
+  width: min(620px, calc(100% - 28px));
+  max-width: 620px;
+  max-height: min(88vh, 900px);
+  overflow-y: auto;
+  padding: clamp(20px, 4vw, 32px);
+}
+#root .ev .ev-payment-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+#root .ev .ev-payment-heading > span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  color: var(--navy);
+  background: #e4f0f8;
+  border: 1px solid #c9dfed;
+  border-radius: 15px;
+}
+#root .ev .ev-payment-heading h3,
+#root .ev .ev-payment-success h3 {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 850;
+  color: var(--navy);
+}
+#root .ev .ev-payment-heading p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#root .ev .ev-payment-summary {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  border: 1px solid #d5e6f0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #eef6fb, #f8fbfd);
+}
+#root .ev .ev-payment-summary > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+#root .ev .ev-payment-summary strong {
+  color: var(--navy);
+}
+#root .ev .ev-payment-summary small {
+  color: var(--muted);
+  font-size: 12px;
+}
+#root .ev .ev-payment-summary__seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#root .ev .ev-payment-summary__seats span {
+  padding: 5px 10px;
+  color: #17476d;
+  background: #dcecf6;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+}
+#root .ev .ev-payment-summary__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #d5e6f0;
+  font-size: 13px;
+  color: var(--muted);
+}
+#root .ev .ev-payment-summary__total strong {
+  font-size: 22px;
+}
+#root .ev .ev-payment-methods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding: 0;
+  margin: 0 0 18px;
+  border: 0;
+}
+#root .ev .ev-payment-methods legend {
+  width: 100%;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 850;
+  color: var(--navy);
+}
+#root .ev .ev-payment-methods label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px;
+  border: 1.5px solid #d5e3ec;
+  border-radius: 15px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, box-shadow .18s;
+}
+#root .ev .ev-payment-methods label.is-selected {
+  border-color: var(--baby-deep);
+  background: #edf6fb;
+  box-shadow: 0 0 0 2px rgba(156, 198, 224, .28);
+}
+#root .ev .ev-payment-methods input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  accent-color: var(--scarlet);
+}
+#root .ev .ev-payment-methods label > svg {
+  flex: 0 0 auto;
+  color: #28648d;
+}
+#root .ev .ev-payment-methods label span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+#root .ev .ev-payment-methods label b {
+  font-size: 13px;
+  color: var(--navy);
+}
+#root .ev .ev-payment-methods label small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.25;
+}
+#root .ev .ev-payment-fields {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#root .ev .ev-payment-fields label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--navy);
+}
+#root .ev .ev-payment-fields input,
+#root .ev .ev-payment-fields select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid #cfe0ec;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 14px;
+}
+#root .ev .ev-payment-fields input:focus,
+#root .ev .ev-payment-fields select:focus {
+  border-color: #5b9fd0;
+  outline: 3px solid rgba(156, 198, 224, .28);
+}
+#root .ev .ev-payment-fields__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#root .ev .ev-payment-note,
+#root .ev .ev-payment-demo {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #eef5f9;
+  color: #425b6e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+#root .ev .ev-payment-demo {
+  margin-top: 12px;
+  padding: 0;
+  background: transparent;
+  text-align: center;
+  font-size: 10px;
+}
+#root .ev .ev-payment-actions {
+  align-items: stretch;
+  margin-top: 16px;
+}
+#root .ev .ev-payment-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+}
+#root .ev .ev-payment-actions .ev-btn-ghost {
+  flex: 1 1 150px;
+}
+#root .ev .ev-payment-actions .ev-btn-red {
+  flex: 1.4 1 180px;
+}
+#root .ev .ev-payment-success {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 18px 8px;
+  text-align: center;
+}
+#root .ev .ev-payment-success__icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  color: #167343;
+  background: #e0f5e8;
+  border-radius: 50%;
+}
+#root .ev .ev-payment-success p {
+  max-width: 390px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+#root .ev .ev-payment-success > strong {
+  font-size: 24px;
+  color: var(--navy);
+}
+#root .ev .ev-payment-success .ev-btn-red {
+  min-width: 180px;
+  min-height: 48px;
+  margin-top: 4px;
+}
+@media (max-width: 560px) {
+  #root .ev .ev-payment-methods {
+    grid-template-columns: 1fr;
+  }
+  #root .ev .ev-payment-methods label {
+    min-height: 56px;
+  }
+  #root .ev .ev-payment-fields__grid {
+    grid-template-columns: 1fr;
+  }
+  #root .ev .ev-payment-actions {
+    flex-direction: column-reverse;
+  }
+}
+
+
+/* Comprobante descargable tras la aprobación del pago */
+#root .ev .ev-payment-success .ev-payment-download {
+  min-width: min(290px, 100%);
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 20px;
+}
+#root .ev .ev-payment-success .ev-btn-ghost {
+  min-height: 42px;
+  padding: 0 18px;
+  color: var(--navy);
+  border: 1px solid #c9dce9;
+  border-radius: 999px;
+  background: #fff;
 }

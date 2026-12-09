@@ -1,3 +1,4 @@
+/* Modificado por: Suley. */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 @import '@fontsource-variable/manrope/index.css';
 @import '@fontsource-variable/playfair-display/index.css';
@@ -1645,7 +1646,7 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-conversation-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 16px; color:var(--vy-navy); background:#fff; border-bottom:1px solid var(--vy-line); font-size:11px; font-weight:650; }
 .vy-assistant .vy-assistant-conversation-strip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .vy-assistant .vy-assistant-conversation-strip button { min-height:0; padding:0; color:var(--vy-navy); background:none; border:0; font-size:11px; font-weight:700; text-decoration:underline; }
-.vy-assistant .vy-assistant-compact-body { flex:1 1 auto; min-height:0; overflow:auto; padding:12px; background:var(--vy-platinum); }
+.vy-assistant .vy-assistant-compact-body { position:relative; flex:1 1 auto; min-height:0; overflow-y:auto; padding:12px; background:var(--vy-platinum); }
 .vy-assistant .vy-assistant-compact-empty { display:grid; grid-template-columns:28px minmax(0,1fr); gap:8px; align-items:start; }
 .vy-assistant .vy-assistant-compact-empty > p { padding:10px 12px; color:var(--vy-navy); background:#fff; border:1px solid var(--vy-line); border-radius:12px; font-size:12px; line-height:1.5; }
 .vy-assistant .vy-assistant-compact-suggestions { grid-column:2; display:flex; flex-wrap:wrap; gap:6px; }
@@ -1670,10 +1671,16 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-inline-note { padding:10px 12px; color:var(--vy-slate); background:#fff; border:1px solid var(--vy-line); border-radius:10px; font-size:12px; }
 .vy-assistant .vy-assistant-error { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; color:#9f1239; font-size:11px; }
 .vy-assistant .vy-assistant-error button { min-height:0; padding:5px 8px; color:#9f1239; background:#fff; border:1px solid #f1bdc8; border-radius:8px; font-size:10px; }
+.vy-assistant .vy-assistant-trip-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:7px; margin-top:9px; white-space:normal; }
+.vy-assistant .vy-assistant-trip-card { display:grid; gap:3px; padding:9px; color:var(--vy-navy); background:#f6fafc; border:1px solid var(--vy-line); border-radius:10px; }
+.vy-assistant .vy-assistant-trip-card small { color:var(--vy-slate); font-size:10px; }
+.vy-assistant .vy-assistant-followups { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.vy-assistant .vy-assistant-followups button { padding:5px 8px; color:var(--vy-navy); background:#f6fafc; border:1px solid var(--vy-line); border-radius:8px; font-size:10px; }
 .vy-assistant .assistant--expanded { z-index:100; }
 
 /* Vista amplia: el encabezado global queda fuera del área del asistente. */
-.vy-assistant.assistant--expanded { position:fixed; inset:76px 0 0; display:block; z-index:100; }
+.vy-assistant.assistant--expanded { position:fixed; inset:76px 0 0; display:block; z-index:100; pointer-events: none; }
+.vy-assistant.assistant--expanded .vy-assistant-fullscreen { pointer-events: auto; }
 .vy-assistant .vy-assistant-fullscreen { display:grid; grid-template-columns:300px minmax(0,1fr); width:100%; height:100%; overflow:hidden; background:var(--vy-platinum); border-top:1px solid var(--vy-line); }
 .vy-assistant .vy-assistant-sidebar { display:flex; flex-direction:column; min-width:0; padding:18px 16px 14px; background:#fff; border-right:1px solid var(--vy-line); }
 .vy-assistant .vy-assistant-new { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; width:100%; padding:9px 12px; color:var(--vy-navy); background:#fff; border:1px solid #bfd5e3; border-radius:11px; font:650 12px var(--vy-font); }
@@ -1690,12 +1697,12 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-history-empty,.vy-assistant .vy-assistant-visitor-note { margin:8px 4px; color:var(--vy-slate); font-size:11px; line-height:1.55; }
 .vy-assistant .vy-assistant-sidebar-footer { margin-top:auto; padding-top:14px; color:var(--vy-slate); border-top:1px solid #e5ebef; font-size:10px; line-height:1.5; }
 .vy-assistant .vy-assistant-sidebar-footer a { color:var(--vy-navy); font-weight:700; text-decoration:underline; }
-.vy-assistant .vy-assistant-workspace { display:flex; min-width:0; flex-direction:column; }
+.vy-assistant .vy-assistant-workspace { display:flex; min-width:0; flex-direction:column; height:100%; min-height:0; }
 .vy-assistant .vy-assistant-full-header { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; gap:20px; min-height:68px; padding:10px max(24px,calc((100% - 900px)/2)); background:#fff; border-bottom:1px solid var(--vy-line); }
 .vy-assistant .vy-assistant-full-header > div { display:flex; align-items:center; gap:28px; min-width:0; }
 .vy-assistant .vy-assistant-full-header h1 { overflow:hidden; color:var(--vy-navy); font:750 15px 'Plus Jakarta Sans',sans-serif; letter-spacing:-.02em; text-overflow:ellipsis; white-space:nowrap; }
 .vy-assistant .vy-assistant-full-header > button { flex:0 0 auto; }
-.vy-assistant .vy-assistant-conversation { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; align-items:center; overflow:hidden; padding:20px 24px 12px; background:var(--vy-platinum); }
+.vy-assistant .vy-assistant-conversation { position:relative; display:flex; flex:1 1 auto; min-height:0; flex-direction:column; align-items:flex-start; overflow-y:auto; padding:20px 24px 0; background:var(--vy-platinum); }
 .vy-assistant .vy-assistant-basic { display:flex; align-items:flex-start; gap:10px; width:min(760px,100%); margin:0 auto 18px; padding:13px 16px; color:var(--vy-navy); background:#e4f0f7; border:1px solid #b9d4e5; border-radius:13px; font-size:12px; line-height:1.5; }
 .vy-assistant .vy-assistant-basic svg { flex:0 0 auto; margin-top:1px; }
 .vy-assistant .vy-assistant-empty { display:flex; flex:1 1 auto; flex-direction:column; align-items:center; justify-content:center; width:min(760px,100%); padding:24px 0; text-align:center; }
@@ -1705,17 +1712,62 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-suggestions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:min(530px,100%); }
 .vy-assistant .vy-assistant-suggestions button { display:flex; align-items:center; justify-content:flex-start; gap:10px; min-height:58px; padding:10px 13px; color:var(--vy-navy); background:#fff; border:1px solid #d0e0e9; border-radius:13px; font:650 11px var(--vy-font); text-align:left; }
 .vy-assistant .vy-assistant-suggestions button > span { display:grid; flex:0 0 32px; place-items:center; width:32px; height:32px; color:var(--vy-navy); background:#edf4f8; border-radius:9px; }
-.vy-assistant .vy-assistant-messages { display:flex; flex:1 1 auto; flex-direction:column; gap:16px; width:min(760px,100%); overflow:auto; padding:0 0 18px; }
+.vy-assistant .vy-assistant-messages { display:flex; flex-direction:column; gap:16px; width:min(760px,100%); padding:0 0 18px; }
 .vy-assistant .vy-assistant-message.is-user { align-self:flex-end; max-width:85%; }
 .vy-assistant .vy-assistant-message.is-assistant { align-self:stretch; }
 .vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body { max-width:calc(100% - 36px); padding:15px 16px; font-size:13px; }
 .vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body { padding:12px 16px; font-size:12px; }
-.vy-assistant .vy-assistant-composer-wrap { flex:0 0 auto; width:min(760px,100%); padding-top:10px; background:var(--vy-platinum); }
+.vy-assistant .vy-assistant-composer-wrap { flex:0 0 auto; width:min(760px,100%); margin:0 auto; padding:12px 0 26px; border-top:1px solid var(--vy-line); background:var(--vy-platinum); }
 .vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer { min-height:50px; padding:6px 8px 6px 14px; border-radius:14px; }
 .vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer input { font-size:12px; }
 .vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer button { width:36px; height:36px; }
-.vy-assistant .vy-assistant-composer-wrap > p { margin:6px 0 0; color:var(--vy-slate); font-size:9px; text-align:center; }
-.vy-assistant .vy-assistant-fullscreen .vy-assistant-error { width:min(760px,100%); }
+.vy-assistant .vy-assistant-composer-wrap > p { margin:8px 0 0; color:var(--vy-slate); font-size:9px; text-align:center; }
+
+/* Botón "Ir al final" que aparece cuando el usuario se alejó del último mensaje. */
+.vy-assistant .vy-assistant-scroll-bottom {
+  position:absolute;
+  bottom:10px;
+  right:12px;
+  z-index:1;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 10px;
+  border:1px solid var(--vy-line);
+  border-radius:999px;
+  background:#fff;
+  color:var(--vy-navy);
+  font:700 11px var(--vy-font);
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(15,42,71,.12);
+}
+.vy-assistant .vy-assistant-scroll-bottom:hover { border-color:var(--vy-blue); }
+.vy-assistant .vy-assistant-scroll-bottom svg { flex-shrink:0; }
+
+/* Aviso del sistema único (límite, red, servicio): distinto a los mensajes del chat. */
+.vy-assistant .vy-assistant-system-alert {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  width:min(760px,100%);
+  margin:0 0 16px auto;
+  padding:10px 14px;
+  border:1px solid;
+  border-radius:10px;
+  font-size:12px;
+  line-height:1.5;
+}
+.vy-assistant .vy-assistant-system-alert button {
+  margin-left:auto;
+  flex:0 0 auto;
+  padding:4px 8px;
+  font-size:11px;
+  font-weight:700;
+  border:1px solid;
+  border-radius:8px;
+  background:#fff;
+  cursor:pointer;
+}
 
 @media (max-width: 760px) {
   .vy-assistant.assistant--expanded { inset:64px 0 0; }
@@ -2213,5 +2265,612 @@ input[type="reset"]:disabled {
   .vy-assistant .vy-assistant-travel-grid,
   .vy-assistant .vy-assistant-recommendations {
     grid-template-columns: 1fr;
+/*
+ * From Uiverse.io by Spacious74 - https://uiverse.io/Spacious74/lazy-dragonfly-64
+ * MIT License, Copyright (c) Spacious74 (VishalS)
+ * Adapted for ViajaYa: https://opensource.org/licenses/MIT
+ */
+
+/* Botón del asistente: conserva el brillo y la interacción del diseño original. */
+.vy-assistant .vy-assistant-ai-button {
+  isolation: isolate;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 21px;
+  overflow: visible;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(110deg, #9cc6e0 0%, #356d91 48%, #0f2a47 100%);
+  box-shadow:
+    inset 0 0 5px rgba(255, 255, 255, .66),
+    inset 0 22px 24px rgba(15, 42, 71, .3),
+    0 6px 16px rgba(15, 42, 71, .2);
+  font: 750 13px/1 var(--vy-font);
+  letter-spacing: .01em;
+  text-shadow: 0 1px 2px rgba(15, 42, 71, .35);
+  transition: box-shadow .3s ease, filter .3s ease, transform .3s ease;
+}
+.vy-assistant .vy-assistant-ai-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 80deg,
+    transparent 0deg,
+    #9cc6e0 65deg,
+    #e4002b 145deg,
+    #fff 205deg,
+    transparent 280deg
+  );
+  opacity: .72;
+  filter: blur(0);
+  transition: filter .3s ease, opacity .3s ease;
+}
+.vy-assistant .vy-assistant-ai-button > svg {
+  flex: 0 0 auto;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgba(15, 42, 71, .3));
+}
+@media (hover: hover) and (pointer: fine) {
+  .vy-assistant .vy-assistant-ai-button:hover {
+    filter: brightness(1.04);
+    box-shadow:
+      inset 0 0 5px rgba(255, 255, 255, .72),
+      inset 0 22px 24px rgba(15, 42, 71, .24),
+      0 8px 20px rgba(15, 42, 71, .24);
+  }
+  .vy-assistant .vy-assistant-ai-button:hover::before {
+    filter: blur(12px);
+    opacity: 1;
+  }
+}
+.vy-assistant .vy-assistant-ai-button:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 5px rgba(255, 255, 255, .66),
+    inset 0 22px 24px rgba(15, 42, 71, .38);
+}
+.vy-assistant .vy-assistant-ai-button:active::before {
+  filter: blur(5px);
+  transform: translateY(1px);
+}
+.vy-assistant .vy-assistant-ai-button:focus-visible {
+  outline: 3px solid rgba(228, 0, 43, .42);
+  outline-offset: 4px;
+}
+
+/* Identidad del asistente: destello sobre una burbuja azul, no un icono de transporte. */
+.vy-assistant .vy-assistant-message {
+  align-items: center;
+}
+.vy-assistant .vy-assistant-message-icon {
+  position: relative;
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: #0f2a47;
+  background: linear-gradient(145deg, #fff 0%, #dcecf5 100%);
+  border: 1px solid #b9d6e8;
+  border-radius: 50%;
+  box-shadow: 0 2px 7px rgba(15, 42, 71, .08);
+}
+.vy-assistant .vy-assistant-message-icon::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: #e4002b;
+}
+.vy-assistant .vy-assistant-message-body {
+  padding: 11px 14px;
+  border: 1px solid #dce6ec;
+  border-radius: 15px;
+  box-shadow: 0 3px 10px rgba(15, 42, 71, .045);
+}
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body p {
+  color: #20394d !important;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.vy-assistant .vy-assistant-loading-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 7px 0 0 1px;
+}
+.vy-assistant .vy-assistant-loading-dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #6da9ce;
+  animation: vy-assistant-dot-pulse 1.15s ease-in-out infinite;
+}
+.vy-assistant .vy-assistant-loading-dots i:nth-child(2) { animation-delay: .15s; }
+.vy-assistant .vy-assistant-loading-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes vy-assistant-dot-pulse {
+  0%, 60%, 100% { opacity: .42; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vy-assistant .vy-assistant-ai-button,
+  .vy-assistant .vy-assistant-ai-button::before,
+  .vy-assistant .vy-assistant-loading-dots i {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 700px) {
+  .vy-assistant .vy-assistant-ai-button {
+    min-height: 46px;
+    padding-inline: 18px;
+  }
+}
+
+/* Mantiene el texto y los puntos de consulta en una sola línea, como en la referencia. */
+.vy-assistant .vy-assistant-message-body:has(.vy-assistant-loading-dots) p {
+  display: inline;
+}
+.vy-assistant .vy-assistant-loading-dots {
+  margin: 0 0 0 8px;
+  vertical-align: middle;
+}
+
+/* =========================================
+   PERSONALIDAD Y REFINAMIENTO DEL ASISTENTE
+   Acentos rojos sutiles sobre la paleta ViajaYa.
+   ========================================= */
+.vy-assistant .vy-assistant-personality {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto 18px;
+  padding: 13px 15px 13px 17px;
+  overflow: hidden;
+  color: var(--vy-navy);
+  text-align: left;
+  background: linear-gradient(140deg, rgba(255,255,255,.98), rgba(241,243,244,.92));
+  border: 1px solid rgba(15,42,71,.09);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15,42,71,.06);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.vy-assistant .vy-assistant-personality::before {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 0;
+  width: 3px;
+  content: "";
+  background: var(--vy-red);
+  border-radius: 0 99px 99px 0;
+  opacity: .82;
+}
+.vy-assistant .vy-assistant-personality.is-compact {
+  margin-bottom: 10px;
+  padding: 11px 12px 11px 14px;
+  border-radius: 14px;
+}
+.vy-assistant .vy-assistant-avatar {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--vy-red);
+  background:
+    radial-gradient(circle at 30% 25%, #fff, rgba(255,255,255,.55) 45%, rgba(156,198,224,.38));
+  border: 1px solid rgba(156,198,224,.75);
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(15,42,71,.1);
+}
+.vy-assistant .vy-assistant-personality.is-compact .vy-assistant-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.vy-assistant .vy-assistant-status-dot {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 9px;
+  height: 9px;
+  background: var(--vy-red);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(228,0,43,.12);
+}
+.vy-assistant .vy-assistant-personality-copy { min-width: 0; flex: 1 1 auto; }
+.vy-assistant .vy-assistant-personality-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+}
+.vy-assistant .vy-assistant-personality-head strong {
+  color: var(--vy-navy);
+  font: 750 13px/1.25 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -.01em;
+}
+.vy-assistant .vy-assistant-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 3px 7px;
+  color: #a30f2c;
+  background: rgba(228,0,43,.07);
+  border: 1px solid rgba(228,0,43,.14);
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 750;
+  letter-spacing: .05em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.vy-assistant .vy-assistant-status i {
+  width: 6px;
+  height: 6px;
+  background: var(--vy-red);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(228,0,43,.12);
+}
+.vy-assistant .vy-assistant-tagline {
+  display: block;
+  margin-top: 3px;
+  color: var(--vy-slate);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.vy-assistant .vy-assistant-personality-copy > p {
+  margin: 4px 0 0;
+  color: #334155;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.vy-assistant .vy-assistant-compact-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vy-assistant .vy-assistant-compact-empty > p { width: 100%; }
+.vy-assistant .vy-assistant-compact-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vy-assistant .vy-assistant-empty .vy-assistant-personality { margin-bottom: 20px; }
+
+/* Tarjetas de respuesta y burbujas: más aire, jerarquía y acentos discretos. */
+.vy-assistant .vy-assistant-message { gap: 10px; }
+.vy-assistant .vy-assistant-message-body {
+  border: 1px solid rgba(15,42,71,.08);
+  border-radius: 16px;
+  box-shadow: 0 5px 16px rgba(15,42,71,.055);
+  font-size: 12.5px;
+  line-height: 1.62;
+}
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body {
+  max-width: min(92%, 640px);
+  padding: 14px 16px;
+  border-left: 3px solid rgba(228,0,43,.16);
+}
+.vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body {
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #163b60, #0f2a47) !important;
+  border-color: transparent;
+  border-radius: 16px 16px 5px 16px;
+  box-shadow: 0 7px 18px rgba(15,42,71,.17);
+}
+.vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body p { background: transparent !important; }
+.vy-assistant .vy-assistant-message-icon {
+  color: var(--vy-red);
+  background: #fff;
+  border-color: rgba(228,0,43,.18);
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(15,42,71,.07);
+}
+.vy-assistant .vy-assistant-messages { gap: 18px; }
+
+/* Sugerencias y acciones: hover con acento rojo, sin convertirlas en protagonistas. */
+.vy-assistant .vy-assistant-suggestions button,
+.vy-assistant .vy-assistant-followups button,
+.vy-assistant .vy-assistant-compact-suggestions button,
+.vy-assistant .vy-assistant-new,
+.vy-assistant .vy-assistant-window-actions button,
+.vy-assistant .vy-assistant-full-header > button {
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease,
+    color .16s ease, transform .16s ease;
+}
+.vy-assistant .vy-assistant-suggestions button:hover {
+  background: #fff !important;
+  border-color: rgba(228,0,43,.36);
+  box-shadow: 0 7px 18px rgba(15,42,71,.09);
+  transform: translateY(-1px);
+}
+.vy-assistant .vy-assistant-suggestions button > span {
+  color: var(--vy-red);
+  background: rgba(228,0,43,.055);
+  border: 1px solid rgba(228,0,43,.1);
+}
+.vy-assistant .vy-assistant-suggestions button:hover > span {
+  background: rgba(228,0,43,.1);
+  border-color: rgba(228,0,43,.22);
+}
+.vy-assistant .vy-assistant-followups button:hover,
+.vy-assistant .vy-assistant-compact-suggestions button:hover {
+  color: #a30f2c;
+  background: #fff7f8;
+  border-color: rgba(228,0,43,.3);
+  transform: translateY(-1px);
+}
+.vy-assistant .vy-assistant-new:hover,
+.vy-assistant .vy-assistant-window-actions button:hover,
+.vy-assistant .vy-assistant-full-header > button:hover {
+  color: #a30f2c;
+  background: #fff7f8;
+  border-color: rgba(228,0,43,.3);
+}
+.vy-assistant button:focus-visible,
+.vy-assistant a:focus-visible,
+.vy-assistant input:focus-visible {
+  outline: 2px solid rgba(228,0,43,.55);
+  outline-offset: 2px;
+}
+
+/* Superficies con un glass muy contenido y progreso con detalle rojo. */
+.vy-assistant .vy-assistant-compact-header {
+  background: rgba(255,255,255,.86) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.vy-assistant .vy-assistant-compact {
+  border-color: rgba(15,42,71,.1);
+  box-shadow: 0 22px 60px rgba(15,42,71,.22);
+}
+.vy-assistant .vy-assistant-progress span {
+  background: linear-gradient(90deg, #9cc6e0 0%, #9cc6e0 76%, #e4002b 100%);
+}
+.vy-assistant .vy-assistant-composer {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 4px 14px rgba(15,42,71,.045);
+}
+.vy-assistant .vy-assistant-quota { gap: 8px; }
+.vy-assistant .vy-assistant-error { background: rgba(228,0,43,.035); }
+
+@media (max-width: 520px) {
+  .vy-assistant .vy-assistant-personality { gap: 9px; padding: 11px 11px 11px 14px; }
+  .vy-assistant .vy-assistant-status { margin-left: 0; }
+  .vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body { max-width: calc(100% - 34px); }
+  .vy-assistant .vy-assistant-suggestions button { min-height: 50px; }
+}
+
+
+/* El encabezado global debe seguir siendo interactivo cuando el asistente se amplía. */
+.vy-assistant.assistant--expanded {
+  z-index: 40 !important;
+}
+.site-header {
+  z-index: 50 !important;
+  pointer-events: auto !important;
+}
+.vy-assistant.assistant--expanded .vy-assistant-full-header > button {
+  min-width: 40px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #bfd5e3;
+  border-radius: 10px;
+  color: #0f2a47;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+
+/* Controles de salida siempre visibles en la vista ampliada. */
+.vy-assistant.assistant--expanded {
+  position: fixed !important;
+  inset: 70px 0 0 !important;
+  z-index: 49 !important;
+  height: calc(100dvh - 70px) !important;
+  pointer-events: auto !important;
+}
+.site-header {
+  position: sticky !important;
+  z-index: 60 !important;
+  pointer-events: auto !important;
+}
+.vy-assistant .vy-assistant-full-header {
+  position: relative;
+  z-index: 2;
+}
+.vy-assistant .vy-assistant-full-header .vy-assistant-minimize {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 112px;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid #9cc6e0 !important;
+  border-radius: 11px;
+  color: #0f172a !important;
+  background: #ffffff !important;
+  font: 700 12px Inter, sans-serif;
+  cursor: pointer;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.vy-assistant .vy-assistant-full-header .vy-assistant-minimize:hover {
+  border-color: #e4002b !important;
+  background: #fff7f8 !important;
+}
+@media (max-width: 760px) {
+  .vy-assistant.assistant--expanded {
+    inset: 64px 0 0 !important;
+    height: calc(100dvh - 64px) !important;
+  }
+}
+
+
+/* Encabezado ampliado del asistente: barra compacta, clara y horizontal. */
+.vy-assistant .vy-assistant-full-header {
+  display: grid !important;
+  grid-template-columns: minmax(240px, 1fr) auto auto !important;
+  align-items: center !important;
+  gap: 22px !important;
+  min-height: 82px !important;
+  margin: 16px 22px 0 !important;
+  padding: 12px 22px !important;
+  border: 1px solid #dce7ed !important;
+  border-top: 3px solid transparent !important;
+  border-image: linear-gradient(90deg, #e4002b 0%, #e4002b 28%, #9cc6e0 100%) 1 !important;
+  border-radius: 17px !important;
+  background: linear-gradient(110deg, #ffffff 0%, #f7fafc 100%) !important;
+  box-shadow: 0 8px 24px rgba(15, 42, 71, .07) !important;
+}
+.vy-assistant .vy-assistant-full-brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 13px !important;
+  min-width: 0 !important;
+}
+.vy-assistant .vy-assistant-full-brand-icon {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: #ffffff;
+  background: #173b55;
+  border: 1px solid #9cc6e0;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px rgba(15, 42, 71, .13);
+}
+.vy-assistant .vy-assistant-full-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.vy-assistant .vy-assistant-full-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.vy-assistant .vy-assistant-full-header .vy-assistant-full-title-row h1 {
+  margin: 0;
+  color: #17324a !important;
+  font: 800 15px/1.25 'Plus Jakarta Sans', sans-serif !important;
+  letter-spacing: -.025em;
+}
+.vy-assistant .vy-assistant-full-brand-copy > p {
+  overflow: hidden;
+  margin: 0;
+  color: #64748b;
+  font: 500 11px/1.4 Inter, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vy-assistant .vy-assistant-online-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #20b486;
+  box-shadow: 0 0 0 3px rgba(32, 180, 134, .12);
+}
+.vy-assistant .vy-assistant-full-quota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 10px 15px;
+  border: 1px solid #dce6ec;
+  border-radius: 999px;
+  background: rgba(255,255,255,.82);
+  box-shadow: inset 0 1px 2px rgba(15,42,71,.025);
+}
+.vy-assistant .vy-assistant-full-quota .vy-assistant-quota {
+  gap: 12px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+.vy-assistant .vy-assistant-full-quota .vy-assistant-progress {
+  width: 66px;
+  height: 4px;
+  background: #e5edf2;
+}
+.vy-assistant .vy-assistant-full-quota .vy-assistant-progress span {
+  background: linear-gradient(90deg, #e4002b, #173b55);
+}
+.vy-assistant .vy-assistant-full-header .vy-assistant-minimize {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 116px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d5e2e9 !important;
+  border-radius: 12px;
+  color: #334155 !important;
+  background: #ffffff !important;
+  font: 750 12px Inter, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(15,42,71,.04);
+}
+.vy-assistant .vy-assistant-full-header .vy-assistant-minimize svg {
+  color: #e4002b;
+}
+.vy-assistant .vy-assistant-full-header .vy-assistant-minimize:hover {
+  border-color: #9cc6e0 !important;
+  background: #f7fbfd !important;
+}
+@media (max-width: 760px) {
+  .vy-assistant .vy-assistant-full-header {
+    grid-template-columns: minmax(0,1fr) auto !important;
+    gap: 10px !important;
+    margin: 10px 10px 0 !important;
+    padding: 10px 12px !important;
+  }
+  .vy-assistant .vy-assistant-full-quota {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 8px 12px;
+  }
+  .vy-assistant .vy-assistant-full-quota .vy-assistant-quota {
+    width: 100%;
+    justify-content: space-between;
+    white-space: normal;
+  }
+  .vy-assistant .vy-assistant-full-brand-icon {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+  .vy-assistant .vy-assistant-full-header .vy-assistant-minimize {
+    min-width: 104px;
+    min-height: 38px;
+    padding: 0 10px;
   }
 }

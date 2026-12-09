@@ -21,15 +21,20 @@ import {
   Armchair,
   CalendarDays,
   Check,
+  CheckCircle2,
   ChevronsUp,
+  CreditCard,
+  Download,
+  Landmark,
   Info,
   MapPin,
+  Smartphone,
   Star,
 } from 'lucide-react'
 
 import { useCities } from '../hooks/useCities'
 import { TripSearchForm } from './TripSearchForm'
-import { apiRequest, travelApi, type Token } from '../services/api'
+import { apiRequest, downloadPurchaseReceipt, travelApi, type Token } from '../services/api'
 import type { Seat, Trip } from '../types/travel'
 import { clock, dateLabel, day, duration, money } from '../utils/format'
 import { apiErrorMessage } from '../utils/errors'
@@ -453,7 +458,7 @@ function InfoPanel({
           disabled={!selectedCount || busy}
           onClick={onContinue}
         >
-          {selectedCount ? 'Continuar' : 'Elige una silla'}
+          {selectedCount ? 'Continuar al pago' : 'Elige una silla'}
           <ArrowRight size={22} aria-hidden="true" />
         </button>
       ) : (
@@ -572,28 +577,221 @@ function PassengerDialog({
 }
 
 
+/* ---------- Ventana: pago inmediato de la reserva ---------- */
+
+type PaymentMethod = 'PSE' | 'NEQUI'
+
+type ReservedPurchase = {
+  id: number
+  trip: Trip
+  seats: Seat[]
+  total: number
+}
+
+function PaymentDialog({
+  dialogRef,
+  purchase,
+  busy,
+  error,
+  success,
+  onSubmit,
+  onDownload,
+  downloading,
+  onClose,
+}: {
+  dialogRef: RefObject<HTMLDialogElement>
+  purchase: ReservedPurchase | null
+  busy: boolean
+  error: string
+  success: boolean
+  downloading: boolean
+  onSubmit: (e: FormEvent<HTMLFormElement>, method: PaymentMethod) => void
+  onDownload: () => void
+  onClose: () => void
+}) {
+  const [method, setMethod] = useState<PaymentMethod>('PSE')
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!e.currentTarget.reportValidity()) return
+    onSubmit(e, method)
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="ev-payment-dialog"
+      aria-labelledby="ev-payment-title"
+      onCancel={(event) => {
+        if (busy) event.preventDefault()
+        else onClose()
+      }}
+    >
+      {success ? (
+        <section className="ev-payment-success" role="status">
+          <span className="ev-payment-success__icon"><CheckCircle2 size={34} /></span>
+          <h3 id="ev-payment-title">¡Pago confirmado!</h3>
+          <p>Tu compra quedó confirmada y tus tiquetes ya están activos.</p>
+          {purchase && <strong>{money(purchase.total)} COP</strong>}
+          {error && <p className="ev-msg ev-msg--bad" role="alert">{error}</p>}
+          <button
+            type="button"
+            className="ev-btn-red ev-payment-download"
+            disabled={downloading || !purchase}
+            onClick={onDownload}
+          >
+            <Download size={18} aria-hidden="true" />
+            {downloading ? 'Preparando tiquetes…' : purchase && purchase.seats.length > 1 ? 'Descargar tiquetes (PDF)' : 'Descargar tiquete (PDF)'}
+          </button>
+          <button type="button" className="ev-btn-ghost" onClick={onClose}>
+            Finalizar
+          </button>
+        </section>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="ev-payment-heading">
+            <span><CreditCard size={21} /></span>
+            <div>
+              <h3 id="ev-payment-title">Completa tu pago</h3>
+              <p>Último paso para confirmar tus sillas.</p>
+            </div>
+          </div>
+
+          {purchase && (
+            <div className="ev-payment-summary">
+              <div>
+                <strong>{purchase.trip.origin} → {purchase.trip.destination}</strong>
+                <small>{dateLabel(purchase.trip.departure)} · {clock(purchase.trip.departure)}</small>
+              </div>
+              <div className="ev-payment-summary__seats">
+                {purchase.seats.map((seat) => <span key={seat.id}>Silla {seat.number}</span>)}
+              </div>
+              <div className="ev-payment-summary__total">
+                <span>Total a pagar</span>
+                <strong>{money(purchase.total)} COP</strong>
+              </div>
+            </div>
+          )}
+
+          <fieldset className="ev-payment-methods">
+            <legend>Elige cómo quieres pagar</legend>
+            <label className={method === 'PSE' ? 'is-selected' : ''}>
+              <input type="radio" name="payment-method" value="PSE" checked={method === 'PSE'} onChange={() => setMethod('PSE')} />
+              <Landmark size={19} aria-hidden="true" />
+              <span><b>PSE</b><small>Débito desde tu banco</small></span>
+            </label>
+            <label className={method === 'NEQUI' ? 'is-selected' : ''}>
+              <input type="radio" name="payment-method" value="NEQUI" checked={method === 'NEQUI'} onChange={() => setMethod('NEQUI')} />
+              <Smartphone size={19} aria-hidden="true" />
+              <span><b>Nequi</b><small>Pago desde tu celular</small></span>
+            </label>
+          </fieldset>
+
+          {method === 'PSE' && (
+            <div className="ev-payment-fields">
+              <label>
+                Banco
+                <select name="banco" required defaultValue="">
+                  <option value="" disabled>Selecciona tu banco</option>
+                  <option value="BANCOLOMBIA">Bancolombia</option>
+                  <option value="DAVIVIENDA">Davivienda</option>
+                  <option value="BANCO_BOGOTA">Banco de Bogotá</option>
+                  <option value="BBVA">BBVA Colombia</option>
+                  <option value="BANCO_CAJA_SOCIAL">Banco Caja Social</option>
+                  <option value="BANCO_POPULAR">Banco Popular</option>
+                  <option value="BANCO_OCCIDENTE">Banco de Occidente</option>
+                  <option value="SCOTIABANK_COLPATRIA">Scotiabank Colpatria</option>
+                  <option value="BANCO_AGRARIO">Banco Agrario</option>
+                  <option value="BANCO_AV_VILLAS">Banco AV Villas</option>
+                  <option value="NU">Nu Colombia</option>
+                </select>
+              </label>
+              <div className="ev-payment-fields__grid">
+                <label>
+                  Tipo de persona
+                  <select name="tipo_persona" defaultValue="NATURAL">
+                    <option value="NATURAL">Natural</option>
+                    <option value="JURIDICA">Jurídica</option>
+                  </select>
+                </label>
+                <label>
+                  Tipo de documento
+                  <select name="tipo_documento" defaultValue="CC">
+                    <option value="CC">Cédula</option>
+                    <option value="CE">Cédula de extranjería</option>
+                    <option value="NIT">NIT</option>
+                    <option value="TI">Tarjeta de identidad</option>
+                    <option value="PA">Pasaporte</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                Número de documento
+                <input name="documento_pse" required inputMode="numeric" maxLength={15} placeholder="Tu número de documento" />
+              </label>
+              <label>
+                Correo electrónico
+                <input name="correo_pse" type="email" required autoComplete="email" placeholder="correo@ejemplo.com" />
+              </label>
+              <p className="ev-payment-note">En una integración real, PSE te redirige al entorno seguro de tu banco. Esta versión solo simula la selección; no abre el portal ni solicita claves, PIN o números de cuenta.</p>
+            </div>
+          )}
+
+          {method === 'NEQUI' && (
+            <div className="ev-payment-fields">
+              <label>
+                Número de celular asociado a Nequi
+                <input name="nequi_phone" type="tel" required inputMode="numeric" pattern="[0-9]{10}" minLength={10} maxLength={10} placeholder="Ej. 3001234567" />
+              </label>
+              <p className="ev-payment-note">Ingresa los 10 dígitos del celular asociado a tu Nequi. Nunca compartas tu clave ni códigos de seguridad.</p>
+            </div>
+          )}
+
+
+          {error && <p className="ev-msg ev-msg--bad" role="alert">{error}</p>}
+
+          <div className="ev-acts ev-payment-actions">
+            <button type="button" className="ev-btn-ghost" disabled={busy} onClick={onClose}>Pagar más tarde</button>
+            <button type="submit" className="ev-btn-red" disabled={busy || !purchase}>
+              {busy ? 'Procesando pago…' : 'Pagar ahora'}
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <p className="ev-payment-demo">Pago de demostración: el resultado lo determina el servidor; no se realiza un cobro bancario real.</p>
+        </form>
+      )}
+    </dialog>
+  )
+}
+
+
 /* ---------- Pantalla completa (estado y llamadas a la API) ---------- */
 
 export function PurchaseFlow({
   token,
   initialTrip,
+  initialSearch,
   onPurchased,
 }: {
   /** Sin token la pantalla es de solo consulta (pide iniciar sesión para reservar). */
   token?: Token
   /** Viaje elegido antes (por ejemplo, desde el inicio). */
   initialTrip?: Trip
+  /** Criterios exactos del buscador que seleccionó el viaje. */
+  initialSearch?: SearchQuery
   onPurchased?: () => void
 }) {
   /* Búsqueda */
   const [form, setForm] = useState<SearchQuery>(() =>
-    initialTrip
-      ? {
-          origin: initialTrip.origin,
-          destination: initialTrip.destination,
-          date: day(initialTrip.departure),
-        }
-      : { origin: 'Cúcuta', destination: 'Pamplona', date: day() },
+    initialSearch
+      ? { ...initialSearch }
+      : initialTrip
+        ? {
+            origin: initialTrip.origin,
+            destination: initialTrip.destination,
+            date: day(initialTrip.departure),
+          }
+        : { origin: 'Cúcuta', destination: 'Pamplona', date: day() },
   )
   const [query, setQuery] = useState<SearchQuery>(form)
   const cities = useCities()
@@ -615,10 +813,15 @@ export function PurchaseFlow({
   const [formError, setFormError] = useState('')
   const [done, setDone] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const [paymentPurchase, setPaymentPurchase] = useState<ReservedPurchase | null>(null)
+  const [paymentError, setPaymentError] = useState('')
+  const [paymentSuccess, setPaymentSuccess] = useState(false)
+  const [downloadingTicket, setDownloadingTicket] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
 
   const dialog = useRef<HTMLDialogElement>(null)
+  const paymentDialog = useRef<HTMLDialogElement>(null)
   const lock = useRef(false)
   const wantedTrip = useRef(initialTrip?.id ?? '')
   const keepTrip = useRef(false)
@@ -628,6 +831,24 @@ export function PurchaseFlow({
     const d = dialog.current
     if (d?.open) d.close()
     setConfirming(false)
+  }
+
+
+  useEffect(() => {
+    if (!paymentPurchase) return
+    const current = paymentDialog.current
+    if (!current || current.open) return
+    if (typeof current.showModal === 'function') current.showModal()
+    else current.setAttribute('open', '')
+  }, [paymentPurchase])
+
+
+  function closePaymentDialog() {
+    const current = paymentDialog.current
+    if (current?.open) current.close()
+    setPaymentPurchase(null)
+    setPaymentError('')
+    setPaymentSuccess(false)
   }
 
   /* ----- Consultar las salidas de la ruta y la fecha ----- */
@@ -867,34 +1088,42 @@ export function PurchaseFlow({
     setFormError('')
 
     try {
-      await apiRequest('/venta/compras', token, 'POST', {
-        id_viaje: Number(trip.id),
-        pasajeros: selectedSeats.map((s, i) => ({
-          id_silla: s.id,
-          nombre: passengers[i].name,
-          documento: passengers[i].document,
-        })),
-      })
+      const reservation = await apiRequest<{ id_compra: number }>(
+        '/venta/compras',
+        token,
+        'POST',
+        {
+          id_viaje: Number(trip.id),
+          pasajeros: selectedSeats.map((s, i) => ({
+            id_silla: s.id,
+            nombre: passengers[i].name,
+            documento: passengers[i].document,
+          })),
+        },
+      )
+
+      if (!reservation?.id_compra) {
+        throw new Error('La reserva se creó, pero no recibimos su identificador. Consulta tu historial antes de volver a intentarlo.')
+      }
 
       closeDialog()
       setSelected([])
       setNotice('')
-      setDone(
-        'Reserva creada. Tienes 10 minutos para pagarla en tu historial.',
-      )
+      setDone('Reserva creada. Tienes 10 minutos para completar el pago aquí.')
+      setPaymentError('')
+      setPaymentSuccess(false)
+      setPaymentPurchase({
+        id: reservation.id_compra,
+        trip,
+        seats: [...selectedSeats],
+        total,
+      })
 
-      // Disponibilidad real: sillas del viaje y salidas de la ruta
+      // Se actualizan historial y disponibilidad, pero el cliente permanece en el pago.
       keepTrip.current = true
       setAttempt((n) => n + 1)
       setQuery((q) => ({ ...q }))
       onPurchased?.()
-
-      // Lleva al cliente al historial (si está en esta pantalla) para que pague
-      window.setTimeout(() => {
-        document
-          .getElementById('mc-historial')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 400)
     } catch (ex) {
       // Posible choque con otra compra: se vuelve a pedir la disponibilidad
             setFormError(
@@ -907,6 +1136,68 @@ export function PurchaseFlow({
     } finally {
       lock.current = false
       setBusy(false)
+    }
+  }
+
+
+  /** Cobra la reserva; solo se envía el código público del banco PSE, nunca credenciales. */
+  async function handlePayment(e: FormEvent<HTMLFormElement>, method: PaymentMethod) {
+    e.preventDefault()
+    const purchase = paymentPurchase
+    if (lock.current || !token || !purchase) return
+
+    lock.current = true
+    setBusy(true)
+    setPaymentError('')
+    const paymentForm = new FormData(e.currentTarget)
+    const paymentBody: { metodo: PaymentMethod; entidad?: string } = { metodo: method }
+    if (method === 'PSE') {
+      const entity = String(paymentForm.get('banco') || '')
+      if (entity) paymentBody.entidad = entity
+    }
+
+    try {
+      let result = await apiRequest<{ id_pago: number; estado: string }>(
+        '/venta/compras/' + purchase.id + '/pagos',
+        token,
+        'POST',
+        paymentBody,
+      )
+
+      if (result.estado === 'PENDIENTE') {
+        result = await apiRequest<{ id_pago: number; estado: string }>(
+          '/venta/pagos/' + result.id_pago + '/simular-resultado',
+          token,
+          'POST',
+        )
+      }
+
+      if (result.estado !== 'APROBADO') {
+        throw new Error('El pago no pudo confirmarse. Revisa el método elegido e inténtalo nuevamente.')
+      }
+
+      setPaymentSuccess(true)
+      setDone('¡Pago aprobado! Tus tiquetes están confirmados.')
+      setAttempt((n) => n + 1)
+      onPurchased?.()
+    } catch (ex) {
+      setPaymentError(apiErrorMessage(ex, (ex as Error).message || 'No se pudo procesar el pago.'))
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
+
+  async function handleDownloadTicket() {
+    if (!paymentPurchase || downloadingTicket) return
+    setDownloadingTicket(true)
+    setPaymentError('')
+    try {
+      await downloadPurchaseReceipt(paymentPurchase.id, token)
+    } catch (ex) {
+      setPaymentError(apiErrorMessage(ex, (ex as Error).message || 'No se pudo descargar el tiquete.'))
+    } finally {
+      setDownloadingTicket(false)
     }
   }
 
@@ -1005,6 +1296,19 @@ export function PurchaseFlow({
         error={formError}
         onSubmit={handleReserve}
         onClose={closeDialog}
+      />
+
+      <PaymentDialog
+        key={paymentPurchase?.id ?? 'no-purchase'}
+        dialogRef={paymentDialog}
+        purchase={paymentPurchase}
+        busy={busy}
+        error={paymentError}
+        success={paymentSuccess}
+        downloading={downloadingTicket}
+        onSubmit={handlePayment}
+        onDownload={handleDownloadTicket}
+        onClose={closePaymentDialog}
       />
     </div>
   )

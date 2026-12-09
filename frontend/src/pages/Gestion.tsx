@@ -269,6 +269,7 @@ export function Gestion({ token }: { token: Token }) {
   const [editErrors, setEditErrors] = useState<FieldErrors>({})
 
   const [error, E] = useState('')
+  const [failedTripId, setFailedTripId] = useState<string | null>(null)
   const [success, setSuccess] = useState('')
 
   const [busy, B] = useState(false)
@@ -512,6 +513,7 @@ export function Gestion({ token }: { token: Token }) {
 
     lock.current = true
 
+    setFailedTripId(null)
     B(true)
     E('')
     setSuccess('')
@@ -523,6 +525,8 @@ export function Gestion({ token }: { token: Token }) {
       setSuccess(message)
       V((n) => n + 1)
     } catch (e) {
+      const failedTrip = path.match(/^\/programacion\/viajes\/(\d+)\/cancelar$/)
+      if (failedTrip) setFailedTripId(failedTrip[1])
       E(e instanceof Error ? e.message : 'No se pudo guardar el registro.')
 
       if (e instanceof ApiError && e.status === 422) {
@@ -547,6 +551,7 @@ export function Gestion({ token }: { token: Token }) {
 
     setCreateErrors({})
     setEditErrors({})
+    setFailedTripId(null)
     T(name)
     P(1)
 
@@ -1450,6 +1455,9 @@ export function Gestion({ token }: { token: Token }) {
                                     >
                                       Cancelar viaje
                                     </button>
+                                    {error && failedTripId === String(r.id_viaje) && (
+                                      <Notice>{error}</Notice>
+                                    )}
                                   </>
                                 )
                               )}

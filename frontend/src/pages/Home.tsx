@@ -50,7 +50,7 @@ const optionId = (field: 'origin' | 'destination', index: number) =>
   `${suggestionsId(field)}-${index}`
 
 type Props = {
-  choose: (t: Trip) => void
+  choose: (t: Trip, search: Search) => void
   initialRoute?: { origin: string; destination: string } | null
   onInitialRouteConsumed?: () => void
 }
@@ -710,7 +710,7 @@ export function Home({
                   <button
                     type="button"
                     disabled={!free}
-                    onClick={() => choose(t)}
+                    onClick={() => choose(t, { ...query })}
                   >
 
                     {free
@@ -742,7 +742,8 @@ export function Home({
       >
 
         <div className="featured-heading">
-          <h2>Destinos de Norte de Santander</h2>
+          <h2>Destinos destacados</h2>
+          <span className="featured-count">{featured.length} destinos</span>
         </div>
 
         <div className="featured-destinations">
@@ -776,7 +777,7 @@ export function Home({
                   onError={(event) => { event.currentTarget.hidden = true }}
                 />
               )}
-              <span className="featured-destination-name">{name}</span>
+              <span className="featured-destination-name"><i aria-hidden="true" />{name}</span>
             </button>
           ))}
         </div>

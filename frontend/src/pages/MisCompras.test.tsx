@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { MisCompras } from './MisCompras'
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
+  downloadPurchaseReceipt: vi.fn(),
 }))
 
 vi.mock('../services/api', () => {
@@ -18,7 +19,7 @@ vi.mock('../services/api', () => {
     }
   }
 
-  return { apiRequest: mocks.apiRequest, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
+  return { apiRequest: mocks.apiRequest, downloadPurchaseReceipt: mocks.downloadPurchaseReceipt, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
 })
 
 // El flujo de compra tiene sus propias pruebas; aquí solo se prueba el historial.
@@ -53,7 +54,9 @@ const order = (over = {}) => ({
 })
 
 /** Responde el historial con lo que haya en `state.orders` y registra los POST. */
-function backend(state: { orders: unknown[] }, post: (path: string) => unknown = () => ({})) {
+function backend(state: { orders: unknown[] }, post: (path: string) => unknown = (path) =>
+  path.includes('/pagos') ? { id_pago: 77, estado: 'APROBADO' } : {},
+) {
   const posts: string[] = []
 
   mocks.apiRequest.mockImplementation(async (path: string, _t: unknown, method?: string) => {
@@ -70,10 +73,36 @@ function backend(state: { orders: unknown[] }, post: (path: string) => unknown =
   return posts
 }
 
+async function submitPsePayment() {
+  fireEvent.click(await screen.findByRole('button', { name: /completar pago/i }))
+  expect(screen.getByRole('dialog').parentElement).toHaveClass('ev', 'mc-payment-scope')
+  fireEvent.change(screen.getByLabelText('Banco'), { target: { value: 'BANCOLOMBIA' } })
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '123456789' } })
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'ana@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: /pagar ahora/i }))
+}
+
 beforeEach(() => {
   mocks.apiRequest.mockReset()
+  mocks.downloadPurchaseReceipt.mockReset().mockResolvedValue(undefined)
 })
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+describe('Descarga de tiquetes', () => {
+  it('muestra la descarga en una compra pagada y solicita el PDF de esa compra', async () => {
+    backend({ orders: [order({ id_compra: 412, estado: 'PAGADA' })] })
+    render(<MisCompras token={token} selected={false} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /Descargar tiquetes \(PDF\)/ }))
+
+    await waitFor(() => {
+      expect(mocks.downloadPurchaseReceipt).toHaveBeenCalledWith(412, token)
+    })
+  })
+})
 
 describe('Historial de compras · estados', () => {
   it('muestra los 4 estados de compra con su explicación', async () => {
@@ -124,7 +153,7 @@ describe('Historial de compras · estados', () => {
 
     render(<MisCompras token={token} selected={false} />)
 
-    expect(await screen.findAllByRole('button', { name: /simular pago/i })).toHaveLength(1)
+    expect(await screen.findAllByRole('button', { name: /completar pago/i })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: /abandonar reserva/i })).toHaveLength(1)
   })
 
@@ -157,14 +186,17 @@ describe('Pagar y refrescar', () => {
 
     backend(state, () => {
       state.orders = [order({ estado: 'PAGADA' })]
-      return {}
+      return { id_pago: 77, estado: 'APROBADO' }
     })
 
     render(<MisCompras token={token} selected={false} />)
-    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+    await submitPsePayment()
 
+    expect(await screen.findByText('¡Pago confirmado!')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /descargar tiquetes \(pdf\)/i })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar' }))
     expect(await screen.findByText('Compra confirmada. Tus tiquetes están activos.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /simular pago/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /completar pago/i })).toBeNull()
   })
 })
 
@@ -181,7 +213,7 @@ describe('Errores de pago', () => {
     })
 
     render(<MisCompras token={token} selected={false} />)
-    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+    await submitPsePayment()
 
     expect(await screen.findByText('Esta compra ya fue pagada.')).toBeInTheDocument()
     // el estado se refrescó
@@ -196,7 +228,7 @@ describe('Errores de pago', () => {
 
     window.location.hash = ''
     render(<MisCompras token={token} selected={false} />)
-    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+    await submitPsePayment()
 
     expect(await screen.findByText(/La reserva venció y las sillas fueron liberadas/)).toBeInTheDocument()
 
@@ -211,10 +243,109 @@ describe('Errores de pago', () => {
     })
 
     render(<MisCompras token={token} selected={false} />)
-    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+    await submitPsePayment()
 
     expect(await screen.findByText('Pago rechazado. Puedes reintentar.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /volver a buscar el viaje/i })).toBeNull()
+  })
+})
+
+describe('Vencimiento de cancelación', () => {
+  it('oculta Cancelar tiquete automáticamente cuando llega la hora de salida', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2099-01-10T12:59:50Z'))
+    backend({
+      orders: [order({
+        tiquetes: [ticket({ salida: '2099-01-10T08:00:00' })],
+      })],
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByRole('button', { name: /cancelar tiquete/i })).toBeInTheDocument()
+
+    await act(async () => {
+      vi.setSystemTime(new Date('2099-01-10T13:00:01Z'))
+      vi.advanceTimersByTime(1000)
+    })
+
+    expect(screen.queryByRole('button', { name: /cancelar tiquete/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('Paginación del historial', () => {
+  it('muestra cinco compras por página, conserva las páginas numeradas y no ofrece selector de cantidad', async () => {
+    backend({
+      orders: Array.from({ length: 12 }, (_, index) =>
+        order({
+          id_compra: index + 1,
+          tiquetes: [ticket({
+            id_tiquete: index + 1,
+            nombre_pasajero: `Pasajero ${index + 1}`,
+            codigo: `TK-${index + 1}`,
+          })],
+        }),
+      ),
+    })
+
+    render(<MisCompras token={token} selected={false} />)
+
+    expect(await screen.findByText('Pasajero 1')).toBeInTheDocument()
+    expect(screen.getByText('Pasajero 5')).toBeInTheDocument()
+    expect(screen.queryByText('Pasajero 6')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página 2' }))
+    expect(await screen.findByText('Pasajero 6')).toBeInTheDocument()
+    expect(screen.getByText('Pasajero 10')).toBeInTheDocument()
+    expect(screen.queryByText('Pasajero 11')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página 3' }))
+    expect(await screen.findByText('Pasajero 11')).toBeInTheDocument()
+    expect(screen.getByText('Pasajero 12')).toBeInTheDocument()
+    expect(screen.queryByText('Pasajero 10')).not.toBeInTheDocument()
+  })
+})
+
+describe('Métodos de pago del historial', () => {
+  it('envía PSE y el banco elegido, nunca TARJETA', async () => {
+    backend({ orders: [order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })] })
+
+    render(<MisCompras token={token} selected={false} />)
+    await submitPsePayment()
+
+    expect(mocks.apiRequest).toHaveBeenCalledWith(
+      '/venta/compras/1/pagos',
+      token,
+      'POST',
+      { metodo: 'PSE', entidad: 'BANCOLOMBIA' },
+    )
+    expect(await screen.findByText('¡Pago confirmado!')).toBeInTheDocument()
+  })
+
+  it('permite pagar con Nequi y valida el número celular', async () => {
+    backend({ orders: [order({ estado: 'PENDIENTE', tiquetes: [ticket({ estado: 'PENDIENTE' })] })] })
+
+    render(<MisCompras token={token} selected={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: /completar pago/i }))
+    fireEvent.click(screen.getByRole('radio', { name: /nequi/i }))
+    fireEvent.change(screen.getByLabelText(/número de celular asociado a nequi/i), {
+      target: { value: '3001234567' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /pagar ahora/i }))
+
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith(
+      '/venta/compras/1/pagos',
+      token,
+      'POST',
+      { metodo: 'NEQUI' },
+    ))
+    expect(await screen.findByText('¡Pago confirmado!')).toBeInTheDocument()
   })
 })
 
@@ -318,7 +449,7 @@ describe('Errores de cancelación y red', () => {
     })
 
     render(<MisCompras token={token} selected={false} />)
-    fireEvent.click(await screen.findByRole('button', { name: /simular pago/i }))
+    await submitPsePayment()
 
     expect(await screen.findByText(/No se pudo conectar con el servidor/)).toBeInTheDocument()
   })

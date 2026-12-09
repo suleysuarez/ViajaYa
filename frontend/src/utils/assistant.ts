@@ -32,9 +32,9 @@ export function exhaustedWindow(cupo: Cupo): 'hora' | 'dia' | null {
 
 const plural = (n: number) => (n === 1 ? '1 consulta' : `${n} consultas`)
 
-/** «Te quedan 3 consultas esta hora y 12 hoy.» */
+/** Explica que los cupos por hora y por día son límites independientes. */
 export function quotaText(cupo: Cupo): string {
-  return `Te quedan ${plural(cupo.hora.restantes)} esta hora y ${cupo.dia.restantes} hoy.`
+  return `Puedes hacer ${plural(cupo.hora.restantes)} más durante esta hora y ${plural(cupo.dia.restantes)} más en total hoy.`
 }
 
 /** Mensaje cuando el cupo se agotó, con el tiempo de espera que informa el backend. */

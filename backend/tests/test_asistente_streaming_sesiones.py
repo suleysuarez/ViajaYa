@@ -127,11 +127,6 @@ def cliente(monkeypatch) -> TestClient:
     )
     monkeypatch.setattr(router_mod.settings, "gemini_api_key", "clave-de-prueba")
     monkeypatch.setattr(router_mod.settings, "groq_api_key", None)
-    monkeypatch.setattr(
-        router_mod.settings,
-        "gemini_fallback_model",
-        router_mod.settings.gemini_model,
-    )
     monkeypatch.setattr(router_mod, "ConversationService", ConversacionFalsa)
     monkeypatch.setattr(router_mod, "GeminiService", GeminiFalso)
     monkeypatch.setattr(

@@ -6,7 +6,7 @@ import '@testing-library/jest-dom/vitest'
 import { MisCompras } from './MisCompras'
 import { accessibilityViolations, describeViolations } from '../test-utils/axe'
 
-const mocks = vi.hoisted(() => ({ apiRequest: vi.fn() }))
+const mocks = vi.hoisted(() => ({ apiRequest: vi.fn(), downloadPurchaseReceipt: vi.fn() }))
 
 vi.mock('../services/api', () => {
   class ApiError extends Error {
@@ -17,7 +17,7 @@ vi.mock('../services/api', () => {
     }
   }
 
-  return { apiRequest: mocks.apiRequest, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
+  return { apiRequest: mocks.apiRequest, downloadPurchaseReceipt: mocks.downloadPurchaseReceipt, ApiError, travelApi: { search: vi.fn(), seats: vi.fn(), cities: vi.fn() } }
 })
 
 // El flujo de compra tiene sus propias pruebas; aquí solo se prueba el historial.
@@ -112,8 +112,8 @@ describe('Mis viajes · teclado, etiquetas y mensajes', () => {
     backend(allStates())
     render(<MisCompras token={token} selected={false} />)
 
-    expect(await screen.findByRole('button', { name: 'Simular pago de la compra 4' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Simular pago de la compra 5' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Completar pago de la compra 4' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Completar pago de la compra 5' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Abandonar reserva de la compra 4' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Abandonar reserva de la compra 5' })).toBeInTheDocument()
   })
@@ -157,7 +157,11 @@ describe('Mis viajes · teclado, etiquetas y mensajes', () => {
     })
     render(<MisCompras token={token} selected={false} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: /Simular pago/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Completar pago de la compra 4' }))
+    fireEvent.change(screen.getByLabelText('Banco'), { target: { value: 'BANCOLOMBIA' } })
+    fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '123456789' } })
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'ana@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: /Pagar ahora/ }))
 
     const notice = await screen.findByText(/Pago rechazado por la pasarela/)
 

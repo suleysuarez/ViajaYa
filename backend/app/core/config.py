@@ -1,6 +1,7 @@
 """Configuración central de ViajaYa y límites del asistente.
 
 Autor: Suley.
+Modificado por: Suley.
 Tarea: Historial de chats y control de tokens.
 """
 
@@ -42,12 +43,15 @@ class Settings(BaseSettings):
     puntos_por_pesos: int = 1000
 
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
-    gemini_fallback_model: str = "gemini-2.5-flash-lite"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_timeout_seconds: float = 20.0
     groq_api_key: str | None = None
-    groq_model: str = "openai/gpt-oss-20b"
     groq_timeout_seconds: float = 20.0
+    # Plazo total de una consulta: garantiza que /asistente/consultas y
+    # /asistente/chat terminen incluso si un proveedor deja de responder.
+    asistente_plazo_total_segundos: float = Field(default=25.0, gt=0)
+    # Tiempo máximo por intento de proveedor antes de pasar al siguiente.
+    asistente_timeout_segundos: float = Field(default=9.0, gt=0)
     asistente_contexto_mensajes: int = 10
     asistente_limite_registrado: int = 30
     asistente_limite_hora_publico: int = Field(default=2, ge=0)
@@ -72,6 +76,17 @@ class Settings(BaseSettings):
     asistente_retencion_dias: int = Field(default=30, ge=1)
     asistente_sal_huella: str = ""
     asistente_confiar_proxy: bool = False
+
+    # Tope tecnico (soft limit) de conversaciones por usuario: nunca bloquea,
+    # al superarlo se borra automaticamente la mas antigua.
+    asistente_max_conversaciones_por_usuario: int = Field(default=200, ge=1)
+    # Ventana de busqueda de viajes por defecto (dias) y ampliacion si no hay resultados.
+    asistente_dias_busqueda: int = Field(default=30, ge=1)
+    asistente_dias_busqueda_ampliada: int = Field(default=90, ge=1)
+    # Tiempo minimo entre tramos para conexiones (minutos).
+    asistente_tiempo_minimo_conexion_minutos: int = Field(default=30, ge=0)
+    # Maximo de pasajeros por compra y por consulta de precio.
+    asistente_max_pasajeros: int = Field(default=5, ge=1)
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -53,22 +53,29 @@ def guardar(
 
 
 def listar(
-    db: Connection, id_conversacion: int, id_usuario: int, limite: int | None = None
+    db: Connection, id_conversacion: int, id_usuario: int, limite: int | None = None,
+    antes_de: int | None = None,
 ) -> list[dict]:
-    """Recupera los mensajes recientes de una conversacion del usuario. Limita el
+    """Recupera los mensajes recientes de una conversacion del usuario.
+
+    Soporta paginacion por cursor con ``antes_de``: devuelve mensajes anteriores
+    al identificador dado (para scroll infinito hacia arriba). Limita el
     resultado a un maximo de 200 mensajes en orden cronologico.
     """
     if limite is None:
         limite = 100
+    condicion_antes = ""
+    params: dict = {"id": id_conversacion, "u": id_usuario, "l": min(max(limite, 1), 200)}
+    if antes_de is not None:
+        condicion_antes = "AND m.id_mensaje < :ad"
+        params["ad"] = antes_de
     return filas(
         db,
-        """SELECT * FROM (
+        f"""SELECT * FROM (
             SELECT m.* FROM mensaje_asistente m
             JOIN conversacion_asistente c USING(id_conversacion)
-            WHERE c.id_conversacion=:id AND c.id_usuario=:u
+            WHERE c.id_conversacion=:id AND c.id_usuario=:u {condicion_antes}
             ORDER BY m.id_mensaje DESC LIMIT :l
         ) ORDER BY id_mensaje""",
-        id=id_conversacion,
-        u=id_usuario,
-        l=min(max(limite, 1), 200),
+        **params,
     )

@@ -9,12 +9,12 @@ import { accessibilityViolations, describeViolations } from '../test-utils/axe'
 vi.mock('../services/api', () => ({
   travelApi: {
     routes: vi.fn(async () => [
-      { origen: 'Pamplona', destino: 'C\u00facuta', distancia_km: 75, duracion_estimada_min: 150 },
-      { origen: 'C\u00facuta', destino: 'Oca\u00f1a', distancia_km: 195, duracion_estimada_min: 300 },
-      { origen: 'Pamplona', destino: 'Chinacota ', distancia_km: 40, duracion_estimada_min: 60 },
-      { origen: 'Pamplona', destino: 'mustiscua', distancia_km: 30, duracion_estimada_min: 45 },
-      { origen: 'Bogot\u00e1', destino: 'Medell\u00edn', distancia_km: 420, duracion_estimada_min: 570 },
-      { origen: 'Pamplona', destino: 'Bucaramanga', distancia_km: 125, duracion_estimada_min: 270 },
+      { id_ruta: 1, origen: 'Pamplona', destino: 'C\u00facuta', distancia_km: 75, duracion_estimada_min: 150 },
+      { id_ruta: 2, origen: 'C\u00facuta', destino: 'Oca\u00f1a', distancia_km: 195, duracion_estimada_min: 300 },
+      { id_ruta: 3, origen: 'Pamplona', destino: 'Chinacota ', distancia_km: 40, duracion_estimada_min: 60 },
+      { id_ruta: 4, origen: 'Pamplona', destino: 'mustiscua', distancia_km: 30, duracion_estimada_min: 45 },
+      { id_ruta: 5, origen: 'Bogot\u00e1', destino: 'Medell\u00edn', distancia_km: 420, duracion_estimada_min: 570 },
+      { id_ruta: 6, origen: 'Pamplona', destino: 'Bucaramanga', distancia_km: 125, duracion_estimada_min: 270 },
     ]),
   },
 }))
@@ -68,6 +68,7 @@ describe('Destinos regionales', () => {
 
 describe('Destinos: paginación', () => {
   const many = Array.from({ length: 25 }, (_, i) => ({
+    id_ruta: i + 1,
     origen: 'Pamplona',
     destino: i % 2 ? 'Cúcuta' : 'Ocaña',
     distancia_km: 10 + i,

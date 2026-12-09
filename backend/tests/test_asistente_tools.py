@@ -101,7 +101,7 @@ def test_metodos_pago_solo_informan() -> None:
     resultado = tool_runner.execute("get_payment_methods", {}, Mock(), 1)
 
     assert resultado["ok"] is True
-    assert resultado["datos"]["metodos"] == ["TARJETA", "PSE"]
+    assert resultado["datos"]["metodos"] == ["TARJETA", "PSE", "NEQUI"]
 
 
 def test_visitante_no_puede_consultar_herramientas_privadas() -> None:
@@ -116,3 +116,49 @@ def test_visitante_puede_consultar_herramientas_publicas() -> None:
 
     assert resultado["ok"] is True
     assert "reglas" in resultado["datos"]
+
+
+def test_consulta_compra_por_referencia_filtra_por_usuario(monkeypatch) -> None:
+    consultas = []
+
+    def falso_primero(db, sql, **params):
+        consultas.append((sql, params))
+        return {"id_compra": 14, "estado": "PAGADA", "total": 85000}
+
+    def falso_filas(db, sql, **params):
+        consultas.append((sql, params))
+        return [{"origen": "Bogotá", "destino": "Medellín"}]
+
+    monkeypatch.setattr(tool_runner, "primero", falso_primero)
+    monkeypatch.setattr(tool_runner, "filas", falso_filas)
+
+    resultado = tool_runner.execute(
+        "get_purchase_by_reference",
+        {"referencia": "REF. CMP-000014"},
+        Mock(),
+        7,
+    )
+
+    assert resultado["ok"] is True
+    assert resultado["datos"]["referencia"] == "CMP-000014"
+    assert resultado["datos"]["tiquetes"][0]["destino"] == "Medellín"
+    assert "id_usuario=:u" in consultas[0][0]
+    assert consultas[0][1] == {"id": 14, "u": 7}
+
+
+def test_referencia_compra_invalida_no_consulta_bd() -> None:
+    resultado = tool_runner.execute(
+        "get_purchase_by_reference", {"referencia": "CMP-ABC"}, Mock(), 7
+    )
+
+    assert resultado["ok"] is False
+    assert "CMP-000014" in resultado["error"]
+
+
+def test_visitante_no_puede_consultar_compra_por_referencia() -> None:
+    resultado = tool_runner.execute(
+        "get_purchase_by_reference", {"referencia": "CMP-000014"}, Mock(), None
+    )
+
+    assert resultado["ok"] is False
+    assert "Inicia sesión" in resultado["error"]

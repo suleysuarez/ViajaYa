@@ -1,5 +1,7 @@
 # Contrato HTTP de ViajaYa
 
+Modificado por: Suley.
+
 La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en /openapi.json. Todas las fechas de programación se expresan en hora local de Colombia.
 
 | Nivel | Método y ruta | Operación |
@@ -7,12 +9,14 @@ La aplicación expone el esquema interactivo en /docs y el documento OpenAPI en 
 | Público | GET /health | Estado del proceso |
 | Público | GET /programacion/rutas, /programacion/viajes | Filtrar por origen y destino. Los viajes también admiten fecha, page y size |
 | Público | GET /programacion/viajes/{id}, /programacion/viajes/{id}/sillas | Detalle, categoría, precio adicional y disponibilidad |
-| Público / Cliente | POST /asistente/chat | Conversación con Gemini por SSE; sesión opcional y cupo por solicitante |
+| Público / Cliente | POST /asistente/chat | Conversación por SSE; sesión opcional y cupo por solicitante |
+| Público / Cliente | POST /asistente/consultas | Consulta JSON con origen, respuesta, viajes relacionados, sugerencias y cupo actualizado |
 | Cliente | GET /asistente/conversaciones?limit=20&offset=0, POST /asistente/conversaciones | Listar conversaciones propias de forma paginada o crear una vacía |
 | Cliente | GET y DELETE /asistente/conversaciones/{id}, DELETE /asistente/conversaciones | Recuperar mensajes, eliminar una conversación o borrar todo el historial propio |
 | Cliente | GET y PATCH /acceso/me | Perfil, puntos, rol local, documento y teléfono |
 | Cliente | POST /venta/compras | Reservar entre una y cinco sillas del viaje |
 | Cliente | GET /venta/mis-compras, /venta/compras/{id} | Historial o estado, tiquetes, reservas y pagos |
+| Cliente | GET /venta/compras/{id}/comprobante.pdf | Descargar el comprobante PDF de una compra pagada (una página por tiquete activo) |
 | Cliente | POST /venta/compras/{id}/pagos, /venta/pagos/{id}/simular-resultado | Cobrar con la pasarela simulada o resolver un pago pendiente |
 | Cliente | POST /venta/compras/{id}/abandonar | Liberar las sillas pendientes |
 | Cliente | GET /venta/mis-tiquetes, /venta/tiquetes/{id} | Consultar los tiquetes propios |
@@ -32,9 +36,9 @@ Ejemplo de creación de reserva:
 {"id_viaje":1,"pasajeros":[{"id_silla":2,"nombre":"Pasajero demo","documento":"DEMO123"}]}
 ```
 
-El servidor fija el valor del tiquete y la expiración. Para cobrar usa `POST /venta/compras/{id}/pagos` con `{"metodo":"PSE"}` y, opcionalmente, la cabecera `Idempotency-Key`. El cliente nunca envía `APROBADO` ni `RECHAZADO`: el resultado lo decide la pasarela simulada en el servidor. Un reintento con la misma clave devuelve el pago original sin cobrar dos veces. Un rechazo devuelve HTTP 402 y permite reintentar mientras la reserva sea válida. Si el pago queda `PENDIENTE`, `POST /venta/pagos/{id}/simular-resultado` consulta la pasarela y aplica el resultado. El reembolso se calcula en el servidor al confirmar; se suma a `pago.reembolsado` solo después de que la pasarela simulada confirma, usando la clave idempotente `cancelacion:{id_tiquete}`.
+El servidor fija el valor del tiquete y la expiración. Para cobrar usa `POST /venta/compras/{id}/pagos` con `{"metodo":"PSE","entidad":"BANCOLOMBIA"}`, `{"metodo":"NEQUI"}` y, opcionalmente, la cabecera `Idempotency-Key`. El cliente nunca envía `APROBADO` ni `RECHAZADO`: el resultado lo decide la pasarela simulada en el servidor. Un reintento con la misma clave devuelve el pago original sin cobrar dos veces. Un rechazo devuelve HTTP 402 y permite reintentar mientras la reserva sea válida. Si el pago queda `PENDIENTE`, `POST /venta/pagos/{id}/simular-resultado` consulta la pasarela y aplica el resultado. El reembolso se calcula en el servidor al confirmar; se suma a `pago.reembolsado` solo después de que la pasarela simulada confirma, usando la clave idempotente `cancelacion:{id_tiquete}`.
 
-La pasarela simulada aprueba los montos válidos y rechaza de forma determinista los montos con centavos `.99`, lo que permite probar el flujo de rechazo sin exponer datos de tarjeta. `PASARELA_MODO=simulado` es el único valor admitido: cualquier otro valor impide el arranque.
+La pasarela simulada aprueba los montos válidos y rechaza de forma determinista los montos con centavos `.99`, lo que permite probar el flujo de rechazo sin exponer credenciales financieras. `PASARELA_MODO=simulado` es el único valor admitido: cualquier otro valor impide el arranque.
 
 ## Asistente con Gemini
 
@@ -51,11 +55,13 @@ event: herramienta
 data: {"nombre": "get_upcoming_trips", "estado": "ok"}
 
 event: fin
-data: {"mensaje_id": 34, "texto": "Tienes un viaje..."}
+data: {"mensaje_id": 34, "texto": "Tienes un viaje...", "origen": "modelo", "modelo": "gemini-...", "cupo": {}}
 
 event: error
 data: {"codigo": "ProveedorNoDisponible", "mensaje": "..."}
 ```
+
+`fin` es el cierre explícito de una respuesta correcta; `error` cierra una respuesta fallida. Ambos endpoints respetan `ASISTENTE_PLAZO_TOTAL_SEGUNDOS` (25 s por defecto), y cada intento de proveedor respeta `ASISTENTE_TIMEOUT_SEGUNDOS` (9 s por defecto). `/asistente/consultas` responde JSON con `respuesta`, `viajes_relacionados`, `sugerencias_seguimiento`, `origen`, `modelo` y `cupo`. Los errores del servidor liberan la consulta reservada; las respuestas del proveedor de reglas sí cuentan como consultas aceptadas, pero no consumen presupuesto de modelo.
 
 Todas las rutas de historial (`/asistente/conversaciones*`) exigen el token Clerk. El backend resuelve el usuario desde el claim `sub` y nunca acepta `id_usuario` del cliente. Las herramientas que recibe Gemini se limitan a datos públicos: `search_routes`, `get_cancellation_policy` y `get_payment_methods`. Las consultas personales de viajes y tiquetes se excluyen del esquema de herramientas enviado al proveedor. No se envían nombres, documentos, compras ni tiquetes al modelo. Las acciones de compra, pago, reserva, cancelación y reembolso no se ejecutan desde el chat.
 
@@ -114,3 +120,9 @@ actualmente sin modificar el contrato utilizado por los consumidores.
 
 Los cambios de URLs deben coordinarse con el frontend y validarse
 mediante una tarea independiente.
+
+
+## Comprobantes de tiquetes
+
+- `GET /venta/compras/{id}/comprobante.pdf`: descarga el comprobante PDF de una compra propia con pago aprobado. Genera una página por cada tiquete activo e incluye referencia, pasajero, silla, ruta, fecha del viaje, fecha y método de pago, banco PSE (cuando aplica), código del tiquete y total.
+- El endpoint requiere autenticación y verifica que la compra pertenezca al usuario.

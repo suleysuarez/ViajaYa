@@ -8,15 +8,14 @@
    ============================================================================= */
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { CheckCircle, CircleAlert, RotateCcw, Save, Search } from 'lucide-react'
+import { Award, ArrowRight, BusFront, CheckCircle, CircleAlert, Camera, ImagePlus, RotateCcw, Save, Search, Trash2, UserRound } from 'lucide-react'
 
 import { ApiError, apiRequest, type Token } from '../services/api'
 import { apiErrorMessage } from '../utils/errors'
 import { clock, colombiaTime, dateLabel, go, money } from '../utils/format'
-import { effectiveOrderState, stateTone } from '../utils/orders'
+import { stateTone } from '../utils/orders'
 import {
   DOCUMENT_TYPES,
-  historyOrders,
   pendingOrders,
   pointsNote,
   profilePayload,
@@ -42,8 +41,6 @@ type User = {
   puntos_acumulados: number
 }
 
-const HISTORY_LIMIT = 10
-
 const toValues = (u: User): ProfileValues => ({
   telefono: u.telefono ?? '',
   tipo_documento: u.tipo_documento ?? '',
@@ -63,7 +60,9 @@ function loadError(e: unknown) {
 
 }
 
-export function Perfil({ token }: { token: Token }) {
+type PerfilProps = { token: Token; profileImageUrl?: string; updateProfileImage?: (file: File) => Promise<void>; removeProfileImage?: () => Promise<void> }
+
+export function Perfil({ token, profileImageUrl, updateProfileImage, removeProfileImage }: PerfilProps) {
   const [user, setUser] = useState<User | null>(null)
   const [orders, setOrders] = useState<ProfileOrder[]>([])
   const [now, setNow] = useState(Date.now)
@@ -79,6 +78,9 @@ export function Perfil({ token }: { token: Token }) {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [pointsPage, setPointsPage] = useState(1)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoError, setPhotoError] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -193,55 +195,83 @@ export function Perfil({ token }: { token: Token }) {
 
   if (!user) return null
 
-  const upcoming = upcomingTickets(orders, now)
+  const upcoming = upcomingTickets(orders, now).slice(0, 5)
   const pending = pendingOrders(orders, now)
-  const history = historyOrders(orders, now).slice(0, HISTORY_LIMIT)
-  const pointsRows = history.filter((o) => pointsNote(o))
+  const pointsRows = orders.filter((o) => pointsNote(o))
+  const pointsPageSize = 4
+  const pointsPages = Math.max(1, Math.ceil(pointsRows.length / pointsPageSize))
+  const visiblePoints = pointsRows.slice((pointsPage - 1) * pointsPageSize, pointsPage * pointsPageSize)
+  const initials = `${user.nombre?.[0] ?? ''}${user.apellido?.[0] ?? ''}`.toUpperCase()
 
   return (
     <main className="mc pf">
       <div className="mc__inner">
-        <section className="glass mc__panel" aria-labelledby="pf-titulo">
-          <div className="mc__head">
-            <div>
-              <div className="mc__kicker">
-                <i />
-                Tu cuenta
+        <section className="glass mc__panel pf__profile-panel" aria-labelledby="pf-titulo">
+          <div className="pf__identity">
+            <div className="pf__identity-main">
+              <div className="pf__avatar-wrap">
+                <div className="pf__avatar" aria-hidden="true">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : initials || <UserRound size={25} />}</div>
+                {updateProfileImage && <label className="pf__avatar-camera" title="Cambiar foto de perfil">
+                  <Camera size={13} />
+                  <input aria-label="Seleccionar foto de perfil" type="file" accept="image/png,image/jpeg,image/webp" disabled={photoBusy} onChange={async (event) => {
+                    const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''
+                    if (!file) return
+                    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { setPhotoError('Selecciona una imagen PNG, JPG o WebP de máximo 5 MB.'); return }
+                    setPhotoBusy(true); setPhotoError('')
+                    try { await updateProfileImage(file) } catch { setPhotoError('No se pudo actualizar la foto. Inténtalo de nuevo.') } finally { setPhotoBusy(false) }
+                  }} />
+                </label>}
               </div>
-
-              <h1 className="mc__title" id="pf-titulo">
-                Mi perfil
-              </h1>
+              <div className="pf__identity-copy">
+                <div className="pf__eyebrow"><i /> Tu cuenta <span>·</span> Mi perfil</div>
+                <h1 id="pf-titulo">{user.nombre} {user.apellido}</h1>
+                <p>{user.correo}</p>
+                {updateProfileImage && <div className="pf__photo-actions">
+                  <label className="mc-btn mc-btn--ghost pf__photo-button">
+                    <ImagePlus size={14} /> {photoBusy ? 'Actualizando…' : profileImageUrl ? 'Cambiar foto' : 'Agregar foto'}
+                    <input aria-label="Seleccionar foto de perfil" type="file" accept="image/png,image/jpeg,image/webp" disabled={photoBusy} onChange={async (event) => {
+                      const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''
+                      if (!file) return
+                      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { setPhotoError('Selecciona una imagen PNG, JPG o WebP de máximo 5 MB.'); return }
+                      setPhotoBusy(true); setPhotoError('')
+                      try { await updateProfileImage(file) } catch { setPhotoError('No se pudo actualizar la foto. Inténtalo de nuevo.') } finally { setPhotoBusy(false) }
+                    }} />
+                  </label>
+                  {profileImageUrl && removeProfileImage && <button type="button" className="pf__remove-photo" disabled={photoBusy} onClick={async () => {
+                    setPhotoBusy(true); setPhotoError('')
+                    try { await removeProfileImage() } catch { setPhotoError('No se pudo eliminar la foto. Inténtalo de nuevo.') } finally { setPhotoBusy(false) }
+                  }}><Trash2 size={14} /> Eliminar</button>}
+                  <span className="pf__photo-hint">JPG, PNG o WebP · máximo 5 MB</span>
+                </div>}
+                {photoError && <span className="pf-field__error" role="alert">{photoError}</span>}
+              </div>
             </div>
-
-            <div className="mc__actions">
-              <button type="button" className="mc-btn" onClick={() => go('inicio')}>
-                <Search size={18} />
-                Buscar otro viaje
-              </button>
-
+            <div className="pf__identity-actions">
               <button type="button" className="mc-btn mc-btn--ghost" onClick={() => go('cuenta')}>
-                Ir a Mis viajes
+                Ir a Mis viajes <ArrowRight size={16} />
+              </button>
+              <button type="button" className="mc-btn" onClick={() => go('inicio')}>
+                <Search size={16} /> Buscar otro viaje
               </button>
             </div>
           </div>
 
           <div className="pf__grid">
-            <article className="mc-order mc-order--ok" aria-labelledby="pf-datos">
+            <article className="mc-order pf__card pf__data-card" aria-labelledby="pf-datos">
               <div>
                 <h2 className="pf__h" id="pf-datos">
                   Mis datos
                 </h2>
-                <p className="mc-order__meta">
-                  {user.nombre} {user.apellido} · {user.correo}
-                </p>
+                <p className="mc-order__meta">Información usada para emitir tus tiquetes intermunicipales.</p>
+                <div className="pf__email"><label htmlFor="pf-correo">Correo electrónico</label><input id="pf-correo" value={user.correo} readOnly /></div>
               </div>
 
               <form className="pf-form" onSubmit={save} noValidate>
                 <div className="pf-field">
-                  <label htmlFor="pf-telefono">Teléfono</label>
-                  <input
+                  <label htmlFor="pf-telefono">Teléfono celular</label>
+                  <div className="pf__phone"><span aria-hidden="true">+57</span><input
                     id="pf-telefono"
+                    aria-label="Teléfono"
                     name="telefono"
                     inputMode="tel"
                     autoComplete="tel"
@@ -250,7 +280,7 @@ export function Perfil({ token }: { token: Token }) {
                     aria-invalid={Boolean(fieldErrors.telefono)}
                     aria-describedby={fieldErrors.telefono ? 'pf-telefono-error' : undefined}
                     onChange={(e) => change('telefono', e.target.value)}
-                  />
+                  /></div>
                   {fieldErrors.telefono && (
                     <span id="pf-telefono-error" className="pf-field__error" role="alert">
                       {fieldErrors.telefono}
@@ -324,7 +354,7 @@ export function Perfil({ token }: { token: Token }) {
               </form>
             </article>
 
-            <article className="mc-order" aria-labelledby="pf-puntos">
+            <article className="mc-order pf__card pf__points-card" aria-labelledby="pf-puntos">
               <div>
                 <h2 className="pf__h" id="pf-puntos">
                   Mis puntos
@@ -336,42 +366,47 @@ export function Perfil({ token }: { token: Token }) {
               </div>
 
               <div className="pf__score">
-                <span className="pf__points">{safePoints(user.puntos_acumulados)}</span>
-                <span className="pf__score-label">puntos acumulados</span>
+                <div><span className="pf__score-label">Puntos acumulados</span><div className="pf__score-total"><span className="pf__points">{safePoints(user.puntos_acumulados)}</span><span className="pf__active">Activos</span></div></div>
+                <span className="pf__award"><Award size={25} /></span>
               </div>
 
               <div className="pf__rows">
                 {pointsRows.length === 0 ? (
                   <p className="pf-empty">Aún no hay compras pagadas que sumen puntos.</p>
                 ) : (
-                  pointsRows.map((o) => (
+                  visiblePoints.map((o) => (
                     <div key={o.id_compra} className="mc-ticket">
                       <span className="mc-ticket__name">Compra {o.id_compra}</span>
-                      <div className="mc-ticket__chips">
-                        <span>{pointsNote(o)}</span>
-                      </div>
+                      <div className="mc-ticket__chips"><span>{pointsNote(o)}</span></div>
+                      <details className="pf__points-detail">
+                        <summary>¿Por qué tengo estos puntos?</summary>
+                        <p>Compra {o.id_compra}: se acreditaron {safePoints(o.puntos_ganados)} {safePoints(o.puntos_ganados) === 1 ? 'punto' : 'puntos'} al confirmarse el pago.</p>
+                        {o.tiquetes.some((t) => t.estado === 'CANCELADO') && <p>Se ajustó el saldo porque {o.tiquetes.filter((t) => t.estado === 'CANCELADO').length} tiquete(s) de esta compra fueron cancelados.</p>}
+                        <p>El saldo acumulado nunca puede ser inferior a cero.</p>
+                      </details>
                     </div>
                   ))
                 )}
               </div>
+              {pointsRows.length > pointsPageSize && <div className="pf__pagination" aria-label="Paginación de movimientos de puntos">
+                <span>Mostrando {(pointsPage - 1) * pointsPageSize + 1}–{Math.min(pointsPage * pointsPageSize, pointsRows.length)} de {pointsRows.length}</span>
+                <div><button type="button" disabled={pointsPage === 1} onClick={() => setPointsPage((p) => Math.max(1, p - 1))}>Anterior</button><span>{pointsPage} / {pointsPages}</span><button type="button" disabled={pointsPage === pointsPages} onClick={() => setPointsPage((p) => Math.min(pointsPages, p + 1))}>Siguiente</button></div>
+              </div>}
             </article>
           </div>
         </section>
 
-        <section className="glass mc__panel" aria-labelledby="pf-proximos">
-          <h2 className="mc__title" id="pf-proximos">
-            Próximos viajes
-          </h2>
+        <section className="glass mc__panel pf__upcoming-panel" aria-labelledby="pf-proximos">
+          <div className="pf__section-head"><h2 className="mc__title" id="pf-proximos">Próximos viajes</h2><button type="button" className="pf__text-link" onClick={() => go('cuenta')}>Ver todos en Mis viajes <ArrowRight size={15} /></button></div>
 
           {upcoming.length === 0 ? (
-            <p className="pf-empty">
-              No tienes viajes próximos. <a href="#inicio">Busca tu próximo viaje</a>.
-            </p>
+            <div className="pf-empty pf__empty-trips"><BusFront size={23} /><div><strong>No tienes viajes próximos</strong><p>Cuando tengas un tiquete confirmado, aparecerá aquí.</p></div><button type="button" className="mc-btn" onClick={() => go('inicio')}>Buscar un viaje</button></div>
           ) : (
             <div className="mc__list">
               {upcoming.map(({ ticket }) => (
-                <article key={ticket.id_tiquete} className="mc-order mc-order--ok">
-                  <div className="mc-order__top">
+                <article key={ticket.id_tiquete} className="mc-order mc-order--ok pf__trip-row">
+                  <div className="pf__trip-icon"><BusFront size={20} /></div>
+                  <div className="pf__trip-content"><div className="mc-order__top">
                     <div>
                       <h3 className="mc-order__route">
                         {ticket.origen} → {ticket.destino}
@@ -384,12 +419,11 @@ export function Perfil({ token }: { token: Token }) {
                       </p>
                     </div>
                   </div>
-
                   <div className="mc-ticket__chips">
-                    <span>{ticket.nombre_pasajero}</span>
                     <span>{seatSummary(ticket)}</span>
-                    <span>{ticket.codigo}</span>
-                  </div>
+                    <span>Tiquete {ticket.codigo}</span>
+                  </div></div>
+                  <button type="button" className="mc-btn mc-btn--ghost pf__ticket-button" onClick={() => go('cuenta')}>Ver tiquete</button>
                 </article>
               ))}
             </div>
@@ -437,53 +471,7 @@ export function Perfil({ token }: { token: Token }) {
           )}
         </section>
 
-        <section className="glass mc__panel" aria-labelledby="pf-historial">
-          <h2 className="mc__title" id="pf-historial">
-            Historial reciente
-          </h2>
 
-          {history.length === 0 ? (
-            <p className="pf-empty">Todavía no tienes compras.</p>
-          ) : (
-            <div className="mc__list">
-              {history.map((o) => {
-                const state = effectiveOrderState(
-                  o.estado,
-                  Math.max(0, Math.ceil((colombiaTime(o.fecha_expiracion) - now) / 1000)),
-                )
-                const first = o.tiquetes[0]
-                const tone = stateTone(state)
-
-                return (
-                  <article
-                    key={o.id_compra}
-                    className={'mc-order' + (tone === 'neutral' ? '' : ' mc-order--' + tone)}
-                  >
-                    <div className="mc-order__top">
-                      <div>
-                        <h3 className="mc-order__route">
-                          {first ? `${first.origen} → ${first.destino}` : `Compra ${o.id_compra}`}
-                        </h3>
-                        <p className="mc-order__meta">
-                          <span className={badge(state)}>{state}</span>
-                          Compra {o.id_compra} · {o.tiquetes.length}{' '}
-                          {o.tiquetes.length === 1 ? 'tiquete' : 'tiquetes'}
-                        </p>
-                      </div>
-
-                      <div className="mc-order__total">{money(Number(o.total))}</div>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-
-          <p className="pf-card__hint">
-            Para pagar, abandonar o cancelar usa{' '}
-            <a href="#cuenta">Mis viajes</a>.
-          </p>
-        </section>
       </div>
     </main>
   )

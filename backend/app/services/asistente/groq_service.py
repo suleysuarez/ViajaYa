@@ -1,4 +1,8 @@
-"""Proveedor Groq mediante la API compatible con OpenAI."""
+"""Proveedor Groq mediante la API compatible con OpenAI.
+
+Autor: Suley.
+Modificado por: Suley.
+"""
 
 import asyncio
 import json
@@ -12,7 +16,7 @@ from app.core.config import Settings
 from app.services.asistente.gemini_service import GeminiError, estimar_tokens
 from app.services.asistente.prompts import SYSTEM_PROMPT
 from app.services.asistente.tool_runner import execute
-from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES
+from app.services.asistente.tools import FUNCTION_DECLARATIONS, PUBLIC_TOOL_NAMES, TOOL_NAMES
 
 MAX_RONDAS_HERRAMIENTAS = 3
 MAX_RESULTADO_HERRAMIENTA = 1800
@@ -35,10 +39,12 @@ def _normalizar_schema(valor: Any) -> Any:
     return resultado
 
 
-def _herramientas_publicas() -> list[dict]:
+def _herramientas_disponibles(id_usuario: int | None) -> list[dict]:
     herramientas = []
     for declaracion in FUNCTION_DECLARATIONS:
-        if declaracion.name not in PUBLIC_TOOL_NAMES:
+        if declaracion.name not in TOOL_NAMES or (
+            id_usuario is None and declaracion.name not in PUBLIC_TOOL_NAMES
+        ):
             continue
         parametros = declaracion.parameters.model_dump(mode="json", exclude_none=True)
         herramientas.append({
@@ -96,13 +102,14 @@ class GroqService:
                 mensajes.append({"role": rol, "content": contenido})
 
         total_entrada = total_salida = 0
+        viajes_relacionados: list[dict] = []
         try:
             for _ in range(MAX_RONDAS_HERRAMIENTAS):
                 respuesta = await asyncio.wait_for(
                     self.client.chat.completions.create(
-                        model=self.settings.groq_model,
+                        model="openai/gpt-oss-20b",
                         messages=mensajes,
-                        tools=_herramientas_publicas(),
+                        tools=_herramientas_disponibles(id_usuario),
                         tool_choice="auto",
                         temperature=0.2,
                         max_tokens=limite_salida,
@@ -135,6 +142,7 @@ class GroqService:
                         "respuesta": texto,
                         "tokens_entrada": total_entrada,
                         "tokens_salida": total_salida,
+                        "viajes_relacionados": viajes_relacionados,
                     }
                     return
 
@@ -155,17 +163,33 @@ class GroqService:
                 })
                 for llamada in llamadas:
                     nombre = llamada.function.name
-                    if nombre not in PUBLIC_TOOL_NAMES:
+                    if nombre not in TOOL_NAMES or (
+                        id_usuario is None and nombre not in PUBLIC_TOOL_NAMES
+                    ):
                         resultado = {"ok": False, "error": "Herramienta no disponible."}
                     else:
                         try:
                             argumentos = json.loads(llamada.function.arguments or "{}")
-                            resultado = execute(nombre, argumentos, db, id_usuario)
+                            if not isinstance(argumentos, dict):
+                                raise ValueError("Argumentos de herramienta inválidos.")
+                            # La consulta a PostgreSQL es síncrona: se ejecuta
+                            # fuera del bucle de eventos.
+                            resultado = await asyncio.to_thread(
+                                execute, nombre, argumentos, db, id_usuario
+                            )
                         except (TypeError, ValueError):
                             resultado = {
                                 "ok": False,
                                 "error": "Argumentos de herramienta inválidos.",
                             }
+                    datos = resultado.get("datos")
+                    if (
+                        nombre == "search_routes"
+                        and resultado.get("ok")
+                        and isinstance(datos, dict)
+                        and isinstance(datos.get("viajes"), list)
+                    ):
+                        viajes_relacionados = datos["viajes"][:5]
                     serializado = json.dumps(resultado, ensure_ascii=False, default=str)
                     if len(serializado) > MAX_RESULTADO_HERRAMIENTA:
                         resultado = {

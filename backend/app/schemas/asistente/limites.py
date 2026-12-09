@@ -1,10 +1,11 @@
 """Esquemas de respuesta para cupo, consultas y monitoreo del asistente.
 
 Autor: Suley.
+Modificado por: Suley.
 Tarea: Historial de chats y control de tokens.
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -55,6 +56,10 @@ class ConsultaOut(BaseModel):
     respuesta: str
     origen: Literal["modelo", "reglas", "cache"]
     modo: Literal["modelo", "basico"]
+    motivo_modo_basico: str | None = None
+    modelo: str | None = None
+    viajes_relacionados: list[dict[str, Any]] = Field(default_factory=list)
+    sugerencias_seguimiento: list[str] = Field(default_factory=list)
     cupo: CupoOut
     aviso_privacidad: str = "No compartas datos personales con el asistente"
 

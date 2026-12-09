@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.integraciones.pasarela_pagos import PasarelaSimulada, obtener_pasarela
+from app.schemas.venta.pago import Pago
 
 
 def test_cobro_valido_se_aprueba_con_referencia_estable() -> None:
@@ -14,13 +15,13 @@ def test_cobro_valido_se_aprueba_con_referencia_estable() -> None:
     primero = pasarela.cobrar(
         id_compra=1,
         monto=Decimal("38000.00"),
-        metodo="TARJETA",
+        metodo="PSE",
         idempotency_key="clave-1",
     )
     segundo = pasarela.cobrar(
         id_compra=1,
         monto=Decimal("38000.00"),
-        metodo="TARJETA",
+        metodo="PSE",
         idempotency_key="clave-1",
     )
 
@@ -66,3 +67,29 @@ def test_modo_de_pasarela_invalido_falla_al_arrancar(monkeypatch) -> None:
         Settings(_env_file=None)
 
     assert "PASARELA_MODO" in str(exc.value)
+
+
+
+def test_esquema_de_pago_acepta_nequi() -> None:
+    solicitud = Pago(metodo="NEQUI")
+    assert solicitud.metodo == "NEQUI"
+
+
+def test_esquema_de_pago_rechaza_metodos_no_soportados() -> None:
+    with pytest.raises(ValidationError):
+        Pago(metodo="CRIPTO")
+
+
+def test_esquema_de_pago_acepta_el_banco_pse() -> None:
+    solicitud = Pago(metodo="PSE", entidad="BANCOLOMBIA")
+    assert solicitud.entidad == "BANCOLOMBIA"
+
+
+def test_esquema_de_pago_rechaza_bancos_no_soportados() -> None:
+    with pytest.raises(ValidationError):
+        Pago(metodo="PSE", entidad="BANCO_FALSO")
+
+
+def test_esquema_de_pago_rechaza_tarjeta() -> None:
+    with pytest.raises(ValidationError):
+        Pago(metodo="TARJETA")

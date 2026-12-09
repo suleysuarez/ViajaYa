@@ -16,7 +16,6 @@ from app.schemas.programacion.imagen import (
 from app.services.programacion import imagenes_service
 
 router = APIRouter(
-    prefix="/programacion",
     tags=["imágenes"],
     dependencies=[Depends(administrador)],
 )

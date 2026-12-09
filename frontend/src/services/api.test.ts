@@ -1,4 +1,5 @@
-﻿import { afterEach, describe, expect, it, vi } from 'vitest'
+﻿// Modificado por: Suley.
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -76,6 +77,77 @@ describe('Errores con el formato del backend y fallos de red', () => {
         telefono: 'Máximo 15 caracteres.',
         tipo_documento: 'El valor no es válido.',
       },
+    })
+  })
+
+  describe('Transmisión del asistente', () => {
+    it('procesa el evento final del contrato SSE y envía el token', async () => {
+      vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test')
+      const fetchMock = vi.fn().mockResolvedValue(new Response(
+        'event: fin\ndata: {"texto":"Listo","origen":"reglas","modelo":null,"cupo":null}\n\n',
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      ))
+      vi.stubGlobal('fetch', fetchMock)
+      const { asistenteApi } = await import('./api')
+      const onEvento = vi.fn()
+
+      await asistenteApi.enviar('Precio a Bucaramanga', async () => 'jwt', null, onEvento)
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://api.example.test/asistente/chat',
+        expect.objectContaining({
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jwt' },
+        }),
+      )
+      expect(onEvento).toHaveBeenCalledWith(expect.objectContaining({
+        tipo: 'fin',
+        texto: 'Listo',
+        origen: 'reglas',
+      }))
+    })
+
+    it('toma el tipo del nombre del evento cuando data no lo incluye', async () => {
+      vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test')
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+        'event: error\ndata: {"codigo":"ProveedorNoDisponible","mensaje":"Sin cupo"}\n\n',
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      )))
+      const { asistenteApi } = await import('./api')
+      const onEvento = vi.fn()
+
+      await asistenteApi.enviar('Precio a Bucaramanga', undefined, null, onEvento)
+
+      expect(onEvento).toHaveBeenCalledWith({
+        tipo: 'error',
+        codigo: 'ProveedorNoDisponible',
+        mensaje: 'Sin cupo',
+      })
+    })
+
+    it('no acepta una transmisión que termina sin evento fin o error', async () => {
+      vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test')
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+        'event: token\ndata: {"tipo":"token","texto":"incompleto"}\n\n',
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      )))
+      const { asistenteApi } = await import('./api')
+
+      await expect(
+        asistenteApi.enviar('Precio a Bucaramanga', undefined, null, vi.fn()),
+      ).rejects.toThrow('La conexión terminó antes de completar la respuesta del asistente.')
+    })
+
+    it('expone el tiempo indicado por el servidor para el error 429', async () => {
+      vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test')
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+        JSON.stringify({ detail: { codigo: 'LIMITE', mensaje: 'Alcanzaste el límite.' } }),
+        { status: 429, headers: { 'Retry-After': '120' } },
+      )))
+      const { asistenteApi } = await import('./api')
+
+      await expect(
+        asistenteApi.enviar('Precio a Bucaramanga', undefined, null, vi.fn()),
+      ).rejects.toThrow('Alcanzaste el límite. Intenta en 2 min.')
     })
   })
 

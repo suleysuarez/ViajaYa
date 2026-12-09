@@ -12,9 +12,11 @@ import type { Member } from '../types/travel'
 import { Notice } from '../components/UI'
 import { apiRequest, ApiError, type Token } from '../services/api'
 import { go } from '../utils/format'
+import { ROUTES, AUTH_REDIRECT_URL } from '../constants/routes'
 import logo from '../assets/images/viajaya-logo-600.webp'
 import { SessionSkeleton } from './SessionSkeleton'
 import '../pages/auth-premium.css'
+import './account-management.css'
 
 type AuthenticatedUser = {
   clerk_user_id: string
@@ -25,14 +27,10 @@ const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 function shouldDisableClerkDevWarnings(): boolean {
   const isDevKey = Boolean(key?.startsWith('pk_test_'))
-  if (!isDevKey) return false
-
   const envValue = import.meta.env.VITE_CLERK_OCULTAR_AVISO_DEV
-  if (envValue !== undefined) {
-    return envValue === 'true'
-  }
 
-  return true
+  if (!isDevKey) return false
+  return envValue !== 'false'
 }
 
 const clerkAppearance = {
@@ -44,13 +42,15 @@ const clerkAppearance = {
     colorPrimaryForeground: '#ffffff',
     colorForeground: '#0f2a47',
     colorMutedForeground: '#475569',
-    colorBackground: 'transparent',
+    colorBackground: '#ffffff',
     colorInput: 'rgba(255, 255, 255, 0.46)',
     colorInputForeground: '#0f2a47',
     colorDanger: '#b42318',
     colorRing: '#0f2a47',
     borderRadius: '12px',
     fontFamily: 'Manrope Variable, sans-serif',
+    colorNeutral: '#475569',
+    colorAlphaShade: '#0f2a47',
   },
   elements: {
     rootBox: {
@@ -145,6 +145,59 @@ const clerkAppearance = {
       textDecoration: 'underline',
       textUnderlineOffset: '3px',
     },
+    userProfileRoot: {
+      colorScheme: 'light',
+      backgroundColor: '#ffffff',
+      color: '#0f172a',
+    },
+    userProfileNavbar: {
+      backgroundColor: '#f1f3f4',
+      color: '#475569',
+      borderRight: '1px solid #d9e2e8',
+    },
+    userProfilePage: {
+      backgroundColor: '#ffffff',
+      color: '#0f172a',
+    },
+    userProfilePageScrollBox: {
+      backgroundColor: '#ffffff',
+      color: '#0f172a',
+    },
+    userProfilePageContent: {
+      backgroundColor: '#ffffff',
+      color: '#0f172a',
+    },
+    navbarButton: {
+      color: '#475569',
+      backgroundColor: 'transparent',
+    },
+    navbarButtonIcon: {
+      color: '#64748b',
+    },
+    userButtonBox: {
+      display: 'flex',
+      alignItems: 'center',
+    },
+    userButtonTrigger: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '8px',
+      minHeight: '42px',
+      padding: '4px 9px 4px 5px',
+      border: '1px solid rgba(156, 198, 224, 0.65)',
+      borderRadius: '999px',
+      backgroundColor: '#ffffff',
+      boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)',
+    },
+    userButtonAvatarBox: {
+      width: '30px',
+      height: '30px',
+    },
+    userButtonOuterIdentifier: {
+      color: '#334155',
+      fontSize: '12px',
+      fontWeight: 700,
+    },
   },
 }
 
@@ -153,6 +206,9 @@ export type Access = {
   configured: boolean
   token?: Token
   controls: ReactNode
+  profileImageUrl?: string
+  updateProfileImage?: (file: File) => Promise<void>
+  removeProfileImage?: () => Promise<void>
 }
 
 type Render = (access: Access) => ReactNode
@@ -360,7 +416,16 @@ function ClerkSession({ render }: { render: Render }) {
     member,
     configured: true,
     token: getToken,
-    controls: member ? <UserButton /> : null,
+    controls: member ? (
+      <UserButton
+        showName
+        appearance={clerkAppearance}
+        userProfileProps={{ appearance: clerkAppearance }}
+      />
+    ) : null,
+    profileImageUrl: user?.imageUrl,
+    updateProfileImage: async (file) => { await user?.setProfileImage({ file }) },
+    removeProfileImage: async () => { await user?.setProfileImage({ file: null }) },
   })
 }
 
@@ -371,8 +436,8 @@ export function AccessProvider({ render }: { render: Render }) {
         publishableKey={key}
         localization={esES}
         appearance={clerkAppearance}
-        signInFallbackRedirectUrl="/#sesion"
-        signUpFallbackRedirectUrl="/#sesion"
+        signInFallbackRedirectUrl={AUTH_REDIRECT_URL}
+        signUpFallbackRedirectUrl={AUTH_REDIRECT_URL}
       >
         <ClerkSession render={render} />
       </ClerkProvider>
@@ -424,14 +489,14 @@ export function AuthPage({
               </div>
               {access.configured ? (
                 register ? (
-                  <SignUp routing="path" path="/registro" signInUrl="/ingresar" />
+                  <SignUp routing="path" path="/registro" signInUrl="/ingresar" fallbackRedirectUrl={AUTH_REDIRECT_URL} signInFallbackRedirectUrl={AUTH_REDIRECT_URL} />
                 ) : (
                   <>
-                    <SignIn routing="path" path="/ingresar" signUpUrl="/registro" />
+                    <SignIn routing="path" path="/ingresar" signUpUrl="/registro" fallbackRedirectUrl={AUTH_REDIRECT_URL} signUpFallbackRedirectUrl={AUTH_REDIRECT_URL} />
                     <div className="auth-forgot-wrap">
                       <a
                         className="auth-forgot-link"
-                        href="/recuperar-contrasena"
+                        href={`/${ROUTES.recuperarContrasena.slice(1)}`}
                         onClick={(event) => {
                           event.preventDefault()
                           go('recuperar-contrasena')

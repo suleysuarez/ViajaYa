@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Menu, X, ArrowUpRight, UserRound } from 'lucide-react'
 
 import {
   AccessProvider,
@@ -10,7 +9,7 @@ import { RecuperarContrasena } from './auth/RecuperarContrasena'
 
 import { Home } from './pages/Home'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { AdminNotifications } from './components/AdminNotifications'
+import { SiteHeader } from './components/SiteHeader'
 
 import {
   LinkButton,
@@ -19,12 +18,12 @@ import {
 
 import { useNavigation } from './hooks/useNavigation'
 
-import type { Trip } from './types/travel'
+import type { Search, Trip } from './types/travel'
 
 import { go } from './utils/format'
+import { ROUTES } from './constants/routes'
 
 import './admin-layout.css'
-import logo from './assets/images/viajaya-logo-400.webp'
 
 
 /* =========================================
@@ -59,6 +58,7 @@ function Platform({ access }: { access: Access }) {
   const [menu, setMenu] = useState(false)
 
   const [trip, setTrip] = useState<Trip | null>(null)
+  const [tripSearch, setTripSearch] = useState<Search | null>(null)
   const [destinationRoute, setDestinationRoute] = useState<{ origin: string; destination: string } | null>(null)
   const clearDestinationRoute = useCallback(() => setDestinationRoute(null), [])
 
@@ -103,8 +103,9 @@ function Platform({ access }: { access: Access }) {
       }[page] || 'Página') + ' · ViajaYa'
   }, [page])
 
-  const choose = (value: Trip) => {
+  const choose = (value: Trip, search: Search) => {
     setTrip(value)
+    setTripSearch({ ...search })
     go('comprar')
   }
 
@@ -194,6 +195,7 @@ function Platform({ access }: { access: Access }) {
         <PurchaseFlow
         key={trip.id}
         initialTrip={trip}
+        initialSearch={tripSearch ?? undefined}
         token={member ? access.token : undefined}
         onPurchased={() => go('cuenta')}
       />
@@ -248,7 +250,14 @@ function Platform({ access }: { access: Access }) {
     member?.role === 'cliente' &&
     access.token
   ) {
-    content = <Perfil token={access.token} />
+    content = (
+      <Perfil
+        token={access.token}
+        profileImageUrl={access.profileImageUrl}
+        updateProfileImage={access.updateProfileImage}
+        removeProfileImage={access.removeProfileImage}
+      />
+    )
   }
 
   /* =========================================
@@ -312,137 +321,16 @@ function Platform({ access }: { access: Access }) {
         Saltar al contenido
       </a>
 
-      {/* ENCABEZADO GLOBAL: se comparte entre las vistas públicas, cliente y administración. */}
-      <header className="site-header">
-        <div className="site-header-glow site-header-glow--blue" aria-hidden="true" />
-        <div className="site-header-glow site-header-glow--red" aria-hidden="true" />
-        <div className="wrap nav site-nav">
-          <a
-            className="site-brand"
-            href={isAdmin ? '#admin' : '#inicio'}
-            aria-label={isAdmin ? 'ViajaYa, administración' : 'ViajaYa, inicio'}
-            onClick={() => setMenu(false)}
-          >
-            <img
-              className="logo"
-              src={logo}
-              alt="ViajaYa"
-              width={400}
-              height={133}
-            />
-          </a>
-
-          <button
-            type="button"
-            className="menu icon site-menu-toggle"
-            aria-expanded={menu}
-            aria-controls="site-primary-navigation"
-            aria-label={menu ? 'Cerrar menú' : 'Abrir menú'}
-            onClick={() => setMenu((current) => !current)}
-          >
-            {menu ? <X size={21} /> : <Menu size={21} />}
-          </button>
-
-          <nav
-            id="site-primary-navigation"
-            className={menu ? 'site-navigation open' : 'site-navigation'}
-            aria-label="Navegación principal"
-          >
-            <div className="site-navigation-links">
-              {isAdmin ? (
-                <a
-                  className="site-nav-link site-nav-link-active"
-                  href="#admin"
-                  aria-current="page"
-                  onClick={() => setMenu(false)}
-                >
-                  <span className="site-nav-indicator" aria-hidden="true" />
-                  Administración
-                </a>
-              ) : (
-                <>
-                  <a
-                    className={page === 'inicio' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
-                    href="#inicio"
-                    aria-current={page === 'inicio' ? 'page' : undefined}
-                    onClick={() => setMenu(false)}
-                  >
-                    {page === 'inicio' && <span className="site-nav-indicator" aria-hidden="true" />}
-                    Buscar viajes
-                  </a>
-                  <a
-                    className={page === 'destinos' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
-                    href="#destinos"
-                    aria-current={page === 'destinos' ? 'page' : undefined}
-                    onClick={() => setMenu(false)}
-                  >
-                    {page === 'destinos' && <span className="site-nav-indicator" aria-hidden="true" />}
-                    Destinos
-                  </a>
-                  {member?.role === 'cliente' && (
-                    <a
-                      className={page === 'cuenta' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
-                      href="#cuenta"
-                      aria-current={page === 'cuenta' ? 'page' : undefined}
-                      onClick={() => setMenu(false)}
-                    >
-                      {page === 'cuenta' && <span className="site-nav-indicator" aria-hidden="true" />}
-                      Mis viajes
-                    </a>
-                  )}
-                  {member?.role === 'cliente' && (
-                    <a
-                      className={page === 'perfil' ? 'site-nav-link site-nav-link-active' : 'site-nav-link'}
-                      href="#perfil"
-                      aria-current={page === 'perfil' ? 'page' : undefined}
-                      onClick={() => setMenu(false)}
-                    >
-                      {page === 'perfil' && <span className="site-nav-indicator" aria-hidden="true" />}
-                      Mi perfil
-                    </a>
-                  )}
-                </>
-              )}
-            </div>
-
-            <div className="site-navigation-actions">
-              {member ? (
-                <>
-                  {isAdmin && access.token && (
-                    <AdminNotifications
-                      key={member.email || member.name}
-                      token={access.token}
-                      account={member.email}
-                    />
-                  )}
-                  <div className="site-account-controls">{access.controls}</div>
-                </>
-              ) : (
-                <>
-                  <a
-                    className="site-login-link"
-                    href="#ingresar"
-                    onClick={() => setMenu(false)}
-                  >
-                    <span className="site-login-icon" aria-hidden="true">
-                      <UserRound size={16} />
-                    </span>
-                    Ingresar
-                  </a>
-                  <a
-                    className="site-register-link"
-                    href="#registro"
-                    onClick={() => setMenu(false)}
-                  >
-                    Crear cuenta
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
-                </>
-              )}
-            </div>
-          </nav>
-        </div>
-      </header>
+      {/* Encabezado global compartido (p?blico, auth, cliente y admin). */}
+      <SiteHeader
+        page={page}
+        member={member}
+        isAdmin={isAdmin}
+        menu={menu}
+        setMenu={setMenu}
+        controls={access.controls}
+        token={access.token}
+      />
 
       {/* CONTENIDO PRINCIPAL */}
 
@@ -468,7 +356,7 @@ function Platform({ access }: { access: Access }) {
       {page === 'inicio' && (
         <footer className="home-footer">
           <div className="home-footer-brand">
-            <a href="#inicio" className="home-footer-wordmark" aria-label="ViajaYa, volver al inicio">
+            <a href={ROUTES.inicio} className="home-footer-wordmark" aria-label="ViajaYa, volver al inicio">
               <span className="home-footer-brand-dot" aria-hidden="true" />
               ViajaYa
             </a>
