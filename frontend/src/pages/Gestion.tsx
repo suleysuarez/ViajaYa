@@ -120,7 +120,7 @@ const ConductorIcon = forwardRef<SVGSVGElement, LucideProps>(
 ConductorIcon.displayName = 'ConductorIcon'
 
 const tabs = [
-  { name: 'Dashboard', label: 'Indicadores', icon: LayoutDashboard },
+  { name: 'Dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { name: 'Rutas', icon: Route },
   { name: 'Buses', icon: Bus },
   { name: 'Conductores', icon: ConductorIcon },
