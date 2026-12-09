@@ -50,6 +50,7 @@ type NavigationProps = {
 }
 
 const operationItems = ['Rutas', 'Buses', 'Conductores', 'Programación', 'Despachos']
+const reportItems = ['Reportes']
 const salesItems = ['Clientes', 'Compras', 'Pagos', 'Tiquetes', 'Cancelaciones']
 
 export function AdminNavigation({ tabs, tab, changeTab, expanded, onToggle }: NavigationProps) {
@@ -57,6 +58,7 @@ export function AdminNavigation({ tabs, tab, changeTab, expanded, onToggle }: Na
   const pinned = expanded ?? internalExpanded
   const handleToggle = onToggle ?? (() => setInternalExpanded((old) => !old))
   const tabGroups = [
+    { title: 'Informes', names: reportItems },
     { title: 'Operación', names: operationItems },
     { title: 'Ventas y clientes', names: salesItems },
   ]

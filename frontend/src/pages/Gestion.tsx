@@ -28,6 +28,7 @@ import {
   ShoppingCart,
   Truck,
   Ban,
+  FileText,
   Armchair,
   Search,
   UserRound,
@@ -141,6 +142,7 @@ const tabs = [
   { name: 'Pagos', icon: CreditCard },
   { name: 'Tiquetes', icon: Ticket },
   { name: 'Cancelaciones', icon: Ban },
+  { name: 'Reportes', icon: FileText },
 ]
 
 const nombres: Record<string, string> = {
@@ -306,6 +308,9 @@ export function Gestion({
   const [selectedTripDate, setSelectedTripDate] = useState(day())
 
   const [rows, R] = useState<Row[]>([])
+  const [dispatchRows, setDispatchRows] = useState<Row[]>([])
+  const [dispatchDate, setDispatchDate] = useState(day())
+  const [dispatchPage, setDispatchPage] = useState(1)
   const [loadedTab, setLoadedTab] = useState('')
   const [busStats, setBusStats] = useState({ total: 0, available: 0, capacity: 0 })
   const [, setBusCapacityOptions] = useState<number[]>([])
@@ -502,7 +507,7 @@ export function Gestion({
             '?size=' + pageSize +
             '&page=' + remotePage
 
-        const [response, options, s, allBuses] = await Promise.all([
+        const [response, options, s, allBuses, allTrips] = await Promise.all([
           canFilter
             ? apiRequest<PaginatedRows>(path, token)
             : apiRequest<Row[]>(path, token),
@@ -531,6 +536,10 @@ export function Gestion({
 
           tab === 'Buses'
             ? apiRequest<Row[]>('/programacion/admin/buses', token).catch(() => [])
+            : Promise.resolve([]),
+
+          tab === 'Despachos'
+            ? apiRequest<Row[]>('/programacion/admin/viajes', token)
             : Promise.resolve([]),
         ])
 
@@ -565,6 +574,7 @@ export function Gestion({
 
           R(items)
           setLoadedTab(tab)
+          if (tab === 'Despachos') setDispatchRows(allTrips)
           if (tab === 'Buses') {
             setBusStats({
               total: allBuses.length,
@@ -592,6 +602,7 @@ export function Gestion({
 
           if (tab !== 'Dashboard') {
             R([])
+            if (tab === 'Despachos') setDispatchRows([])
             setTotalRecords(0)
             setRemoteStates([])
             setHasNextRemote(false)
@@ -1280,6 +1291,8 @@ export function Gestion({
                     ? 'Directorio operativo, licencias y asignación de conductores.'
                   : tab === 'Programación'
                     ? 'Listado de salidas, horarios y asignación de buses y conductores.'
+                : tab === 'Despachos'
+                    ? 'Controla las salidas programadas, los viajes en ruta y las llegadas.'
                 : tab === 'Clientes'
                     ? 'Consulta los clientes registrados, sus compras y puntos.'
                     : tab === 'Reportes'
@@ -1320,6 +1333,11 @@ export function Gestion({
                   <Plus size={17} aria-hidden="true" /> Programar viaje
                 </button>
               </>
+            ) : tab === 'Despachos' ? (
+              <button type="button" className="dispatch-refresh-button" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy}>
+                <RotateCcw size={15} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                Actualizar tablero
+              </button>
             ) : <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label={`Actualizar ${tab}`} title={`Actualizar ${tab}`}>
               <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
             </button>
@@ -1815,7 +1833,7 @@ export function Gestion({
               </section>
             )}
 
-            {canFilter && tab !== 'Rutas' && tab !== 'Conductores' && tab !== 'Programación' && (
+            {canFilter && tab !== 'Rutas' && tab !== 'Conductores' && tab !== 'Programación' && tab !== 'Despachos' && (
               tab === 'Buses' ? (
                 <section className="bus-filter-bar" aria-label="Filtrar buses">
                   <span className="bus-filter-label"><Filter size={15} /> Filtrar</span>
@@ -1865,7 +1883,169 @@ export function Gestion({
 
             {/* Tabla de registros */}
 
-            {tab === 'Programación' ? (() => {
+            {tab === 'Despachos' ? (() => {
+              const dateTrips = dispatchRows
+                .filter((trip) => String(trip.fecha_salida ?? '') === dispatchDate)
+                .sort((first, second) => String(first.hora_salida ?? '').localeCompare(String(second.hora_salida ?? '')))
+              const query = search.trim().toLocaleLowerCase()
+              const visibleTrips = dateTrips.filter((trip) => {
+                const matchesStatus = !statusFilter || trip.estado === statusFilter
+                const searchText = [
+                  trip.origen,
+                  trip.destino,
+                  trip.placa,
+                  trip.conductor_nombre,
+                ].map((value) => String(value ?? '')).join(' ').toLocaleLowerCase()
+                return matchesStatus && (!query || searchText.includes(query))
+              })
+              const pageSize = 6
+              const pageCount = Math.max(1, Math.ceil(visibleTrips.length / pageSize))
+              const selectedPage = Math.min(dispatchPage, pageCount)
+              const pageTrips = visibleTrips.slice((selectedPage - 1) * pageSize, selectedPage * pageSize)
+              const scheduledCount = dateTrips.filter((trip) => trip.estado === 'PROGRAMADO').length
+              const inProgressCount = dateTrips.filter((trip) => trip.estado === 'EN_CURSO').length
+              const completedCount = dateTrips.filter((trip) => trip.estado === 'FINALIZADO').length
+              const dateObject = new Date(dispatchDate + 'T00:00:00')
+              const dateTitle = dispatchDate === day()
+                ? `Hoy · ${dateObject.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })}`
+                : dateObject.toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: 'short' })
+              const dateKey = (date: Date) => [
+                date.getFullYear(),
+                String(date.getMonth() + 1).padStart(2, '0'),
+                String(date.getDate()).padStart(2, '0'),
+              ].join('-')
+              const changeDate = (offset: number) => {
+                const nextDate = new Date(dateObject)
+                nextDate.setDate(nextDate.getDate() + offset)
+                setDispatchDate(dateKey(nextDate))
+                setDispatchPage(1)
+              }
+              const timeFor = (value: unknown) => {
+                const time = String(value ?? '').slice(0, 5)
+                if (!time) return '—'
+                const [hours, minutes] = time.split(':').map(Number)
+                return new Intl.DateTimeFormat('es-CO', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true,
+                }).format(new Date(2000, 0, 1, hours, minutes))
+              }
+              const statusLabel = (status: unknown) => {
+                if (status === 'EN_CURSO') return 'EN RUTA'
+                if (status === 'FINALIZADO') return 'FINALIZADO'
+                if (status === 'CANCELADO') return 'CANCELADO'
+                return 'PROGRAMADO'
+              }
+
+              return (
+                <section className="dispatch-screen" aria-label="Tablero de despachos">
+                  <div className="dispatch-kpis">
+                    <article className="dispatch-kpi dispatch-kpi--scheduled">
+                      <span className="dispatch-kpi-icon"><CalendarClock size={18} /></span>
+                      <div><small>{dispatchDate === day() ? 'Por salir hoy' : 'Por salir'}</small><strong>{scheduledCount}</strong><span>{scheduledCount ? 'Salidas programadas' : 'Sin salidas pendientes'}</span></div>
+                    </article>
+                    <article className="dispatch-kpi dispatch-kpi--route">
+                      <span className="dispatch-kpi-icon"><Truck size={18} /></span>
+                      <div><small>En ruta ahora</small><strong>{inProgressCount}</strong><span>{inProgressCount ? 'Viajes en curso' : 'Sin viajes en ruta'}</span></div>
+                    </article>
+                    <article className="dispatch-kpi dispatch-kpi--arrived">
+                      <span className="dispatch-kpi-icon"><CheckCircle size={18} /></span>
+                      <div><small>Llegadas registradas</small><strong>{completedCount}</strong><span>{completedCount ? 'Viajes finalizados' : 'Aún sin llegadas'}</span></div>
+                    </article>
+                  </div>
+
+                  <div className="dispatch-toolbar">
+                    <div className="dispatch-date-control" aria-label="Navegar por fecha">
+                      <button type="button" aria-label="Día anterior" onClick={() => changeDate(-1)}><ChevronLeft size={17} /></button>
+                      <strong>{dateTitle}</strong>
+                      <button type="button" aria-label="Día siguiente" onClick={() => changeDate(1)}><ChevronRight size={17} /></button>
+                      <button type="button" className="dispatch-today" onClick={() => { setDispatchDate(day()); setDispatchPage(1) }}>Hoy</button>
+                    </div>
+                    <label className="dispatch-search">
+                      <Search size={16} aria-hidden="true" />
+                      <input type="search" aria-label="Buscar ruta, placa o conductor" placeholder="Buscar ruta, placa o conductor..." maxLength={100} value={search} onChange={(event) => { setSearch(event.target.value); setDispatchPage(1); P(1) }} />
+                    </label>
+                    <div className="dispatch-status-filter" role="group" aria-label="Filtrar despachos por estado">
+                      {[
+                        { label: 'Todos', value: '' },
+                        { label: 'Programado', value: 'PROGRAMADO' },
+                        { label: 'En ruta', value: 'EN_CURSO' },
+                        { label: 'Finalizado', value: 'FINALIZADO' },
+                      ].map((option) => (
+                        <button key={option.label} type="button" className={statusFilter === option.value ? 'is-active' : ''} aria-pressed={statusFilter === option.value} onClick={() => { setStatusFilter(option.value); setDispatchPage(1); P(1) }}>
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" className="dispatch-clear" disabled={!search && !statusFilter} onClick={() => { setSearch(''); setStatusFilter(''); setDispatchPage(1); P(1) }}>
+                      <RotateCcw size={14} aria-hidden="true" /> Limpiar
+                    </button>
+                  </div>
+
+                  {error && <Notice>{error}</Notice>}
+                  <section className="dispatch-list-card" aria-label="Salidas y llegadas">
+                    <div className="dispatch-list-heading">
+                      <div><span>Control de viajes</span><strong>{dateTrips.length} despachos del día</strong></div>
+                      <span>{dateObject.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                    </div>
+                    {busy && dispatchRows.length === 0 ? <TableSkeleton columns={7} /> : pageTrips.length ? (
+                      <div className="table-scroll dispatch-table-scroll">
+                        <table className="dispatch-table">
+                          <thead><tr><th>Horario / ETA</th><th>Ruta</th><th>Bus y conductor</th><th>Pasajeros</th><th>Tarifa</th><th>Estado</th><th>Acción</th></tr></thead>
+                          <tbody>
+                            {pageTrips.map((trip) => {
+                              const capacity = Number(trip.capacidad ?? 0)
+                              const occupied = Number(trip.ocupadas ?? 0)
+                              const occupancy = capacity > 0 ? Math.min(100, Math.round((occupied / capacity) * 100)) : 0
+                              const arrival = String(trip.fecha_llegada_estimada ?? '').slice(11, 16)
+                              const route = `${String(trip.origen ?? 'Origen')} → ${String(trip.destino ?? 'Destino')}`
+                              const active = trip.estado === 'PROGRAMADO' || trip.estado === 'EN_CURSO'
+                              return (
+                                <tr key={trip.id_viaje}>
+                                  <td><div className="dispatch-cell-stack"><strong className="dispatch-time">{timeFor(trip.hora_salida)}</strong><small>Est. llegada {timeFor(arrival)}</small></div></td>
+                                  <td><div className="dispatch-cell-stack"><strong className="dispatch-route">{route}</strong><small>Salida desde {String(trip.origen ?? 'terminal')}</small></div></td>
+                                  <td><div className="dispatch-cell-stack dispatch-bus-stack"><strong className="dispatch-bus">{String(trip.placa ?? `Bus #${trip.id_bus}`)}</strong><small className="dispatch-driver">{String(trip.conductor_nombre ?? `Conductor #${trip.id_conductor}`)}</small></div></td>
+                                  <td><div className="dispatch-passengers"><Users size={14} aria-hidden="true" /><strong>{occupied} / {capacity || '—'}</strong></div><div className="dispatch-occupancy"><i style={{ width: `${occupancy}%` }} /></div></td>
+                                  <td><strong className="dispatch-fare">{money(Number(trip.precio ?? 0))}</strong></td>
+                                  <td><span className={`dispatch-status-pill dispatch-status-pill--${String(trip.estado ?? 'PROGRAMADO').toLowerCase()}`}>{statusLabel(trip.estado)}</span></td>
+                                  <td>
+                                    {active ? (
+                                      <button type="button" className={`dispatch-action${trip.estado === 'EN_CURSO' ? ' dispatch-action--arrive' : ''}`} disabled={busy} onClick={() => void save(
+                                        '/programacion/viajes/' + trip.id_viaje + '/despacho?estado=' + (trip.estado === 'PROGRAMADO' ? 'EN_CURSO' : 'FINALIZADO'),
+                                        'PATCH',
+                                      )}>
+                                        {trip.estado === 'PROGRAMADO' ? 'Registrar salida' : 'Registrar llegada'}
+                                      </button>
+                                    ) : <span className="dispatch-complete"><CheckCircle size={14} /> Completado</span>}
+                                    {failedTripId === String(trip.id_viaje) && error && <small className="programacion-trip-error" role="alert">{error}</small>}
+                                  </td>
+                                </tr>
+                              )
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : !busy ? (
+                      <Empty title={query || statusFilter ? 'Sin resultados' : 'Sin despachos para esta fecha'}>
+                        {query || statusFilter ? 'No se encontraron viajes con estos filtros.' : 'Las salidas programadas para este día aparecerán aquí.'}
+                      </Empty>
+                    ) : null}
+                    <div className="dispatch-pagination">
+                      <span aria-live="polite">
+                        {visibleTrips.length
+                          ? `Mostrando ${(selectedPage - 1) * pageSize + 1}–${Math.min(selectedPage * pageSize, visibleTrips.length)} de ${visibleTrips.length} despachos`
+                          : 'Sin despachos'}
+                      </span>
+                      <div>
+                        <button type="button" aria-label="Página anterior" disabled={selectedPage <= 1} onClick={() => setDispatchPage((value) => Math.max(1, value - 1))}><ChevronLeft size={16} /></button>
+                        <span>Página {selectedPage} de {pageCount}</span>
+                        <button type="button" aria-label="Página siguiente" disabled={selectedPage >= pageCount} onClick={() => setDispatchPage((value) => Math.min(pageCount, value + 1))}><ChevronRight size={16} /></button>
+                      </div>
+                    </div>
+                  </section>
+                </section>
+              )
+            })() : tab === 'Programación' ? (() => {
               const dateKey = (date: Date) => {
                 const year = date.getFullYear()
                 const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -2374,7 +2554,7 @@ export function Gestion({
 
             {/* Paginación */}
 
-            {tab !== 'Rutas' && (visibleRows.length > 0 || currentPage > 1 || (tab === 'Buses' && totalRecords > 0)) && (
+            {tab !== 'Rutas' && tab !== 'Despachos' && (visibleRows.length > 0 || currentPage > 1 || (tab === 'Buses' && totalRecords > 0)) && (
               <nav
                 className="clientes-pagination"
                 aria-label="Paginacion de registros"

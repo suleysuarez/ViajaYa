@@ -478,6 +478,105 @@ describe('Integracion de endpoints administrativos', () => {
   })
 })
 
+describe('Navegacion del modulo de reportes', () => {
+  it('muestra Reportes en el menu y abre su panel', async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/venta/admin/indicadores?')) return indicatorsFixture
+      if (path.startsWith('/programacion/admin/')) return []
+      return []
+    })
+
+    render(<Gestion token={token} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /^Reportes$/i }))
+
+    expect(await screen.findByLabelText('Reportes administrativos')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Configurar informe' })).toBeInTheDocument()
+  })
+})
+
+describe('Tablero de despachos', () => {
+  it('resume el dia seleccionado y permite registrar la salida de un viaje', async () => {
+    const now = new Date()
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-')
+    const trips = [
+      {
+        id_viaje: 31,
+        fecha_salida: today,
+        hora_salida: '09:30:00',
+        fecha_llegada_estimada: `${today}T12:00:00`,
+        origen: 'Pamplona',
+        destino: 'Cúcuta',
+        placa: 'ABC123',
+        conductor_nombre: 'Ana Ruiz',
+        capacidad: 40,
+        ocupadas: 18,
+        precio: 25000,
+        estado: 'PROGRAMADO',
+      },
+      {
+        id_viaje: 32,
+        fecha_salida: today,
+        hora_salida: '10:00:00',
+        fecha_llegada_estimada: `${today}T12:30:00`,
+        origen: 'Pamplona',
+        destino: 'Bucaramanga',
+        placa: 'XYZ789',
+        conductor_nombre: 'Luis Díaz',
+        capacidad: 36,
+        ocupadas: 21,
+        precio: 32000,
+        estado: 'EN_CURSO',
+      },
+      {
+        id_viaje: 33,
+        fecha_salida: today,
+        hora_salida: '07:00:00',
+        fecha_llegada_estimada: `${today}T10:00:00`,
+        origen: 'Cúcuta',
+        destino: 'Pamplona',
+        placa: 'JKL456',
+        conductor_nombre: 'Marta Gil',
+        capacidad: 32,
+        ocupadas: 28,
+        precio: 20000,
+        estado: 'FINALIZADO',
+      },
+    ]
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/venta/admin/indicadores?')) return indicatorsFixture
+      if (path.startsWith('/programacion/admin/listados/viajes?')) {
+        return { registros: trips, total: trips.length, estados: [], page: 1, size: 20, total_paginas: 1 }
+      }
+      if (path === '/programacion/admin/viajes') return trips
+      if (path.startsWith('/programacion/admin/')) return []
+      return {}
+    })
+
+    render(<Gestion token={token} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Despachos$/i }))
+
+    expect(await screen.findByText('En ruta ahora')).toBeInTheDocument()
+    expect(screen.getByText('Pamplona → Cúcuta')).toBeInTheDocument()
+    expect(screen.getByText('Pamplona → Bucaramanga')).toBeInTheDocument()
+    expect(screen.getByText('Cúcuta → Pamplona')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar salida' }))
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        '/programacion/viajes/31/despacho?estado=EN_CURSO',
+        token,
+        'PATCH',
+        undefined,
+      )
+    })
+  })
+})
+
 
 describe('Cancelacion administrativa de viajes', () => {
   it('muestra el motivo del rechazo junto al viaje afectado', async () => {

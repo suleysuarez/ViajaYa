@@ -141,13 +141,18 @@ describe('Destinos: paginación', () => {
 })
 
 describe('Destinos: encabezado y diseño', () => {
-  it('la ilustración animada es decorativa y no se anuncia', async () => {
+  it('el video del bus es decorativo, silenciado y se reproduce en bucle', async () => {
     const { container } = render(<Destinos onSelectRoute={vi.fn()} />)
     await screen.findByText('Mostrando 1 - 4 de 4 rutas')
 
     const art = container.querySelector('.dest-art')
     expect(art).toHaveAttribute('aria-hidden', 'true')
-    expect(art?.querySelectorAll('img[alt=""]')).toHaveLength(3)
+    expect(art?.querySelectorAll('img, svg')).toHaveLength(0)
+    const busVideo = art?.querySelector('video.dest-art__bus')
+    expect(busVideo).toHaveProperty('autoplay', true)
+    expect(busVideo).toHaveProperty('loop', true)
+    expect(busVideo).toHaveProperty('muted', true)
+    expect(busVideo).toHaveProperty('playsInline', true)
   })
 
   it('el botón de cada ruta dice de dónde a dónde va', async () => {
