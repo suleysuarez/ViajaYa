@@ -1,7 +1,7 @@
 // Modificado por: Suley.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
+  Bot, Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
   Send, Square, Trash2, BusFront, Info, Minimize2, Sparkles,
 } from 'lucide-react'
 import {
@@ -551,7 +551,17 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           </aside>
           <div className="vy-assistant-workspace">
             <header className="vy-assistant-full-header">
-              <div><h1>{titulo}</h1>{quota}</div>
+              <div className="vy-assistant-full-brand">
+                <span className="vy-assistant-full-brand-icon" aria-hidden="true"><Bot size={20} /></span>
+                <div className="vy-assistant-full-brand-copy">
+                  <div className="vy-assistant-full-title-row">
+                    <h1>Tu asistente de viajes</h1>
+                    <span className="vy-assistant-online-dot" aria-label="En línea" title="En línea" />
+                  </div>
+                  <p>Rutas, horarios, sillas y estimaciones ViajaYa</p>
+                </div>
+              </div>
+              {quota && <div className="vy-assistant-full-quota">{quota}</div>}
               <button
                 type="button"
                 className="vy-assistant-minimize"
@@ -562,7 +572,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                   setOpen(true)
                 }}
               >
-                <Minimize2 size={17} />
+                <Minimize2 size={16} />
                 <span>Minimizar</span>
               </button>
             </header>
