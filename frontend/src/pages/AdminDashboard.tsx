@@ -214,15 +214,12 @@ function MetricCard({
 
   const value = num(raw)
 
-  const notApplicable =
-    raw == null ||
-    (item.key === 'porcentaje_cancelaciones' &&
-      metrics.tiquetes_vendidos === 0)
+  const notApplicable = raw == null
 
 
   const display =
     notApplicable
-      ? 'No aplica'
+      ? (item.key === 'porcentaje_cancelaciones' ? '0 %' : 'No aplica')
       : item.format === 'money'
         ? money(value)
         : item.format === 'percent'
@@ -455,17 +452,6 @@ export function AdminDashboard({
         <IndicadoresFiltros token={token} applied={indicatorFilters} onApply={setIndicatorFilters} busy={busy} />
       </section>
 
-      <details className="dashboard-export-details">
-        <summary>Exportar informe</summary>
-        <div>
-          <button type="button" className="gestion-secondary" disabled={busy || !!exporting || !metrics || !!error} onClick={() => void exportIndicators('xlsx')}>
-            <Download size={15} /> {exporting === 'xlsx' ? 'Generando...' : 'Exportar Excel'}
-          </button>
-          <button type="button" className="gestion-secondary" disabled={busy || !!exporting || !metrics || !!error} onClick={() => void exportIndicators('pdf')}>
-            <Download size={15} /> {exporting === 'pdf' ? 'Generando...' : 'Exportar PDF'}
-          </button>
-        </div>
-      </details>
       {exportError && <p role="alert">{exportError}</p>}
       {metrics && !busy && !error && <DashboardContent metrics={metrics} />}
     </>
@@ -489,7 +475,7 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
   }))
   const trend = metrics.desglose_temporal ?? []
   const trendValues = trend.map(item => num(item.ingresos_netos))
-  const maxTrend = Math.max(1, ...trendValues)
+  const maxTrend = Math.max(150000, Math.ceil(Math.max(0, ...trendValues) / 50000) * 50000)
   const points = trendValues.map((value, index) => ({
     x: trend.length <= 1 ? 50 : 50 + index * 500 / (trend.length - 1),
     y: 150 - value / maxTrend * 112,
