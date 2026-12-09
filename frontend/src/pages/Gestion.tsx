@@ -930,6 +930,16 @@ export function Gestion({
           </label>
         ))}
 
+        {tab === 'Rutas' && !record && (
+          <label className="gestion-route-state-field">
+            Estado de la ruta
+            <select name="estado" defaultValue="ACTIVA">
+              <option value="ACTIVA">Activo</option>
+              <option value="INACTIVA">Desactivado</option>
+            </select>
+          </label>
+        )}
+
         {record && (
           <label>
             Estado
@@ -1294,13 +1304,6 @@ export function Gestion({
                 >
                   {error && <Notice>{error}</Notice>}
                   {catalogFields()}
-                  <label className="gestion-route-state-field">
-                    Estado de la ruta
-                    <select name="estado" defaultValue="ACTIVA">
-                      <option value="ACTIVA">Activo</option>
-                      <option value="INACTIVA">Desactivado</option>
-                    </select>
-                  </label>
                   <div className="gestion-modal-actions gestion-route-create-actions">
                     <button
                       type="button"
