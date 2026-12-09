@@ -282,6 +282,9 @@ export function Gestion({
 
   const [rows, R] = useState<Row[]>([])
   const [loadedTab, setLoadedTab] = useState('')
+  const [busStats, setBusStats] = useState({ total: 0, available: 0, capacity: 0 })
+  const [busFormOpen, setBusFormOpen] = useState(false)
+  const [busDetail, setBusDetail] = useState<Row | null>(null)
   const [metrics, K] = useState<KPI | null>(null)
 
   const [createErrors, setCreateErrors] = useState<FieldErrors>({})
@@ -382,7 +385,7 @@ export function Gestion({
   const statusOptions = remoteStates
   const filteredRows = loadedTab === tab ? rows : []
   // El catálogo de rutas muestra diez registros por página; los demás módulos conservan el tamaño general.
-  const pageSize = tab === 'Rutas' ? 10 : PAGE_SIZE
+  const pageSize = tab === 'Rutas' ? 10 : tab === 'Buses' ? 12 : PAGE_SIZE
   const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize))
   const currentPage = page
   const remotePage = page
@@ -446,7 +449,7 @@ export function Gestion({
             '?size=' + pageSize +
             '&page=' + remotePage
 
-        const [response, options, s] = await Promise.all([
+        const [response, options, s, allBuses] = await Promise.all([
           canFilter
             ? apiRequest<PaginatedRows>(path, token)
             : apiRequest<Row[]>(path, token),
@@ -471,6 +474,10 @@ export function Gestion({
                 '/programacion/buses/' + bus + '/sillas',
                 token,
               )
+            : Promise.resolve([]),
+
+          tab === 'Buses'
+            ? apiRequest<Row[]>('/programacion/admin/buses', token).catch(() => [])
             : Promise.resolve([]),
         ])
 
@@ -505,6 +512,13 @@ export function Gestion({
 
           R(items)
           setLoadedTab(tab)
+          if (tab === 'Buses') {
+            setBusStats({
+              total: allBuses.length,
+              available: allBuses.filter((item) => item.estado === 'DISPONIBLE').length,
+              capacity: allBuses.reduce((sum, item) => sum + Number(item.capacidad || 0), 0),
+            })
+          }
           C(options)
           H(s)
           setHasNextRemote(nextAvailable)
@@ -1214,7 +1228,12 @@ export function Gestion({
               Hoy · {new Date(day() + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
             </span>
           )}
-          {!['Dashboard', 'Rutas', 'Clientes', 'Reportes'].includes(tab) && (
+          {tab === 'Buses' && (
+            <button type="button" className="gestion-rutas-create-btn" onClick={() => setBusFormOpen(true)}>
+              <Plus size={18} aria-hidden="true" /> Registrar bus
+            </button>
+          )}
+          {!['Dashboard', 'Rutas', 'Clientes', 'Reportes', 'Buses'].includes(tab) && (
             <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label={`Actualizar ${tab}`} title={`Actualizar ${tab}`}>
               <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
             </button>
@@ -1270,7 +1289,7 @@ export function Gestion({
 
             {/* Crear registros */}
 
-            {def && tab !== 'Rutas' && (
+            {def && tab !== 'Rutas' && tab !== 'Buses' && (
               <form
                 key={tab + rev}
                 className="card stack gestion-card"
@@ -1289,6 +1308,34 @@ export function Gestion({
                   </button>
                 </div>
               </form>
+            )}
+
+            {tab === 'Buses' && busFormOpen && (
+              <Modal
+                title="Registrar bus"
+                label="OPERACIÓN · BUSES"
+                subtitle="Registra un vehículo en la flota de ViajaYa."
+                variant="gestion-route-create-modal"
+                busy={busy}
+                close={() => { if (!lock.current) { setBusFormOpen(false); setCreateErrors({}); E('') } }}
+              >
+                <form className="gestion-route-create-form" noValidate onChange={() => setCreateErrors({})} onSubmit={(e) => saveCatalog(e)}>
+                  {error && <Notice>{error}</Notice>}
+                  {catalogFields()}
+                  <label className="gestion-route-state-field">
+                    Estado del bus
+                    <select name="estado" defaultValue="DISPONIBLE">
+                      <option value="DISPONIBLE">Disponible</option>
+                      <option value="EN_SERVICIO">En servicio</option>
+                      <option value="EN_MANTENIMIENTO">En mantenimiento</option>
+                    </select>
+                  </label>
+                  <div className="gestion-modal-actions gestion-route-create-actions">
+                    <button type="button" className="gestion-secondary" disabled={busy} onClick={() => setBusFormOpen(false)}>Cancelar</button>
+                    <button type="submit" className="gestion-primary" disabled={busy}><Plus size={18} />{busy ? 'Guardando…' : 'Guardar bus'}</button>
+                  </div>
+                </form>
+              </Modal>
             )}
 
             {tab === 'Rutas' && routeFormOpen && (
@@ -1596,9 +1643,40 @@ export function Gestion({
 
             {/* Tabla de registros */}
 
+            {tab === 'Buses' && (
+              <section className="bus-kpi-grid" aria-label="Resumen de flota">
+                <article className="bus-kpi-card"><div><span>Flota total</span><strong>{busStats.total} buses</strong></div><i><Bus size={22} /></i></article>
+                <article className="bus-kpi-card"><div><span>Disponibles</span><strong>{busStats.available} activos</strong></div><i className="is-available"><CheckCircle size={22} /></i></article>
+                <article className="bus-kpi-card"><div><span>Capacidad instalada</span><strong>{busStats.capacity} sillas</strong></div><i className="is-seats"><Armchair size={22} /></i></article>
+              </section>
+            )}
+
             {busy && filteredRows.length === 0 ? (
               <TableSkeleton columns={tab === 'Rutas' ? 8 : tab === 'Buses' ? 6 : tab === 'Conductores' ? 6 : 7} />
             ) : filteredRows.length > 0 ? (
+              tab === 'Buses' ? (
+                <section className="bus-card-grid" aria-label="Flota de buses">
+                  {visibleRows.map((item, index) => (
+                    <article className="bus-fleet-card" key={item.id_bus}>
+                      <div className="bus-fleet-card-top">
+                        <div className="bus-fleet-identity"><strong>{item.placa}</strong><span>#{offset + index + 1}</span></div>
+                        <span className={'bus-fleet-status ' + (item.estado === 'DISPONIBLE' ? 'is-available' : item.estado === 'EN_SERVICIO' ? 'is-service' : 'is-disabled')}>
+                          {item.estado === 'DISPONIBLE' ? 'DISPONIBLE' : item.estado === 'EN_SERVICIO' ? 'EN SERVICIO' : 'EN MANTENIMIENTO'}
+                        </span>
+                      </div>
+                      <div className="bus-fleet-data"><span>Modelo</span><strong>{item.modelo}</strong></div>
+                      <div className="bus-fleet-data"><span>Capacidad</span><strong>{item.capacidad} sillas</strong></div>
+                      <div className="bus-fleet-actions">
+                        <button type="button" className="bus-seats-button" disabled={busy} onClick={() => S(Number(item.id_bus))}><Armchair size={15} /> Sillas</button>
+                        <div>
+                          <button type="button" className="gestion-rutas-icon-btn" aria-label={'Ver bus ' + item.placa} title="Ver detalles" disabled={busy} onClick={() => setBusDetail(item)}><Eye size={16} /></button>
+                          <button type="button" className="gestion-edit" disabled={busy} onClick={() => openEdit(item)}><Pencil size={15} /> Editar</button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              ) : (
               <div className={tab === 'Rutas' ? 'card gestion-rutas-table-card' : ''}>
                 {tab === 'Rutas' && (
                   <div className="gestion-rutas-table-head">
@@ -1812,6 +1890,7 @@ export function Gestion({
                 </div>
               )}
               </div>
+              )
             ) : (
               !busy && (
                 <Empty
@@ -1853,6 +1932,7 @@ export function Gestion({
                   {canFilter && ` de ${totalPages}`}
                 </span>
 
+                {tab === 'Buses' && <Pagination page={currentPage} pages={Math.max(1, totalPages)} onChange={P} label="Paginación de buses" />}
                 <button
                   type="button"
                   className="gestion-secondary"
@@ -1867,6 +1947,18 @@ export function Gestion({
         )}
 
         {/* Ventana emergente de edición */}
+
+        {busDetail && tab === 'Buses' && (
+          <Modal title={'Bus ' + String(busDetail.placa)} busy={false} close={() => setBusDetail(null)}>
+            <div className="bus-detail-grid">
+              <div><span>Placa</span><strong>{busDetail.placa}</strong></div>
+              <div><span>Modelo</span><strong>{busDetail.modelo}</strong></div>
+              <div><span>Capacidad</span><strong>{busDetail.capacidad} sillas</strong></div>
+              <div><span>Estado</span><strong>{String(busDetail.estado).replace(/_/g, ' ')}</strong></div>
+            </div>
+            <div className="gestion-modal-actions"><button type="button" className="gestion-secondary" onClick={() => setBusDetail(null)}>Cerrar</button></div>
+          </Modal>
+        )}
 
         {historyRoute && (
           <Modal
