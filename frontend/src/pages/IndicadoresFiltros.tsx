@@ -102,28 +102,28 @@ export function IndicadoresFiltros({
           <div className="dashboard-advanced-grid">
             <label>
               <span>Ruta</span>
-              <select aria-label="Ruta" value={filters.id_ruta} disabled={loading || busy} onChange={e => update('id_ruta', e.target.value)}>
+              <select aria-label="Ruta" value={filters.id_ruta} disabled={busy} onChange={e => update('id_ruta', e.target.value)}>
                 <option value="">Todas las rutas</option>
                 {routes.map(route => <option key={route.id_ruta} value={route.id_ruta}>{route.origen} — {route.destino}</option>)}
               </select>
             </label>
             <label>
               <span>Bus</span>
-              <select aria-label="Bus" value={filters.id_bus} disabled={loading || busy} onChange={e => update('id_bus', e.target.value)}>
+              <select aria-label="Bus" value={filters.id_bus} disabled={busy} onChange={e => update('id_bus', e.target.value)}>
                 <option value="">Todos los buses</option>
                 {buses.map(bus => <option key={bus.id_bus} value={bus.id_bus}>{bus.placa}</option>)}
               </select>
             </label>
             <label>
               <span>Conductor</span>
-              <select aria-label="Conductor" value={filters.id_conductor} disabled={loading || busy} onChange={e => update('id_conductor', e.target.value)}>
+              <select aria-label="Conductor" value={filters.id_conductor} disabled={busy} onChange={e => update('id_conductor', e.target.value)}>
                 <option value="">Todos los conductores</option>
                 {drivers.map(driver => <option key={driver.id_conductor} value={driver.id_conductor}>{driver.nombre}</option>)}
               </select>
             </label>
             <label>
               <span>Estado del viaje</span>
-              <select aria-label="Estado del viaje" value={filters.estado_viaje} disabled={loading || busy} onChange={e => update('estado_viaje', e.target.value)}>
+              <select aria-label="Estado del viaje" value={filters.estado_viaje} disabled={busy} onChange={e => update('estado_viaje', e.target.value)}>
                 <option value="">Todos los estados</option>
                 <option value="PROGRAMADO">Programado</option>
                 <option value="EN_CURSO">En curso</option>
@@ -133,7 +133,7 @@ export function IndicadoresFiltros({
             </label>
             <label>
               <span>Estado de compra</span>
-              <select aria-label="Estado de compra" value={filters.estado_compra} disabled={loading || busy} onChange={e => update('estado_compra', e.target.value)}>
+              <select aria-label="Estado de compra" value={filters.estado_compra} disabled={busy} onChange={e => update('estado_compra', e.target.value)}>
                 <option value="">Todos los estados</option>
                 <option value="PENDIENTE">Pendiente</option>
                 <option value="PAGADA">Pagada</option>
@@ -156,7 +156,7 @@ export function IndicadoresFiltros({
             <button type="button" className="dashboard-filter-reset" onClick={reset} disabled={busy}>
               <RotateCcw size={13} /> Limpiar filtros
             </button>
-            <button type="button" className="gestion-primary" onClick={apply} disabled={busy || loading}>
+            <button type="button" className="gestion-primary" onClick={apply} disabled={busy}>
               Aplicar filtros
             </button>
           </div>
