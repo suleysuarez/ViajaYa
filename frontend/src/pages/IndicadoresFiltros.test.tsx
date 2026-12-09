@@ -60,7 +60,7 @@ describe('A1 - Filtros del dashboard', () => {
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ agrupacion: 'semana' }))
   })
 
-  it('aplica ruta, bus y conductor', () => {
+  it('aplica ruta, bus y conductor', async () => {
     const onApply = vi.fn()
     render(<IndicadoresFiltros token={token} onApply={onApply} />)
     await screen.findByRole('option', { name: /Pamplona/ })
