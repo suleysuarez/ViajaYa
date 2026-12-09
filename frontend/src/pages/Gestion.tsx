@@ -29,7 +29,6 @@ import {
   Search,
   SlidersHorizontal,
   type LucideProps,
-  FileText,
 } from 'lucide-react'
 
 import { apiRequest, ApiError, type Token } from '../services/api'
@@ -129,7 +128,6 @@ const tabs = [
   { name: 'Pagos', icon: CreditCard },
   { name: 'Tiquetes', icon: Ticket },
   { name: 'Cancelaciones', icon: Ban },
-  { name: 'Reportes', icon: FileText },
 ]
 
 const nombres: Record<string, string> = {

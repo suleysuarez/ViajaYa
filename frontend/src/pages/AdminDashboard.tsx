@@ -5,7 +5,6 @@ import { IndicadoresViajes } from './IndicadoresViajes'
 import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
-import viajaYaLogo from '../assets/images/viajaya-logo-400.webp'
 import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
 import { apiBase, type Token } from '../services/api'
 import { indicatorsPath } from '../utils/adminIndicators'
@@ -47,7 +46,7 @@ type NavigationProps = {
 }
 
 const operationItems = ['Rutas', 'Buses', 'Conductores', 'Programación', 'Despachos']
-const salesItems = ['Clientes', 'Compras', 'Pagos', 'Tiquetes', 'Cancelaciones', 'Reportes']
+const salesItems = ['Clientes', 'Compras', 'Pagos', 'Tiquetes', 'Cancelaciones']
 
 export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
   const [pinned, setPinned] = useState(false)
@@ -84,19 +83,7 @@ export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
         aria-label="Módulos administrativos"
       >
         <div className="gestion-rail-header">
-          {pinned ? (
-            <img
-              className="gestion-rail-logo"
-              src={viajaYaLogo}
-              alt="ViajaYa"
-            />
-          ) : (
-            <img
-              className="gestion-rail-logo is-compact"
-              src={viajaYaLogo}
-              alt="ViajaYa"
-            />
-          )}
+          <span className="gestion-rail-brand-spacer" aria-hidden="true" />
           <button
             type="button"
             className="gestion-rail-toggle"
@@ -227,15 +214,12 @@ function MetricCard({
 
   const value = num(raw)
 
-  const notApplicable =
-    raw == null ||
-    (item.key === 'porcentaje_cancelaciones' &&
-      metrics.tiquetes_vendidos === 0)
+  const notApplicable = raw == null
 
 
   const display =
     notApplicable
-      ? 'No aplica'
+      ? (item.key === 'porcentaje_cancelaciones' ? '0 %' : 'No aplica')
       : item.format === 'money'
         ? money(value)
         : item.format === 'percent'
@@ -468,6 +452,8 @@ export function AdminDashboard({
         <IndicadoresFiltros token={token} applied={indicatorFilters} onApply={setIndicatorFilters} busy={busy} />
       </section>
 
+      {exportError && <p role="alert">{exportError}</p>}
+      {metrics && !busy && !error && <DashboardContent metrics={metrics} />}
       <details className="dashboard-export-details">
         <summary>Exportar informe</summary>
         <div>
@@ -479,8 +465,6 @@ export function AdminDashboard({
           </button>
         </div>
       </details>
-      {exportError && <p role="alert">{exportError}</p>}
-      {metrics && !busy && !error && <DashboardContent metrics={metrics} />}
     </>
   )
 }
@@ -494,15 +478,16 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
   const total = metrics.capacidad_total
   const occupied = metrics.asientos_ocupados
   const free = Math.max(0, total - occupied)
-  const routes = metrics.pareto_rutas.map(route => ({
-    origen: route.origen,
-    destino: route.destino,
+  const routes = metrics.demanda_por_ruta.map(route => ({
+    origen: route.nombre.split(' — ')[0] ?? route.nombre,
+    destino: route.nombre.split(' — ')[1] ?? '',
     vendidos: route.vendidos,
-    acumulado: Number(route.acumulado),
+    ingresos: Number(route.ingresos_netos),
+    acumulado: 0,
   }))
   const trend = metrics.desglose_temporal ?? []
   const trendValues = trend.map(item => num(item.ingresos_netos))
-  const maxTrend = Math.max(1, ...trendValues)
+  const maxTrend = Math.max(150000, Math.ceil(Math.max(0, ...trendValues) / 50000) * 50000)
   const points = trendValues.map((value, index) => ({
     x: trend.length <= 1 ? 50 : 50 + index * 500 / (trend.length - 1),
     y: 150 - value / maxTrend * 112,
@@ -560,7 +545,13 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
               {[0,1,2,3].map(tick => {
                 const y = 38 + tick * 37
                 const value = maxTrend * (3 - tick) / 3
-                return <g key={tick}><line x1="50" x2="550" y1={y} y2={y} stroke="#dce7ef" strokeDasharray="3 4" /><text x="42" y={y + 4} textAnchor="end" fontSize="10" fill="#718398">{money(value)}</text></g>
+                const label = value === 0 ? '$0' : '$' + Math.round(value / 1000).toLocaleString('es-CO') + 'k'
+                return (
+                  <g key={tick}>
+                    <line x1="50" x2="550" y1={y} y2={y} stroke="#dce7ef" strokeDasharray="3 4" />
+                    <text x="42" y={y + 4} textAnchor="end" fontSize="10" fill="#718398">{label}</text>
+                  </g>
+                )
               })}
               <path d={area} fill="url(#dashboardTrendFill)" />
               <polyline points={line} fill="none" stroke="#183c5d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -608,4 +599,3 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
     </div>
   )
 }
-

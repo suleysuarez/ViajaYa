@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { downloadCsv } from '../utils/exportCsv'
 
 type RouteSale = {
@@ -5,13 +6,16 @@ type RouteSale = {
   destino: string
   vendidos: number
   acumulado?: number
+  ingresos?: number
 }
 
 export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
-  const routes = [...data]
-    .sort((a, b) => Number(b.vendidos) - Number(a.vendidos))
-    .slice(0, 10)
-  const max = Math.max(1, ...routes.map(route => Number(route.vendidos)))
+  const [metric, setMetric] = useState<'ingresos' | 'tiquetes'>('tiquetes')
+  const valueOf = (route: RouteSale) =>
+    metric === 'ingresos' ? Number(route.ingresos ?? 0) : Number(route.vendidos)
+  const routes = [...data].sort((a, b) => valueOf(b) - valueOf(a)).slice(0, 10)
+  const totalValue = routes.reduce((sum, route) => sum + valueOf(route), 0)
+  const max = Math.max(1, ...routes.map(valueOf))
   const cumulativeIsValid = routes.length > 0 && routes.every((route, index) => (
     typeof route.acumulado === 'number' &&
     Number.isFinite(route.acumulado) &&
@@ -26,12 +30,20 @@ export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
       }).join(' ')
     : ''
 
+  const formatValue = (value: number) => metric === 'ingresos'
+    ? '$' + value.toLocaleString('es-CO', { maximumFractionDigits: 0 })
+    : value.toLocaleString('es-CO') + ' tiquetes'
+
   return (
     <section className="card gestion-chart a1-pareto">
       <div className="gestion-chart-heading">
         <div>
           <h2>Demanda por ruta</h2>
           <p>Distribución y concentración de ventas</p>
+          <div className="dashboard-route-switch" role="group" aria-label="Métrica de demanda">
+            <button type="button" aria-pressed={metric === 'ingresos'} onClick={() => setMetric('ingresos')}>Por ingresos</button>
+            <button type="button" aria-pressed={metric === 'tiquetes'} onClick={() => setMetric('tiquetes')}>Por tiquetes</button>
+          </div>
         </div>
       </div>
 
@@ -40,26 +52,30 @@ export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
       ) : (
         <>
           <div className="dashboard-route-list">
-            {routes.map((route, index) => (
-              <div className="dashboard-route-row" key={`${route.origen}-${route.destino}`}>
-                <div className="dashboard-route-copy">
-                  <strong>{route.origen} — {route.destino}</strong>
-                  <span>{Number(route.vendidos).toLocaleString('es-CO')} tiquetes</span>
+            {routes.map((route, index) => {
+              const value = valueOf(route)
+              const percentage = totalValue > 0 ? value / totalValue * 100 : 0
+              return (
+                <div className="dashboard-route-row" key={`${route.origen}-${route.destino}`}>
+                  <div className="dashboard-route-copy">
+                    <strong>{route.origen} — {route.destino}</strong>
+                    <span>{formatValue(value)} ({percentage.toFixed(0)} %)</span>
+                  </div>
+                  <div className="dashboard-route-track">
+                    <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                      <rect
+                        x="0"
+                        y="0"
+                        width={Math.max(0, value / max * 100)}
+                        height="8"
+                        rx="4"
+                        className={index === 3 ? 'is-accent' : ''}
+                      />
+                    </svg>
+                  </div>
                 </div>
-                <div className="dashboard-route-track">
-                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
-                    <rect
-                      x="0"
-                      y="0"
-                      width={Math.max(3, Number(route.vendidos) / max * 100)}
-                      height="8"
-                      rx="4"
-                      className={index === 3 ? 'is-accent' : ''}
-                    />
-                  </svg>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           {cumulativeIsValid && (
