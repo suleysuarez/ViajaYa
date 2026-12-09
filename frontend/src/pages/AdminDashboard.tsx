@@ -552,6 +552,7 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
                     <text x="42" y={y + 4} textAnchor="end" fontSize="10" fill="#718398">{label}</text>
                   </g>
                 )
+              })}
               <path d={area} fill="url(#dashboardTrendFill)" />
               <polyline points={line} fill="none" stroke="#183c5d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               {points.map((point,index) => <g key={index}>
