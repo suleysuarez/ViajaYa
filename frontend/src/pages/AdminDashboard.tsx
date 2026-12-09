@@ -600,8 +600,6 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
   )
 }
 
- + (value / 1000).toLocaleString('es-CO', { maximumFractionDigits: 0 }) + 'k'}</text></g>
-              })}
               <path d={area} fill="url(#dashboardTrendFill)" />
               <polyline points={line} fill="none" stroke="#183c5d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               {points.map((point,index) => <g key={index}>
