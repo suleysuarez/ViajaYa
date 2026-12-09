@@ -1422,11 +1422,16 @@ export function Gestion({
             {bus !== null && tab === 'Buses' && (
               <Modal
                 title="Configuración de sillas"
-                label={`OPERACIÓN · BUSES · BUS #${bus}`}
-                subtitle={`${seats.length} sillas · Selecciona una silla para editar su categoría`}
+                label={"OPERACIÓN · BUSES · BUS #" + bus}
+                subtitle={seats.length + " sillas · Selecciona una silla para editar su categoría"}
                 variant="bus-seats-modal"
                 busy={seatSaving}
-                close={() => { if (!seatSaving) { S(null); setSelectedSeatId(null) } }}
+                close={() => {
+                  if (!seatSaving) {
+                    S(null)
+                    setSelectedSeatId(null)
+                  }
+                }}
                 headerExtra={
                   <div className="bus-seat-legend">
                     <span><i className="is-premium" /> Premium</span>
@@ -1442,15 +1447,19 @@ export function Gestion({
                   const selectedNumber = Number(selectedSeat?.numero_silla ?? 0)
                   const selectedRow = selectedNumber ? Math.ceil(selectedNumber / 4) : 1
                   const rowSeats = seats.filter((seat) => Math.ceil(Number(seat.numero_silla) / 4) === selectedRow)
+
                   const updateSelection = (seat: Row) => {
                     setSelectedSeatId(Number(seat.id_silla))
                     setSeatCategory(String(seat.categoria ?? 'ESTANDAR'))
                     setSeatSurcharge(String(seat.recargo ?? 0))
                     setApplySeatRow(false)
+                    E('')
                   }
+
                   const saveSeatConfiguration = async () => {
                     if (!selectedSeat || seatSaving) return
                     const surcharge = Number(seatSurcharge)
+
                     if (!Number.isFinite(surcharge) || surcharge < 0 || surcharge > 99999999.99) {
                       E('El recargo debe ser un valor válido entre $0 y $99.999.999,99.')
                       return
@@ -1463,6 +1472,7 @@ export function Gestion({
                       E('Las categorías Premium y VIP requieren un recargo mayor que cero.')
                       return
                     }
+
                     const targets = applySeatRow ? rowSeats : [selectedSeat]
                     setSeatSaving(true)
                     E('')
@@ -1488,6 +1498,7 @@ export function Gestion({
                       setSeatSaving(false)
                     }
                   }
+
                   return (
                     <div className="bus-seat-config">
                       <section className="bus-seat-map" aria-label="Mapa de sillas del bus">
@@ -1511,7 +1522,93 @@ export function Gestion({
                                       aria-pressed={Number(seat.id_silla) === selectedSeatId}
                                     >
                                       <strong>{String(seat.numero_silla).padStart(2, '0')}</strong>
-                                      <small>{seat.categoria === 'ESTANDAR' ? 'Base' : '+
+                                      <small>{seat.categoria === 'ESTANDAR' ? 'Base' : '+$' + Number(seat.recargo || 0).toLocaleString('es-CO')}</small>
+                                    </button>
+                                  ))}
+                                </div>
+                                <span className="bus-seat-row-label">F{rowIndex + 1}</span>
+                                <div className="bus-seat-pair">
+                                  {row.slice(2, 4).map((seat) => (
+                                    <button
+                                      type="button"
+                                      key={seat.id_silla}
+                                      className={'bus-seat ' + (Number(seat.id_silla) === selectedSeatId ? 'is-selected' : seat.categoria === 'ESTANDAR' ? 'is-standard' : seat.categoria === 'VIP' ? 'is-vip' : 'is-premium')}
+                                      onClick={() => updateSelection(seat)}
+                                      aria-pressed={Number(seat.id_silla) === selectedSeatId}
+                                    >
+                                      <strong>{String(seat.numero_silla).padStart(2, '0')}</strong>
+                                      <small>{seat.categoria === 'ESTANDAR' ? 'Base' : '+$' + Number(seat.recargo || 0).toLocaleString('es-CO')}</small>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </section>
+
+                      <aside className="bus-seat-editor">
+                        <span className="bus-seat-editor-kicker">EDICIÓN RÁPIDA</span>
+                        <h3>Silla {String(selectedNumber).padStart(2, '0')}</h3>
+                        <p>Fila {selectedRow} · {selectedNumber ? (selectedNumber % 4 === 1 ? 'Ventana izq.' : selectedNumber % 4 === 2 ? 'Pasillo izq.' : selectedNumber % 4 === 3 ? 'Pasillo der.' : 'Ventana der.') : 'Selecciona una silla'}</p>
+
+                        <label className="bus-seat-field-label">Categoría</label>
+                        <div className="bus-seat-category-control">
+                          {[
+                            { value: 'ESTANDAR', label: 'Estándar' },
+                            { value: 'PREFERENCIAL', label: 'Premium' },
+                            { value: 'VIP', label: 'VIP' },
+                          ].map((option) => (
+                            <button
+                              type="button"
+                              key={option.value}
+                              className={seatCategory === option.value ? 'is-active' : ''}
+                              onClick={() => {
+                                setSeatCategory(option.value)
+                                if (option.value === 'ESTANDAR') setSeatSurcharge('0')
+                                else if (Number(seatSurcharge) <= 0) setSeatSurcharge('6000')
+                              }}
+                            >
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <label className="bus-seat-field-label" htmlFor="bus-seat-surcharge">Recargo adicional</label>
+                        <div className="bus-seat-money-input">
+                          <span>$</span>
+                          <input
+                            id="bus-seat-surcharge"
+                            type="number"
+                            min="0"
+                            max="99999999.99"
+                            step="1"
+                            value={seatSurcharge}
+                            onChange={(event) => setSeatSurcharge(event.target.value)}
+                          />
+                          <span>COP</span>
+                        </div>
+
+                        <span className="bus-seat-field-label">Aplicar cambios a</span>
+                        <div className="bus-seat-apply-control">
+                          <button type="button" className={!applySeatRow ? 'is-active' : ''} onClick={() => setApplySeatRow(false)}>Solo esta silla</button>
+                          <button type="button" className={applySeatRow ? 'is-active' : ''} onClick={() => setApplySeatRow(true)}>Toda la fila</button>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="bus-seat-save"
+                          disabled={seatSaving || !selectedSeat}
+                          onClick={() => void saveSeatConfiguration()}
+                        >
+                          {seatSaving ? 'Guardando configuración…' : 'Guardar configuración'}
+                        </button>
+                      </aside>
+                    </div>
+                  )
+                })()}
+              </Modal>
+            )}
 
             {/* Programación de viajes */}
 
