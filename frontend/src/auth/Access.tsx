@@ -27,14 +27,9 @@ const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 function shouldDisableClerkDevWarnings(): boolean {
   const isDevKey = Boolean(key?.startsWith('pk_test_'))
-  if (!isDevKey) return false
+  const envValue = import.meta.env.VITE_CLERK_OCULTAR_AVISO_DEV === 'true'
 
-  const envValue = import.meta.env.VITE_CLERK_OCULTAR_AVISO_DEV
-  if (envValue !== undefined) {
-    return envValue === 'true'
-  }
-
-  return true
+  return isDevKey || envValue
 }
 
 const clerkAppearance = {
