@@ -333,8 +333,6 @@ function Platform({ access }: { access: Access }) {
         setMenu={setMenu}
         controls={access.controls}
         token={access.token}
-        sidebarExpanded={adminSidebarExpanded}
-        onToggleSidebar={() => setAdminSidebarExpanded((current) => !current)}
       />
 
       {/* CONTENIDO PRINCIPAL */}
