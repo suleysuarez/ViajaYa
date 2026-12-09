@@ -191,6 +191,8 @@ const primary = [
   },
 ] as const
 
+type Metric = (typeof primary)[number]
+
 /* =========================================
    FORMATO DE VALORES
    ========================================= */
@@ -234,10 +236,7 @@ function MetricCard({
     raw == null ||
     (item.key === 'porcentaje_cancelaciones' &&
       metrics.tiquetes_vendidos === 0) ||
-    (item.key === 'conversion_compras' &&
-      metrics.compras_creadas === 0) ||
-    (item.key === 'ocupacion_porcentaje' &&
-      metrics.capacidad_total === 0)
+ 
 
   const display =
     notApplicable
@@ -323,10 +322,6 @@ export function AdminDashboard({
   error,
   refresh,
 }: DashboardProps) {
-
-  const [section, setSection] = useState<
-    'resumen' | 'analisis' | 'alertas'
-  >('resumen')
 
   const [exporting, setExporting] = useState('')
   const [exportError, setExportError] = useState('')
