@@ -271,9 +271,17 @@ function MetricCard({
         <small>{item.label}</small>
 
         <strong>{display}</strong>
-        {item.key === 'ocupacion_media' &&
-          metrics.operacion?.muestra_insuficiente && (
-            <small>Muestra insuficiente</small>
+        <small className="dashboard-kpi-footnote">
+          {item.key === 'ingresos_netos'
+            ? `Brutas ${money(num(metrics.ventas_brutas))} · ${money(num(metrics.reembolsos))} reemb.`
+            : item.key === 'tiquetes_vendidos'
+              ? `Ticket ${money(num(metrics.ticket_promedio))} · ${num(metrics.conversion_compras).toLocaleString('es-CO', { maximumFractionDigits: 1 })} % conv.`
+              : item.key === 'ocupacion_media'
+                ? `${count(metrics.asientos_ocupados)} / ${count(metrics.capacidad_total)} as. · ${count(metrics.viajes_proximos)} sal. 24 h`
+                : `${count(metrics.cancelaciones)} canceladas · Prom. ${money(num(metrics.ingreso_promedio_por_viaje))}`}
+        </small>
+        {item.key === 'ocupacion_media' && metrics.operacion?.muestra_insuficiente && (
+          <small>Muestra insuficiente</small>
         )}
 
       </div>
@@ -465,6 +473,17 @@ export function AdminDashboard({
         <IndicadoresFiltros token={token} applied={indicatorFilters} onApply={setIndicatorFilters} busy={busy} />
       </section>
 
+      <details className="dashboard-export-details">
+        <summary>Exportar informe</summary>
+        <div>
+          <button type="button" className="gestion-secondary" disabled={busy || !!exporting || !metrics || !!error} onClick={() => void exportIndicators('xlsx')}>
+            <Download size={15} /> {exporting === 'xlsx' ? 'Generando...' : 'Exportar Excel'}
+          </button>
+          <button type="button" className="gestion-secondary" disabled={busy || !!exporting || !metrics || !!error} onClick={() => void exportIndicators('pdf')}>
+            <Download size={15} /> {exporting === 'pdf' ? 'Generando...' : 'Exportar PDF'}
+          </button>
+        </div>
+      </details>
       {exportError && <p role="alert">{exportError}</p>}
       {metrics && !busy && !error && <DashboardContent metrics={metrics} />}
     </>
