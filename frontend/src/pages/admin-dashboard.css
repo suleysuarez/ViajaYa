@@ -3319,15 +3319,18 @@ button[aria-pressed="true"]::after {
   border-radius:20px;
   background:#eaf2f7;
 }
-.dashboard-route-track > div {
-  height:100%;
-  border-radius:inherit;
-  background:linear-gradient(90deg,#173b5c,#4d8fb8);
+.dashboard-route-track > svg {
+  display:block;
+  width:100%;
+  height:8px;
+  overflow:visible;
+}
+.dashboard-route-track rect {
+  fill:#397ba2;
   transition:width 300ms ease;
 }
-.dashboard-route-track > div.is-accent {
-  background:linear-gradient(90deg,#e82c50,#f16a7d);
-}
+.dashboard-route-track rect.is-accent { fill:#ed4563; }
+.dashboard-cumulative-line { display:none; }
 .dashboard-middle-grid .a1-pareto-details { margin-top:9px; }
 .dashboard-middle-grid .a1-pareto-details > summary {
   color:#668096;
