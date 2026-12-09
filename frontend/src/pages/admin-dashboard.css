@@ -124,150 +124,257 @@
   margin: 4px 0 0;
 }
 
-/* MENU LATERAL */
+/* MENU LATERAL · AZUL DEGRADADO GLASS */
+
+.admin-shell > main.wrap.section.gestion-shell:has(.gestion-rail.is-pinned) {
+  grid-template-columns: 244px minmax(0, 1fr);
+}
 
 .gestion-rail-slot {
   position: sticky;
   top: 12px;
   z-index: 30;
-
-  width: var(--rail);
+  width: 68px;
   min-width: 0;
+  transition: width 240ms ease;
+}
+
+.gestion-rail-slot.is-expanded {
+  width: 244px;
 }
 
 .gestion-shell .gestion-rail {
+  position: relative;
   display: flex;
   flex-direction: column;
-
-  width: var(--rail);
-  gap: 4px;
-  padding: 7px;
-
-  border: 1px solid #ffffff60;
-  border-radius: 17px;
-
-  background: linear-gradient(
-    155deg,
-    #284b63,
-    #132e43 50%,
-    #0b2132
-  );
-
-  box-shadow:
-    0 10px 26px #132e4330,
-    inset 0 1px 2px #ffffff35;
-
+  gap: 5px;
+  box-sizing: border-box;
+  width: 68px;
+  min-height: min(690px, calc(100dvh - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 12px 9px;
   overflow-x: hidden;
   overflow-y: auto;
-
-  max-height: calc(100dvh - 24px);
   scrollbar-width: thin;
-
-  transition: width 230ms ease;
+  border: 1px solid #ffffffa6;
+  border-right: 1px solid #ffffffd9;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 18% 8%, #ffffff8a, transparent 34%),
+    linear-gradient(180deg, #d8effbdc 0%, #9ccde9e8 48%, #559fceeF 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    0 14px 34px #315a7530,
+    0 0 28px #8cc9ed30,
+    inset 1px 0 0 #ffffffa6,
+    inset -1px 0 0 #ffffff65,
+    inset 0 1px 0 #ffffffb8;
+  transition: width 240ms ease, box-shadow 240ms ease;
 }
 
-.gestion-shell .gestion-rail button {
+.gestion-shell .gestion-rail.is-pinned {
+  width: 244px;
+  padding: 13px 13px 16px;
+}
+
+.gestion-rail-header {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-
-  width: 100%;
-  min-width: 0;
-
-  height: 37px;
-  min-height: 37px;
-
-  flex-shrink: 0;
-
-  padding: 0 11px;
-  gap: 14px;
-
-  border: 1px solid transparent;
-  border-radius: 9px;
-
-  background: transparent;
-  color: #edf5fa;
-
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-
-  transform: none;
-  filter: none;
-  box-shadow: none;
-
-  transition:
-    background 180ms ease,
-    color 180ms ease;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 0 10px;
 }
 
-.gestion-shell .gestion-rail button svg {
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+.gestion-rail.is-pinned .gestion-rail-header {
+  justify-content: space-between;
 }
 
-.gestion-shell .gestion-rail button span {
-  opacity: 0;
-  flex-shrink: 0;
-  white-space: nowrap;
-
-  transition: opacity 150ms ease;
+.gestion-rail-logo {
+  display: block;
+  width: 145px;
+  max-width: 100%;
+  height: 36px;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 2px 2px #274b6420);
 }
 
-@media (hover: hover) {
-  .gestion-shell .gestion-rail:hover {
-    width: 218px;
-  }
-
-  .gestion-shell .gestion-rail:hover button span {
-    opacity: 1;
-  }
+.gestion-rail-logo.is-compact {
+  width: 43px;
+  height: 34px;
+  object-position: center;
+  object-fit: contain;
 }
 
-.gestion-shell .gestion-rail.is-pinned,
-.gestion-shell .gestion-rail:has(:focus-visible) {
-  width: 218px;
+.gestion-rail-toggle {
+  display: grid !important;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border: 1px solid #ffffffb8 !important;
+  border-radius: 13px !important;
+  color: #23445e !important;
+  background: linear-gradient(145deg, #ffffffc9, #eaf6fbd9) !important;
+  box-shadow: 0 4px 12px #315a7520, inset 0 1px 1px #ffffff !important;
+  cursor: pointer;
 }
 
-.gestion-shell .gestion-rail.is-pinned button span,
-.gestion-shell .gestion-rail:has(:focus-visible) button span {
-  opacity: 1;
-}
-
-.gestion-shell .gestion-rail button:hover {
-  background: #ffffff18;
-  color: white;
-
-  transform: none;
-  box-shadow: none;
-}
-
-.gestion-shell .gestion-rail button[aria-current="page"] {
-  background: linear-gradient(
-    135deg,
-    #f43c56,
-    #bc0024
-  );
-
-  color: white;
-  border-color: #ff9eab60;
-
-  box-shadow:
-    0 4px 12px #e4002b40,
-    inset 0 1px 2px #ffffff40;
-}
-
-.gestion-shell .gestion-rail .gestion-rail-pin {
-  color: #bcd7e8;
+.gestion-rail-toggle:hover {
+  background: #ffffffed !important;
+  transform: translateY(-1px) !important;
 }
 
 .gestion-rail-divider {
-  border-top: 1px solid #ffffff25;
-  margin: 4px;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  height: 1px;
+  margin: 0 1px 7px;
+  border: 0;
+  background: #ffffff9c;
+  box-shadow: 0 1px 0 #527d9820;
 }
 
+.gestion-rail-section-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 25px;
+  margin: 1px 5px 7px;
+  color: #3b5b73;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .55px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gestion-rail-section-label span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #ed123d;
+  box-shadow: 0 0 8px #ed123d65;
+}
+
+.gestion-rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gestion-rail-group-title {
+  margin: 8px 5px 2px;
+  color: #3d5c74;
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 850;
+  letter-spacing: .55px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gestion-rail-group-divider {
+  height: 1px;
+  width: 28px;
+  margin: 8px auto 6px;
+  background: #ffffffa6;
+  box-shadow: 0 1px 0 #527d9820;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 39px;
+  width: 100%;
+  min-width: 0;
+  height: 39px;
+  min-height: 39px;
+  padding: 0 10px;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #294b65;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+  transition: color 170ms ease, background 170ms ease, box-shadow 170ms ease;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-item svg {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.9;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-item span {
+  display: block;
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  transition: opacity 150ms ease;
+}
+
+.gestion-shell .gestion-rail.is-pinned .gestion-rail-item span {
+  opacity: 1;
+  width: auto;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-item:hover {
+  color: #183c58;
+  background: #ffffff65;
+  box-shadow: inset 0 1px 0 #ffffffa8;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-item.is-active,
+.gestion-shell .gestion-rail .gestion-rail-item[aria-current="page"] {
+  color: #fff;
+  background: linear-gradient(115deg, #f20c39, #dc002c);
+  border-color: #ffb1c1a8;
+  box-shadow: 0 5px 13px #d8003035, inset 0 1px 1px #ffffff45;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-item.is-active:hover {
+  color: #fff;
+  background: linear-gradient(115deg, #f20c39, #dc002c);
+}
+
+.gestion-shell .gestion-rail:not(.is-pinned) .gestion-rail-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.gestion-shell .gestion-rail:not(.is-pinned) .gestion-rail-item span,
+.gestion-shell .gestion-rail:not(.is-pinned) .gestion-rail-section-label,
+.gestion-shell .gestion-rail:not(.is-pinned) .gestion-rail-group-title {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .admin-shell > main.wrap.section.gestion-shell:has(.gestion-rail.is-pinned) {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  .gestion-rail-slot.is-expanded {
+    width: 68px;
+  }
+  .gestion-shell .gestion-rail.is-pinned {
+    position: absolute;
+    width: min(244px, calc(100vw - 100px));
+    max-height: calc(100dvh - 24px);
+    box-shadow: 0 14px 34px #183e5c45, 0 0 0 100vmax #183e5c20;
+  }
+}
 /* EFECTO CRISTAL */
 
 .gestion-shell .gestion-workspace .card,
