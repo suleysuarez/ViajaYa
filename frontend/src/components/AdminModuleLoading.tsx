@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 
 export function ModuleLoadingPill({ loading }: { loading: boolean }) {
