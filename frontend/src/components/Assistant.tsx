@@ -354,7 +354,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
     const el = log.current
     el?.addEventListener('scroll', handleScroll, { passive: true })
     return () => el?.removeEventListener('scroll', handleScroll)
-  }, [log.current, handleScroll])
+  }, [open, expanded, handleScroll])
 
   useEffect(() => {
     if (mensajes.length === 0) return
