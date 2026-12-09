@@ -3339,3 +3339,41 @@ button[aria-pressed="true"]::after {
   .dashboard-middle-grid { grid-template-columns:minmax(0,1fr); }
   .dashboard-bottom-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+.dashboard-kpi-grid .gestion-kpi-copy .dashboard-kpi-footnote {
+  margin:6px 0 0;
+  color:#75879a;
+  font-size:9px;
+  font-weight:550;
+  line-height:1.35;
+  white-space:normal;
+}
+.dashboard-export-details { margin:-4px 0 2px; }
+.dashboard-export-details > summary {
+  width:max-content;
+  color:#667e91;
+  font-size:10px;
+  font-weight:700;
+  cursor:pointer;
+}
+.dashboard-export-details > div {
+  display:flex;
+  gap:8px;
+  margin-top:8px;
+}
+.dashboard-export-details button {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:32px;
+  padding:6px 10px;
+  border:1px solid #dce8f1;
+  border-radius:9px;
+  color:#35546d;
+  background:#fff;
+  font-size:10px;
+  font-weight:700;
+}
+@media (max-width:760px) {
+  .dashboard-export-details > div { flex-wrap:wrap; }
+}
