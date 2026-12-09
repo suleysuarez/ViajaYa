@@ -4681,3 +4681,209 @@ button[aria-pressed="true"]::after {
  .dashboard-toolbar--compact .dashboard-toolbar-row { flex-wrap:wrap; }
  .dashboard-toolbar--compact .dashboard-funnel-collapse.is-open { right:0; }
 }
+
+
+/* =====================================================
+   MODULO DE RUTAS · REFERENCIA VISUAL
+   ===================================================== */
+.gestion-shell .gestion-heading--rutas {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  margin:0 0 22px;
+}
+.gestion-shell .gestion-heading--rutas .gestion-heading-copy { min-width:0; }
+.gestion-shell .gestion-heading--rutas .page-title h1 {
+  margin:0 0 4px;
+  color:#132e43;
+  font-size:clamp(28px,2.8vw,36px);
+  line-height:1.1;
+  letter-spacing:-1px;
+}
+.gestion-shell .gestion-heading--rutas p {
+  margin:0;
+  color:#5b7185;
+  font-size:14px;
+}
+.admin-shell .gestion-rutas-create-btn {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:46px;
+  padding:0 21px;
+  border:1px solid #ffb4c3;
+  border-radius:15px;
+  color:#fff;
+  background:linear-gradient(110deg,#f00036,#df002d);
+  box-shadow:0 5px 12px rgba(220,0,44,.2),inset 0 1px 0 rgba(255,255,255,.25);
+  font-size:13px;
+  font-weight:800;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.admin-shell .gestion-rutas-create-btn:hover { filter:brightness(1.04); transform:translateY(-1px); }
+.gestion-rutas-form-close {
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:34px;
+  padding:0;
+  border:1px solid #dce8f1;
+  border-radius:50%;
+  color:#536c80;
+  background:#fff;
+  cursor:pointer;
+}
+.gestion-filters.gestion-rutas-filters {
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:12px;
+  min-height:64px;
+  padding:11px 16px;
+  margin:0 0 18px;
+  border:1px solid rgba(255,255,255,.95);
+  border-radius:18px;
+  background:rgba(255,255,255,.76);
+  box-shadow:inset 0 1px 0 #fff,0 8px 22px -12px rgba(19,46,67,.1);
+}
+.gestion-rutas-filter-label { flex:0 0 auto; }
+.gestion-rutas-filter-label svg { color:#5793b8; }
+.gestion-rutas-filters .gestion-filter-search {
+  flex:1 1 300px;
+  width:auto;
+  max-width:none;
+  min-width:150px;
+  min-height:40px;
+  border:1px solid #e4edf4;
+  border-radius:13px;
+  background:rgba(255,255,255,.9);
+}
+.gestion-rutas-status-tabs {
+  display:inline-flex;
+  align-items:center;
+  flex:0 0 auto;
+  gap:2px;
+  min-height:40px;
+  padding:3px;
+  border:1px solid #e5edf4;
+  border-radius:13px;
+  background:#f5f8fb;
+}
+.gestion-rutas-status-tabs button {
+  min-height:32px;
+  padding:0 14px;
+  border:0;
+  border-radius:10px;
+  color:#607286;
+  background:transparent;
+  font-size:12px;
+  font-weight:750;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.gestion-rutas-status-tabs button.is-active {
+  color:#263f55;
+  background:#fff;
+  box-shadow:0 1px 5px rgba(35,67,91,.1);
+}
+.admin-shell .gestion-rutas-clear {
+  display:grid;
+  place-items:center;
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  padding:0;
+  border:1px solid #e5edf4;
+  border-radius:13px;
+  color:#72869a;
+  background:rgba(255,255,255,.9);
+}
+.admin-shell .gestion-rutas-clear:disabled { opacity:1; }
+.gestion-rutas-table-card {
+  padding:0;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.96);
+  border-radius:19px;
+  background:rgba(255,255,255,.83);
+  box-shadow:0 10px 28px -14px rgba(19,46,67,.14),inset 0 1px 0 #fff;
+}
+.gestion-rutas-table-head {
+  min-height:54px;
+  margin:0;
+  padding:0 21px;
+  background:rgba(255,255,255,.7);
+}
+.gestion-rutas-table-title h2 { font-size:16px; }
+.gestion-rutas-page-meta { font-size:12px; }
+.gestion-table.gestion-table--rutas {
+  padding:0;
+  border-radius:0;
+  overflow-x:auto;
+}
+.gestion-table--rutas table {
+  width:100%;
+  min-width:760px;
+  border-collapse:collapse;
+}
+.gestion-table--rutas thead { background:#edf5fa; }
+.gestion-table--rutas th {
+  padding:13px 16px;
+  border-bottom:1px solid #dce9f2;
+  color:#687d90;
+  font-size:11px;
+  font-weight:850;
+  text-align:left;
+}
+.gestion-table--rutas td {
+  padding:14px 16px;
+  border-bottom:1px solid #eaf1f6;
+  color:#74869a;
+  font-size:13px;
+  white-space:nowrap;
+}
+.gestion-table--rutas tbody tr:last-child td { border-bottom:0; }
+.gestion-table--rutas tbody tr:hover { background:#f7fbfe; }
+.gestion-table--rutas td:first-child,
+.gestion-table--rutas td:nth-child(2),
+.gestion-table--rutas td:nth-child(3),
+.gestion-table--rutas td:nth-child(6) { color:#29465f; font-weight:750; }
+.gestion-table--rutas th:last-child,
+.gestion-table--rutas td:last-child { text-align:right; }
+.gestion-table--rutas .gestion-status { min-height:27px; padding:4px 11px; }
+.gestion-rutas-table-footer {
+  min-height:64px;
+  padding:12px 20px;
+  border-top:1px solid #eaf1f6;
+}
+.gestion-rutas-showing { color:#77899b; font-size:12px; }
+.gestion-rutas-table-footer .pager {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:4px;
+  border:1px solid #edf2f6;
+  border-radius:999px;
+  background:#f8fafc;
+  box-shadow:0 3px 12px rgba(34,66,91,.06);
+}
+.gestion-rutas-table-footer .pager button {
+  min-width:30px;
+  min-height:30px;
+  border-radius:50%;
+}
+.gestion-rutas-table-footer .pager .pager__page--current {
+  box-shadow:0 3px 8px rgba(228,0,43,.2);
+}
+@media(max-width:760px) {
+  .gestion-shell .gestion-heading--rutas { align-items:flex-start; flex-direction:column; gap:14px; }
+  .admin-shell .gestion-rutas-create-btn { width:100%; }
+  .gestion-filters.gestion-rutas-filters { flex-wrap:wrap; }
+  .gestion-rutas-filters .gestion-filter-search { flex:1 1 100%; order:2; }
+  .gestion-rutas-status-tabs { flex:1 1 auto; order:3; }
+  .admin-shell .gestion-rutas-clear { order:4; }
+  .gestion-rutas-filter-label { order:1; }
+  .gestion-rutas-table-footer { align-items:flex-start; flex-direction:column; }
+}
