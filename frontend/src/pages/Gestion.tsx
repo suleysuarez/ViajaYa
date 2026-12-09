@@ -371,10 +371,12 @@ export function Gestion({
 
   const statusOptions = remoteStates
   const filteredRows = rows
-  const totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE))
+  // El catálogo de rutas muestra diez registros por página; los demás módulos conservan el tamaño general.
+  const pageSize = tab === 'Rutas' ? 10 : PAGE_SIZE
+  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize))
   const currentPage = page
   const remotePage = page
-  const offset = (currentPage - 1) * PAGE_SIZE
+  const offset = (currentPage - 1) * pageSize
   const visibleRows = rows
   const visibleColumns = Object.keys(rows[0] ?? {}).filter(
     (key) => key !== 'imagen_public_id' && key !== 'imagen_url',
@@ -420,7 +422,7 @@ export function Gestion({
       } else {
         const params = new URLSearchParams({
           page: String(remotePage),
-          size: String(PAGE_SIZE),
+          size: String(pageSize),
           buscar: debouncedSearch,
           estado: statusFilter,
         })
@@ -431,7 +433,7 @@ export function Gestion({
             '?' + params.toString()
           : '/venta/admin/' +
             tab.toLowerCase() +
-            '?size=' + PAGE_SIZE +
+            '?size=' + pageSize +
             '&page=' + remotePage
 
         const [response, options, s] = await Promise.all([
@@ -469,11 +471,11 @@ export function Gestion({
 
         const nextAvailable =
           !canFilter &&
-          items.length === PAGE_SIZE &&
+          items.length === pageSize &&
           (await apiRequest<Row[]>(
             '/venta/admin/' +
               tab.toLowerCase() +
-              '?size=' + PAGE_SIZE +
+              '?size=' + pageSize +
               '&page=' + (remotePage + 1),
             token,
           )).length > 0
