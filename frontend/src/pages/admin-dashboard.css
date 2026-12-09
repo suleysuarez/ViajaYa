@@ -6448,3 +6448,80 @@ dialog.gestion-modal.bus-seats-modal::backdrop {
   .driver-form-modal .gestion-modal-header,.driver-detail-modal .gestion-modal-header { padding: 18px; }
   .driver-form { padding: 18px; }
 }
+
+
+/* Ajuste de ancho y overflow de filtros del directorio de conductores */
+.driver-filter-bar {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr) max-content max-content;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.driver-filter-search {
+  display: flex;
+  flex: initial;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.driver-filter-search svg {
+  flex: 0 0 auto;
+}
+.driver-filter-search input {
+  display: block;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.driver-filter-status {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.driver-filter-clear {
+  justify-self: end;
+  white-space: nowrap;
+}
+@media(max-width:900px) {
+  .driver-filter-bar {
+    grid-template-columns: max-content minmax(0,1fr) max-content;
+  }
+  .driver-filter-status {
+    grid-column: 2 / 3;
+    justify-self: start;
+  }
+  .driver-filter-clear {
+    grid-column: 3 / 4;
+    grid-row: 2;
+  }
+}
+@media(max-width:650px) {
+  .driver-filter-bar {
+    grid-template-columns: minmax(0,1fr) max-content;
+    gap: 9px;
+  }
+  .driver-filter-label {
+    grid-column: 1 / -1;
+  }
+  .driver-filter-search {
+    grid-column: 1 / -1;
+  }
+  .driver-filter-status {
+    grid-column: 1 / 2;
+    overflow-x: auto;
+  }
+  .driver-filter-clear {
+    grid-column: 2 / 3;
+    grid-row: auto;
+  }
+}
