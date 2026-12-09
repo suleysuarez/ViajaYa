@@ -36,6 +36,7 @@ import {
 
 import { apiRequest, ApiError, type Token } from '../services/api'
 import { SubidaImagen } from '../components/SubidaImagen'
+import { ModuleLoadingPill, TableSkeleton } from '../components/AdminModuleLoading'
 import { Title, Notice, Empty } from '../components/UI'
 import { Pagination } from '../components/Pagination'
 import { day, money } from '../utils/format'
@@ -290,6 +291,7 @@ export function Gestion({
   const [success, setSuccess] = useState('')
 
   const [busy, B] = useState(false)
+  const [clientsBusy, setClientsBusy] = useState(false)
   const [rev, V] = useState(0)
 
   const [edit, setEdit] = useState<Row | null>(null)
@@ -1202,6 +1204,8 @@ export function Gestion({
                       : 'Gestiona los registros y operaciones de ViajaYa.'}
             </p>
           </div>
+          <div className="gestion-heading-status">
+          <ModuleLoadingPill loading={tab === 'Clientes' ? clientsBusy : busy} />
           {tab === 'Dashboard' && (
             <span className="gestion-today-pill">
               <i aria-hidden="true" />
@@ -1220,6 +1224,7 @@ export function Gestion({
               {routeFormOpen ? 'Cerrar formulario' : 'Crear nuevo registro'}
             </button>
           )}
+          </div>
         </div>
         {/* Mensajes del sistema */}
 
@@ -1237,7 +1242,7 @@ export function Gestion({
         {/* Nuevo dashboard con gráficos reales */}
 
         {tab === 'Clientes' ? (
-          <GestionClientes token={token} />
+          <GestionClientes token={token} onLoadingChange={setClientsBusy} />
         ) : tab === 'Reportes' ? (
           <GestionReportes token={token} />
         ) : tab === 'Dashboard' ? (
@@ -1473,7 +1478,8 @@ export function Gestion({
                 <button
                   type="button"
                   className="gestion-rutas-clear"
-                  disabled={!search && !statusFilter}
+                  disabled={busy || (!search && !statusFilter)}
+                  aria-busy={busy}
                   aria-label="Restablecer filtros"
                   title="Restablecer filtros"
                   onClick={() => {
@@ -1483,7 +1489,7 @@ export function Gestion({
                     V((n) => n + 1)
                   }}
                 >
-                  <RotateCcw size={17} aria-hidden="true" />
+                  <RotateCcw size={17} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
                 </button>
               </section>
             )}
@@ -1503,11 +1509,12 @@ export function Gestion({
                     Buscar y filtrar registros
                   </h3>
 
-                  <small role="status" aria-live="polite">
-                    {busy
-                      ? 'Actualizando…'
-                      : `${rows.length} de ${totalRecords} registros`}
+                  <small aria-live="polite">
+                    {`${rows.length} de ${totalRecords} registros`}
                   </small>
+                  <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar registros" title="Actualizar registros">
+                    <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                  </button>
                 </div>
 
                 <div className="gestion-filters-fields">
@@ -1579,7 +1586,9 @@ export function Gestion({
 
             {/* Tabla de registros */}
 
-            {filteredRows.length > 0 ? (
+            {busy && filteredRows.length === 0 ? (
+              <TableSkeleton columns={tab === 'Rutas' ? 8 : tab === 'Buses' ? 6 : tab === 'Conductores' ? 6 : 7} />
+            ) : filteredRows.length > 0 ? (
               <div className={tab === 'Rutas' ? 'card gestion-rutas-table-card' : ''}>
                 {tab === 'Rutas' && (
                   <div className="gestion-rutas-table-head">
