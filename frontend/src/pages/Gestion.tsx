@@ -893,7 +893,7 @@ export function Gestion({
 
     return (
       <div className={tab === 'Rutas' && !record ? 'gestion-form-grid gestion-form-grid--rutas' : 'gestion-form-grid'}>
-        {def.slice(2).map((k) => (
+        {def.slice(2).filter((k) => !(tab === 'Rutas' && !record && k === 'estado')).map((k) => (
           <label key={k}>
             {tab === 'Rutas' && routeLabels[k] ? routeLabels[k] : etiqueta(k)}
 
