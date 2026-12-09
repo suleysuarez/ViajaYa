@@ -199,11 +199,17 @@ function Modal({
   busy,
   close,
   children,
+  label = 'ViajaYa · Administración',
+  subtitle,
+  variant,
 }: {
   title: string
   busy: boolean
   close: () => void
   children: ReactNode
+  label?: string
+  subtitle?: string
+  variant?: string
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -222,7 +228,7 @@ function Modal({
   return (
     <dialog
       ref={dialog}
-      className="gestion-modal"
+      className={`gestion-modal ${variant ?? ''}`}
       aria-labelledby="gestion-modal-title"
       onCancel={(e) => {
         e.preventDefault()
@@ -233,12 +239,13 @@ function Modal({
       <div className="gestion-modal-header">
         <div>
           <span className="gestion-modal-label">
-            ViajaYa · Administración
+            {label}
           </span>
 
           <h2 id="gestion-modal-title">
             {title}
           </h2>
+          {subtitle && <p className="gestion-modal-subtitle">{subtitle}</p>}
         </div>
 
         <button
@@ -570,6 +577,7 @@ export function Gestion({
       }
 
       setEdit(null)
+      if (tab === 'Rutas' && method === 'POST') setRouteFormOpen(false)
       setSuccess(message)
       V((n) => n + 1)
     } catch (e) {
@@ -876,9 +884,11 @@ export function Gestion({
       precio_base: '$ 32.000',
     }
     const routeLabels: Record<string, string> = {
+      origen: 'Ciudad de origen',
+      destino: 'Ciudad de destino',
       distancia_km: 'Distancia (km)',
-      duracion_estimada_min: 'Duración (min)',
-      precio_base: 'Precio base ($)',
+      duracion_estimada_min: 'Duración estimada (min)',
+      precio_base: 'Precio base (COP)',
     }
 
     return (
@@ -901,12 +911,12 @@ export function Gestion({
               }
               min={
                 camposNumericos.includes(k)
-                  ? k === 'precio_base'
-                    ? 0
-                    : 1
+                  ? k === 'precio_base' ? '0.01' : '1'
                   : undefined
               }
-              step={k === 'precio_base' ? '0.01' : undefined}
+              max={k === 'precio_base' ? '99999999.99' : undefined}
+              step={k === 'precio_base' ? '0.01' : camposNumericos.includes(k) ? '1' : undefined}
+              inputMode={camposNumericos.includes(k) ? 'decimal' : undefined}
             />
             {errors[k] && (
               <small
@@ -1240,37 +1250,78 @@ export function Gestion({
 
             {/* Crear registros */}
 
-            {def && (tab !== 'Rutas' || routeFormOpen) && (
+            {def && tab !== 'Rutas' && (
               <form
-                id={tab === 'Rutas' ? 'gestion-rutas-create-form' : undefined}
                 key={tab + rev}
-                className={tab === 'Rutas' ? 'card stack gestion-card gestion-rutas-form-card' : 'card stack gestion-card'}
+                className="card stack gestion-card"
                 noValidate
                 onChange={() => setCreateErrors({})}
                 onSubmit={(e) => saveCatalog(e)}
               >
                 <div className="gestion-card-header">
-                  <h2>{tab === 'Rutas' ? 'Agregar ruta' : 'Agregar registro'}</h2>
-                  {tab === 'Rutas' && (
-                    <button type="button" className="gestion-rutas-form-close" onClick={() => setRouteFormOpen(false)} aria-label="Cerrar formulario">
-                      <X size={18} />
-                    </button>
-                  )}
+                  <h2>Agregar registro</h2>
                 </div>
-
                 {catalogFields()}
-
                 <div className="gestion-form-actions">
-                  <button
-                    type="submit"
-                    className="gestion-primary"
-                    disabled={busy}
-                  >
+                  <button type="submit" className="gestion-primary" disabled={busy}>
                     <Plus size={18} />
                     Crear registro
                   </button>
                 </div>
               </form>
+            )}
+
+            {tab === 'Rutas' && routeFormOpen && (
+              <Modal
+                title="Crear nuevo registro"
+                label="● OPERACIÓN · RUTAS"
+                subtitle="Registra un trayecto con su distancia, duración estimada y tarifa base."
+                variant="gestion-route-create-modal"
+                busy={busy}
+                close={() => {
+                  if (lock.current) return
+                  setRouteFormOpen(false)
+                  setCreateErrors({})
+                  E('')
+                }}
+              >
+                <form
+                  id="gestion-rutas-create-form"
+                  className="gestion-route-create-form"
+                  key={'ruta-' + rev}
+                  noValidate
+                  onChange={() => setCreateErrors({})}
+                  onSubmit={(e) => saveCatalog(e)}
+                >
+                  {error && <Notice>{error}</Notice>}
+                  {catalogFields()}
+                  <label className="gestion-route-state-field">
+                    Estado de la ruta
+                    <select name="estado" defaultValue="ACTIVA">
+                      <option value="ACTIVA">Activo</option>
+                      <option value="INACTIVA">Desactivado</option>
+                    </select>
+                  </label>
+                  <div className="gestion-modal-actions gestion-route-create-actions">
+                    <button
+                      type="button"
+                      className="gestion-secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        setRouteFormOpen(false)
+                        setCreateErrors({})
+                        E('')
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                    <button type="submit" className="gestion-primary" disabled={busy}>
+                      <Plus size={18} />
+                      {busy ? 'Guardando…' : 'Guardar ruta'}
+                    </button>
+                  </div>
+                </form>
+              </Modal>
             )}
 
             {/* Configuración de sillas */}
