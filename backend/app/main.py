@@ -13,6 +13,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp
 
 from app.core.config import settings
 from app.core.database import motor
@@ -94,7 +96,41 @@ async def lifespan(app: FastAPI):
             scheduler.shutdown(wait=False)
 
 
-app = FastAPI(
+class ViajaYaApp(FastAPI):
+    """FastAPI con CORS y cabeceras de seguridad aplicados globalmente."""
+
+    def build_middleware_stack(self) -> ASGIApp:
+        application = super().build_middleware_stack()
+        application = CORSMiddleware(
+            app=application,
+            allow_origins=settings.allowed_origins,
+            allow_credentials=False,
+            allow_methods=[
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS",
+                "HEAD",
+            ],
+            allow_headers=[
+                "Authorization",
+                "Content-Type",
+            ],
+            expose_headers=["Retry-After"],
+        )
+
+        if settings.is_production:
+            application = BaseHTTPMiddleware(
+                app=application,
+                dispatch=security_headers,
+            )
+
+        return application
+
+
+app = ViajaYaApp(
     title="ViajaYa API",
     version="1.0",
     lifespan=lifespan,
@@ -102,31 +138,6 @@ app = FastAPI(
     redoc_url=None if settings.is_production else "/redoc",
     openapi_url=None if settings.is_production else "/openapi.json",
 )
-
-# Configuración de orígenes permitidos.
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.allowed_origins,
-    allow_credentials=False,
-    allow_methods=[
-        "GET",
-        "POST",
-        "PATCH",
-        "PUT",
-        "DELETE",
-    ],
-    allow_headers=[
-        "Authorization",
-        "Content-Type",
-    ],
-    expose_headers=["Retry-After"],
-)
-
-# Cabeceras de seguridad para producción.
-
-if settings.is_production:
-    app.middleware("http")(security_headers)
 
 
 # Registro de los módulos de la aplicación.
