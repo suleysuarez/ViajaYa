@@ -10,7 +10,7 @@ type RouteSale = {
 }
 
 export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
-  const [metric, setMetric] = useState<'ingresos' | 'tiquetes'>('ingresos')
+  const [metric, setMetric] = useState<'ingresos' | 'tiquetes'>('tiquetes')
   const valueOf = (route: RouteSale) =>
     metric === 'ingresos' ? Number(route.ingresos ?? 0) : Number(route.vendidos)
   const routes = [...data].sort((a, b) => valueOf(b) - valueOf(a)).slice(0, 10)
