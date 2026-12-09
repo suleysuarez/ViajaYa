@@ -412,7 +412,7 @@ export function AdminDashboard({
           <IndicadoresFiltros
             token={token}
             applied={indicatorFilters}
-            onApply={setIndicatorFilters}
+            onApply={(value) => { setIndicatorFilters(value); setFiltersOpen(false) }}
             busy={busy}
             compactDashboard
             canal={canal}
