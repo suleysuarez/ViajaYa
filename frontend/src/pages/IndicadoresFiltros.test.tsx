@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IndicadoresFiltros } from './IndicadoresFiltros'
 import { apiRequest } from '../services/api'
 
@@ -15,207 +15,99 @@ afterEach(cleanup)
 
 beforeEach(() => {
   vi.resetAllMocks()
-
-  vi.mocked(apiRequest).mockImplementation(async (path) => {
+  vi.mocked(apiRequest).mockImplementation(async path => {
     if (path.endsWith('/rutas')) {
       return [{ id_ruta: 1, origen: 'Pamplona', destino: 'Cucuta' }]
     }
-
     if (path.endsWith('/buses')) {
       return [{ id_bus: 1, placa: 'ABC123' }]
     }
-
     if (path.endsWith('/conductores')) {
       return [{ id_conductor: 1, nombre: 'Conductor de prueba' }]
     }
-
     return []
   })
 })
 
-async function openFilters() {
-  const onApply = vi.fn()
-
-  render(
-    <IndicadoresFiltros token={token} onApply={onApply} />
-  )
-
-  fireEvent.click(screen.getByRole('button', {
-    name: /Filtros avanzados/i,
-  }))
-
-  await waitFor(() => {
-    expect(screen.getByRole('option', {
-      name: /Pamplona/,
-    })).toBeInTheDocument()
-  })
-
-  return onApply
-}
-
-describe('A1 - Filtros avanzados', () => {
-  it('inicia con el panel cerrado', () => {
+describe('A1 - Filtros del dashboard', () => {
+  it('muestra los filtros en línea desde el inicio', async () => {
     render(<IndicadoresFiltros token={token} />)
-
-    expect(screen.getByLabelText,).toBeDefined()
-    expect(screen.queryByLabelText('Ruta')).not.toBeInTheDocument()
-    expect(apiRequest).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Ruta')).toBeInTheDocument()
+    expect(screen.getByLabelText('Estado del viaje')).toBeInTheDocument()
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledTimes(3))
   })
 
-  it('carga los tres catalogos al abrir el panel', async () => {
-    await openFilters()
-
+  it('carga los catálogos de rutas, buses y conductores', async () => {
+    render(<IndicadoresFiltros token={token} />)
+    expect(await screen.findByRole('option', { name: /Pamplona/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'ABC123' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Conductor de prueba' })).toBeInTheDocument()
     expect(apiRequest).toHaveBeenCalledTimes(3)
-    expect(screen.getByRole('option', { name: /Pamplona/ }))
-      .toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'ABC123' }))
-      .toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Conductor de prueba' }))
-      .toBeInTheDocument()
   })
 
-  it('habilita los filtros de estado', async () => {
-    await openFilters()
-
-    for (const label of [
-      'Estado del viaje',
-      'Estado de compra',
-    ]) {
-      expect(screen.getByLabelText(label)).toBeEnabled()
-    }
-
-    expect(screen.getByLabelText('Agrupar por')).toBeEnabled()
-  })
-
-  it('permite limpiar la agrupacion', async () => {
-    await openFilters()
-
+  it('permite cambiar la agrupación', () => {
+    render(<IndicadoresFiltros token={token} />)
     const group = screen.getByLabelText('Agrupar por')
-
-    fireEvent.change(group, {
-      target: { value: 'mes' },
-    })
-
-    fireEvent.click(screen.getByRole('button', {
-      name: /Limpiar filtros/i,
-    }))
-
-    expect(group).toHaveValue('dia')
-  })
-
-  it('permite cambiar la agrupacion', async () => {
-    await openFilters()
-
-    const group = screen.getByLabelText('Agrupar por')
-
     fireEvent.change(group, { target: { value: 'mes' } })
-
     expect(group).toHaveValue('mes')
   })
 
-  it('aplica la agrupacion seleccionada', async () => {
-    const onApply = await openFilters()
-
-    fireEvent.change(screen.getByLabelText('Agrupar por'), {
-      target: { value: 'semana' },
-    })
-
-    fireEvent.click(screen.getByRole('button', {
-      name: /Aplicar filtros/i,
-    }))
-
-    expect(onApply).toHaveBeenCalledWith(
-      expect.objectContaining({ agrupacion: 'semana' })
-    )
+  it('aplica la agrupación seleccionada', () => {
+    const onApply = vi.fn()
+    render(<IndicadoresFiltros token={token} onApply={onApply} />)
+    fireEvent.change(screen.getByLabelText('Agrupar por'), { target: { value: 'semana' } })
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar filtros/i }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ agrupacion: 'semana' }))
   })
 
-  it('deshabilita aplicar mientras se cargan indicadores', () => {
-    render(
-      <IndicadoresFiltros
-        token={token}
-        onApply={vi.fn()}
-        busy
-      />
-    )
-
-    fireEvent.click(screen.getByRole('button', {
-      name: /Filtros avanzados/i,
-    }))
-
-    expect(screen.getByRole('button', {
-      name: /Aplicar filtros/i,
-    })).toBeDisabled()
-  })
-
-  it('permite cerrar el panel', async () => {
-    await openFilters()
-
-    fireEvent.click(screen.getByRole('button', {
-      name: /Filtros avanzados/i,
-    }))
-
-    expect(screen.queryByLabelText('Ruta')).not.toBeInTheDocument()
-  })
-})
-
-
-
-it('aplica los filtros de ruta bus y conductor', async () => {
-  const onApply = await openFilters()
-
-  for (const label of ['Ruta', 'Bus', 'Conductor']) {
-    const select = screen.getByLabelText(label)
-    expect(select).toBeEnabled()
-    fireEvent.change(select, { target: { value: '1' } })
-  }
-
-  fireEvent.click(screen.getByRole('button', {
-    name: /Aplicar filtros/i,
-  }))
-
-  expect(onApply).toHaveBeenCalledWith(
-    expect.objectContaining({
+  it('aplica ruta, bus y conductor', () => {
+    const onApply = vi.fn()
+    render(<IndicadoresFiltros token={token} onApply={onApply} />)
+    fireEvent.change(screen.getByLabelText('Ruta'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Bus'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Conductor'), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar filtros/i }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({
       id_ruta: '1',
       id_bus: '1',
       id_conductor: '1',
-    })
-  )
+    }))
+  })
 
-  fireEvent.click(screen.getByRole('button', {
-    name: /Limpiar filtros/i,
-  }))
+  it('aplica los estados de viaje y compra', () => {
+    const onApply = vi.fn()
+    render(<IndicadoresFiltros token={token} onApply={onApply} />)
+    fireEvent.change(screen.getByLabelText('Estado del viaje'), { target: { value: 'FINALIZADO' } })
+    fireEvent.change(screen.getByLabelText('Estado de compra'), { target: { value: 'PAGADA' } })
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar filtros/i }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({
+      estado_viaje: 'FINALIZADO',
+      estado_compra: 'PAGADA',
+    }))
+  })
 
-  expect(onApply).toHaveBeenLastCalledWith(
-    expect.objectContaining({
+  it('limpia todos los filtros y aplica los valores iniciales', () => {
+    const onApply = vi.fn()
+    render(<IndicadoresFiltros token={token} onApply={onApply} />)
+    fireEvent.change(screen.getByLabelText('Agrupar por'), { target: { value: 'mes' } })
+    fireEvent.change(screen.getByLabelText('Estado del viaje'), { target: { value: 'FINALIZADO' } })
+    fireEvent.click(screen.getByRole('button', { name: /Limpiar filtros/i }))
+    expect(screen.getByLabelText('Agrupar por')).toHaveValue('dia')
+    expect(screen.getByLabelText('Estado del viaje')).toHaveValue('')
+    expect(onApply).toHaveBeenLastCalledWith({
       id_ruta: '',
       id_bus: '',
       id_conductor: '',
+      estado_viaje: '',
+      estado_compra: '',
       agrupacion: 'dia',
     })
-  )
-})
-
-
-
-it('aplica los estados de viaje y compra', async () => {
-  const onApply = await openFilters()
-
-  fireEvent.change(screen.getByLabelText('Estado del viaje'), {
-    target: { value: 'FINALIZADO' },
   })
 
-  fireEvent.change(screen.getByLabelText('Estado de compra'), {
-    target: { value: 'PAGADA' },
+  it('deshabilita los controles mientras se actualizan los indicadores', () => {
+    render(<IndicadoresFiltros token={token} onApply={vi.fn()} busy />)
+    expect(screen.getByLabelText('Ruta')).toBeDisabled()
+    expect(screen.getByLabelText('Agrupar por')).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Aplicar filtros/i })).toBeDisabled()
   })
-
-  fireEvent.click(screen.getByRole('button', {
-    name: /Aplicar filtros/i,
-  }))
-
-  expect(onApply).toHaveBeenCalledWith(
-    expect.objectContaining({
-      estado_viaje: 'FINALIZADO',
-      estado_compra: 'PAGADA',
-    })
-  )
 })
