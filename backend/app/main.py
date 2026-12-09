@@ -129,6 +129,16 @@ class ViajaYaApp(FastAPI):
             expose_headers=["Retry-After"],
         )
 
+        # Envuelve CORS para que también las respuestas OPTIONS rechazadas
+        # conserven las cabeceras de seguridad en producción.
+        if settings.is_production:
+            application = BaseHTTPMiddleware(
+                app=application,
+                dispatch=security_headers,
+            )
+
+        return application
+
 
 app = ViajaYaApp(
     title="ViajaYa API",
