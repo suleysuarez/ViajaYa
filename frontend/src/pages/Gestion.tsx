@@ -1441,7 +1441,6 @@ export function Gestion({
                   const selectedNumber = Number(selectedSeat?.numero_silla ?? 0)
                   const selectedRow = selectedNumber ? Math.ceil(selectedNumber / 4) : 1
                   const rowSeats = seats.filter((seat) => Math.ceil(Number(seat.numero_silla) / 4) === selectedRow)
-                  const formattedSurcharge = Number(seatSurcharge || 0).toLocaleString('es-CO')
                   const updateSelection = (seat: Row) => {
                     setSelectedSeatId(Number(seat.id_silla))
                     setSeatCategory(String(seat.categoria ?? 'ESTANDAR'))
