@@ -160,10 +160,6 @@ describe('Panel administrativo', () => {
 
     await screen.findByText('Ingresos netos')
 
-    fireEvent.click(screen.getByRole('button', {
-      name: /Filtros avanzados/i,
-    }))
-
     fireEvent.change(screen.getByLabelText('Agrupar por'), {
       target: { value: 'semana' },
     })
