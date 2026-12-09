@@ -297,7 +297,7 @@ export function Gestion({
   const [rows, R] = useState<Row[]>([])
   const [loadedTab, setLoadedTab] = useState('')
   const [busStats, setBusStats] = useState({ total: 0, available: 0, capacity: 0 })
-  const [busCapacityOptions, setBusCapacityOptions] = useState<number[]>([])
+  const [, setBusCapacityOptions] = useState<number[]>([])
   const [capacityFilter, setCapacityFilter] = useState('')
   const [busFormOpen, setBusFormOpen] = useState(false)
   const [busDetail, setBusDetail] = useState<Row | null>(null)
