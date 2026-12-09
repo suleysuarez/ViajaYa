@@ -5,6 +5,7 @@ import { IndicadoresViajes } from './IndicadoresViajes'
 import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
+import viajaYaLogo from '../assets/images/viajaya-logo-400.webp'
 import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
 import { apiBase, type Token } from '../services/api'
 import { indicatorsPath } from '../utils/adminIndicators'
@@ -89,7 +90,7 @@ export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
           {pinned ? (
             <img
               className="gestion-rail-logo"
-              src="/src/assets/images/viajaya-logo-400.webp"
+              src={viajaYaLogo}
               alt="ViajaYa"
             />
           ) : (
@@ -126,7 +127,7 @@ export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
 
         {tabs.filter((item) => item.name === 'Indicadores').map(renderItem)}
 
-        {tabGroups.map((group, index) => (
+        {tabGroups.map((group) => (
           <div className="gestion-rail-group" key={group.title}>
             {pinned ? (
               <h2 className="gestion-rail-group-title">{group.title}</h2>
