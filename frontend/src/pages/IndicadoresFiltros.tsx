@@ -108,6 +108,16 @@ export function IndicadoresFiltros({
             ))}
           </div>
         </div>
+        <label className="dashboard-funnel-route">
+          <span>AGRUPAR POR</span>
+          <span className="dashboard-funnel-route-control">
+            <select aria-label="Agrupar por" value={filters.agrupacion} disabled={busy} onChange={event => update('agrupacion', event.target.value as IndicatorGrouping)}>
+              <option value="dia">Día</option>
+              <option value="semana">Semana</option>
+              <option value="mes">Mes</option>
+            </select>
+          </span>
+        </label>
         <div className="dashboard-funnel-actions">
           <button type="button" className="dashboard-filter-reset" onClick={reset} disabled={busy}>
             <RotateCcw size={14} aria-hidden="true" /> Limpiar
