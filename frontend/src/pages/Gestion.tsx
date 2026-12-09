@@ -1237,7 +1237,6 @@ export function Gestion({
           </div>
         )}
 
-        {busy && <p role="status">Actualizando…</p>}
 
         {/* Nuevo dashboard con gráficos reales */}
 
