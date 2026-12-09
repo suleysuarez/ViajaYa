@@ -5,7 +5,6 @@ import { IndicadoresViajes } from './IndicadoresViajes'
 import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
-import viajaYaLogo from '../assets/images/viajaya-logo-400.webp'
 import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
 import { apiBase, type Token } from '../services/api'
 import { indicatorsPath } from '../utils/adminIndicators'
@@ -47,7 +46,7 @@ type NavigationProps = {
 }
 
 const operationItems = ['Rutas', 'Buses', 'Conductores', 'Programación', 'Despachos']
-const salesItems = ['Clientes', 'Compras', 'Pagos', 'Tiquetes', 'Cancelaciones', 'Reportes']
+const salesItems = ['Clientes', 'Compras', 'Pagos', 'Tiquetes', 'Cancelaciones']
 
 export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
   const [pinned, setPinned] = useState(false)
@@ -84,19 +83,7 @@ export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
         aria-label="Módulos administrativos"
       >
         <div className="gestion-rail-header">
-          {pinned ? (
-            <img
-              className="gestion-rail-logo"
-              src={viajaYaLogo}
-              alt="ViajaYa"
-            />
-          ) : (
-            <img
-              className="gestion-rail-logo is-compact"
-              src={viajaYaLogo}
-              alt="ViajaYa"
-            />
-          )}
+          <span className="gestion-rail-brand-spacer" aria-hidden="true" />
           <button
             type="button"
             className="gestion-rail-toggle"
