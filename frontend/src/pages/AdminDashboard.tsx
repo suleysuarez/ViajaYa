@@ -235,8 +235,8 @@ function MetricCard({
   const notApplicable =
     raw == null ||
     (item.key === 'porcentaje_cancelaciones' &&
-      metrics.tiquetes_vendidos === 0) ||
- 
+      metrics.tiquetes_vendidos === 0)
+
 
   const display =
     notApplicable
