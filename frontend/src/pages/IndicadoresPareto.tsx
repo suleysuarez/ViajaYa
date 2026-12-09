@@ -10,9 +10,11 @@ type RouteSale = {
 }
 
 export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
-  const [metric, setMetric] = useState<'ingresos' | 'tiquetes'>('tiquetes')
+  const [metric, setMetric] = useState<'ingresos' | 'tiquetes'>('ingresos')
+  const hasRevenue = data.some(route => Number(route.ingresos ?? 0) > 0)
+  const effectiveMetric = metric === 'ingresos' && hasRevenue ? 'ingresos' : 'tiquetes'
   const valueOf = (route: RouteSale) =>
-    metric === 'ingresos' ? Number(route.ingresos ?? 0) : Number(route.vendidos)
+    effectiveMetric === 'ingresos' ? Number(route.ingresos ?? 0) : Number(route.vendidos)
   const routes = [...data].sort((a, b) => valueOf(b) - valueOf(a)).slice(0, 10)
   const totalValue = routes.reduce((sum, route) => sum + valueOf(route), 0)
   const max = Math.max(1, ...routes.map(valueOf))
@@ -40,10 +42,10 @@ export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
         <div>
           <h2>Demanda por ruta</h2>
           <p>Distribución y concentración de ventas</p>
-          <div className="dashboard-route-switch" role="group" aria-label="Métrica de demanda">
-            <button type="button" aria-pressed={metric === 'ingresos'} onClick={() => setMetric('ingresos')}>Por ingresos</button>
-            <button type="button" aria-pressed={metric === 'tiquetes'} onClick={() => setMetric('tiquetes')}>Por tiquetes</button>
-          </div>
+        </div>
+        <div className="dashboard-route-switch" role="group" aria-label="Métrica de demanda">
+          <button type="button" aria-pressed={metric === 'ingresos'} onClick={() => setMetric('ingresos')}>Por ingresos</button>
+          <button type="button" aria-pressed={metric === 'tiquetes'} onClick={() => setMetric('tiquetes')}>Por tiquetes</button>
         </div>
       </div>
 

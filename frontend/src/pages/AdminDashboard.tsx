@@ -6,9 +6,7 @@ import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
 import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
-import { apiBase, type Token } from '../services/api'
-import { indicatorsPath } from '../utils/adminIndicators'
-import { Download } from 'lucide-react'
+import { type Token } from '../services/api'
 import { IndicadoresAlertas } from './IndicadoresAlertas'
 import { IndicadoresGraficas } from './IndicadoresGraficas'
 import { IndicadoresEstadisticas } from './IndicadoresEstadisticas'
@@ -39,17 +37,22 @@ type DashboardMetrics = AdminIndicators
 type NavigationProps = {
   tabs: {
     name: string
+    label?: string
     icon: LucideIcon
   }[]
   tab: string
   changeTab: (name: string) => void
+  expanded?: boolean
+  onToggle?: () => void
 }
 
 const operationItems = ['Rutas', 'Buses', 'Conductores', 'Programación', 'Despachos']
 const salesItems = ['Clientes', 'Compras', 'Pagos', 'Tiquetes', 'Cancelaciones']
 
-export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
-  const [pinned, setPinned] = useState(false)
+export function AdminNavigation({ tabs, tab, changeTab, expanded, onToggle }: NavigationProps) {
+  const [internalExpanded, setInternalExpanded] = useState(true)
+  const pinned = expanded ?? internalExpanded
+  const handleToggle = onToggle ?? (() => setInternalExpanded((old) => !old))
   const tabGroups = [
     { title: 'Operación', names: operationItems },
     { title: 'Ventas y clientes', names: salesItems },
@@ -58,20 +61,21 @@ export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
   const renderItem = (item: NavigationProps['tabs'][number]) => {
     const Icon = item.icon
     const active = item.name === tab
+    const label = item.label ?? item.name
 
     return (
       <button
         type="button"
         key={item.name}
         className={active ? 'gestion-rail-item is-active' : 'gestion-rail-item'}
-        aria-label={item.name}
-        title={pinned ? undefined : item.name}
+        aria-label={label}
+        title={pinned ? undefined : label}
         aria-current={active ? 'page' : undefined}
         aria-pressed={active}
         onClick={() => changeTab(item.name)}
       >
         <Icon size={20} aria-hidden="true" />
-        <span>{item.name}</span>
+        <span>{label}</span>
       </button>
     )
   }
@@ -82,25 +86,28 @@ export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
         className={pinned ? 'gestion-rail is-pinned' : 'gestion-rail'}
         aria-label="Módulos administrativos"
       >
-        <div className="gestion-rail-header">
-          <span className="gestion-rail-brand-spacer" aria-hidden="true" />
-          <button
-            type="button"
-            className="gestion-rail-toggle"
-            aria-label={pinned ? 'Contraer menú' : 'Expandir menú'}
-            title={pinned ? 'Contraer menú' : 'Expandir menú'}
-            aria-expanded={pinned}
-            onClick={() => setPinned((old) => !old)}
-          >
-            {pinned ? (
-              <PanelLeftClose size={19} aria-hidden="true" />
-            ) : (
-              <PanelLeftOpen size={19} aria-hidden="true" />
-            )}
-          </button>
-        </div>
-
-        <div className="gestion-rail-divider" />
+        {!onToggle && (
+          <>
+            <div className="gestion-rail-header">
+              <span className="gestion-rail-brand-spacer" aria-hidden="true" />
+              <button
+                type="button"
+                className="gestion-rail-toggle"
+                aria-label={pinned ? 'Contraer menú' : 'Expandir menú'}
+                title={pinned ? 'Contraer menú' : 'Expandir menú'}
+                aria-expanded={pinned}
+                onClick={handleToggle}
+              >
+                {pinned ? (
+                  <PanelLeftClose size={19} aria-hidden="true" />
+                ) : (
+                  <PanelLeftOpen size={19} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            <div className="gestion-rail-divider" />
+          </>
+        )}
 
         {pinned && (
           <div className="gestion-rail-section-label">
@@ -228,45 +235,50 @@ function MetricCard({
             }) + ' %'
           : count(value)
 
+  const tone =
+    item.key === 'porcentaje_cancelaciones'
+      ? (value > 0 ? 'red' : 'neutral')
+      : item.tone
+
   return (
-
-    <article
-      className={
-        'card gestion-kpi tone-' + item.tone
-      }
-    >
-
-      <div className="gestion-kpi-icon">
-
-        <Icon
-          size={21}
-          aria-hidden="true"
-        />
-
+    <article className={'card gestion-kpi tone-' + tone}>
+      <div className="dashboard-kpi-top">
+        <small>{item.label}</small>
+        <div className="gestion-kpi-icon">
+          <Icon size={18} aria-hidden="true" />
+        </div>
       </div>
 
       <div className="gestion-kpi-copy">
-
-        <small>{item.label}</small>
-
         <strong>{display}</strong>
         <small className="dashboard-kpi-footnote">
-          {item.key === 'ingresos_netos'
-            ? <><span>Ventas brutas</span>{`: ${money(num(metrics.ventas_brutas))} · ${money(num(metrics.reembolsos))} reemb.`}</>
-            : item.key === 'tiquetes_vendidos'
-              ? `Ticket ${money(num(metrics.ticket_promedio))} · ${num(metrics.conversion_compras).toLocaleString('es-CO', { maximumFractionDigits: 1 })} % conv.`
-              : item.key === 'ocupacion_media'
-                ? `${count(metrics.asientos_ocupados)} / ${count(metrics.capacidad_total)} as. · ${count(metrics.viajes_proximos)} sal. 24 h`
-                : `${count(metrics.cancelaciones)} canceladas · Prom. ${money(num(metrics.ingreso_promedio_por_viaje))}`}
+          {item.key === 'ingresos_netos' ? (
+            <>
+              <span><span>Ventas brutas</span> {money(num(metrics.ventas_brutas))}</span>
+              <span className="dashboard-kpi-refund">-{money(num(metrics.reembolsos))} reemb.</span>
+            </>
+          ) : item.key === 'tiquetes_vendidos' ? (
+            <>
+              <span>Ticket {money(num(metrics.ticket_promedio))}</span>
+              <strong>{num(metrics.conversion_compras).toLocaleString('es-CO', { maximumFractionDigits: 1 })} % conv.</strong>
+            </>
+          ) : item.key === 'ocupacion_media' ? (
+            <>
+              <span>{count(metrics.asientos_ocupados)} / {count(metrics.capacidad_total)} as.</span>
+              <span>{count(metrics.viajes_proximos)} sal. 24 h</span>
+            </>
+          ) : (
+            <>
+              <span>{count(metrics.cancelaciones)} canceladas</span>
+              <span>Prom. {money(num(metrics.ingreso_promedio_por_viaje))}</span>
+            </>
+          )}
         </small>
         {item.key === 'ocupacion_media' && metrics.operacion?.muestra_insuficiente && (
           <small>Muestra insuficiente</small>
         )}
-
       </div>
-
     </article>
-
   )
 }
 
@@ -309,72 +321,6 @@ export function AdminDashboard({
   error,
   refresh,
 }: DashboardProps) {
-
-  const [exporting, setExporting] = useState('')
-  const [exportError, setExportError] = useState('')
-
-  async function exportIndicators(format: 'pdf' | 'xlsx') {
-    if (exporting || busy || !metrics || error) return
-
-    setExporting(format)
-    setExportError('')
-
-    try {
-      const jwt = await token()
-
-      if (!jwt) throw new Error('Inicia sesion nuevamente.')
-      if (!apiBase) throw new Error('Backend no configurado.')
-
-      const path = indicatorsPath({
-        desde: from,
-        hasta: until,
-        ...indicatorFilters,
-      }).replace(
-        '/indicadores?',
-        '/indicadores/exportar?',
-      )
-
-      const response = await fetch(
-        apiBase + path + '&formato=' + format,
-        {
-          headers: { Authorization: 'Bearer ' + jwt },
-          cache: 'no-store',
-        },
-      )
-
-      if (!response.ok) {
-        throw new Error('No se pudo generar el informe.')
-      }
-
-      const expected = format === 'pdf'
-        ? 'application/pdf'
-        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-
-      if (!response.headers.get('Content-Type')?.includes(expected)) {
-        throw new Error('El servidor no devolvio un archivo valido.')
-      }
-
-      const url = URL.createObjectURL(await response.blob())
-      const link = document.createElement('a')
-
-      link.href = url
-      link.download =
-        'ViajaYa-Indicadores-' + from + '-' + until + '.' + format
-
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    } catch (e) {
-      setExportError(
-        e instanceof Error ? e.message : 'Error de exportacion.'
-      )
-    } finally {
-      setExporting('')
-    }
-  }
-
   const today = day()
 
   /* CALCULAR FECHA DE HACE 12 MESES */
@@ -449,22 +395,10 @@ export function AdminDashboard({
           </button>
         </div>
         <div className="dashboard-toolbar-divider" />
-        <IndicadoresFiltros token={token} applied={indicatorFilters} onApply={setIndicatorFilters} busy={busy} />
+        <IndicadoresFiltros token={token} applied={indicatorFilters} onApply={setIndicatorFilters} busy={busy} compactDashboard />
       </section>
 
-      {exportError && <p role="alert">{exportError}</p>}
       {metrics && !busy && !error && <DashboardContent metrics={metrics} />}
-      <details className="dashboard-export-details">
-        <summary>Exportar informe</summary>
-        <div>
-          <button type="button" className="gestion-secondary" disabled={busy || !!exporting || !metrics || !!error} onClick={() => void exportIndicators('xlsx')}>
-            <Download size={15} /> {exporting === 'xlsx' ? 'Generando...' : 'Exportar Excel'}
-          </button>
-          <button type="button" className="gestion-secondary" disabled={busy || !!exporting || !metrics || !!error} onClick={() => void exportIndicators('pdf')}>
-            <Download size={15} /> {exporting === 'pdf' ? 'Generando...' : 'Exportar PDF'}
-          </button>
-        </div>
-      </details>
     </>
   )
 }
@@ -485,19 +419,52 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
     ingresos: Number(route.ingresos_netos),
     acumulado: 0,
   }))
-  const trend = metrics.desglose_temporal ?? []
+  const rawTrend = metrics.desglose_temporal ?? []
+  const trend = rawTrend.slice(-7)
   const trendValues = trend.map(item => num(item.ingresos_netos))
-  const maxTrend = Math.max(150000, Math.ceil(Math.max(0, ...trendValues) / 50000) * 50000)
+  const peakTrend = Math.max(0, ...trendValues)
+  const maxTrend = peakTrend <= 0
+    ? 300000
+    : peakTrend <= 3000
+      ? Math.max(300, Math.ceil(peakTrend / 300) * 300)
+      : Math.ceil(peakTrend / 30000) * 30000
   const points = trendValues.map((value, index) => ({
     x: trend.length <= 1 ? 50 : 50 + index * 500 / (trend.length - 1),
     y: 150 - value / maxTrend * 112,
     value,
-    label: trend[index].periodo,
+    label: index === trend.length - 1 ? 'Hoy' : trend[index].periodo,
   }))
-  const line = points.map(point => `${point.x},${point.y}`).join(' ')
+  const smoothLine = (() => {
+    if (!points.length) return ''
+    if (points.length === 1) return `M ${points[0].x},${points[0].y}`
+    let d = `M ${points[0].x},${points[0].y}`
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[Math.max(0, i - 1)]
+      const p1 = points[i]
+      const p2 = points[i + 1]
+      const p3 = points[Math.min(points.length - 1, i + 2)]
+      const cp1x = p1.x + (p2.x - p0.x) / 6
+      const cp1y = p1.y + (p2.y - p0.y) / 6
+      const cp2x = p2.x - (p3.x - p1.x) / 6
+      const cp2y = p2.y - (p3.y - p1.y) / 6
+      d += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`
+    }
+    return d
+  })()
   const area = points.length
-    ? `M ${points[0].x},150 L ${points.map(point => `${point.x},${point.y}`).join(' L ')} L ${points[points.length - 1].x},150 Z`
+    ? `${smoothLine} L ${points[points.length - 1].x},150 L ${points[0].x},150 Z`
     : ''
+  const lastTrendValue = points.length ? points[points.length - 1].value : 0
+  const shortMoney = (val: number) =>
+    val >= 1000
+      ? '$' + Math.round(val / 1000).toLocaleString('es-CO') + 'k'
+      : '$' + Math.round(val).toLocaleString('es-CO')
+  const yTicks = [0, 1, 2, 3].map(tick => {
+    const y = 38 + tick * 37
+    const value = maxTrend * (3 - tick) / 3
+    const label = value === 0 ? '$0' : shortMoney(value)
+    return { tick, y, label }
+  })
   const alerts = metrics.alertas ?? []
 
   return (
@@ -536,29 +503,59 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
       <div className="dashboard-bottom-grid">
         <section className="card dashboard-trend-card">
           <div className="dashboard-panel-heading">
-            <div><h2>Tendencia de ingresos y tiquetes</h2><p>Evolución diaria del período seleccionado</p></div>
-            <span className="dashboard-legend"><i /> Ingresos</span>
+            <div><h2>Tendencia de ingresos y tiquetes</h2><p>Evolución diaria de los últimos 7 días</p></div>
+            <div className="dashboard-legend-group">
+              <span className="dashboard-legend"><i /> Ingresos</span>
+              {points.length > 0 && (
+                <span className="dashboard-legend is-today"><i /> Hoy ({shortMoney(lastTrendValue)})</span>
+              )}
+            </div>
           </div>
           {points.length ? (
             <svg className="dashboard-trend-svg" viewBox="0 0 580 190" role="img" aria-label="Tendencia de ingresos netos">
-              <defs><linearGradient id="dashboardTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#7eb8d8" stopOpacity=".48" /><stop offset="100%" stopColor="#7eb8d8" stopOpacity=".04" /></linearGradient></defs>
-              {[0,1,2,3].map(tick => {
-                const y = 38 + tick * 37
-                const value = maxTrend * (3 - tick) / 3
-                const label = value === 0 ? '$0' : '$' + Math.round(value / 1000).toLocaleString('es-CO') + 'k'
+              <defs>
+                <linearGradient id="dashboardTrendFill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="#7eb8d8" stopOpacity=".48" />
+                  <stop offset="100%" stopColor="#7eb8d8" stopOpacity=".04" />
+                </linearGradient>
+              </defs>
+              {yTicks.map(({ tick, y, label }) => (
+                <g key={tick}>
+                  <line x1="50" x2="550" y1={y} y2={y} stroke="#dce7ef" strokeDasharray="3 4" />
+                  <text x="42" y={y + 4} textAnchor="end" fontSize="10" fill="#718398">{label}</text>
+                </g>
+              ))}
+              <path d={area} fill="url(#dashboardTrendFill)" />
+              <path d={smoothLine} fill="none" stroke="#183c5d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+              {points.map((point, index) => {
+                const isLast = index === points.length - 1
                 return (
-                  <g key={tick}>
-                    <line x1="50" x2="550" y1={y} y2={y} stroke="#dce7ef" strokeDasharray="3 4" />
-                    <text x="42" y={y + 4} textAnchor="end" fontSize="10" fill="#718398">{label}</text>
+                  <g key={index}>
+                    <circle
+                      cx={point.x}
+                      cy={point.y}
+                      r={isLast ? 5 : 4}
+                      fill={isLast ? '#e4002b' : '#ffffff'}
+                      stroke={isLast ? '#ffffff' : '#183c5d'}
+                      strokeWidth="2"
+                    >
+                      <title>{point.label}: {money(point.value)}</title>
+                    </circle>
+                    {(index === 0 || isLast || index % Math.max(1, Math.ceil(points.length / 6)) === 0) && (
+                      <text
+                        x={point.x}
+                        y="178"
+                        textAnchor="middle"
+                        fontSize="10"
+                        fontWeight={isLast ? '700' : '500'}
+                        fill={isLast ? '#e4002b' : '#718398'}
+                      >
+                        {point.label}
+                      </text>
+                    )}
                   </g>
                 )
               })}
-              <path d={area} fill="url(#dashboardTrendFill)" />
-              <polyline points={line} fill="none" stroke="#183c5d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-              {points.map((point,index) => <g key={index}>
-                <circle cx={point.x} cy={point.y} r="4" fill="#fff" stroke="#183c5d" strokeWidth="2"><title>{point.label}: {money(point.value)}</title></circle>
-                {(index === 0 || index === points.length - 1 || index % Math.max(1, Math.ceil(points.length / 6)) === 0) && <text x={point.x} y="178" textAnchor="middle" fontSize="10" fill="#718398">{point.label}</text>}
-              </g>)}
             </svg>
           ) : <div className="gestion-chart-empty">No hay datos de tendencia para este período.</div>}
         </section>

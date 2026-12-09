@@ -3036,3 +3036,75 @@ body,
     max-width: 88%;
   }
 }
+
+/* Encabezado administrativo Glassmorphism (ancho completo, sin línea roja inferior) */
+.site-header.site-header--admin {
+  background: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border-bottom: 1px solid rgba(156, 198, 224, 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 24px -12px rgba(19, 46, 67, 0.08);
+}
+
+.site-header.site-header--admin::after {
+  display: none;
+  content: none;
+}
+
+.site-nav.site-nav--admin {
+  max-width: none;
+  width: 100%;
+  min-height: 68px;
+  padding: 0 24px;
+}
+
+.site-brand-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+
+.site-sidebar-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(156, 198, 224, 0.6);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #132e43;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px rgba(19, 46, 67, 0.05);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 160ms ease;
+}
+
+.site-sidebar-toggle:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(114, 173, 210, 0.8);
+}
+
+.site-sidebar-toggle:active {
+  transform: scale(0.95);
+}
+
+.site-header--admin .site-navigation-links {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(156, 198, 224, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(19, 46, 67, 0.05);
+}
+
+.site-header--admin .site-nav-link-active {
+  background: transparent;
+  border-color: transparent;
+  color: #132e43;
+}
+
+@media (max-width: 760px) {
+  .site-nav.site-nav--admin {
+    padding: 0 14px;
+  }
+}

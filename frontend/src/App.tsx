@@ -56,6 +56,7 @@ function Platform({ access }: { access: Access }) {
   const requestedPage = useNavigation()
 
   const [menu, setMenu] = useState(false)
+  const [adminSidebarExpanded, setAdminSidebarExpanded] = useState(true)
 
   const [trip, setTrip] = useState<Trip | null>(null)
   const [tripSearch, setTripSearch] = useState<Search | null>(null)
@@ -270,7 +271,11 @@ function Platform({ access }: { access: Access }) {
     access.token
   ) {
     content = (
-      <Gestion token={access.token} />
+      <Gestion
+        token={access.token}
+        sidebarExpanded={adminSidebarExpanded}
+        onToggleSidebar={() => setAdminSidebarExpanded((current) => !current)}
+      />
     )
   }
 
@@ -330,6 +335,8 @@ function Platform({ access }: { access: Access }) {
         setMenu={setMenu}
         controls={access.controls}
         token={access.token}
+        sidebarExpanded={adminSidebarExpanded}
+        onToggleSidebar={() => setAdminSidebarExpanded((current) => !current)}
       />
 
       {/* CONTENIDO PRINCIPAL */}

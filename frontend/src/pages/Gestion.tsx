@@ -28,12 +28,15 @@ import {
   Armchair,
   Search,
   SlidersHorizontal,
+  Eye,
+  Filter,
   type LucideProps,
 } from 'lucide-react'
 
 import { apiRequest, ApiError, type Token } from '../services/api'
 import { SubidaImagen } from '../components/SubidaImagen'
 import { Title, Notice, Empty } from '../components/UI'
+import { Pagination } from '../components/Pagination'
 import { day, money } from '../utils/format'
 import { PAGE_SIZE } from '../utils/pagination'
 import { indicatorsPath, type AdminIndicators } from '../utils/adminIndicators'
@@ -117,7 +120,7 @@ const ConductorIcon = forwardRef<SVGSVGElement, LucideProps>(
 ConductorIcon.displayName = 'ConductorIcon'
 
 const tabs = [
-  { name: 'Dashboard', icon: LayoutDashboard },
+  { name: 'Dashboard', label: 'Indicadores', icon: LayoutDashboard },
   { name: 'Rutas', icon: Route },
   { name: 'Buses', icon: Bus },
   { name: 'Conductores', icon: ConductorIcon },
@@ -257,7 +260,15 @@ function Modal({
    CENTRO DE OPERACIONES
    ========================================= */
 
-export function Gestion({ token }: { token: Token }) {
+export function Gestion({
+  token,
+  sidebarExpanded,
+  onToggleSidebar,
+}: {
+  token: Token
+  sidebarExpanded?: boolean
+  onToggleSidebar?: () => void
+}) {
   const [tab, T] = useState('Dashboard')
 
   const [rows, R] = useState<Row[]>([])
@@ -290,6 +301,17 @@ export function Gestion({ token }: { token: Token }) {
   const [impactError, setImpactError] = useState('')
   const [retirementError, setRetirementError] = useState('')
   const [retirementConflict, setRetirementConflict] = useState(false)
+
+  const [historyRoute, setHistoryRoute] = useState<Row | null>(null)
+  const [historyImpact, setHistoryImpact] = useState<{
+    viajes: number
+    tiquetes: number
+    bloqueado: boolean
+  } | null>(null)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [routeHistoryLog, setRouteHistoryLog] = useState<
+    Record<string, { action: string; detail: string; at: string }[]>
+  >({})
 
   const [page, P] = useState(1)
   const [hasNextRemote, setHasNextRemote] = useState(false)
@@ -519,6 +541,30 @@ export function Gestion({ token }: { token: Token }) {
     try {
       await apiRequest(path, token, method, data)
 
+      const routeMatch = path.match(/^\/programacion\/rutas(?:\/(\d+))?$/)
+      if (routeMatch) {
+        const routeId = routeMatch[1] ?? 'nueva'
+        const now = new Date().toLocaleString('es-CO', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+        const action = method === 'POST'
+          ? 'Ruta creada'
+          : message.includes('activada')
+            ? 'Estado actualizado'
+            : 'Ruta modificada'
+        const detail = method === 'POST'
+          ? 'Registro habilitado en el catálogo de rutas'
+          : message
+        setRouteHistoryLog((prev) => ({
+          ...prev,
+          [routeId]: [{ action, detail, at: now }, ...(prev[routeId] ?? [])],
+        }))
+      }
+
       setEdit(null)
       setSuccess(message)
       V((n) => n + 1)
@@ -680,6 +726,36 @@ export function Gestion({ token }: { token: Token }) {
      ========================================= */
 
   useEffect(() => {
+    if (!historyRoute) return
+
+    let active = true
+    setHistoryImpact(null)
+    setHistoryLoading(true)
+
+    apiRequest<{
+      viajes: number
+      tiquetes: number
+      bloqueado: boolean
+    }>(
+      `/programacion/admin/impacto-retiro/rutas/${historyRoute.id_ruta}`,
+      token,
+    )
+      .then((data) => {
+        if (active) setHistoryImpact(data)
+      })
+      .catch(() => {
+        if (active) setHistoryImpact(null)
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [historyRoute, token])
+
+  useEffect(() => {
     if (!retirement) return
 
     let active = true
@@ -788,17 +864,30 @@ export function Gestion({ token }: { token: Token }) {
     if (!def) return null
 
     const errors = record ? editErrors : createErrors
+    const routePlaceholders: Record<string, string> = {
+      origen: 'Ej. Cúcuta',
+      destino: 'Ej. Pamplona',
+      distancia_km: '75',
+      duracion_estimada_min: '150',
+      precio_base: '$ 32.000',
+    }
+    const routeLabels: Record<string, string> = {
+      distancia_km: 'Distancia (km)',
+      duracion_estimada_min: 'Duración (min)',
+      precio_base: 'Precio base ($)',
+    }
 
     return (
-      <div className="gestion-form-grid">
+      <div className={tab === 'Rutas' && !record ? 'gestion-form-grid gestion-form-grid--rutas' : 'gestion-form-grid'}>
         {def.slice(2).map((k) => (
           <label key={k}>
-            {etiqueta(k)}
+            {tab === 'Rutas' && routeLabels[k] ? routeLabels[k] : etiqueta(k)}
 
             <input
               required
               name={k}
               defaultValue={record?.[k]}
+              placeholder={tab === 'Rutas' && !record ? routePlaceholders[k] : undefined}
               aria-invalid={Boolean(errors[k])}
               aria-describedby={errors[k] ? (record ? 'edit-' : 'create-') + k + '-error' : undefined}
               type={
@@ -983,7 +1072,7 @@ export function Gestion({ token }: { token: Token }) {
      FORMATO DE TABLAS
      ========================================= */
 
-  function renderCell(key: string, value: string | number) {
+  function renderCell(key: string, value: string | number, row?: Row) {
     if (key === 'estado') {
       const inactive = [
         'INACTIVA',
@@ -995,6 +1084,31 @@ export function Gestion({ token }: { token: Token }) {
         'EN_MANTENIMIENTO',
       ].includes(String(value))
 
+      const estadoLabel = tab === 'Rutas'
+        ? (value === 'ACTIVA' ? 'ACTIVO' : value === 'INACTIVA' ? 'DESACTIVADO' : String(value).replace(/_/g, ' '))
+        : String(value).replace(/_/g, ' ')
+
+      if (tab === 'Rutas' && row) {
+        return (
+          <button
+            type="button"
+            disabled={busy}
+            className={
+              'gestion-status gestion-status-toggle ' +
+              (inactive
+                ? 'gestion-status-inactive'
+                : 'gestion-status-active')
+            }
+            aria-label={inactive ? 'Activar' : 'Desactivar'}
+            title={inactive ? 'Clic para activar ruta' : 'Clic para desactivar ruta'}
+            onClick={() => toggleStatus(row)}
+          >
+            <i aria-hidden="true" />
+            {estadoLabel}
+          </button>
+        )
+      }
+
       return (
         <span
           className={
@@ -1004,9 +1118,18 @@ export function Gestion({ token }: { token: Token }) {
               : 'gestion-status-active')
           }
         >
-          {String(value).replace(/_/g, ' ')}
+          <i aria-hidden="true" />
+          {estadoLabel}
         </span>
       )
+    }
+
+    if (tab === 'Rutas') {
+      if (key === 'id_ruta') return `#${value}`
+      if (key === 'distancia_km') return `${value} km`
+      if (key === 'duracion_estimada_min') return `${value} min`
+      if (key === 'origen' || key === 'destino') return <strong className="gestion-route-city">{String(value ?? '')}</strong>
+      if (key === 'precio_base' && value != null) return <strong className="gestion-route-price">{money(Number(value))}</strong>
     }
 
     if (camposMoneda.includes(key) && value != null) {
@@ -1015,6 +1138,15 @@ export function Gestion({ token }: { token: Token }) {
 
     return String(value ?? '')
   }
+
+  const activeCorridor = (() => {
+    if (tab !== 'Rutas') return null
+    const activeRoute = rows.find((r) => r.estado === 'ACTIVA') ?? rows[0]
+    if (activeRoute?.origen && activeRoute?.destino) {
+      return `${activeRoute.origen} — ${activeRoute.destino}`
+    }
+    return 'Cúcuta — Pamplona'
+  })()
 
   /* =========================================
      NUEVA INTERFAZ ADMINISTRATIVA
@@ -1029,27 +1161,31 @@ export function Gestion({ token }: { token: Token }) {
         tabs={tabs}
         tab={tab}
         changeTab={changeTab}
+        expanded={sidebarExpanded}
+        onToggle={onToggleSidebar}
       />
 
       {/* Área principal */}
 
       <div className="gestion-workspace">
 
-        <div className="gestion-heading">
+        <div className={tab === 'Rutas' ? 'gestion-heading gestion-heading--rutas' : 'gestion-heading'}>
           <div className="gestion-heading-copy">
             {tab === 'Dashboard' && <span className="gestion-sr-only">Centro de operaciones</span>}
             <Title
               title={tab === 'Dashboard' ? 'Dashboard' : tab}
-              label={tab === 'Dashboard' ? '' : 'Administración · ViajaYa'}
+              label={tab === 'Dashboard' || tab === 'Rutas' ? '' : 'Administración · ViajaYa'}
             />
             <p>
               {tab === 'Dashboard'
                 ? 'Resumen de ventas y actividad operativa'
-                : tab === 'Clientes'
-                  ? 'Consulta los clientes registrados, sus compras y puntos.'
-                  : tab === 'Reportes'
-                    ? 'Genera informes y exporta los datos de ViajaYa.'
-                    : 'Gestiona los registros y operaciones de ViajaYa.'}
+                : tab === 'Rutas'
+                  ? 'Gestiona los trayectos, distancias, tiempos y tarifas base de ViajaYa'
+                  : tab === 'Clientes'
+                    ? 'Consulta los clientes registrados, sus compras y puntos.'
+                    : tab === 'Reportes'
+                      ? 'Genera informes y exporta los datos de ViajaYa.'
+                      : 'Gestiona los registros y operaciones de ViajaYa.'}
             </p>
           </div>
           {tab === 'Dashboard' && (
@@ -1057,6 +1193,21 @@ export function Gestion({ token }: { token: Token }) {
               <i aria-hidden="true" />
               Hoy · {new Date(day() + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
             </span>
+          )}
+          {tab === 'Rutas' && activeCorridor && (
+            <div className="gestion-corridor-pill" aria-label={`Corredor activo: ${activeCorridor}`}>
+              <div>
+                <small>CORREDOR ACTIVO</small>
+                <strong>{activeCorridor}</strong>
+              </div>
+              <svg viewBox="0 0 88 26" width="88" height="26" aria-hidden="true">
+                <path d="M 8 18 Q 44 2 80 18" fill="none" stroke="#c8dbe9" strokeWidth="2" strokeDasharray="3 3" />
+                <path d="M 8 18 Q 26 8 44 10" fill="none" stroke="#132e43" strokeWidth="2.4" strokeLinecap="round" />
+                <circle cx="8" cy="18" r="3.5" fill="#132e43" />
+                <circle cx="44" cy="10" r="4" fill="#ffffff" stroke="#132e43" strokeWidth="2" />
+                <circle cx="80" cy="18" r="3.5" fill="#e4002b" />
+              </svg>
+            </div>
           )}
         </div>
         {/* Mensajes del sistema */}
@@ -1100,23 +1251,30 @@ export function Gestion({ token }: { token: Token }) {
             {def && (
               <form
                 key={tab + rev}
-                className="card stack gestion-card"
+                className={tab === 'Rutas' ? 'card stack gestion-card gestion-rutas-form-card' : 'card stack gestion-card'}
                 noValidate
                 onChange={() => setCreateErrors({})}
                 onSubmit={(e) => saveCatalog(e)}
               >
-                <h2>Agregar registro</h2>
+                <div className="gestion-card-header">
+                  <h2>{tab === 'Rutas' ? 'Agregar ruta' : 'Agregar registro'}</h2>
+                  {tab === 'Rutas' && (
+                    <span className="gestion-card-subtitle">Completa los datos para habilitar un nuevo trayecto</span>
+                  )}
+                </div>
 
                 {catalogFields()}
 
-                <button
-                  type="submit"
-                  className="gestion-primary"
-                  disabled={busy}
-                >
-                  <Plus size={18} />
-                  Crear registro
-                </button>
+                <div className="gestion-form-actions">
+                  <button
+                    type="submit"
+                    className="gestion-primary"
+                    disabled={busy}
+                  >
+                    <Plus size={18} />
+                    Crear registro
+                  </button>
+                </div>
               </form>
             )}
 
@@ -1221,7 +1379,70 @@ export function Gestion({ token }: { token: Token }) {
 
             {/* Buscadores y filtros */}
 
-            {canFilter && (
+            {canFilter && tab === 'Rutas' && (
+              <section
+                className="card gestion-filters gestion-rutas-filters"
+                aria-label="Filtros de registros"
+              >
+                <span className="gestion-rutas-filter-label">
+                  <Filter size={13} aria-hidden="true" />
+                  FILTRAR
+                </span>
+
+                <span className="gestion-filter-search">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Buscar origen o destino"
+                    maxLength={100}
+                    placeholder="Buscar origen o destino..."
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      P(1)
+                    }}
+                  />
+                </span>
+
+                <label className="gestion-rutas-status-select">
+                  <span>Estado:</span>
+                  <select
+                    aria-label="Estado"
+                    value={statusFilter}
+                    onChange={(e) => {
+                      setStatusFilter(e.target.value)
+                      P(1)
+                    }}
+                  >
+                    <option value="">Todos los estados</option>
+                    {statusOptions.map((status) => (
+                      <option key={status} value={status}>
+                        {status.replace(/_/g, ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  className="gestion-rutas-clear"
+                  disabled={!search && !statusFilter}
+                  onClick={() => {
+                    setSearch('')
+                    setStatusFilter('')
+                    P(1)
+                  }}
+                >
+                  Limpiar filtros
+                </button>
+
+                <small className="gestion-rutas-count-pill" role="status" aria-live="polite">
+                  {busy ? 'Actualizando…' : `${rows.length} de ${totalRecords} registros`}
+                </small>
+              </section>
+            )}
+
+            {canFilter && tab !== 'Rutas' && (
               <section
                 className="card gestion-filters"
                 aria-label="Filtros de registros"
@@ -1313,88 +1534,130 @@ export function Gestion({ token }: { token: Token }) {
             {/* Tabla de registros */}
 
             {filteredRows.length > 0 ? (
-              <div className="table-scroll gestion-table">
-                <table>
-                  <caption>
-                    {tab} · {filteredRows.length} registros
-                  </caption>
+              <div className={tab === 'Rutas' ? 'card gestion-rutas-table-card' : ''}>
+                {tab === 'Rutas' && (
+                  <div className="gestion-rutas-table-head">
+                    <div className="gestion-rutas-table-title">
+                      <h2>Listado de rutas</h2>
+                      <span className="gestion-rutas-total-badge">{totalRecords}</span>
+                    </div>
+                    <span className="gestion-rutas-page-meta">
+                      Página {currentPage} de {Math.max(1, totalPages)}
+                    </span>
+                  </div>
+                )}
 
-                  <thead>
-                    <tr>
-                      {visibleColumns.map((k) => (
-                        <th key={k}>
-                          {etiqueta(k)}
-                        </th>
-                      ))}
+                <div className={tab === 'Rutas' ? 'table-scroll gestion-table gestion-table--rutas' : 'table-scroll gestion-table'}>
+                  <table>
+                    <caption className={tab === 'Rutas' ? 'gestion-sr-only' : undefined}>
+                      {tab} · {filteredRows.length} registros
+                    </caption>
 
-                      {(def || sched) && (
-                        <th>Acciones</th>
-                      )}
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {visibleRows.map((r, i) => (
-                      <tr
-                        key={def ? r[def[1]] : r.id_viaje ?? i}
-                      >
+                    <thead>
+                      <tr>
                         {visibleColumns.map((k) => (
-                          <td key={k}>
-                            {renderCell(k, r[k])}
-                          </td>
+                          <th key={k}>
+                            {tab === 'Rutas' && k === 'id_ruta'
+                              ? 'ID'
+                              : tab === 'Rutas' && k === 'distancia_km'
+                                ? 'Distancia'
+                                : tab === 'Rutas' && k === 'duracion_estimada_min'
+                                  ? 'Duración'
+                                  : etiqueta(k)}
+                          </th>
                         ))}
 
-                        {def && (
-                          <td>
-                            <div className="gestion-actions">
-
-                              <button
-                                type="button"
-                                className="gestion-edit"
-                                disabled={busy}
-                                onClick={() => openEdit(r)}
-                              >
-                                <Pencil size={15} />
-                                Editar
-                              </button>
-
-                              <button
-                                type="button"
-                                disabled={busy}
-                                className={
-                                  ((tab === 'Rutas' && r.estado === 'INACTIVA') ||
-                                  (tab === 'Conductores' && r.estado === 'INACTIVO') ||
-                                  (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
-                                    ? 'gestion-activar'
-                                    : 'gestion-desactivar'
-                                }
-                                onClick={() => toggleStatus(r)}
-                              >
-                                <Power size={15} />
-
-                                {((tab === 'Rutas' && r.estado === 'INACTIVA') ||
-                                  (tab === 'Conductores' && r.estado === 'INACTIVO') ||
-                                  (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
-                                  ? 'Activar'
-                                  : 'Desactivar'}
-                              </button>
-
-                              {tab === 'Buses' && (
-                                <button
-                                  type="button"
-                                  className="gestion-edit"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    S(Number(r.id_bus))
-                                  }
-                                >
-                                  <Armchair size={15} />
-                                  Sillas
-                                </button>
-                              )}
-                            </div>
-                          </td>
+                        {(def || sched) && (
+                          <th>Acciones</th>
                         )}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {visibleRows.map((r, i) => (
+                        <tr
+                          key={def ? r[def[1]] : r.id_viaje ?? i}
+                        >
+                          {visibleColumns.map((k) => (
+                            <td key={k}>
+                              {renderCell(k, r[k], r)}
+                            </td>
+                          ))}
+
+                          {def && (
+                            <td>
+                              <div className={tab === 'Rutas' ? 'gestion-actions gestion-actions--rutas' : 'gestion-actions'}>
+                                {tab === 'Rutas' ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      className="gestion-rutas-icon-btn"
+                                      aria-label="Ver historial de la ruta"
+                                      title="Ver historial"
+                                      onClick={() => setHistoryRoute(r)}
+                                    >
+                                      <Eye size={15} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="gestion-edit gestion-rutas-edit-btn"
+                                      disabled={busy}
+                                      onClick={() => openEdit(r)}
+                                    >
+                                      <Pencil size={14} aria-hidden="true" />
+                                      Editar
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="gestion-edit"
+                                      disabled={busy}
+                                      onClick={() => openEdit(r)}
+                                    >
+                                      <Pencil size={15} />
+                                      Editar
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      className={
+                                        ((tab === 'Conductores' && r.estado === 'INACTIVO') ||
+                                        (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
+                                          ? 'gestion-activar'
+                                          : 'gestion-desactivar'
+                                      }
+                                      onClick={() => toggleStatus(r)}
+                                    >
+                                      <Power size={15} />
+
+                                      {((tab === 'Conductores' && r.estado === 'INACTIVO') ||
+                                        (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
+                                        ? 'Activar'
+                                        : 'Desactivar'}
+                                    </button>
+
+                                    {tab === 'Buses' && (
+                                      <button
+                                        type="button"
+                                        className="gestion-edit"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          S(Number(r.id_bus))
+                                        }
+                                      >
+                                        <Armchair size={15} />
+                                        Sillas
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          )}
 
                         {sched && (
                           <td>
@@ -1470,6 +1733,21 @@ export function Gestion({ token }: { token: Token }) {
                   </tbody>
                 </table>
               </div>
+
+              {tab === 'Rutas' && (visibleRows.length > 0 || currentPage > 1) && (
+                <div className="gestion-rutas-table-footer">
+                  <span className="gestion-rutas-showing" aria-live="polite">
+                    Mostrando {offset + 1}–{offset + visibleRows.length} de {totalRecords} rutas
+                  </span>
+                  <Pagination
+                    page={currentPage}
+                    pages={Math.max(1, totalPages)}
+                    onChange={(next) => P(next)}
+                    label="Paginación de rutas"
+                  />
+                </div>
+              )}
+              </div>
             ) : (
               !busy && (
                 <Empty
@@ -1488,7 +1766,7 @@ export function Gestion({ token }: { token: Token }) {
 
             {/* Paginación */}
 
-            {(visibleRows.length > 0 || currentPage > 1) && (
+            {tab !== 'Rutas' && (visibleRows.length > 0 || currentPage > 1) && (
               <nav
                 className="clientes-pagination"
                 aria-label="Paginacion de registros"
@@ -1525,6 +1803,74 @@ export function Gestion({ token }: { token: Token }) {
         )}
 
         {/* Ventana emergente de edición */}
+
+        {historyRoute && (
+          <Modal
+            title={`Historial de ruta · #${historyRoute.id_ruta}`}
+            busy={false}
+            close={() => setHistoryRoute(null)}
+          >
+            <div className="stack gestion-route-history">
+              <div className="gestion-route-history-summary">
+                <div>
+                  <small>Trayecto</small>
+                  <strong>{historyRoute.origen} — {historyRoute.destino}</strong>
+                </div>
+                <div>
+                  <small>Distancia / Duración</small>
+                  <strong>{historyRoute.distancia_km} km · {historyRoute.duracion_estimada_min} min</strong>
+                </div>
+                <div>
+                  <small>Precio base</small>
+                  <strong>{money(Number(historyRoute.precio_base))}</strong>
+                </div>
+                <div>
+                  <small>Estado actual</small>
+                  <strong>{historyRoute.estado === 'ACTIVA' ? 'ACTIVO' : 'DESACTIVADO'}</strong>
+                </div>
+              </div>
+
+              <div className="gestion-route-history-impact">
+                <strong>Actividad operativa</strong>
+                {historyLoading ? (
+                  <p>Consultando viajes y tiquetes asociados…</p>
+                ) : historyImpact ? (
+                  <p>
+                    {historyImpact.viajes} viajes programados · {historyImpact.tiquetes} tiquetes asociados
+                  </p>
+                ) : (
+                  <p>Sin datos operativos adicionales disponibles.</p>
+                )}
+              </div>
+
+              <div className="gestion-route-history-timeline">
+                <strong>Registro de creación y modificaciones</strong>
+                <ul>
+                  {(routeHistoryLog[String(historyRoute.id_ruta)] ?? []).map((entry, idx) => (
+                    <li key={idx}>
+                      <span>{entry.action}</span>
+                      <small>{entry.detail} · {entry.at}</small>
+                    </li>
+                  ))}
+                  {historyRoute.actualizado_en && (
+                    <li>
+                      <span>Última modificación registrada</span>
+                      <small>{String(historyRoute.actualizado_en)}</small>
+                    </li>
+                  )}
+                  <li>
+                    <span>Creación en catálogo</span>
+                    <small>
+                      {historyRoute.creado_en
+                        ? String(historyRoute.creado_en)
+                        : `Ruta #${historyRoute.id_ruta} registrada en el catálogo de ViajaYa`}
+                    </small>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </Modal>
+        )}
 
         {retirement && (
           <Modal

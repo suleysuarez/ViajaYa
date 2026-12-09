@@ -30,13 +30,16 @@ export function IndicadoresFiltros({
   applied = emptyFilters,
   onApply,
   busy = false,
+  compactDashboard = false,
 }: {
   token: Token
   applied?: IndicatorFilters
   onApply?: (value: IndicatorFilters) => void
   busy?: boolean
+  compactDashboard?: boolean
 }) {
   const [filters, setFilters] = useState<IndicatorFilters>(applied)
+  const [canal, setCanal] = useState('')
   const [routes, setRoutes] = useState<RouteOption[]>([])
   const [buses, setBuses] = useState<BusOption[]>([])
   const [drivers, setDrivers] = useState<DriverOption[]>([])
@@ -64,12 +67,91 @@ export function IndicadoresFiltros({
   }, [token])
 
   function update<K extends keyof IndicatorFilters>(key: K, value: IndicatorFilters[K]) {
-    setFilters(current => ({ ...current, [key]: value }))
+    const next = { ...filters, [key]: value }
+    setFilters(next)
+    if (compactDashboard && (key === 'id_ruta' || key === 'estado_viaje')) {
+      onApply?.(next)
+    }
   }
 
   function reset() {
     setFilters(emptyFilters)
+    setCanal('')
     onApply?.(emptyFilters)
+  }
+
+  if (compactDashboard) {
+    return (
+      <section className="a1-filters dashboard-advanced-filters dashboard-inline-filters" aria-label="Filtros del dashboard">
+        <span className="dashboard-filter-label"><Filter size={13} aria-hidden="true" /> FILTROS</span>
+        <label>
+          <span>Ruta:</span>
+          <select aria-label="Ruta" value={filters.id_ruta} disabled={busy} onChange={event => update('id_ruta', event.target.value)}>
+            <option value="">Todas las rutas</option>
+            {routes.map(route => <option key={route.id_ruta} value={route.id_ruta}>{route.origen} — {route.destino}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>Estado:</span>
+          <select aria-label="Estado" value={filters.estado_viaje} disabled={busy} onChange={event => update('estado_viaje', event.target.value)}>
+            <option value="">Todos los estados</option>
+            <option value="PROGRAMADO">Programado</option>
+            <option value="EN_CURSO">En curso</option>
+            <option value="FINALIZADO">Finalizado</option>
+            <option value="CANCELADO">Cancelado</option>
+          </select>
+        </label>
+        <label>
+          <span>Canal:</span>
+          <select aria-label="Canal" value={canal} disabled={busy} onChange={event => setCanal(event.target.value)}>
+            <option value="">Todos los canales</option>
+            <option value="WEB">Web</option>
+            <option value="TAQUILLA">Taquilla</option>
+          </select>
+        </label>
+
+        <div className="gestion-sr-only">
+          <label>
+            <span>Bus:</span>
+            <select aria-label="Bus" value={filters.id_bus} disabled={busy} onChange={event => update('id_bus', event.target.value)}>
+              <option value="">Todos los buses</option>
+              {buses.map(bus => <option key={bus.id_bus} value={bus.id_bus}>{bus.placa}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Conductor:</span>
+            <select aria-label="Conductor" value={filters.id_conductor} disabled={busy} onChange={event => update('id_conductor', event.target.value)}>
+              <option value="">Todos los conductores</option>
+              {drivers.map(driver => <option key={driver.id_conductor} value={driver.id_conductor}>{driver.nombre}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Estado de compra:</span>
+            <select aria-label="Estado de compra" value={filters.estado_compra} disabled={busy} onChange={event => update('estado_compra', event.target.value)}>
+              <option value="">Todos los estados</option>
+              <option value="PAGADA">Pagada</option>
+              <option value="PENDIENTE">Pendiente</option>
+              <option value="CANCELADA">Cancelada</option>
+            </select>
+          </label>
+          <label>
+            <span>Agrupar por:</span>
+            <select aria-label="Agrupar por" value={filters.agrupacion} disabled={busy} onChange={event => update('agrupacion', event.target.value as IndicatorGrouping)}>
+              <option value="dia">Día</option>
+              <option value="semana">Semana</option>
+              <option value="mes">Mes</option>
+            </select>
+          </label>
+          <button type="button" onClick={() => onApply?.(filters)} disabled={busy}>
+            Aplicar filtros
+          </button>
+        </div>
+
+        <button type="button" className="dashboard-filter-reset" onClick={reset} disabled={busy}>
+          <RotateCcw size={13} aria-hidden="true" /> Restablecer
+        </button>
+      </section>
+    )
   }
 
   return (

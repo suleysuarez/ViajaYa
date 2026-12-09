@@ -3,7 +3,7 @@
  * Autor: [pendiente]
  * Descripci?n: Encabezado global compartido por las vistas p?blicas y de autenticaci?n.
  */
-import { Menu, X, ArrowUpRight, UserRound } from 'lucide-react'
+import { Menu, X, ArrowUpRight, UserRound, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { AdminNotifications } from './AdminNotifications'
 import type { Token } from '../services/api'
 import type { Member } from '../types/travel'
@@ -18,23 +18,54 @@ type Props = {
   setMenu: (next: boolean | ((current: boolean) => boolean)) => void
   controls: React.ReactNode
   token?: Token
+  sidebarExpanded?: boolean
+  onToggleSidebar?: () => void
 }
 
-export function SiteHeader({ page, member, isAdmin, menu, setMenu, controls, token }: Props) {
+export function SiteHeader({
+  page,
+  member,
+  isAdmin,
+  menu,
+  setMenu,
+  controls,
+  token,
+  sidebarExpanded = true,
+  onToggleSidebar,
+}: Props) {
   const close = () => setMenu(false)
   return (
-    <header className="site-header">
+    <header className={isAdmin ? 'site-header site-header--admin' : 'site-header'}>
       <div className="site-header-glow site-header-glow--blue" aria-hidden="true" />
       <div className="site-header-glow site-header-glow--red" aria-hidden="true" />
-      <div className="wrap nav site-nav">
-        <a
-          className="site-brand"
-          href={isAdmin ? ROUTES.admin : ROUTES.inicio}
-          aria-label={isAdmin ? 'ViajaYa, administraci?n' : 'ViajaYa, inicio'}
-          onClick={close}
-        >
-          <img className="logo" src={logo} alt="ViajaYa" width={400} height={133} />
-        </a>
+      <div className={isAdmin ? 'wrap nav site-nav site-nav--admin' : 'wrap nav site-nav'}>
+        <div className="site-brand-cluster">
+          <a
+            className="site-brand"
+            href={isAdmin ? ROUTES.admin : ROUTES.inicio}
+            aria-label={isAdmin ? 'ViajaYa, administraci?n' : 'ViajaYa, inicio'}
+            onClick={close}
+          >
+            <img className="logo" src={logo} alt="ViajaYa" width={400} height={133} />
+          </a>
+
+          {isAdmin && onToggleSidebar && (
+            <button
+              type="button"
+              className="site-sidebar-toggle"
+              aria-label={sidebarExpanded ? 'Contraer menú lateral' : 'Expandir menú lateral'}
+              title={sidebarExpanded ? 'Contraer menú lateral' : 'Expandir menú lateral'}
+              aria-expanded={sidebarExpanded}
+              onClick={onToggleSidebar}
+            >
+              {sidebarExpanded ? (
+                <PanelLeftClose size={18} aria-hidden="true" />
+              ) : (
+                <PanelLeftOpen size={18} aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </div>
 
         <button
           type="button"

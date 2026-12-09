@@ -3508,3 +3508,829 @@ button[aria-pressed="true"]::after {
 }
 
 #contenido.admin-shell:has(.gestion-shell) .gestion-shell::before,#contenido.admin-shell:has(.gestion-shell) .gestion-workspace::before { border:0!important; box-shadow:none!important; }
+
+/* =========================================
+   GLASSMORPHISM DASHBOARD REFINEMENT
+   ========================================= */
+
+.admin-shell > main.wrap.section.gestion-shell {
+  max-width: none;
+  padding: 0 24px 28px 0;
+  gap: 22px;
+  --rail: 76px;
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.admin-shell > main.wrap.section.gestion-shell:has(.gestion-rail.is-pinned) {
+  grid-template-columns: 238px minmax(0, 1fr);
+}
+
+.gestion-rail-slot {
+  top: 68px;
+  width: 76px;
+}
+
+.gestion-rail-slot.is-expanded {
+  width: 238px;
+}
+
+.gestion-shell .gestion-rail {
+  width: 76px;
+  min-height: calc(100dvh - 68px);
+  padding: 18px 12px 24px;
+  border-radius: 0 0 18px 0;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(180deg, rgba(219, 237, 249, 0.88) 0%, rgba(188, 218, 239, 0.84) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.65), 6px 0 24px rgba(19, 46, 67, 0.05);
+}
+
+.gestion-shell .gestion-rail.is-pinned {
+  width: 238px;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-section-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 10px 8px;
+  color: #4f6980;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-section-label span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e4002b;
+}
+
+.gestion-shell .gestion-rail .gestion-rail-item.is-active,
+.gestion-shell .gestion-rail .gestion-rail-item[aria-current="page"] {
+  background: linear-gradient(135deg, #e4002b, #c70025);
+  color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 8px 18px -6px rgba(228, 0, 43, 0.48);
+}
+
+.gestion-shell .gestion-workspace {
+  padding-top: 20px;
+}
+
+.gestion-shell .gestion-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.gestion-today-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: #132e43;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(19, 46, 67, 0.06);
+}
+
+.gestion-today-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e4002b;
+}
+
+/* Unified 2-row Glass Filter Bar */
+.gestion-shell .gestion-workspace .dashboard-toolbar {
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 24px -10px rgba(19, 46, 67, 0.08);
+  padding: 12px 16px;
+  gap: 10px;
+}
+
+.dashboard-toolbar-divider {
+  height: 1px;
+  background: rgba(156, 198, 224, 0.35);
+}
+
+.dashboard-toolbar .gestion-period-switch {
+  background: rgba(241, 247, 252, 0.85);
+  border: 1px solid rgba(198, 221, 236, 0.7);
+}
+
+.dashboard-toolbar .gestion-period-switch > button[aria-pressed="true"] {
+  background: #132e43;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(19, 46, 67, 0.2);
+}
+
+/* 4 KPI Cards - Equal Height Glass */
+.dashboard-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+
+.dashboard-kpi-grid .gestion-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 8px 24px -12px rgba(19, 46, 67, 0.09);
+}
+
+.dashboard-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dashboard-kpi-top small {
+  color: #5a7084;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dashboard-kpi-grid .gestion-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(226, 239, 249, 0.85);
+  color: #355874;
+}
+
+.dashboard-kpi-grid .gestion-kpi.tone-red .gestion-kpi-icon {
+  background: rgba(228, 0, 43, 0.1);
+  color: #e4002b;
+}
+
+.dashboard-kpi-grid .gestion-kpi-copy strong {
+  display: block;
+  color: #132e43;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  line-height: 1.15;
+}
+
+.dashboard-kpi-grid .gestion-kpi.tone-red .gestion-kpi-copy strong {
+  color: #e4002b;
+}
+
+.dashboard-kpi-grid .gestion-kpi-copy .dashboard-kpi-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  color: #657c90;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dashboard-kpi-grid .gestion-kpi-copy .dashboard-kpi-footnote strong {
+  display: inline;
+  font-size: 11px;
+  font-weight: 800;
+  color: #132e43;
+  letter-spacing: 0;
+}
+
+.dashboard-kpi-refund {
+  color: #e4002b;
+  font-weight: 700;
+}
+
+/* Analytical Grids: 7/5 top & 8/4 bottom */
+.dashboard-middle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 14px;
+}
+
+.dashboard-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 14px;
+}
+
+.dashboard-middle-grid > .card,
+.dashboard-bottom-grid > .card {
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 8px 24px -12px rgba(19, 46, 67, 0.08);
+}
+
+.dashboard-middle-grid .gestion-chart-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboard-route-switch {
+  margin-top: 0;
+}
+
+.dashboard-legend-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dashboard-legend.is-today i {
+  background: #e4002b;
+}
+
+.dashboard-legend.is-today {
+  color: #e4002b;
+  font-weight: 700;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-middle-grid,
+  .dashboard-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-shell > main.wrap.section.gestion-shell,
+  .admin-shell > main.wrap.section.gestion-shell:has(.gestion-rail.is-pinned) {
+    grid-template-columns: 72px minmax(0, 1fr);
+    padding: 12px 14px 20px 0;
+    gap: 12px;
+  }
+  .dashboard-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =========================================
+   VISTA RUTAS GLASSMORPHISM
+   ========================================= */
+
+.gestion-shell .gestion-heading.gestion-heading--rutas {
+  align-items: center;
+  margin: 0 0 18px;
+}
+
+.gestion-shell .gestion-heading--rutas .page-title h1 {
+  font-size: clamp(28px, 2.8vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.9px;
+  margin: 0 0 4px;
+  color: #132e43;
+}
+
+.gestion-shell .gestion-heading--rutas p {
+  font-size: 13px;
+  color: #5b7185;
+  margin: 0;
+}
+
+.gestion-corridor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 22px -10px rgba(19, 46, 67, 0.08);
+}
+
+.gestion-corridor-pill small {
+  display: block;
+  color: #6f8498;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  margin-bottom: 2px;
+}
+
+.gestion-corridor-pill strong {
+  color: #132e43;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Agregar ruta card */
+.gestion-rutas-form-card {
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 26px -12px rgba(19, 46, 67, 0.08);
+}
+
+.gestion-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.gestion-card-header h2 {
+  margin: 0;
+  color: #132e43;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.gestion-card-subtitle {
+  color: #6a8094;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.gestion-form-grid.gestion-form-grid--rutas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.gestion-form-grid--rutas label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #536a7f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gestion-form-grid--rutas input {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #d9e6f0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #132e43;
+  font-size: 13px;
+}
+
+.gestion-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.admin-shell .gestion-rutas-form-card .gestion-primary {
+  background: #132e43;
+  color: #ffffff;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Barra de filtros de Rutas */
+.gestion-filters.gestion-rutas-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 8px 22px -12px rgba(19, 46, 67, 0.08);
+}
+
+.gestion-rutas-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #5a7084;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.gestion-rutas-filters .gestion-filter-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d9e6f0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #6a8094;
+}
+
+.gestion-rutas-filters .gestion-filter-search input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #132e43;
+  font-size: 13px;
+  outline: none;
+}
+
+.gestion-rutas-status-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d9e6f0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #60778b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gestion-rutas-status-select select {
+  border: 0;
+  background: transparent;
+  color: #132e43;
+  font-size: 12px;
+  font-weight: 700;
+  outline: none;
+}
+
+.gestion-rutas-clear {
+  border: 0;
+  background: transparent;
+  color: #5b7286;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+
+.gestion-rutas-clear:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.gestion-rutas-count-pill {
+  margin-left: auto;
+  padding: 7px 13px;
+  border: 1px solid #dce8f1;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #466178;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Listado de rutas card */
+.gestion-rutas-table-card {
+  padding: 18px 22px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 26px -12px rgba(19, 46, 67, 0.08);
+}
+
+.gestion-rutas-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.gestion-rutas-table-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gestion-rutas-table-title h2 {
+  margin: 0;
+  color: #132e43;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.gestion-rutas-total-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eaf3fa;
+  color: #355874;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.gestion-rutas-page-meta {
+  color: #6a8094;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gestion-table.gestion-table--rutas {
+  margin-top: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+.gestion-table--rutas th {
+  background: transparent;
+  border-bottom: 1px solid #e2ecf3;
+  color: #657c90;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 10px 10px;
+}
+
+.gestion-table--rutas td {
+  padding: 13px 10px;
+  border-bottom: 1px solid #edf3f8;
+  color: #466178;
+  font-size: 13px;
+}
+
+.gestion-route-city,
+.gestion-route-price {
+  color: #132e43;
+  font-weight: 750;
+}
+
+.gestion-table--rutas .gestion-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.gestion-table--rutas .gestion-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.gestion-table--rutas .gestion-status-active {
+  background: #e9f8f0;
+  color: #17804c;
+  border: 1px solid #c5ecd7;
+}
+
+.gestion-table--rutas .gestion-status-active i {
+  background: #17804c;
+}
+
+.gestion-table--rutas .gestion-status-inactive {
+  background: #fdecef;
+  color: #d11a3c;
+  border: 1px solid #f7c7d0;
+}
+
+.gestion-table--rutas .gestion-status-inactive i {
+  background: #d11a3c;
+}
+
+.gestion-actions.gestion-actions--rutas {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.gestion-table--rutas th:last-child {
+  text-align: right;
+}
+
+.admin-shell .gestion-rutas-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #dce8f1;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #4a657c;
+  cursor: pointer;
+}
+
+.admin-shell .gestion-rutas-edit-btn {
+  border-radius: 999px;
+  padding: 6px 12px;
+  min-height: 32px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #dce8f1;
+  color: #132e43;
+}
+
+.gestion-rutas-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.gestion-rutas-showing {
+  color: #6a8094;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gestion-rutas-table-footer .pager {
+  margin: 0;
+}
+
+.gestion-rutas-table-footer .pager__page--current {
+  background: #e4002b;
+  border-color: #e4002b;
+  color: #ffffff;
+}
+
+@media (max-width: 1024px) {
+  .gestion-form-grid.gestion-form-grid--rutas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .gestion-form-grid.gestion-form-grid--rutas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gestion-rutas-table-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.gestion-table--rutas button.gestion-status-toggle {
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+
+.gestion-table--rutas button.gestion-status-toggle:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(19, 46, 67, 0.1);
+  filter: brightness(0.98);
+}
+
+.gestion-table--rutas button.gestion-status-toggle:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.gestion-route-history {
+  display: grid;
+  gap: 14px;
+}
+
+.gestion-route-history-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #dfeaf2;
+  border-radius: 12px;
+  background: rgba(244, 249, 253, 0.85);
+}
+
+.gestion-route-history-summary small {
+  display: block;
+  color: #6a8094;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gestion-route-history-summary strong {
+  color: #132e43;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.gestion-route-history-impact,
+.gestion-route-history-timeline {
+  padding: 12px 14px;
+  border: 1px solid #dfeaf2;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.gestion-route-history-impact strong,
+.gestion-route-history-timeline strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #132e43;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.gestion-route-history-impact p {
+  margin: 0;
+  color: #4f677d;
+  font-size: 13px;
+}
+
+.gestion-route-history-timeline ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.gestion-route-history-timeline li {
+  position: relative;
+  padding-left: 14px;
+  display: grid;
+  gap: 2px;
+}
+
+.gestion-route-history-timeline li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #397ba2;
+}
+
+.gestion-route-history-timeline li span {
+  color: #132e43;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gestion-route-history-timeline li small {
+  color: #6a8094;
+  font-size: 12px;
+}
