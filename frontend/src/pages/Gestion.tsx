@@ -1141,15 +1141,6 @@ export function Gestion({
     return String(value ?? '')
   }
 
-  const activeCorridor = (() => {
-    if (tab !== 'Rutas') return null
-    const activeRoute = rows.find((r) => r.estado === 'ACTIVA') ?? rows[0]
-    if (activeRoute?.origen && activeRoute?.destino) {
-      return `${activeRoute.origen} — ${activeRoute.destino}`
-    }
-    return 'Cúcuta — Pamplona'
-  })()
-
   /* =========================================
      NUEVA INTERFAZ ADMINISTRATIVA
      ========================================= */
