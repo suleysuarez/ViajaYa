@@ -81,7 +81,7 @@ export function validateAdminForm(data: FormValues): FieldErrors {
   for (const key of ['precio_base', 'precio', 'recargo']) {
     if (!has(key)) continue
 
-    const min = key === 'precio' ? 0.01 : 0
+    const min = key === 'precio' || key === 'precio_base' ? 0.01 : 0
     const n = Number(value(key))
 
     if (
@@ -90,7 +90,7 @@ export function validateAdminForm(data: FormValues): FieldErrors {
       n < min ||
       n > 99999999.99
     ) {
-      errors[key] = `Ingresa un importe entre ${min} y 99.999.999,99 COP, con maximo dos decimales.`
+      errors[key] = `Ingresa un importe entre ${min} y 99.999.999,99 COP, con máximo dos decimales.`
     }
   }
 
