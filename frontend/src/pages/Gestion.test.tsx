@@ -524,6 +524,8 @@ describe('Cancelacion administrativa de viajes', () => {
         name: /^Programaci.n$/i,
       }))
 
+      fireEvent.click(await screen.findByRole('button', { name: 'Lista' }))
+
       const button = await screen.findByRole('button', {
         name: 'Cancelar viaje',
       })
@@ -547,5 +549,57 @@ describe('Cancelacion administrativa de viajes', () => {
     } finally {
       confirm.mockRestore()
     }
+  })
+})
+
+describe('Vistas de programación', () => {
+  it('permite cambiar entre calendario y lista de viajes', async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/venta/admin/indicadores?')) return indicatorsFixture
+
+      if (path.includes('/listados/viajes?')) {
+        return {
+          registros: [{
+            id_viaje: 81,
+            origen: 'Pamplona',
+            destino: 'Cúcuta',
+            id_bus: 3,
+            id_conductor: 5,
+            placa: 'DEMO00',
+            capacidad: 40,
+            conductor_nombre: 'Lina Díaz',
+            ocupadas: 34,
+            estado: 'PROGRAMADO',
+            fecha_salida: '2026-12-09',
+            hora_salida: '08:00:00',
+            fecha_llegada_estimada: '2026-12-09T10:30:00',
+            precio: 32000,
+          }],
+          total: 1,
+          estados: ['PROGRAMADO'],
+          page: 1,
+          size: 100,
+          total_paginas: 1,
+        }
+      }
+
+      return []
+    })
+
+    render(<Gestion token={token} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /^Programaci.n$/i }))
+
+    expect(await screen.findByRole('complementary', { name: 'Agenda del día' })).toBeInTheDocument()
+    const searchInput = screen.getByRole('searchbox', { name: 'Buscar ruta, bus o conductor' })
+    expect(searchInput.parentElement?.tagName).toBe('DIV')
+    expect(searchInput.parentElement?.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+    expect(within(screen.getByLabelText('Navegación de meses')).getByText(/^[A-ZÁÉÍÓÚ][a-záéíóú]+ \d{4}$/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Lista' }))
+
+    expect(await screen.findByRole('region', { name: 'Listado de viajes' })).toBeInTheDocument()
+    expect(screen.getByText('Pamplona → Cúcuta')).toBeInTheDocument()
+    expect(screen.getByText('DEMO00')).toBeInTheDocument()
+    expect(screen.getByText('34/40')).toBeInTheDocument()
   })
 })

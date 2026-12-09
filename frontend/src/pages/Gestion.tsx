@@ -19,7 +19,10 @@ import {
   Bus,
   Users,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   LayoutDashboard,
+  List,
   Ticket,
   CreditCard,
   ShoppingCart,
@@ -58,6 +61,7 @@ import { GestionReportes } from './GestionReportes'
 
 import './gestion-filters.css'
 import './admin-dashboard.css'
+import './programacion.css'
 
 type Row = Record<string, string | number>
 
@@ -293,6 +297,13 @@ export function Gestion({
   onToggleSidebar?: () => void
 }) {
   const [tab, T] = useState('Dashboard')
+  const [tripView, setTripView] = useState<'calendar' | 'list'>('calendar')
+  const [tripFormOpen, setTripFormOpen] = useState(false)
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const today = new Date(day() + 'T00:00:00')
+    return new Date(today.getFullYear(), today.getMonth(), 1)
+  })
+  const [selectedTripDate, setSelectedTripDate] = useState(day())
 
   const [rows, R] = useState<Row[]>([])
   const [loadedTab, setLoadedTab] = useState('')
@@ -422,7 +433,7 @@ export function Gestion({
       : rows
     : []
   // El catálogo de rutas muestra diez registros por página; los demás módulos conservan el tamaño general.
-  const pageSize = tab === 'Rutas' ? 10 : tab === 'Buses' ? 12 : PAGE_SIZE
+  const pageSize = tab === 'Rutas' ? 10 : tab === 'Buses' ? 12 : tab === 'Programación' ? 100 : PAGE_SIZE
   const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize))
   const currentPage = page
   const remotePage = page
@@ -431,7 +442,10 @@ export function Gestion({
     ? rows.filter((item) => String(item.capacidad) === capacityFilter)
     : rows
   const visibleColumns = Object.keys(rows[0] ?? {}).filter(
-    (key) => key !== 'imagen_public_id' && key !== 'imagen_url',
+    (key) =>
+      key !== 'imagen_public_id' &&
+      key !== 'imagen_url' &&
+      !(tab === 'Despachos' && ['placa', 'capacidad', 'conductor_nombre', 'ocupadas'].includes(key)),
   )
 
   const hasNext = canFilter
@@ -591,7 +605,7 @@ export function Gestion({
     return () => {
       active = false
     }
-  }, [tab, def, sched, token, from, until, rev, remotePage, bus, canFilter, debouncedSearch, statusFilter, indicatorFilters])
+  }, [tab, def, sched, token, from, until, rev, remotePage, pageSize, bus, canFilter, debouncedSearch, statusFilter, indicatorFilters])
 
   /* =========================================
      GUARDAR CAMBIOS
@@ -644,6 +658,7 @@ export function Gestion({
       if (tab === 'Buses' && method === 'POST') setBusFormOpen(false)
       if (tab === 'Conductores' && method === 'POST') setConductorFormOpen(false)
       setSuccess(message)
+      if (tab === 'Programación' && method === 'POST') setTripFormOpen(false)
       V((n) => n + 1)
     } catch (e) {
       const failedTrip = path.match(/^\/programacion\/viajes\/(\d+)\/cancelar$/)
@@ -1263,6 +1278,8 @@ export function Gestion({
                   ? 'Gestiona los trayectos, distancias, tiempos y tarifas base de ViajaYa'
                   : tab === 'Conductores'
                     ? 'Directorio operativo, licencias y asignación de conductores.'
+                  : tab === 'Programación'
+                    ? 'Listado de salidas, horarios y asignación de buses y conductores.'
                 : tab === 'Clientes'
                     ? 'Consulta los clientes registrados, sus compras y puntos.'
                     : tab === 'Reportes'
@@ -1289,7 +1306,21 @@ export function Gestion({
             </button>
           )}
           {!['Dashboard', 'Rutas', 'Clientes', 'Reportes', 'Buses', 'Conductores'].includes(tab) && (
-            <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label={`Actualizar ${tab}`} title={`Actualizar ${tab}`}>
+            tab === 'Programación' ? (
+              <>
+                <div className="programacion-view-toggle" role="group" aria-label="Tipo de vista">
+                  <button type="button" className={tripView === 'calendar' ? 'is-active' : ''} aria-pressed={tripView === 'calendar'} onClick={() => setTripView('calendar')}>
+                    <CalendarDays size={15} aria-hidden="true" /> Calendario
+                  </button>
+                  <button type="button" className={tripView === 'list' ? 'is-active' : ''} aria-pressed={tripView === 'list'} onClick={() => setTripView('list')}>
+                    <List size={15} aria-hidden="true" /> Lista
+                  </button>
+                </div>
+                <button type="button" className="programacion-create-button" onClick={() => { setCreateErrors({}); E(''); setTripFormOpen(true) }}>
+                  <Plus size={17} aria-hidden="true" /> Programar viaje
+                </button>
+              </>
+            ) : <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label={`Actualizar ${tab}`} title={`Actualizar ${tab}`}>
               <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
             </button>
           )}
@@ -1669,27 +1700,31 @@ export function Gestion({
 
             {/* Programación de viajes */}
 
-            {tab === 'Programación' && (
-              <form
-                key={'viaje-' + rev}
-                className="card stack gestion-card"
-                noValidate
-                onChange={() => setCreateErrors({})}
-                onSubmit={(e) => saveTrip(e)}
+            {tab === 'Programación' && tripFormOpen && (
+              <Modal
+                title="Programar viaje"
+                label="OPERACIÓN · PROGRAMACIÓN"
+                subtitle="Define la ruta, el horario y los recursos asignados."
+                busy={busy}
+                close={() => { if (!lock.current) { setTripFormOpen(false); setCreateErrors({}); E('') } }}
               >
-                <h2>Programar viaje</h2>
-
-                {tripFields()}
-
-                <button
-                  type="submit"
-                  className="gestion-primary"
-                  disabled={busy}
+                <form
+                  key={'viaje-' + rev}
+                  className="stack programacion-create-form"
+                  noValidate
+                  onChange={() => setCreateErrors({})}
+                  onSubmit={(event) => saveTrip(event)}
                 >
-                  <Plus size={18} />
-                  Programar viaje
-                </button>
-              </form>
+                  {error && <Notice>{error}</Notice>}
+                  {tripFields()}
+                  <div className="gestion-modal-actions">
+                    <button type="button" className="gestion-secondary" disabled={busy} onClick={() => setTripFormOpen(false)}>Cancelar</button>
+                    <button type="submit" className="gestion-primary" disabled={busy}>
+                      <Plus size={18} /> {busy ? 'Guardando…' : 'Programar viaje'}
+                    </button>
+                  </div>
+                </form>
+              </Modal>
             )}
 
             {/* Buscadores y filtros */}
@@ -1780,7 +1815,7 @@ export function Gestion({
               </section>
             )}
 
-            {canFilter && tab !== 'Rutas' && tab !== 'Conductores' && (
+            {canFilter && tab !== 'Rutas' && tab !== 'Conductores' && tab !== 'Programación' && (
               tab === 'Buses' ? (
                 <section className="bus-filter-bar" aria-label="Filtrar buses">
                   <span className="bus-filter-label"><Filter size={15} /> Filtrar</span>
@@ -1830,7 +1865,201 @@ export function Gestion({
 
             {/* Tabla de registros */}
 
-            {busy && filteredRows.length === 0 ? (
+            {tab === 'Programación' ? (() => {
+              const dateKey = (date: Date) => {
+                const year = date.getFullYear()
+                const month = String(date.getMonth() + 1).padStart(2, '0')
+                const dateNumber = String(date.getDate()).padStart(2, '0')
+                return `${year}-${month}-${dateNumber}`
+              }
+              const monthName = new Intl.DateTimeFormat('es-CO', { month: 'long' }).format(calendarMonth)
+              const monthLabel = `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${calendarMonth.getFullYear()}`
+              const firstOfMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1)
+              const mondayOffset = (firstOfMonth.getDay() + 6) % 7
+              const daysInMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate()
+              const calendarDayCount = Math.ceil((mondayOffset + daysInMonth) / 7) * 7
+              const calendarDays = Array.from({ length: calendarDayCount }, (_, index) =>
+                new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), index - mondayOffset + 1),
+              )
+              const monthRows = filteredRows.filter((trip) => String(trip.fecha_salida ?? '').startsWith(`${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}`))
+              const selectedRows = filteredRows
+                .filter((trip) => String(trip.fecha_salida ?? '') === selectedTripDate)
+                .sort((first, second) => String(first.hora_salida ?? '').localeCompare(String(second.hora_salida ?? '')))
+              const routeFor = (trip: Row) => `${String(trip.origen ?? 'Origen')} → ${String(trip.destino ?? 'Destino')}`
+              const busFor = (trip: Row) => catalogs.buses?.find((item) => Number(item.id_bus) === Number(trip.id_bus))
+              const driverFor = (trip: Row) => catalogs.conductores?.find((item) => Number(item.id_conductor) === Number(trip.id_conductor))
+              const timeFor = (value: unknown) => {
+                const time = String(value ?? '').slice(0, 5)
+                if (!time) return '—'
+                const [hours, minutes] = time.split(':').map(Number)
+                return new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(2000, 0, 1, hours, minutes))
+              }
+              const changeMonth = (amount: number) => {
+                const nextMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + amount, 1)
+                setCalendarMonth(nextMonth)
+                setSelectedTripDate(dateKey(nextMonth))
+              }
+              const goToToday = () => {
+                const today = new Date(day() + 'T00:00:00')
+                setCalendarMonth(new Date(today.getFullYear(), today.getMonth(), 1))
+                setSelectedTripDate(day())
+              }
+              const cancelTrip = (trip: Row) => {
+                if (busy || !window.confirm('¿Cancelar este viaje?')) return
+                void save('/programacion/viajes/' + trip.id_viaje + '/cancelar', 'PATCH')
+              }
+
+              return (
+                <section className="programacion-screen" aria-label="Programación de viajes">
+                  <div className="programacion-toolbar">
+                    <div className="programacion-month-control" aria-label="Navegación de meses">
+                      <button type="button" aria-label="Mes anterior" onClick={() => changeMonth(-1)}><ChevronLeft size={17} /></button>
+                      <strong>{monthLabel}</strong>
+                      <button type="button" aria-label="Mes siguiente" onClick={() => changeMonth(1)}><ChevronRight size={17} /></button>
+                      <button type="button" className="programacion-today" onClick={goToToday}>Hoy</button>
+                    </div>
+                    <div className="programacion-search">
+                      <Search size={15} aria-hidden="true" />
+                      <input type="search" aria-label="Buscar ruta, bus o conductor" placeholder="Buscar ruta, bus o conductor..." maxLength={100} value={search} onChange={(event) => { setSearch(event.target.value); P(1) }} />
+                    </div>
+                    <div className="programacion-status-filter" role="group" aria-label="Filtrar viajes por estado">
+                      {[
+                        { label: 'Todos', value: '' },
+                        { label: 'Programado', value: 'PROGRAMADO' },
+                        { label: 'Cancelado', value: 'CANCELADO' },
+                      ].map((option) => (
+                        <button key={option.label} type="button" className={statusFilter === option.value ? 'is-active' : ''} aria-pressed={statusFilter === option.value} onClick={() => { setStatusFilter(option.value); P(1) }}>
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" className="programacion-clear" disabled={busy || (!search && !statusFilter)} onClick={() => { setSearch(''); setStatusFilter(''); P(1); V((value) => value + 1) }}>
+                      <RotateCcw size={15} aria-hidden="true" /> Limpiar
+                    </button>
+                  </div>
+
+                  {error && <Notice>{error}</Notice>}
+                  {tripView === 'calendar' ? (
+                    <div className="programacion-calendar-layout">
+                      <section className="programacion-calendar-card" aria-label={`Calendario de ${monthLabel}`}>
+                        <div className="programacion-weekdays">
+                          {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((weekday) => <span key={weekday}>{weekday}</span>)}
+                        </div>
+                        <div className="programacion-calendar-grid">
+                          {calendarDays.map((date) => {
+                            const key = dateKey(date)
+                            const dateTrips = monthRows.filter((trip) => String(trip.fecha_salida ?? '') === key)
+                            const inMonth = date.getMonth() === calendarMonth.getMonth()
+                            return (
+                              <button
+                                type="button"
+                                key={key}
+                                className={`programacion-day${inMonth ? '' : ' is-outside'}${key === selectedTripDate ? ' is-selected' : ''}${key === day() ? ' is-today' : ''}`}
+                                aria-pressed={key === selectedTripDate}
+                                aria-label={`${date.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}, ${dateTrips.length} viajes`}
+                                onClick={() => {
+                                  if (!inMonth) setCalendarMonth(new Date(date.getFullYear(), date.getMonth(), 1))
+                                  setSelectedTripDate(key)
+                                }}
+                              >
+                                <span className="programacion-day-number">{date.getDate()}{key === day() && <small>HOY</small>}</span>
+                                {dateTrips.slice(0, 2).map((trip) => (
+                                  <span className={`programacion-day-trip ${trip.estado === 'CANCELADO' ? 'is-cancelled' : ''}`} key={trip.id_viaje}>
+                                    {timeFor(trip.hora_salida)} · {String(trip.origen ?? 'Ruta')} → {String(trip.destino ?? '')}
+                                  </span>
+                                ))}
+                                {dateTrips.length > 2 && <span className="programacion-day-more">+{dateTrips.length - 2} más</span>}
+                                {dateTrips.length === 0 && inMonth && <span className="programacion-day-empty">Sin salidas</span>}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </section>
+                      <aside className="programacion-agenda" aria-label="Agenda del día">
+                        <div className="programacion-agenda-heading">
+                          <span>Agenda del día</span>
+                          <h2>{new Date(selectedTripDate + 'T00:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+                          <small>{selectedRows.length} {selectedRows.length === 1 ? 'viaje' : 'viajes'}</small>
+                        </div>
+                        <div className="programacion-agenda-list">
+                          {selectedRows.length > 0 ? selectedRows.map((trip) => {
+                            const bus = busFor(trip)
+                            const driver = driverFor(trip)
+                            const statusText = String(trip.estado ?? 'PROGRAMADO').replace(/_/g, ' ')
+                            return (
+                              <article className="programacion-trip-card" key={trip.id_viaje}>
+                                <div className="programacion-trip-time">
+                                  <strong>{timeFor(trip.hora_salida)} → {timeFor(String(trip.fecha_llegada_estimada ?? '').slice(11, 16))}</strong>
+                                  <span className={trip.estado === 'CANCELADO' ? 'is-cancelled' : ''}>{statusText}</span>
+                                </div>
+                                <h3>{routeFor(trip)}</h3>
+                                <div className="programacion-trip-meta">
+                                  <span>Bus <strong>{String(trip.placa ?? bus?.placa ?? `#${trip.id_bus}`)}</strong></span>
+                                  <span>{String(trip.conductor_nombre ?? driver?.nombre ?? `Conductor #${trip.id_conductor}`)}</span>
+                                  <span>Ocupación <strong>{Number(trip.ocupadas ?? 0)}/{Number(trip.capacidad ?? bus?.capacidad ?? 0)}</strong></span>
+                                  <strong>{money(Number(trip.precio ?? 0))}</strong>
+                                </div>
+                                {trip.estado === 'PROGRAMADO' && (
+                                  <div className="programacion-trip-actions">
+                                    <button type="button" className="programacion-reassign" disabled={busy} onClick={() => openEdit(trip)}>Reasignar</button>
+                                    <button type="button" className="programacion-cancel" disabled={busy} onClick={() => cancelTrip(trip)}>Cancelar</button>
+                                  </div>
+                                )}
+                                {failedTripId === String(trip.id_viaje) && error && <small className="programacion-trip-error" role="alert">{error}</small>}
+                              </article>
+                            )
+                          }) : <p className="programacion-no-trips">No hay salidas para este día.</p>}
+                        </div>
+                      </aside>
+                    </div>
+                  ) : (
+                    <section className="programacion-list-card" aria-label="Listado de viajes">
+                      <div className="programacion-list-heading">
+                        <div><span>Salidas programadas</span><strong>{totalRecords} viajes</strong></div>
+                        <span>{monthLabel}</span>
+                      </div>
+                      {busy && filteredRows.length === 0 ? <TableSkeleton columns={8} /> : filteredRows.length > 0 ? (
+                        <div className="table-scroll">
+                          <table className="programacion-table">
+                            <thead><tr><th>Salida</th><th>Ruta</th><th>Bus</th><th>Conductor</th><th>Ocupación</th><th>Tarifa</th><th>Estado</th><th>Acciones</th></tr></thead>
+                            <tbody>
+                              {filteredRows.map((trip) => {
+                                const bus = busFor(trip)
+                                const driver = driverFor(trip)
+                                const capacity = Number(trip.capacidad ?? bus?.capacidad ?? 0)
+                                const occupied = Number(trip.ocupadas ?? 0)
+                                const occupancy = capacity > 0 ? Math.min(100, Math.round((occupied / capacity) * 100)) : 0
+                                return (
+                                  <tr key={trip.id_viaje}>
+                                    <td><strong>{timeFor(trip.hora_salida)}</strong><small>{new Date(String(trip.fecha_salida) + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}</small></td>
+                                    <td><strong>{routeFor(trip)}</strong><small>{String(trip.distancia_km ?? '')}{trip.distancia_km ? ' km' : ''}</small></td>
+                                    <td>{String(trip.placa ?? bus?.placa ?? `#${trip.id_bus}`)}</td>
+                                    <td>{String(trip.conductor_nombre ?? driver?.nombre ?? `Conductor #${trip.id_conductor}`)}</td>
+                                    <td>
+                                      <div className="programacion-occupancy">
+                                        <span><i style={{ width: `${occupancy}%` }} /></span>
+                                        <strong>{occupied}/{capacity || '—'}</strong>
+                                      </div>
+                                    </td>
+                                    <td><strong>{money(Number(trip.precio ?? 0))}</strong></td>
+                                    <td><span className={`programacion-status-pill ${trip.estado === 'CANCELADO' ? 'is-cancelled' : ''}`}>{String(trip.estado ?? 'PROGRAMADO').replace(/_/g, ' ')}</span></td>
+                                    <td>
+                                      {trip.estado === 'PROGRAMADO' && <div className="programacion-list-actions"><button type="button" className="programacion-reassign" disabled={busy} onClick={() => openEdit(trip)}>Reasignar</button><button type="button" className="programacion-cancel" disabled={busy} onClick={() => cancelTrip(trip)}>Cancelar viaje</button></div>}
+                                      {failedTripId === String(trip.id_viaje) && error && <small className="programacion-trip-error" role="alert">{error}</small>}
+                                    </td>
+                                  </tr>
+                                )
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : !busy ? <Empty title={search || statusFilter ? 'Sin resultados' : 'Sin viajes'}>No se encontraron salidas para estos filtros.</Empty> : null}
+                    </section>
+                  )}
+                  {loadedTab !== tab && busy && tripView === 'calendar' && <div className="programacion-loading"><TableSkeleton columns={7} /></div>}
+                </section>
+              )
+            })() : busy && filteredRows.length === 0 ? (
               tab === 'Buses' ? <BusCardSkeleton /> : tab === 'Conductores' ? <div className="driver-card-grid" aria-label="Cargando conductores">{Array.from({ length: 6 }, (_, index) => <div className="driver-card-skeleton" key={index}><i /><i /><i /><i /></div>)}</div> : <TableSkeleton columns={tab === 'Rutas' ? 8 : 7} />
             ) : filteredRows.length > 0 ? (
               tab === 'Conductores' ? (

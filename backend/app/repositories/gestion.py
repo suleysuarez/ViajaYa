@@ -1131,7 +1131,21 @@ _LISTADOS_ADMIN = {
         "id_conductor",
     ),
     "viajes": (
-        "SELECT v.*, r.origen, r.destino FROM viaje v JOIN ruta r USING(id_ruta)",
+        """
+        SELECT v.*, r.origen, r.destino, b.placa,
+               b.capacidad, c.nombre AS conductor_nombre,
+               coalesce(o.ocupadas, 0) AS ocupadas
+        FROM viaje v
+        JOIN ruta r USING(id_ruta)
+        JOIN bus b USING(id_bus)
+        JOIN conductor c USING(id_conductor)
+        LEFT JOIN (
+            SELECT id_viaje, count(*) AS ocupadas
+            FROM tiquete
+            WHERE estado = 'ACTIVO'
+            GROUP BY id_viaje
+        ) o USING(id_viaje)
+        """,
         "fecha_salida, hora_salida, id_viaje",
     ),
 }
