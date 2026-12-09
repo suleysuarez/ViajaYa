@@ -46,3 +46,25 @@ export function KpiSkeletonGrid() {
     </div>
   )
 }
+
+export function BusCardSkeleton() {
+  return (
+    <div className="bus-card-grid" role="status" aria-label="Cargando flota">
+      {Array.from({ length: 6 }, (_, index) => (
+        <article className="bus-fleet-card bus-fleet-card-skeleton" key={index}>
+          <div className="bus-fleet-card-top">
+            <span className="module-shimmer-line is-value" />
+            <span className="module-shimmer-line is-label" />
+          </div>
+          <span className="module-shimmer-line is-label" />
+          <span className="module-shimmer-line is-label" />
+          <div className="bus-fleet-actions">
+            <span className="module-shimmer-line is-label" />
+            <span className="module-shimmer-line is-label" />
+          </div>
+        </article>
+      ))}
+      <span className="gestion-sr-only">Cargando tarjetas de buses…</span>
+    </div>
+  )
+}
