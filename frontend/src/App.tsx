@@ -273,6 +273,8 @@ function Platform({ access }: { access: Access }) {
     content = (
       <Gestion
         token={access.token}
+        sidebarExpanded={adminSidebarExpanded}
+        onToggleSidebar={() => setAdminSidebarExpanded((current) => !current)}
       />
     )
   }
