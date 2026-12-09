@@ -377,3 +377,166 @@
     transform: none !important;
   }
 }
+
+
+/* Modal de creación de rutas: formulario centrado y fondo difuminado. */
+.admin-shell dialog.gestion-route-create-modal {
+  width: min(750px, calc(100vw - 36px));
+  max-width: 750px;
+  max-height: min(760px, calc(100dvh - 40px));
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 28px;
+  background: linear-gradient(145deg,rgba(255,255,255,.98),rgba(248,251,255,.97));
+  box-shadow: 0 28px 90px rgba(19,46,67,.24),0 0 0 1px rgba(255,255,255,.45);
+}
+.admin-shell dialog.gestion-route-create-modal::before {
+  content: "";
+  display: block;
+  height: 5px;
+  background: linear-gradient(90deg,#e4002b 0%,#ed5575 55%,#9cc6e0 100%);
+}
+.admin-shell dialog.gestion-route-create-modal::backdrop {
+  background: rgba(19,46,67,.28);
+  backdrop-filter: blur(9px) saturate(115%);
+  -webkit-backdrop-filter: blur(9px) saturate(115%);
+}
+.gestion-route-create-modal .gestion-modal-header {
+  margin: 0;
+  padding: 27px 34px 20px;
+  align-items: flex-start;
+  border-bottom: 1px solid #dce8f1;
+}
+.gestion-route-create-modal .gestion-modal-label {
+  color: #e4003a;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+.gestion-route-create-modal .gestion-modal-header h2 {
+  margin: 7px 0 4px;
+  color: #173b5b;
+  font-size: 29px;
+  letter-spacing: -.7px;
+}
+.gestion-route-create-modal .gestion-modal-subtitle {
+  margin: 0;
+  color: #60758a;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.gestion-route-create-modal .gestion-close {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #cfe0ed;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 7px rgba(19,46,67,.06);
+}
+.gestion-route-create-form {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 20px 16px;
+  padding: 28px 34px 26px;
+}
+.gestion-route-create-form .gestion-form-grid--rutas {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 20px 16px;
+}
+.gestion-route-create-form .gestion-form-grid--rutas label,
+.gestion-route-state-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: #1b3b58;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gestion-route-create-form .gestion-form-grid--rutas input,
+.gestion-route-state-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 17px;
+  border: 1px solid #c6dcec;
+  border-radius: 15px;
+  outline: none;
+  background: rgba(255,255,255,.92);
+  color: #193b5a;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 1px rgba(19,46,67,.025);
+}
+.gestion-route-create-form .gestion-form-grid--rutas input:focus,
+.gestion-route-state-field select:focus {
+  border-color: #77b6df;
+  box-shadow: 0 0 0 3px rgba(119,182,223,.18);
+}
+.gestion-route-create-form input[aria-invalid="true"] {
+  border-color: #e4003a;
+}
+.gestion-route-create-form .gestion-field-error {
+  color: #c40030;
+  font-size: 12px;
+}
+.gestion-route-state-field {
+  grid-column: 1 / -1;
+}
+.gestion-route-state-field select {
+  cursor: pointer;
+}
+.gestion-route-create-actions {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 20px;
+  gap: 12px;
+}
+.gestion-route-create-actions .gestion-secondary,
+.gestion-route-create-actions .gestion-primary {
+  min-height: 52px;
+  min-width: 124px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.gestion-route-create-actions .gestion-primary {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(110deg,#f00036,#df002d);
+  box-shadow: 0 7px 16px rgba(228,0,43,.22);
+}
+.gestion-route-create-actions .gestion-secondary {
+  border: 1px solid #c6dcec;
+  color: #193b5a;
+  background: #fff;
+}
+@media(max-width:600px) {
+  .admin-shell dialog.gestion-route-create-modal {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 20px;
+  }
+  .gestion-route-create-modal .gestion-modal-header {
+    padding: 22px 20px 17px;
+  }
+  .gestion-route-create-modal .gestion-modal-header h2 { font-size: 24px; }
+  .gestion-route-create-form {
+    grid-template-columns: 1fr;
+    padding: 22px 20px;
+    gap: 16px;
+  }
+  .gestion-route-create-form .gestion-form-grid--rutas {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .gestion-route-state-field { grid-column: auto; }
+  .gestion-route-create-actions { flex-direction: column-reverse; }
+  .gestion-route-create-actions button { width: 100%; }
+}
