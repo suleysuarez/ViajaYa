@@ -4900,3 +4900,153 @@ button[aria-pressed="true"]::after {
 .gestion-table--rutas .gestion-status {
   gap: 0 !important;
 }
+
+/* =========================================
+   ESTADOS DE CARGA GLASS — TODOS LOS MÓDULOS
+   ========================================= */
+.gestion-heading-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.module-loading-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(150,190,216,.42);
+  border-radius: 999px;
+  color: #31536d;
+  background: rgba(255,255,255,.62);
+  box-shadow: 0 5px 18px rgba(31,74,105,.07), inset 0 1px rgba(255,255,255,.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.module-loading-spinner,
+.gestion-spinning {
+  animation: module-loading-rotate 1.15s linear infinite;
+}
+@keyframes module-loading-rotate { to { transform: rotate(360deg); } }
+.gestion-filter-refresh {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid rgba(157,190,213,.42);
+  border-radius: 12px;
+  color: #45637b;
+  background: rgba(255,255,255,.78);
+  cursor: pointer;
+}
+.gestion-filter-refresh:disabled,
+.gestion-rutas-clear:disabled[aria-busy="true"] {
+  opacity: .72;
+  cursor: wait;
+}
+.module-table-skeleton {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.88);
+  border-radius: 18px;
+  background: rgba(255,255,255,.72);
+  box-shadow: 0 12px 34px rgba(32,72,101,.07);
+}
+.module-skeleton-table-head,
+.module-skeleton-table-row {
+  display: grid;
+  align-items: center;
+  gap: 18px;
+  min-width: 680px;
+  padding: 15px 20px;
+}
+.module-skeleton-table-head {
+  background: rgba(225,239,248,.76);
+  border-bottom: 1px solid rgba(176,204,222,.38);
+}
+.module-skeleton-table-row {
+  min-height: 58px;
+  border-bottom: 1px solid rgba(176,204,222,.25);
+}
+.module-skeleton-table-head span,
+.module-skeleton-table-row span,
+.module-shimmer-line,
+.module-chart-placeholder {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(100deg,rgba(202,220,234,.34) 20%,rgba(255,255,255,.92) 42%,rgba(202,220,234,.34) 64%);
+  background-size: 220% 100%;
+  animation: module-shimmer 1.65s ease-in-out infinite;
+}
+.module-skeleton-table-head span { height: 10px; max-width: 82px; }
+.module-skeleton-table-row span { height: 12px; width: 78%; }
+.module-skeleton-table-row span.is-short { width: 42%; }
+@keyframes module-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -120% 0; }
+}
+.module-kpi-skeleton,
+.clientes-skeleton-wrap {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.module-kpi-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 16px;
+}
+.module-kpi-skeleton-card {
+  display: grid;
+  gap: 15px;
+  min-height: 132px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,.9);
+  background: rgba(255,255,255,.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.module-shimmer-line { height: 11px; }
+.module-shimmer-line.is-label { width: 48%; }
+.module-shimmer-line.is-value { width: 68%; height: 27px; border-radius: 9px; }
+.module-shimmer-line.is-foot { width: 38%; height: 8px; }
+.module-chart-skeleton-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 16px;
+}
+.module-chart-skeleton {
+  display: grid;
+  gap: 18px;
+  min-height: 250px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,.9);
+  background: rgba(255,255,255,.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.module-chart-placeholder {
+  align-self: stretch;
+  min-height: 170px;
+  border-radius: 14px;
+}
+.module-chart-placeholder.is-compact { min-height: 135px; }
+@media(max-width:760px) {
+  .gestion-heading-status { width: 100%; justify-content: flex-start; }
+  .module-kpi-skeleton-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .module-chart-skeleton-grid { grid-template-columns: 1fr; }
+  .module-chart-skeleton { min-height: 190px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .module-loading-spinner,.gestion-spinning,.module-skeleton-table-head span,
+  .module-skeleton-table-row span,.module-shimmer-line,.module-chart-placeholder {
+    animation-duration: 3s;
+  }
+}
