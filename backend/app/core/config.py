@@ -10,6 +10,11 @@ from typing import Literal
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+ORIGENES_CORS_PREDETERMINADOS = (
+    "https://viaja-ya-ten.vercel.app",
+    "http://localhost:5173",
+)
+
 
 class Settings(BaseSettings):
     """Configuracion de la aplicacion obtenida de variables de entorno.
@@ -109,16 +114,22 @@ class Settings(BaseSettings):
     def allowed_origins(self) -> list[str]:
         """Devuelve los origenes CORS permitidos sin valores vacios ni comodines.
 
-        Usa CORS_ORIGINS o, en su ausencia, los origenes autorizados
-        de Clerk y el valor local predeterminado.
+        Conserva los origenes oficiales y combina los valores de CORS_ORIGINS
+        o, en su ausencia, los origenes autorizados de Clerk.
         """
-        origen = self.cors_origins
-        valores = (
-            origen.split(",")
-            if origen
-            else self.clerk_authorized_parties or ["http://localhost:5173"]
+        configurados = (
+            self.cors_origins.split(",")
+            if self.cors_origins
+            else self.clerk_authorized_parties
         )
-        return [valor.strip() for valor in valores if valor.strip() and valor.strip() != "*"]
+        valores = [*ORIGENES_CORS_PREDETERMINADOS, *configurados]
+        return list(
+            dict.fromkeys(
+                valor.strip()
+                for valor in valores
+                if valor.strip() and valor.strip() != "*"
+            )
+        )
 
 
 settings = Settings()

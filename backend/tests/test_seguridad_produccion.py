@@ -3,12 +3,14 @@
 from importlib import reload
 
 import pytest
-from fastapi import HTTPException
+from fastapi import Header, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import app.main as main_module
 from app.core.config import Settings, settings
+from app.core.database import conexion
+from app.services.programacion import ruta_service
 
 CABECERAS_ESPERADAS = {
     "X-Content-Type-Options": "nosniff",
@@ -19,6 +21,7 @@ CABECERAS_ESPERADAS = {
     "Referrer-Policy": "no-referrer",
     "X-Frame-Options": "DENY",
 }
+ORIGEN_FRONTEND = "https://viaja-ya-ten.vercel.app"
 
 
 @pytest.fixture
@@ -75,6 +78,20 @@ def test_rechaza_entorno_desconocido():
             app_env="invalido",
             _env_file=None,
         )
+
+
+def test_origenes_cors_incluyen_frontend_local_y_configurados():
+    configuracion = Settings(
+        cors_origins="https://otro-cliente.example, *, http://localhost:3000",
+        clerk_authorized_parties=[],
+        _env_file=None,
+    )
+
+    assert ORIGEN_FRONTEND in configuracion.allowed_origins
+    assert "http://localhost:5173" in configuracion.allowed_origins
+    assert "https://otro-cliente.example" in configuracion.allowed_origins
+    assert "http://localhost:3000" in configuracion.allowed_origins
+    assert "*" not in configuracion.allowed_origins
 
 
 @pytest.mark.parametrize(
@@ -175,6 +192,55 @@ def test_cors_origen_permitido(crear_cliente):
     verificar_cabeceras(respuesta)
 
 
+def test_cors_origen_vercel_permitido(crear_cliente):
+    with crear_cliente("production") as cliente:
+        respuesta = cliente.get(
+            "/health",
+            headers={"Origin": ORIGEN_FRONTEND},
+        )
+
+    assert respuesta.status_code == 200
+    assert respuesta.headers["Access-Control-Allow-Origin"] == ORIGEN_FRONTEND
+
+
+def test_cors_post_con_token_autorizacion(crear_cliente):
+    cliente_original = crear_cliente("production")
+
+    @cliente_original.app.post("/prueba-cors-autorizacion")
+    def comprobar_autorizacion(authorization: str = Header()):
+        return {"authorization": authorization}
+
+    with cliente_original as cliente:
+        respuesta = cliente.post(
+            "/prueba-cors-autorizacion",
+            headers={
+                "Origin": ORIGEN_FRONTEND,
+                "Authorization": "Bearer token-de-prueba",
+            },
+        )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"authorization": "Bearer token-de-prueba"}
+    assert respuesta.headers["Access-Control-Allow-Origin"] == ORIGEN_FRONTEND
+
+
+def test_cors_consulta_rutas_programacion(crear_cliente, monkeypatch):
+    cliente_original = crear_cliente("production")
+    cliente_original.app.dependency_overrides[conexion] = lambda: object()
+    monkeypatch.setattr(ruta_service, "listar_rutas", lambda *args: [])
+
+    with cliente_original as cliente:
+        respuesta = cliente.get(
+            "/programacion/rutas",
+            params={"size": 100, "page": 1},
+            headers={"Origin": ORIGEN_FRONTEND},
+        )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == []
+    assert respuesta.headers["Access-Control-Allow-Origin"] == ORIGEN_FRONTEND
+
+
 def test_cors_origen_no_permitido(crear_cliente):
     with crear_cliente("production") as cliente:
         respuesta = cliente.get(
@@ -194,17 +260,21 @@ def test_cors_origen_no_permitido(crear_cliente):
 def test_cors_preflight(crear_cliente):
     with crear_cliente("production") as cliente:
         respuesta = cliente.options(
-            "/health",
+            "/programacion/rutas",
             headers={
-                "Origin": "http://localhost:5173",
-                "Access-Control-Request-Method": "GET",
-                "Access-Control-Request-Headers": ("Authorization, Content-Type"),
+                "Origin": ORIGEN_FRONTEND,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
             },
         )
 
     assert respuesta.status_code == 200
-
-    assert respuesta.headers["Access-Control-Allow-Origin"] == "http://localhost:5173"
+    assert respuesta.headers["Access-Control-Allow-Origin"] == ORIGEN_FRONTEND
+    allowed_methods = set(respuesta.headers["Access-Control-Allow-Methods"].split(", "))
+    assert {"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"} <= allowed_methods
+    assert "authorization" in respuesta.headers["Access-Control-Allow-Headers"].lower()
+    assert "content-type" in respuesta.headers["Access-Control-Allow-Headers"].lower()
+    assert "Access-Control-Allow-Credentials" not in respuesta.headers
 
     verificar_cabeceras(respuesta)
 
@@ -236,11 +306,15 @@ def test_cabeceras_en_error_interno_500(crear_cliente):
         base_url="https://testserver",
         raise_server_exceptions=False,
     ) as cliente:
-        respuesta = cliente.get("/prueba-error-interno")
+        respuesta = cliente.get(
+            "/prueba-error-interno",
+            headers={"Origin": ORIGEN_FRONTEND},
+        )
 
     assert respuesta.status_code == 500
     assert respuesta.text == "Internal Server Error"
     assert "Informacion interna confidencial" not in respuesta.text
+    assert respuesta.headers["Access-Control-Allow-Origin"] == ORIGEN_FRONTEND
 
     verificar_cabeceras(respuesta)
 
@@ -253,9 +327,13 @@ def test_cabeceras_en_error_401(crear_cliente):
         raise HTTPException(401, "No autenticado")
 
     with cliente_original as cliente:
-        respuesta = cliente.get("/prueba-error-autenticacion")
+        respuesta = cliente.get(
+            "/prueba-error-autenticacion",
+            headers={"Origin": ORIGEN_FRONTEND},
+        )
 
     assert respuesta.status_code == 401
+    assert respuesta.headers["Access-Control-Allow-Origin"] == ORIGEN_FRONTEND
 
     verificar_cabeceras(respuesta)
 
