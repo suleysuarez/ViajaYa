@@ -118,7 +118,7 @@ const ConductorIcon = forwardRef<SVGSVGElement, LucideProps>(
 ConductorIcon.displayName = 'ConductorIcon'
 
 const tabs = [
-  { name: 'Indicadores', icon: LayoutDashboard },
+  { name: 'Dashboard', icon: LayoutDashboard },
   { name: 'Rutas', icon: Route },
   { name: 'Buses', icon: Bus },
   { name: 'Conductores', icon: ConductorIcon },
@@ -260,7 +260,7 @@ function Modal({
    ========================================= */
 
 export function Gestion({ token }: { token: Token }) {
-  const [tab, T] = useState('Indicadores')
+  const [tab, T] = useState('Dashboard')
 
   const [rows, R] = useState<Row[]>([])
   const [metrics, K] = useState<KPI | null>(null)
@@ -379,7 +379,7 @@ export function Gestion({ token }: { token: Token }) {
     E('')
 
     async function load() {
-      if (tab === 'Indicadores') {
+      if (tab === 'Dashboard') {
         const k = await apiRequest<KPI>(
           indicatorsPath({
             desde: from,
@@ -482,7 +482,7 @@ export function Gestion({ token }: { token: Token }) {
         if (active) {
           E(e instanceof Error ? e.message : 'No se pudieron cargar los registros.')
 
-          if (tab !== 'Indicadores') {
+          if (tab !== 'Dashboard') {
             R([])
             setTotalRecords(0)
             setRemoteStates([])
@@ -1038,26 +1038,29 @@ export function Gestion({ token }: { token: Token }) {
       <div className="gestion-workspace">
 
         <div className="gestion-heading">
-          <Title
-            title={
-              tab === 'Indicadores'
-                ? 'Centro de operaciones'
-                : tab
-            }
-            label="Administración · ViajaYa"
-          />
-
-          <p>
-            {tab === 'Indicadores'
-              ? 'Resumen de ventas y actividad operativa.'
-              : tab === 'Clientes'
-                ? 'Consulta los clientes registrados, sus compras y puntos.'
-                : tab === 'Reportes'
-                  ? 'Genera informes y exporta los datos de ViajaYa.'
-                  : 'Gestiona los registros y operaciones de ViajaYa.'}
-          </p>
+          <div className="gestion-heading-copy">
+            {tab === 'Dashboard' && <span className="gestion-sr-only">Centro de operaciones</span>}
+            <Title
+              title={tab === 'Dashboard' ? 'Dashboard' : tab}
+              label={tab === 'Dashboard' ? '' : 'Administración · ViajaYa'}
+            />
+            <p>
+              {tab === 'Dashboard'
+                ? 'Resumen de ventas y actividad operativa'
+                : tab === 'Clientes'
+                  ? 'Consulta los clientes registrados, sus compras y puntos.'
+                  : tab === 'Reportes'
+                    ? 'Genera informes y exporta los datos de ViajaYa.'
+                    : 'Gestiona los registros y operaciones de ViajaYa.'}
+            </p>
+          </div>
+          {tab === 'Dashboard' && (
+            <span className="gestion-today-pill">
+              <i aria-hidden="true" />
+              Hoy · {new Date(day() + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
+            </span>
+          )}
         </div>
-
         {/* Mensajes del sistema */}
 
         {error && !edit && <Notice>{error}</Notice>}
@@ -1077,7 +1080,7 @@ export function Gestion({ token }: { token: Token }) {
           <GestionClientes token={token} />
         ) : tab === 'Reportes' ? (
           <GestionReportes token={token} />
-        ) : tab === 'Indicadores' ? (
+        ) : tab === 'Dashboard' ? (
           <AdminDashboard
               token={token}
             metrics={metrics}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, Filter, RotateCcw } from 'lucide-react'
 import type { IndicatorGrouping } from '../utils/adminIndicators'
 import { apiRequest, type Token } from '../services/api'
 
@@ -21,21 +21,9 @@ const emptyFilters: IndicatorFilters = {
   agrupacion: 'dia',
 }
 
-type RouteOption = {
-  id_ruta: number
-  origen: string
-  destino: string
-}
-
-type BusOption = {
-  id_bus: number
-  placa: string
-}
-
-type DriverOption = {
-  id_conductor: number
-  nombre: string
-}
+type RouteOption = { id_ruta: number; origen: string; destino: string }
+type BusOption = { id_bus: number; placa: string }
+type DriverOption = { id_conductor: number; nombre: string }
 
 export function IndicadoresFiltros({
   token,
@@ -48,130 +36,95 @@ export function IndicadoresFiltros({
   onApply?: (value: IndicatorFilters) => void
   busy?: boolean
 }) {
+  const [filters, setFilters] = useState<IndicatorFilters>(applied)
   const [open, setOpen] = useState(false)
-  const [filters, setFilters] = useState(applied)
-
+  const [loaded, setLoaded] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [routes, setRoutes] = useState<RouteOption[]>([])
   const [buses, setBuses] = useState<BusOption[]>([])
   const [drivers, setDrivers] = useState<DriverOption[]>([])
-
-  const [loaded, setLoaded] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    if (!open || loaded) return
+    setFilters(applied)
+  }, [applied])
 
+  useEffect(() => {
+    if (!open || loaded || loading) return
     let active = true
-
     setLoading(true)
-    setError('')
-
+    setLoadError('')
     Promise.all([
       apiRequest<RouteOption[]>('/programacion/admin/rutas', token),
       apiRequest<BusOption[]>('/programacion/admin/buses', token),
       apiRequest<DriverOption[]>('/programacion/admin/conductores', token),
-    ]).then(([r, b, d]) => {
+    ]).then(([routeOptions, busOptions, driverOptions]) => {
       if (!active) return
-
-      setRoutes(r)
-      setBuses(b)
-      setDrivers(d)
-      setLoading(false)
+      setRoutes(Array.isArray(routeOptions) ? routeOptions : [])
+      setBuses(Array.isArray(busOptions) ? busOptions : [])
+      setDrivers(Array.isArray(driverOptions) ? driverOptions : [])
       setLoaded(true)
     }).catch(() => {
-      if (active) {
-        setError('No se pudieron cargar los filtros. Cierra y vuelve a abrir el panel.')
-      }
+      if (active) setLoadError('No se pudieron cargar las opciones de filtros.')
     }).finally(() => {
       if (active) setLoading(false)
     })
-
     return () => { active = false }
   }, [open, loaded, token])
 
   function update<K extends keyof IndicatorFilters>(key: K, value: IndicatorFilters[K]) {
-    setFilters(previous => ({
-      ...previous,
-      [key]: value,
-    }))
+    setFilters(current => ({ ...current, [key]: value }))
+  }
+
+  function apply() {
+    onApply?.(filters)
+  }
+
+  function reset() {
+    setFilters(emptyFilters)
+    onApply?.(emptyFilters)
   }
 
   return (
-    <section className="card a1-filters">
+    <section className="a1-filters dashboard-advanced-filters">
       <button
         type="button"
-        className="a1-filter-toggle"
+        className="dashboard-advanced-toggle"
         aria-expanded={open}
-        aria-controls="a1-filter-fields"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen(value => !value)}
       >
-        <SlidersHorizontal size={19} />
+        <Filter size={14} />
         Filtros avanzados
-        <span>{open ? '\u2212' : '+'}</span>
+        <ChevronDown size={14} className={open ? 'is-open' : ''} />
       </button>
 
       {open && (
-        <div id="a1-filter-fields">
-          {loading && <p role="status">Cargando filtros...</p>}
-          {error && <p role="alert">{error}</p>}
-
-          <div className="a1-filter-grid">
+        <div className="dashboard-advanced-content">
+          <div className="dashboard-advanced-grid">
             <label>
-              Ruta
-              <select
-                value={filters.id_ruta}
-                disabled={loading || !loaded || busy}
-                onChange={e => update('id_ruta', e.target.value)}
-              >
+              <span>Ruta</span>
+              <select aria-label="Ruta" value={filters.id_ruta} disabled={busy} onChange={e => update('id_ruta', e.target.value)}>
                 <option value="">Todas las rutas</option>
-                {routes.map(r => (
-                  <option key={r.id_ruta} value={r.id_ruta}>
-                    {r.origen} - {r.destino}
-                  </option>
-                ))}
+                {routes.map(route => <option key={route.id_ruta} value={route.id_ruta}>{route.origen} — {route.destino}</option>)}
               </select>
             </label>
-
             <label>
-              Bus
-              <select
-                value={filters.id_bus}
-                disabled={loading || !loaded || busy}
-                onChange={e => update('id_bus', e.target.value)}
-              >
+              <span>Bus</span>
+              <select aria-label="Bus" value={filters.id_bus} disabled={busy} onChange={e => update('id_bus', e.target.value)}>
                 <option value="">Todos los buses</option>
-                {buses.map(b => (
-                  <option key={b.id_bus} value={b.id_bus}>
-                    {b.placa}
-                  </option>
-                ))}
+                {buses.map(bus => <option key={bus.id_bus} value={bus.id_bus}>{bus.placa}</option>)}
               </select>
             </label>
-
             <label>
-              Conductor
-              <select
-                value={filters.id_conductor}
-                disabled={loading || !loaded || busy}
-                onChange={e => update('id_conductor', e.target.value)}
-              >
+              <span>Conductor</span>
+              <select aria-label="Conductor" value={filters.id_conductor} disabled={busy} onChange={e => update('id_conductor', e.target.value)}>
                 <option value="">Todos los conductores</option>
-                {drivers.map(d => (
-                  <option key={d.id_conductor} value={d.id_conductor}>
-                    {d.nombre}
-                  </option>
-                ))}
+                {drivers.map(driver => <option key={driver.id_conductor} value={driver.id_conductor}>{driver.nombre}</option>)}
               </select>
             </label>
-
             <label>
-              Estado del viaje
-              <select
-                disabled={busy}
-                value={filters.estado_viaje}
-                onChange={e => update('estado_viaje', e.target.value)}
-              >
+              <span>Estado del viaje</span>
+              <select aria-label="Estado del viaje" value={filters.estado_viaje} disabled={busy} onChange={e => update('estado_viaje', e.target.value)}>
                 <option value="">Todos los estados</option>
                 <option value="PROGRAMADO">Programado</option>
                 <option value="EN_CURSO">En curso</option>
@@ -179,63 +132,35 @@ export function IndicadoresFiltros({
                 <option value="CANCELADO">Cancelado</option>
               </select>
             </label>
-
             <label>
-              Estado de compra
-              <select
-                disabled={busy}
-                value={filters.estado_compra}
-                onChange={e => update('estado_compra', e.target.value)}
-              >
-                <option value="">Todas las compras</option>
+              <span>Estado de compra</span>
+              <select aria-label="Estado de compra" value={filters.estado_compra} disabled={busy} onChange={e => update('estado_compra', e.target.value)}>
+                <option value="">Todos los estados</option>
                 <option value="PENDIENTE">Pendiente</option>
                 <option value="PAGADA">Pagada</option>
-                <option value="EXPIRADA">Expirada</option>
-                <option value="RECHAZADA">Rechazada</option>
+                <option value="CANCELADA">Cancelada</option>
+                <option value="REEMBOLSADA">Reembolsada</option>
               </select>
             </label>
-
             <label>
-              Agrupar por
-              <select
-                value={filters.agrupacion}
-                onChange={e => update('agrupacion', e.target.value as IndicatorGrouping)}
-              >
-                <option value="dia">D&iacute;a</option>
+              <span>Agrupar por</span>
+              <select aria-label="Agrupar por" value={filters.agrupacion} disabled={busy} onChange={e => update('agrupacion', e.target.value as IndicatorGrouping)}>
+                <option value="dia">Día</option>
                 <option value="semana">Semana</option>
                 <option value="mes">Mes</option>
               </select>
             </label>
           </div>
-
-          <div className="a1-filter-actions">
-            <button
-              type="button"
-              className="gestion-secondary"
-              disabled={busy}
-              onClick={() => {
-                setFilters(emptyFilters)
-                onApply?.(emptyFilters)
-              }}
-            >
-              Limpiar filtros
+          {loadError && <small role="alert" className="dashboard-filter-error">{loadError}</small>}
+          {loading && <small role="status">Cargando opciones…</small>}
+          <div className="dashboard-advanced-actions">
+            <button type="button" className="dashboard-filter-reset" onClick={reset} disabled={busy}>
+              <RotateCcw size={13} /> Limpiar filtros
             </button>
-
-            <button
-              type="button"
-              className="gestion-primary"
-              disabled={!onApply || busy}
-              onClick={() => onApply?.(filters)}
-            >
+            <button type="button" className="gestion-primary" onClick={apply} disabled={busy}>
               Aplicar filtros
             </button>
           </div>
-
-          <p className="a1-filter-note">
-            Los filtros se aplican a los indicadores relacionados.
-            Las alertas de calidad y las estad&iacute;sticas del
-            asistente son globales.
-          </p>
         </div>
       )}
     </section>
