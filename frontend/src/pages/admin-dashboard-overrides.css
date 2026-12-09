@@ -376,3 +376,60 @@
     display: none;
   }
 }
+
+
+/* Botón flotante de colapso centrado en el borde lateral, como la referencia. */
+.admin-shell .gestion-rail-slot {
+  position: sticky;
+  align-self: start;
+  height: min(690px, calc(100dvh - 24px));
+  min-height: min(520px, calc(100dvh - 24px));
+  overflow: visible !important;
+}
+.admin-shell .gestion-rail-slot .gestion-rail {
+  height: 100%;
+  min-height: 100%;
+  max-height: 100%;
+}
+.admin-shell .gestion-rail-slot > .gestion-rail-toggle {
+  position: absolute !important;
+  z-index: 60;
+  top: 50%;
+  right: -16px;
+  display: grid !important;
+  place-items: center;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: 1px solid #d9e7ef !important;
+  border-radius: 50% !important;
+  color: #526b7d !important;
+  background: #fff !important;
+  box-shadow: 0 2px 7px rgba(32, 78, 110, .14) !important;
+  transform: translateY(-50%) !important;
+  transition: background-color 160ms ease, box-shadow 160ms ease !important;
+}
+.admin-shell .gestion-rail-slot > .gestion-rail-toggle:hover {
+  background: #f7fbfd !important;
+  box-shadow: 0 3px 10px rgba(32, 78, 110, .2) !important;
+  transform: translateY(-50%) !important;
+}
+.admin-shell .gestion-rail-header {
+  display: none !important;
+}
+.admin-shell .gestion-rail-divider {
+  margin-top: 5px;
+}
+@media (max-width: 760px) {
+  .admin-shell .gestion-rail-slot {
+    height: auto;
+    min-height: 0;
+  }
+  .admin-shell .gestion-rail-slot .gestion-rail {
+    height: auto;
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+  }
+}
