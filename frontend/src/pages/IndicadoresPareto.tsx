@@ -11,7 +11,8 @@ type RouteSale = {
 
 export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
   const [metric, setMetric] = useState<'ingresos' | 'tiquetes'>('ingresos')
-  const valueOf = (route: RouteSale) => metric === 'ingresos' ? Number(route.ingresos ?? 0) : Number(route.vendidos)
+  const valueOf = (route: RouteSale) =>
+    metric === 'ingresos' ? Number(route.ingresos ?? 0) : Number(route.vendidos)
   const routes = [...data].sort((a, b) => valueOf(b) - valueOf(a)).slice(0, 10)
   const totalValue = routes.reduce((sum, route) => sum + valueOf(route), 0)
   const max = Math.max(1, ...routes.map(valueOf))
@@ -28,6 +29,10 @@ export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
         return `${x},${100 - (route.acumulado ?? 0)}`
       }).join(' ')
     : ''
+
+  const formatValue = (value: number) => metric === 'ingresos'
+    ? '$' + value.toLocaleString('es-CO', { maximumFractionDigits: 0 })
+    : value.toLocaleString('es-CO') + ' tiquetes'
 
   return (
     <section className="card gestion-chart a1-pareto">
@@ -47,81 +52,30 @@ export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
       ) : (
         <>
           <div className="dashboard-route-list">
-            {routes.map((route, index) => (
-              <div className="dashboard-route-row" key={`${route.origen}-${route.destino}`}>
-                <div className="dashboard-route-copy">
-                  <strong>{route.origen} — {route.destino}</strong>
-                  <span>{metric === 'ingresos' ? '
+            {routes.map((route, index) => {
+              const value = valueOf(route)
+              const percentage = totalValue > 0 ? value / totalValue * 100 : 0
+              return (
+                <div className="dashboard-route-row" key={`${route.origen}-${route.destino}`}>
+                  <div className="dashboard-route-copy">
+                    <strong>{route.origen} — {route.destino}</strong>
+                    <span>{formatValue(value)} ({percentage.toFixed(0)} %)</span>
+                  </div>
+                  <div className="dashboard-route-track">
+                    <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                      <rect
+                        x="0"
+                        y="0"
+                        width={Math.max(0, value / max * 100)}
+                        height="8"
+                        rx="4"
+                        className={index === 3 ? 'is-accent' : ''}
+                      />
+                    </svg>
+                  </div>
                 </div>
-                <div className="dashboard-route-track">
-                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
-                    <rect
-                      x="0"
-                      y="0"
-                      width={Math.max(0, valueOf(route) / max * 100)}
-                      height="8"
-                      rx="4"
-                      className={index === 3 ? 'is-accent' : ''}
-                    />
-                  </svg>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {cumulativeIsValid && (
-            <svg className="dashboard-cumulative-line" viewBox="0 0 100 100" role="img" aria-label="Porcentaje acumulado de ventas por ruta">
-              <polyline points={cumulativePoints} fill="none" stroke="#e83c5c" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            </svg>
-          )}
-
-          <details className="a1-pareto-details">
-            <summary>Ver detalle por ruta</summary>
-            <div className="a1-table-actions">
-              <button
-                type="button"
-                className="gestion-secondary"
-                onClick={() => downloadCsv(
-                  'ViajaYa-demanda-por-ruta',
-                  ['Origen', 'Destino', 'Tiquetes', 'Acumulado (%)'],
-                  routes.map(route => [route.origen, route.destino, route.vendidos, route.acumulado ?? '']),
-                )}
-              >
-                Descargar CSV
-              </button>
-            </div>
-            <table>
-              <thead><tr><th scope="col">Ruta</th><th scope="col">Tiquetes</th><th scope="col">Acumulado</th></tr></thead>
-              <tbody>{routes.map((route, index) => (
-                <tr key={index}>
-                  <td>{route.origen} — {route.destino}</td>
-                  <td>{route.vendidos}</td>
-                  <td>{typeof route.acumulado === 'number' && Number.isFinite(route.acumulado) && route.acumulado >= 0 && route.acumulado <= 100 ? route.acumulado.toFixed(1) + ' %' : '—'}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </details>
-        </>
-      )}
-    </section>
-  )
-}
- + valueOf(route).toLocaleString('es-CO') : valueOf(route).toLocaleString('es-CO') + ' tiquetes'} ({totalValue ? (valueOf(route) / totalValue * 100).toFixed(0) : '0'} %)</span>
-                </div>
-                <div className="dashboard-route-track">
-                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
-                    <rect
-                      x="0"
-                      y="0"
-                      width={Math.max(3, Number(route.vendidos) / max * 100)}
-                      height="8"
-                      rx="4"
-                      className={index === 3 ? 'is-accent' : ''}
-                    />
-                  </svg>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           {cumulativeIsValid && (
