@@ -1957,6 +1957,316 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-quota { color:#475569 !important; }
 
 
+/* Refinamiento de las dos vistas de escritorio del asistente ViajaYa. */
+.site-header {
+  border-bottom: 0 !important;
+}
+.site-header::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #E4002B 0%, #9CC6E0 64%, rgba(156,198,224,0) 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.vy-assistant .vy-assistant-full-header {
+  min-height: 76px;
+  gap: 24px;
+  padding: 10px 32px 10px 28px;
+  background: rgba(255,255,255,.60) !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(15,42,71,.08) !important;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+.vy-assistant .vy-assistant-full-header > .vy-assistant-full-brand {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.vy-assistant .vy-assistant-full-brand > .vy-assistant-brand {
+  width: 42px;
+  height: 42px;
+  color: #fff;
+  background: #0F2A47;
+  border: 0;
+  border-radius: 12px;
+}
+.vy-assistant .vy-assistant-full-heading {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.vy-assistant .vy-assistant-full-heading h1 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  overflow: visible;
+  color: #0F2A47 !important;
+  font: 750 15px/1.25 'Plus Jakarta Sans', sans-serif;
+  white-space: nowrap;
+}
+.vy-assistant .vy-assistant-full-heading p {
+  margin: 0;
+  color: #475569;
+  font: 400 11px/1.4 'Inter', sans-serif;
+}
+.vy-assistant .vy-assistant-online-dot {
+  display: inline-block;
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  background: #22A06B;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(34,160,107,.12);
+}
+.vy-assistant .vy-assistant-full-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  min-width: 0;
+  margin-right: 8px;
+}
+.vy-assistant .vy-assistant-full-actions .vy-assistant-quota {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 150px;
+  padding: 0;
+  color: #475569 !important;
+  background: transparent !important;
+  border: 0 !important;
+  font: 600 10px 'Inter', sans-serif;
+}
+.vy-assistant .vy-assistant-full-actions .vy-assistant-progress {
+  width: 100%;
+  max-width: 160px;
+  height: 5px;
+  background: #e4ebef;
+}
+.vy-assistant .vy-assistant-full-actions .vy-assistant-progress span {
+  background: linear-gradient(90deg, #9CC6E0, #E4002B);
+}
+.vy-assistant .vy-assistant-full-actions > button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-width: 112px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 13px;
+  color: #0F2A47;
+  background: rgba(255,255,255,.78);
+  border: 1px solid #d6e2e9;
+  border-radius: 10px;
+  box-shadow: none;
+  font: 650 11px 'Inter', sans-serif;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.vy-assistant .vy-assistant-full-actions > button span {
+  white-space: nowrap;
+}
+
+.vy-assistant .vy-assistant-conversation {
+  align-items: stretch;
+  padding: 24px 32px 14px;
+}
+.vy-assistant .vy-assistant-messages {
+  width: min(1040px, 100%);
+  margin-inline: auto;
+}
+.vy-assistant .vy-assistant-message.is-user {
+  align-self: flex-end;
+  max-width: 68%;
+  margin-left: auto;
+}
+.vy-assistant .vy-assistant-message.is-assistant {
+  align-self: flex-start;
+  width: 100%;
+  max-width: 88%;
+}
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body {
+  width: 100%;
+  max-width: 100%;
+  padding: 16px 18px;
+  background: rgba(255,255,255,.78) !important;
+  border: 1px solid rgba(156,198,224,.48);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15,42,71,.045);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body p {
+  background: transparent !important;
+}
+.vy-assistant .vy-assistant-composer-wrap {
+  width: min(1040px, 100%);
+  margin-inline: auto;
+  padding-top: 14px;
+}
+.vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer {
+  min-height: 54px;
+  padding-inline: 16px 9px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15,42,71,.06);
+}
+.vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer input {
+  font-size: 13px;
+}
+.vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer button {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+}
+.vy-assistant .vy-assistant-empty {
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  padding: 24px 0;
+  text-align: center;
+}
+.vy-assistant .vy-assistant-welcome-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 10px 16px 10px 10px;
+  color: #0F2A47;
+  background: rgba(255,255,255,.66);
+  border: 1px solid rgba(156,198,224,.55);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(15,42,71,.06);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  font: 650 11px 'Inter', sans-serif;
+}
+.vy-assistant .vy-assistant-welcome-badge .vy-assistant-empty-icon {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  color: #fff;
+  background: #0F2A47;
+  border: 0;
+  border-radius: 10px;
+}
+.vy-assistant .vy-assistant-empty h2 {
+  margin-bottom: 9px;
+  font-size: clamp(25px, 2.5vw, 32px);
+}
+.vy-assistant .vy-assistant-empty > p {
+  margin-bottom: 26px;
+  font: 400 13px/1.6 'Inter', sans-serif;
+}
+.vy-assistant .vy-assistant-suggestions {
+  width: min(620px, 100%);
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 12px;
+}
+.vy-assistant .vy-assistant-suggestions button {
+  min-height: 66px;
+  padding: 12px 15px;
+  background: rgba(255,255,255,.72) !important;
+  border: 1px solid rgba(156,198,224,.52);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(15,42,71,.035);
+  font-size: 12px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.vy-assistant .vy-assistant-suggestions button > span {
+  color: #0F2A47;
+  background: #E8F2F8;
+}
+/* Las respuestas con tarjetas de viaje pueden distribuirse en tres columnas. */
+.vy-assistant .vy-assistant-travel-grid,
+.vy-assistant .vy-assistant-recommendations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 12px;
+  width: 100%;
+}
+.vy-assistant .vy-assistant-travel-grid > *,
+.vy-assistant .vy-assistant-recommendations > * {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .vy-assistant .vy-assistant-full-header {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+  .vy-assistant .vy-assistant-full-actions {
+    gap: 10px;
+    margin-right: 0;
+  }
+  .vy-assistant .vy-assistant-full-actions .vy-assistant-quota {
+    min-width: 120px;
+  }
+  .vy-assistant .vy-assistant-conversation {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .vy-assistant .vy-assistant-full-header {
+    align-items: center;
+    min-height: 66px;
+    padding: 8px 12px;
+  }
+  .vy-assistant .vy-assistant-full-brand > .vy-assistant-brand {
+    width: 36px;
+    height: 36px;
+  }
+  .vy-assistant .vy-assistant-full-heading h1 {
+    font-size: 12px;
+  }
+  .vy-assistant .vy-assistant-full-heading p {
+    max-width: 190px;
+    font-size: 9px;
+  }
+  .vy-assistant .vy-assistant-full-actions .vy-assistant-quota {
+    display: none;
+  }
+  .vy-assistant .vy-assistant-full-actions > button {
+    min-width: 98px;
+    height: 35px;
+    min-height: 35px;
+    padding-inline: 9px;
+    font-size: 10px;
+  }
+  .vy-assistant .vy-assistant-conversation {
+    padding: 14px 12px 10px;
+  }
+  .vy-assistant .vy-assistant-message.is-user {
+    max-width: 88%;
+  }
+  .vy-assistant .vy-assistant-message.is-assistant {
+    max-width: 100%;
+  }
+  .vy-assistant .vy-assistant-suggestions {
+    grid-template-columns: 1fr;
+  }
+  .vy-assistant .vy-assistant-travel-grid,
+  .vy-assistant .vy-assistant-recommendations {
+    grid-template-columns: 1fr;
+  }
+}
 /*
  * From Uiverse.io by Spacious74 - https://uiverse.io/Spacious74/lazy-dragonfly-64
  * MIT License, Copyright (c) Spacious74 (VishalS)

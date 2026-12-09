@@ -585,6 +585,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       {!disponible && <p className="vy-assistant-inline-note">Inicia sesión para consultar el asistente.</p>}
       {mensajes.length === 0 ? (
         <div className="vy-assistant-empty">
+          <div className="vy-assistant-welcome-badge"><span className="vy-assistant-empty-icon"><BusFront size={20} /></span><span>Asistente ViajaYa · Tu compañero de viaje</span></div>
           <TarjetaPersonalidad />
           <h2>¿A dónde quieres viajar?</h2>
           <p>Pregúntame por rutas, horarios, precios o sillas disponibles.</p>
@@ -770,20 +771,22 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                   <p>Rutas, horarios, sillas y estimaciones ViajaYa</p>
                 </div>
               </div>
-              {quota && <div className="vy-assistant-full-quota">{quota}</div>}
-              <button
-                type="button"
-                className="vy-assistant-minimize"
-                aria-label="Minimizar asistente"
-                title="Minimizar asistente"
-                onClick={() => {
-                  setExpanded(false)
-                  setOpen(true)
-                }}
-              >
-                <Minimize2 size={16} />
-                <span>Minimizar</span>
-              </button>
+              <div className="vy-assistant-full-actions">
+                {quota && <div className="vy-assistant-full-quota">{quota}</div>}
+                <button
+                  type="button"
+                  className="vy-assistant-minimize"
+                  aria-label="Minimizar asistente"
+                  title="Minimizar asistente"
+                  onClick={() => {
+                    setExpanded(false)
+                    setOpen(true)
+                  }}
+                >
+                  <Minimize2 size={16} />
+                  <span>Minimizar</span>
+                </button>
+              </div>
             </header>
             <main className="vy-assistant-conversation" ref={log} role="log" aria-live="polite" aria-busy={busy}>
               {conversation}
