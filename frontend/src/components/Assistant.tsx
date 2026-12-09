@@ -760,16 +760,6 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           <div className="vy-assistant-workspace">
             <header className="vy-assistant-full-header">
               <div className="vy-assistant-full-brand">
-                <span className="vy-assistant-brand"><BusFront size={19} /></span>
-                <div className="vy-assistant-full-heading">
-                  <h1>Tu asistente de viajes <span className="vy-assistant-online-dot" aria-label="En línea" /></h1>
-                  <p>Rutas, horarios, sillas y estimaciones ViajaYa</p>
-                </div>
-              </div>
-              <div className="vy-assistant-full-actions">
-                {quota}
-                <button type="button" onClick={() => setExpanded(false)}><ChevronDown size={17} /><span>Minimizar</span></button>
-              </div>
                 <span className="vy-assistant-full-brand-icon" aria-hidden="true">
                   <Bot size={20} />
                 </span>
@@ -781,20 +771,22 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                   <p>Rutas, horarios, sillas y estimaciones ViajaYa</p>
                 </div>
               </div>
-              {quota && <div className="vy-assistant-full-quota">{quota}</div>}
-              <button
-                type="button"
-                className="vy-assistant-minimize"
-                aria-label="Minimizar asistente"
-                title="Minimizar asistente"
-                onClick={() => {
-                  setExpanded(false)
-                  setOpen(true)
-                }}
-              >
-                <Minimize2 size={16} />
-                <span>Minimizar</span>
-              </button>
+              <div className="vy-assistant-full-actions">
+                {quota && <div className="vy-assistant-full-quota">{quota}</div>}
+                <button
+                  type="button"
+                  className="vy-assistant-minimize"
+                  aria-label="Minimizar asistente"
+                  title="Minimizar asistente"
+                  onClick={() => {
+                    setExpanded(false)
+                    setOpen(true)
+                  }}
+                >
+                  <Minimize2 size={16} />
+                  <span>Minimizar</span>
+                </button>
+              </div>
             </header>
             <main className="vy-assistant-conversation" ref={log} role="log" aria-live="polite" aria-busy={busy}>
               {conversation}
