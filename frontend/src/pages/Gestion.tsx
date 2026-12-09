@@ -605,6 +605,7 @@ export function Gestion({
 
       setEdit(null)
       if (tab === 'Rutas' && method === 'POST') setRouteFormOpen(false)
+      if (tab === 'Buses' && method === 'POST') setBusFormOpen(false)
       setSuccess(message)
       V((n) => n + 1)
     } catch (e) {
@@ -1238,7 +1239,7 @@ export function Gestion({
             </span>
           )}
           {tab === 'Buses' && (
-            <button type="button" className="gestion-rutas-create-btn" onClick={() => setBusFormOpen(true)}>
+            <button type="button" className="gestion-rutas-create-btn" onClick={() => { setCreateErrors({}); E(''); setBusFormOpen(true) }}>
               <Plus size={18} aria-hidden="true" /> Registrar bus
             </button>
           )}
