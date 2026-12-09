@@ -1,0 +1,105 @@
+
+/* Ajustes de layout del panel administrativo ViajaYa */
+.site-header.site-header--admin {
+  background: #fff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.site-header--admin .site-header-glow { display: none !important; }
+.site-nav.site-nav--admin { min-height: 76px; }
+.site-brand-cluster { gap: 0; }
+
+/* El control de contraer está dentro del menú, nunca en el header global. */
+.gestion-rail-header {
+  justify-content: flex-end;
+  min-height: 44px;
+  padding: 0 0 8px;
+}
+.gestion-rail.is-pinned .gestion-rail-header { justify-content: flex-end; }
+.gestion-rail-brand-spacer { display: none; }
+
+@media (min-width: 761px) {
+  .admin-shell > main.wrap.section.gestion-shell {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+  .admin-shell > main.wrap.section.gestion-shell:has(.gestion-rail.is-pinned) {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+}
+
+/* Distribución horizontal del período según la referencia visual. */
+.dashboard-toolbar--compact {
+  position: relative;
+  z-index: 40;
+  overflow: visible !important;
+}
+.dashboard-toolbar--compact .dashboard-toolbar-row {
+  min-height: 44px;
+  gap: 14px;
+}
+.dashboard-toolbar--compact .gestion-period-switch {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: clamp(8px, 2vw, 30px);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.dashboard-toolbar--compact .gestion-period-switch > button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 72px;
+  min-height: 42px;
+  padding: 8px 14px 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  color: #294b67;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 750;
+  box-shadow: none;
+}
+.dashboard-toolbar--compact .gestion-period-switch > button[aria-pressed="true"] {
+  color: #e40036;
+  border-color: #e8cbd3;
+  background: #fff;
+  box-shadow: 0 0 0 3px #eef5f9;
+}
+.dashboard-toolbar--compact .gestion-period-switch > button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  bottom: 0;
+  left: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: #e40036;
+}
+
+/* El panel del embudo se superpone a las tarjetas KPI y no queda detrás de ellas. */
+.dashboard-toolbar--compact .dashboard-funnel-collapse.is-open {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 7px);
+  right: 0;
+  display: block;
+  width: min(388px, calc(100vw - 32px));
+  margin: 0;
+  padding: 16px 19px 14px;
+  border: 1px solid #cfe0ec;
+  border-radius: 18px;
+  background: rgba(255,255,255,.98);
+  box-shadow: 0 16px 36px rgba(24,58,83,.2);
+}
+.dashboard-funnel-collapse.is-open .dashboard-toolbar-divider { display: none; }
+
+@media (max-width: 760px) {
+  .dashboard-toolbar--compact .dashboard-toolbar-row { flex-wrap: wrap; }
+  .dashboard-toolbar--compact .gestion-period-switch { flex-wrap: wrap; }
+}
