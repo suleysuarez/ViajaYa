@@ -20,8 +20,8 @@ import {
   Bus,
   Percent,
   Wallet,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
   CalendarDays,
   RefreshCw,
   Filter,
@@ -120,9 +120,9 @@ export function AdminNavigation({ tabs, tab, changeTab, expanded, onToggle }: Na
         onClick={handleToggle}
       >
         {pinned ? (
-          <PanelLeftClose size={16} aria-hidden="true" />
+          <ChevronLeft size={21} strokeWidth={2.5} aria-hidden="true" />
         ) : (
-          <PanelLeftOpen size={16} aria-hidden="true" />
+          <ChevronRight size={21} strokeWidth={2.5} aria-hidden="true" />
         )}
       </button>
     </aside>
