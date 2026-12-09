@@ -30,7 +30,6 @@ import {
   UserRound,
   IdCard,
   CalendarClock,
-  MapPin,
   BadgeCheck,
   SlidersHorizontal,
   Eye,
@@ -1838,7 +1837,7 @@ export function Gestion({
             ) : filteredRows.length > 0 ? (
               tab === 'Conductores' ? (
                 <section className="driver-card-grid" aria-label="Directorio de conductores">
-                  {visibleRows.map((driver, index) => {
+                  {visibleRows.map((driver) => {
                     const name = String(driver.nombre ?? 'Conductor')
                     const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('')
                     const inactive = driver.estado === 'INACTIVO'
