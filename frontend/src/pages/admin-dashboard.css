@@ -5236,3 +5236,47 @@ button[aria-pressed="true"]::after {
   .bus-card-grid { grid-template-columns: 1fr; gap: 12px; }
   .bus-detail-grid { grid-template-columns: 1fr; padding: 18px; }
 }
+
+
+/* Formulario de alta de buses: dos columnas y modal centrado. */
+.gestion-route-create-form .gestion-form-grid:not(.gestion-form-grid--rutas) {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 20px 16px;
+}
+.gestion-route-create-form .gestion-form-grid:not(.gestion-form-grid--rutas) label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: #1b3b58;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gestion-route-create-form .gestion-form-grid:not(.gestion-form-grid--rutas) input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 17px;
+  border: 1px solid #c6dcec;
+  border-radius: 15px;
+  background: rgba(255,255,255,.92);
+  color: #193b5a;
+  font-size: 16px;
+  font-weight: 600;
+}
+.bus-fleet-card-skeleton { min-height: 202px; }
+.bus-fleet-card-skeleton .bus-fleet-card-top { margin-bottom: 18px; }
+.bus-fleet-card-skeleton .module-shimmer-line { height: 13px; }
+.bus-fleet-card-skeleton .module-shimmer-line.is-value { width: 34%; height: 30px; }
+.bus-fleet-card-skeleton .module-shimmer-line.is-label { width: 45%; }
+.bus-fleet-card-skeleton .bus-fleet-actions { margin-top: auto; }
+.bus-fleet-card-skeleton .bus-fleet-actions .module-shimmer-line:first-child { width: 26%; height: 34px; }
+.bus-fleet-card-skeleton .bus-fleet-actions .module-shimmer-line:last-child { width: 34%; height: 34px; }
+.clientes-pagination:has(.pager) { align-items: center; }
+.clientes-pagination:has(.pager) .pager { margin-left: auto; }
+@media(max-width:760px) {
+  .gestion-route-create-form .gestion-form-grid:not(.gestion-form-grid--rutas) {
+    grid-template-columns: 1fr;
+  }
+}
