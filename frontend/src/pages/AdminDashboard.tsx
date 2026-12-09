@@ -454,6 +454,17 @@ export function AdminDashboard({
 
       {exportError && <p role="alert">{exportError}</p>}
       {metrics && !busy && !error && <DashboardContent metrics={metrics} />}
+      <details className="dashboard-export-details">
+        <summary>Exportar informe</summary>
+        <div>
+          <button type="button" className="gestion-secondary" disabled={busy || !!exporting || !metrics || !!error} onClick={() => void exportIndicators('xlsx')}>
+            <Download size={15} /> {exporting === 'xlsx' ? 'Generando...' : 'Exportar Excel'}
+          </button>
+          <button type="button" className="gestion-secondary" disabled={busy || !!exporting || !metrics || !!error} onClick={() => void exportIndicators('pdf')}>
+            <Download size={15} /> {exporting === 'pdf' ? 'Generando...' : 'Exportar PDF'}
+          </button>
+        </div>
+      </details>
     </>
   )
 }
