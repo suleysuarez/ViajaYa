@@ -27,15 +27,14 @@ const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 function shouldDisableClerkDevWarnings(): boolean {
   const isDevKey = Boolean(key?.startsWith('pk_test_'))
-  const envValue = import.meta.env.VITE_CLERK_OCULTAR_AVISO_DEV === 'true'
+  const envValue = import.meta.env.VITE_CLERK_OCULTAR_AVISO_DEV
 
-  return isDevKey || envValue
+  if (!isDevKey) return false
+  return envValue !== 'false'
 }
 
 const clerkAppearance = {
   layout: {
-  },
-  options: {
     unsafe_disableDevelopmentModeWarnings: shouldDisableClerkDevWarnings(),
   },
   theme: 'simple',
