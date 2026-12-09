@@ -1117,7 +1117,6 @@ export function Gestion({
             title={inactive ? 'Clic para activar ruta' : 'Clic para desactivar ruta'}
             onClick={() => toggleStatus(row)}
           >
-            <i aria-hidden="true" />
             {estadoLabel}
           </button>
         )
