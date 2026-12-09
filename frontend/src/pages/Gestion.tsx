@@ -27,6 +27,11 @@ import {
   Ban,
   Armchair,
   Search,
+  UserRound,
+  IdCard,
+  CalendarClock,
+  MapPin,
+  BadgeCheck,
   SlidersHorizontal,
   Eye,
   Filter,
@@ -298,6 +303,11 @@ export function Gestion({
   const [busDetail, setBusDetail] = useState<Row | null>(null)
   const [busDetailSeats, setBusDetailSeats] = useState<Row[]>([])
   const [busDetailSeatsLoading, setBusDetailSeatsLoading] = useState(false)
+  const [conductorFormOpen, setConductorFormOpen] = useState(false)
+  const [conductorDetail, setConductorDetail] = useState<Row | null>(null)
+  const [conductorDispatch, setConductorDispatch] = useState<Row | null>(null)
+  const [conductorDispatchBus, setConductorDispatchBus] = useState<Row | null>(null)
+  const [conductorDetailLoading, setConductorDetailLoading] = useState(false)
   const [metrics, K] = useState<KPI | null>(null)
 
   const [createErrors, setCreateErrors] = useState<FieldErrors>({})
@@ -632,6 +642,7 @@ export function Gestion({
       setEdit(null)
       if (tab === 'Rutas' && method === 'POST') setRouteFormOpen(false)
       if (tab === 'Buses' && method === 'POST') setBusFormOpen(false)
+      if (tab === 'Conductores' && method === 'POST') setConductorFormOpen(false)
       setSuccess(message)
       V((n) => n + 1)
     } catch (e) {
@@ -1250,7 +1261,9 @@ export function Gestion({
                 ? 'Resumen de ventas y actividad operativa'
                 : tab === 'Rutas'
                   ? 'Gestiona los trayectos, distancias, tiempos y tarifas base de ViajaYa'
-                  : tab === 'Clientes'
+                  : tab === 'Conductores'
+                    ? 'Directorio operativo, licencias y asignación de conductores.'
+                : tab === 'Clientes'
                     ? 'Consulta los clientes registrados, sus compras y puntos.'
                     : tab === 'Reportes'
                       ? 'Genera informes y exporta los datos de ViajaYa.'
@@ -1270,7 +1283,12 @@ export function Gestion({
               <Plus size={18} aria-hidden="true" /> Registrar bus
             </button>
           )}
-          {!['Dashboard', 'Rutas', 'Clientes', 'Reportes', 'Buses'].includes(tab) && (
+          {tab === 'Conductores' && (
+            <button type="button" className="driver-create-button" onClick={() => { setCreateErrors({}); E(''); setConductorFormOpen(true) }}>
+              <Plus size={18} aria-hidden="true" /> Nuevo conductor
+            </button>
+          )}
+          {!['Dashboard', 'Rutas', 'Clientes', 'Reportes', 'Buses', 'Conductores'].includes(tab) && (
             <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label={`Actualizar ${tab}`} title={`Actualizar ${tab}`}>
               <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
             </button>
@@ -1335,7 +1353,7 @@ export function Gestion({
 
             {/* Crear registros */}
 
-            {def && tab !== 'Rutas' && tab !== 'Buses' && (
+            {def && tab !== 'Rutas' && tab !== 'Buses' && tab !== 'Conductores' && (
               <form
                 key={tab + rev}
                 className="card stack gestion-card"
@@ -1354,6 +1372,33 @@ export function Gestion({
                   </button>
                 </div>
               </form>
+            )}
+
+            {tab === 'Conductores' && conductorFormOpen && (
+              <Modal
+                title="Nuevo conductor"
+                label="OPERACIÓN · CONDUCTORES"
+                subtitle="Registra los datos de identificación y licencia del conductor."
+                variant="driver-form-modal"
+                busy={busy}
+                close={() => { if (!lock.current) { setConductorFormOpen(false); setCreateErrors({}); E('') } }}
+                headerIcon={<UserRound size={22} />}
+              >
+                <form className="driver-form" noValidate onChange={() => setCreateErrors({})} onSubmit={(event) => saveCatalog(event)}>
+                  {error && <Notice>{error}</Notice>}
+                  <label>Nombre completo<input name="nombre" type="text" required maxLength={100} minLength={1} placeholder="Ej. María Fernanda Rodríguez" autoComplete="name" aria-invalid={Boolean(createErrors.nombre)} /></label>
+                  {createErrors.nombre && <small className="gestion-field-error">{createErrors.nombre}</small>}
+                  <label>Documento<input name="documento" type="text" required maxLength={15} minLength={1} placeholder="Número de documento" inputMode="numeric" aria-invalid={Boolean(createErrors.documento)} /></label>
+                  {createErrors.documento && <small className="gestion-field-error">{createErrors.documento}</small>}
+                  <label>Número de licencia<input name="licencia" type="text" required maxLength={20} minLength={1} placeholder="Número de licencia" aria-invalid={Boolean(createErrors.licencia)} /></label>
+                  {createErrors.licencia && <small className="gestion-field-error">{createErrors.licencia}</small>}
+                  <input type="hidden" name="estado" value="ACTIVO" />
+                  <div className="driver-form-actions">
+                    <button type="button" className="gestion-secondary" disabled={busy} onClick={() => setConductorFormOpen(false)}>Cancelar</button>
+                    <button type="submit" className="gestion-primary" disabled={busy}><Plus size={17} />{busy ? 'Guardando…' : 'Guardar conductor'}</button>
+                  </div>
+                </form>
+              </Modal>
             )}
 
             {tab === 'Buses' && busFormOpen && (
@@ -1715,7 +1760,27 @@ export function Gestion({
               </section>
             )}
 
-            {canFilter && tab !== 'Rutas' && (
+            {canFilter && tab === 'Conductores' && (
+              <section className="driver-filter-bar" aria-label="Filtrar conductores">
+                <span className="driver-filter-label"><Filter size={15} /> Filtrar</span>
+                <label className="driver-filter-search">
+                  <Search size={17} aria-hidden="true" />
+                  <input type="search" aria-label="Buscar por nombre, documento o licencia" placeholder="Buscar nombre, documento o licencia..." maxLength={100} value={search} onChange={(event) => { setSearch(event.target.value); P(1) }} />
+                </label>
+                <div className="driver-filter-status" role="group" aria-label="Filtrar por estado">
+                  {[
+                    { label: 'Todos', value: '' },
+                    { label: 'Activos', value: 'ACTIVO' },
+                    { label: 'Inactivos', value: 'INACTIVO' },
+                  ].map((option) => (
+                    <button type="button" key={option.label} className={statusFilter === option.value ? 'is-active' : ''} aria-pressed={statusFilter === option.value} onClick={() => { setStatusFilter(option.value); P(1) }}>{option.label}</button>
+                  ))}
+                </div>
+                <button type="button" className="driver-filter-clear" disabled={busy || (!search && !statusFilter)} onClick={() => { setSearch(''); setStatusFilter(''); P(1); V((value) => value + 1) }}>Limpiar</button>
+              </section>
+            )}
+
+            {canFilter && tab !== 'Rutas' && tab !== 'Conductores' && (
               tab === 'Buses' ? (
                 <section className="bus-filter-bar" aria-label="Filtrar buses">
                   <span className="bus-filter-label"><Filter size={15} /> Filtrar</span>
@@ -1769,9 +1834,57 @@ export function Gestion({
             {/* Tabla de registros */}
 
             {busy && filteredRows.length === 0 ? (
-              tab === 'Buses' ? <BusCardSkeleton /> : <TableSkeleton columns={tab === 'Rutas' ? 8 : tab === 'Conductores' ? 6 : 7} />
+              tab === 'Buses' ? <BusCardSkeleton /> : tab === 'Conductores' ? <div className="driver-card-grid" aria-label="Cargando conductores">{Array.from({ length: 6 }, (_, index) => <div className="driver-card-skeleton" key={index}><i /><i /><i /><i /></div>)}</div> : <TableSkeleton columns={tab === 'Rutas' ? 8 : 7} />
             ) : filteredRows.length > 0 ? (
-              tab === 'Buses' ? (
+              tab === 'Conductores' ? (
+                <section className="driver-card-grid" aria-label="Directorio de conductores">
+                  {visibleRows.map((driver, index) => {
+                    const name = String(driver.nombre ?? 'Conductor')
+                    const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('')
+                    const inactive = driver.estado === 'INACTIVO'
+                    return (
+                      <article className="driver-card" key={driver.id_conductor}>
+                        <div className="driver-card-top">
+                          <div className="driver-identity">
+                            <span className="driver-avatar">{initials || 'CO'}</span>
+                            <div><h3>{name}</h3><span>REGISTRO #{driver.id_conductor}</span></div>
+                          </div>
+                          <span className={'driver-status ' + (inactive ? 'is-inactive' : 'is-active')}>{inactive ? 'INACTIVO' : 'ACTIVO'}</span>
+                        </div>
+                        <div className="driver-license-line"><BadgeCheck size={15} /><span>Licencia registrada</span><strong>{String(driver.licencia ?? '—')}</strong></div>
+                        <div className="driver-card-details">
+                          <div><span>Documento</span><strong>{String(driver.documento ?? '—')}</strong></div>
+                          <div><span>Número de licencia</span><strong>{String(driver.licencia ?? '—')}</strong></div>
+                        </div>
+                        <div className="driver-card-actions">
+                          <button type="button" className="driver-view-button" aria-label={'Ver ficha de ' + name} title="Ver ficha" disabled={busy} onClick={() => {
+                            setConductorDetail(driver)
+                            setConductorDispatch(null)
+                            setConductorDispatchBus(null)
+                            setConductorDetailLoading(true)
+                            void Promise.all([
+                              apiRequest<Row[]>('/programacion/admin/viajes', token),
+                              apiRequest<Row[]>('/programacion/admin/buses', token),
+                            ]).then(([trips, buses]) => {
+                              const assigned = trips
+                                .filter((trip) => Number(trip.id_conductor) === Number(driver.id_conductor) && trip.estado !== 'CANCELADO')
+                                .sort((a, b) => (String(b.fecha_salida) + 'T' + String(b.hora_salida)).localeCompare(String(a.fecha_salida) + 'T' + String(a.hora_salida)))
+                              const latest = assigned[0] ?? null
+                              setConductorDispatch(latest)
+                              setConductorDispatchBus(latest ? buses.find((item) => Number(item.id_bus) === Number(latest.id_bus)) ?? null : null)
+                            }).catch(() => {
+                              setConductorDispatch(null)
+                              setConductorDispatchBus(null)
+                            }).finally(() => setConductorDetailLoading(false))
+                          }}><Eye size={16} /></button>
+                          <button type="button" className="gestion-edit" disabled={busy} onClick={() => openEdit(driver)}><Pencil size={14} /> Editar</button>
+                          <button type="button" className={inactive ? 'gestion-activar' : 'gestion-desactivar'} disabled={busy} onClick={() => toggleStatus(driver)}><Power size={14} />{inactive ? 'Activar' : 'Desactivar'}</button>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </section>
+              ) : tab === 'Buses' ? (
                 <section className="bus-card-grid" aria-label="Flota de buses">
                   {visibleRows.map((item, index) => (
                     <article className="bus-fleet-card" key={item.id_bus}>
@@ -2077,6 +2190,45 @@ export function Gestion({
         )}
 
         {/* Ventana emergente de edición */}
+
+        {conductorDetail && tab === 'Conductores' && (
+          <Modal
+            title="Ficha del conductor"
+            label="OPERACIÓN · CONDUCTORES · PERFIL"
+            subtitle="Información de identificación, licencia y actividad asignada."
+            variant="driver-detail-modal"
+            busy={busy}
+            close={() => setConductorDetail(null)}
+            headerIcon={<UserRound size={22} />}
+            titleExtra={<span className={'driver-status ' + (conductorDetail.estado === 'INACTIVO' ? 'is-inactive' : 'is-active')}>{conductorDetail.estado === 'INACTIVO' ? 'INACTIVO' : 'ACTIVO'}</span>}
+          >
+            <div className="driver-profile-hero">
+              <span className="driver-profile-avatar">{String(conductorDetail.nombre ?? 'CO').trim().split(/\s+/).slice(0,2).map((part) => part.charAt(0).toUpperCase()).join('')}</span>
+              <div><h3>{conductorDetail.nombre}</h3><span>Registro #{conductorDetail.id_conductor}</span></div>
+            </div>
+            <div className="driver-detail-info-grid">
+              <article><span><IdCard size={16} /> Documento</span><strong>{conductorDetail.documento}</strong></article>
+              <article><span><BadgeCheck size={16} /> Licencia</span><strong>{conductorDetail.licencia}</strong></article>
+              <article><span><Power size={16} /> Estado actual</span><strong>{conductorDetail.estado === 'INACTIVO' ? 'Inactivo' : 'Activo'}</strong></article>
+            </div>
+            <section className="driver-last-dispatch">
+              <div className="driver-dispatch-heading"><span><CalendarClock size={17} /> ÚLTIMO DESPACHO ASIGNADO</span></div>
+              {conductorDetailLoading ? <p>Cargando historial operativo…</p> : conductorDispatch ? (
+                <div className="driver-dispatch-grid">
+                  <div><span>Ruta</span><strong>{String(conductorDispatch.origen ?? '—')} → {String(conductorDispatch.destino ?? '—')}</strong></div>
+                  <div><span>Bus</span><strong>{String(conductorDispatchBus?.placa ?? ('Bus #' + conductorDispatch.id_bus))}</strong></div>
+                  <div><span>Fecha y hora</span><strong>{String(conductorDispatch.fecha_salida ?? '—')} · {String(conductorDispatch.hora_salida ?? '—').slice(0,5)}</strong></div>
+                  <div><span>Estado del viaje</span><strong>{String(conductorDispatch.estado ?? '—').replace(/_/g,' ')}</strong></div>
+                </div>
+              ) : <p>No hay despachos asignados registrados para este conductor.</p>}
+            </section>
+            <div className="driver-detail-actions">
+              <button type="button" className="gestion-secondary" onClick={() => setConductorDetail(null)}>Cerrar</button>
+              <button type="button" className="gestion-edit" disabled={busy} onClick={() => { const current = conductorDetail; setConductorDetail(null); openEdit(current) }}><Pencil size={15} /> Editar</button>
+              <button type="button" className={conductorDetail.estado === 'INACTIVO' ? 'gestion-activar' : 'gestion-desactivar'} disabled={busy} onClick={() => { const current = conductorDetail; setConductorDetail(null); toggleStatus(current) }}><Power size={15} />{conductorDetail.estado === 'INACTIVO' ? 'Activar' : 'Desactivar'}</button>
+            </div>
+          </Modal>
+        )}
 
         {busDetail && tab === 'Buses' && (
           <Modal
