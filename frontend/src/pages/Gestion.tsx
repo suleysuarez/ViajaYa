@@ -1261,6 +1261,15 @@ export function Gestion({
           )}
           </div>
         </div>
+
+            {tab === 'Buses' && (
+              <section className="bus-kpi-grid" aria-label="Resumen de flota">
+                <article className="bus-kpi-card"><div><span>Flota total</span><strong>{busStats.total} buses</strong></div><i><Bus size={22} /></i></article>
+                <article className="bus-kpi-card"><div><span>Disponibles</span><strong>{busStats.available} activos</strong></div><i className="is-available"><CheckCircle size={22} /></i></article>
+                <article className="bus-kpi-card"><div><span>Capacidad instalada</span><strong>{busStats.capacity} sillas</strong></div><i className="is-seats"><Armchair size={22} /></i></article>
+              </section>
+            )}
+
         {/* Mensajes del sistema */}
 
         {error && !edit && <Notice>{error}</Notice>}
@@ -1662,14 +1671,6 @@ export function Gestion({
             )}
 
             {/* Tabla de registros */}
-
-            {tab === 'Buses' && (
-              <section className="bus-kpi-grid" aria-label="Resumen de flota">
-                <article className="bus-kpi-card"><div><span>Flota total</span><strong>{busStats.total} buses</strong></div><i><Bus size={22} /></i></article>
-                <article className="bus-kpi-card"><div><span>Disponibles</span><strong>{busStats.available} activos</strong></div><i className="is-available"><CheckCircle size={22} /></i></article>
-                <article className="bus-kpi-card"><div><span>Capacidad instalada</span><strong>{busStats.capacity} sillas</strong></div><i className="is-seats"><Armchair size={22} /></i></article>
-              </section>
-            )}
 
             {busy && filteredRows.length === 0 ? (
               tab === 'Buses' ? <BusCardSkeleton /> : <TableSkeleton columns={tab === 'Rutas' ? 8 : tab === 'Conductores' ? 6 : 7} />
