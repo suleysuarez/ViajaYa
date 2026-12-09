@@ -88,23 +88,6 @@ export function AdminNavigation({ tabs, tab, changeTab, expanded, onToggle }: Na
         className={pinned ? 'gestion-rail is-pinned' : 'gestion-rail'}
         aria-label="Módulos administrativos"
       >
-            <div className="gestion-rail-header">
-              <span className="gestion-rail-brand-spacer" aria-hidden="true" />
-              <button
-                type="button"
-                className="gestion-rail-toggle"
-                aria-label={pinned ? 'Contraer menú' : 'Expandir menú'}
-                title={pinned ? 'Contraer menú' : 'Expandir menú'}
-                aria-expanded={pinned}
-                onClick={handleToggle}
-              >
-                {pinned ? (
-                  <PanelLeftClose size={19} aria-hidden="true" />
-                ) : (
-                  <PanelLeftOpen size={19} aria-hidden="true" />
-                )}
-              </button>
-            </div>
             <div className="gestion-rail-divider" />
 
 
@@ -128,6 +111,20 @@ export function AdminNavigation({ tabs, tab, changeTab, expanded, onToggle }: Na
           </div>
         ))}
       </nav>
+      <button
+        type="button"
+        className="gestion-rail-toggle"
+        aria-label={pinned ? 'Contraer menú' : 'Expandir menú'}
+        title={pinned ? 'Contraer menú' : 'Expandir menú'}
+        aria-expanded={pinned}
+        onClick={handleToggle}
+      >
+        {pinned ? (
+          <PanelLeftClose size={16} aria-hidden="true" />
+        ) : (
+          <PanelLeftOpen size={16} aria-hidden="true" />
+        )}
+      </button>
     </aside>
   )
 }
