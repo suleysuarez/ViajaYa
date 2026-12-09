@@ -385,7 +385,11 @@ export function Gestion({
   const canFilter = Boolean(def || sched)
 
   const statusOptions = remoteStates
-  const filteredRows = loadedTab === tab ? rows : []
+  const filteredRows = loadedTab === tab
+    ? tab === 'Buses' && capacityFilter
+      ? rows.filter((item) => String(item.capacidad) === capacityFilter)
+      : rows
+    : []
   // El catálogo de rutas muestra diez registros por página; los demás módulos conservan el tamaño general.
   const pageSize = tab === 'Rutas' ? 10 : tab === 'Buses' ? 12 : PAGE_SIZE
   const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize))
