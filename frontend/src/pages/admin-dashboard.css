@@ -3490,7 +3490,8 @@ button[aria-pressed="true"]::after {
 /* Gráfica amplia y exportación fuera del overview */
 .dashboard-trend-card { min-width:0; }
 .dashboard-trend-svg { display:block; width:100%; height:190px; max-height:none; }
-.dashboard-export-details { display:none!important; }
+.dashboard-export-details { display:block!important; margin:10px 0 0; }
+.dashboard-export-details > summary { color:#60778b; font-size:10px; font-weight:700; cursor:pointer; }
 
 @media(max-width:900px) {
  .dashboard-toolbar-row { flex-wrap:wrap; }
@@ -3505,3 +3506,5 @@ button[aria-pressed="true"]::after {
  .dashboard-inline-filters>label { flex:1 1 140px; }
  .dashboard-inline-filters>label select { max-width:none; flex:1; }
 }
+
+#contenido.admin-shell:has(.gestion-shell) .gestion-shell::before,#contenido.admin-shell:has(.gestion-shell) .gestion-workspace::before { border:0!important; box-shadow:none!important; }
