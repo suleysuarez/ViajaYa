@@ -123,7 +123,7 @@ export function IndicadoresFiltros({
             <RotateCcw size={14} aria-hidden="true" /> Limpiar
           </button>
           <button type="button" className="gestion-primary dashboard-funnel-apply" onClick={() => onApply?.(filters)} disabled={busy}>
-            Aplicar
+            Aplicar filtros
           </button>
         </div>
       </section>
