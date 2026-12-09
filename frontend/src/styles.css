@@ -2265,6 +2265,8 @@ input[type="reset"]:disabled {
   .vy-assistant .vy-assistant-travel-grid,
   .vy-assistant .vy-assistant-recommendations {
     grid-template-columns: 1fr;
+  }
+}
 /*
  * From Uiverse.io by Spacious74 - https://uiverse.io/Spacious74/lazy-dragonfly-64
  * MIT License, Copyright (c) Spacious74 (VishalS)
