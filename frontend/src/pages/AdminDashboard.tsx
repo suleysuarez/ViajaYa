@@ -18,11 +18,8 @@ import { IndicadoresTablas } from './IndicadoresTablas'
 import {
   Banknote,
   Ticket,
-  Undo2,
   Ban,
   Bus,
-  Clock,
-  ChartColumn,
   Percent,
   Wallet,
   PanelLeftClose,
@@ -209,8 +206,6 @@ const count = (n: number) =>
     maximumFractionDigits: 1,
   })
 
-const formatDate = (value: string) =>
-  value.split('-').reverse().join('/')
 
 /* =========================================
    TARJETAS DE INDICADORES
