@@ -36,7 +36,7 @@ import {
 
 import { apiRequest, ApiError, type Token } from '../services/api'
 import { SubidaImagen } from '../components/SubidaImagen'
-import { ModuleLoadingPill, TableSkeleton } from '../components/AdminModuleLoading'
+import { BusCardSkeleton, ModuleLoadingPill, TableSkeleton } from '../components/AdminModuleLoading'
 import { Title, Notice, Empty } from '../components/UI'
 import { Pagination } from '../components/Pagination'
 import { day, money } from '../utils/format'
@@ -1672,7 +1672,7 @@ export function Gestion({
             )}
 
             {busy && filteredRows.length === 0 ? (
-              <TableSkeleton columns={tab === 'Rutas' ? 8 : tab === 'Buses' ? 6 : tab === 'Conductores' ? 6 : 7} />
+              tab === 'Buses' ? <BusCardSkeleton /> : <TableSkeleton columns={tab === 'Rutas' ? 8 : tab === 'Conductores' ? 6 : 7} />
             ) : filteredRows.length > 0 ? (
               tab === 'Buses' ? (
                 <section className="bus-card-grid" aria-label="Flota de buses">
