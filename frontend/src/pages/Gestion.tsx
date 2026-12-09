@@ -283,6 +283,8 @@ export function Gestion({
   const [rows, R] = useState<Row[]>([])
   const [loadedTab, setLoadedTab] = useState('')
   const [busStats, setBusStats] = useState({ total: 0, available: 0, capacity: 0 })
+  const [busCapacityOptions, setBusCapacityOptions] = useState<number[]>([])
+  const [capacityFilter, setCapacityFilter] = useState('')
   const [busFormOpen, setBusFormOpen] = useState(false)
   const [busDetail, setBusDetail] = useState<Row | null>(null)
   const [metrics, K] = useState<KPI | null>(null)
@@ -390,7 +392,9 @@ export function Gestion({
   const currentPage = page
   const remotePage = page
   const offset = (currentPage - 1) * pageSize
-  const visibleRows = rows
+  const visibleRows = tab === 'Buses' && capacityFilter
+    ? rows.filter((item) => String(item.capacidad) === capacityFilter)
+    : rows
   const visibleColumns = Object.keys(rows[0] ?? {}).filter(
     (key) => key !== 'imagen_public_id' && key !== 'imagen_url',
   )
@@ -518,6 +522,7 @@ export function Gestion({
               available: allBuses.filter((item) => item.estado === 'DISPONIBLE').length,
               capacity: allBuses.reduce((sum, item) => sum + Number(item.capacidad || 0), 0),
             })
+            setBusCapacityOptions([...new Set(allBuses.map((item) => Number(item.capacidad)).filter((value) => value > 0))].sort((a, b) => a - b))
           }
           C(options)
           H(s)
@@ -1624,13 +1629,24 @@ export function Gestion({
                     </select>
                   </label>
 
+                  {tab === 'Buses' && (
+                    <label>
+                      Capacidad
+                      <select value={capacityFilter} onChange={(e) => { setCapacityFilter(e.target.value); P(1) }}>
+                        <option value="">Todas</option>
+                        {busCapacityOptions.map((value) => <option key={value} value={String(value)}>{value} sillas</option>)}
+                      </select>
+                    </label>
+                  )}
+
                   <button
                     type="button"
                     className="secondary"
-                    disabled={!search && !statusFilter}
+                    disabled={!search && !statusFilter && !capacityFilter}
                     onClick={() => {
                       setSearch('')
                       setStatusFilter('')
+                      setCapacityFilter('')
                       P(1)
                     }}
                   >
@@ -1914,14 +1930,16 @@ export function Gestion({
                 className="clientes-pagination"
                 aria-label="Paginacion de registros"
               >
-                <button
-                  type="button"
-                  className="gestion-secondary"
-                  disabled={currentPage <= 1 || busy}
-                  onClick={() => P(currentPage - 1)}
-                >
-                  Anterior
-                </button>
+                {tab !== 'Buses' && (
+                  <button
+                    type="button"
+                    className="gestion-secondary"
+                    disabled={currentPage <= 1 || busy}
+                    onClick={() => P(currentPage - 1)}
+                  >
+                    Anterior
+                  </button>
+                )}
 
                 <span aria-live="polite">
                   {visibleRows.length > 0
@@ -1932,15 +1950,18 @@ export function Gestion({
                   {canFilter && ` de ${totalPages}`}
                 </span>
 
-                {tab === 'Buses' && <Pagination page={currentPage} pages={Math.max(1, totalPages)} onChange={P} label="Paginación de buses" />}
-                <button
-                  type="button"
-                  className="gestion-secondary"
-                  disabled={!hasNext || busy}
-                  onClick={() => P(currentPage + 1)}
-                >
-                  Siguiente
-                </button>
+                {tab === 'Buses' ? (
+                  <Pagination page={currentPage} pages={Math.max(1, totalPages)} onChange={P} label="Paginación de buses" />
+                ) : (
+                  <button
+                    type="button"
+                    className="gestion-secondary"
+                    disabled={!hasNext || busy}
+                    onClick={() => P(currentPage + 1)}
+                  >
+                    Siguiente
+                  </button>
+                )}
               </nav>
             )}
           </>
