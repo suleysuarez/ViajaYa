@@ -437,13 +437,10 @@
   box-shadow: 0 2px 7px rgba(19,46,67,.06);
 }
 .gestion-route-create-form {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-  gap: 20px 16px;
+  display: block;
   padding: 28px 34px 26px;
 }
 .gestion-route-create-form .gestion-form-grid--rutas {
-  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 20px 16px;
@@ -486,14 +483,13 @@
   font-size: 12px;
 }
 .gestion-route-state-field {
-  grid-column: 1 / -1;
+  grid-column: auto;
 }
 .gestion-route-state-field select {
   cursor: pointer;
 }
 .gestion-route-create-actions {
-  grid-column: 1 / -1;
-  margin: 0;
+  margin: 20px 0 0;
   padding-top: 20px;
   gap: 12px;
 }
