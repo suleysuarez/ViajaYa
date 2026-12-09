@@ -281,6 +281,7 @@ export function Gestion({
   const [tab, T] = useState('Dashboard')
 
   const [rows, R] = useState<Row[]>([])
+  const [loadedTab, setLoadedTab] = useState('')
   const [metrics, K] = useState<KPI | null>(null)
 
   const [createErrors, setCreateErrors] = useState<FieldErrors>({})
@@ -379,7 +380,7 @@ export function Gestion({
   const canFilter = Boolean(def || sched)
 
   const statusOptions = remoteStates
-  const filteredRows = rows
+  const filteredRows = loadedTab === tab ? rows : []
   // El catálogo de rutas muestra diez registros por página; los demás módulos conservan el tamaño general.
   const pageSize = tab === 'Rutas' ? 10 : PAGE_SIZE
   const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize))
@@ -503,6 +504,7 @@ export function Gestion({
           }
 
           R(items)
+          setLoadedTab(tab)
           C(options)
           H(s)
           setHasNextRemote(nextAvailable)
