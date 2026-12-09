@@ -204,6 +204,8 @@ function Modal({
   subtitle,
   variant,
   headerExtra,
+  headerIcon,
+  titleExtra,
 }: {
   title: string
   busy: boolean
@@ -213,6 +215,8 @@ function Modal({
   subtitle?: string
   variant?: string
   headerExtra?: ReactNode
+  headerIcon?: ReactNode
+  titleExtra?: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -245,9 +249,11 @@ function Modal({
             {label}
           </span>
 
-          <h2 id="gestion-modal-title">
-            {title}
-          </h2>
+          <div className="gestion-modal-title-row">
+            {headerIcon && <span className="gestion-modal-title-icon">{headerIcon}</span>}
+            <h2 id="gestion-modal-title">{title}</h2>
+            {titleExtra}
+          </div>
           {subtitle && <p className="gestion-modal-subtitle">{subtitle}</p>}
         </div>
 
@@ -291,6 +297,8 @@ export function Gestion({
   const [capacityFilter, setCapacityFilter] = useState('')
   const [busFormOpen, setBusFormOpen] = useState(false)
   const [busDetail, setBusDetail] = useState<Row | null>(null)
+  const [busDetailSeats, setBusDetailSeats] = useState<Row[]>([])
+  const [busDetailSeatsLoading, setBusDetailSeatsLoading] = useState(false)
   const [metrics, K] = useState<KPI | null>(null)
 
   const [createErrors, setCreateErrors] = useState<FieldErrors>({})
@@ -396,7 +404,12 @@ export function Gestion({
   const statusOptions = remoteStates
   const filteredRows = loadedTab === tab
     ? tab === 'Buses' && capacityFilter
-      ? rows.filter((item) => String(item.capacidad) === capacityFilter)
+      ? rows.filter((item) => {
+          const capacity = Number(item.capacidad)
+          if (capacityFilter === '16-24') return capacity >= 16 && capacity <= 24
+          if (capacityFilter === '32+') return capacity >= 32
+          return true
+        })
       : rows
     : []
   // El catálogo de rutas muestra diez registros por página; los demás módulos conservan el tamaño general.
@@ -1704,104 +1717,54 @@ export function Gestion({
             )}
 
             {canFilter && tab !== 'Rutas' && (
-              <section
-                className="card gestion-filters"
-                aria-label="Filtros de registros"
-              >
-                <div className="gestion-filters-heading">
-                  <h3>
-                    <SlidersHorizontal
-                      size={18}
-                      aria-hidden="true"
-                    />
-
-                    Buscar y filtrar registros
-                  </h3>
-
-                  <small aria-live="polite">
-                    {`${rows.length} de ${totalRecords} registros`}
-                  </small>
-                  <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar registros" title="Actualizar registros">
+              tab === 'Buses' ? (
+                <section className="bus-filter-bar" aria-label="Filtrar buses">
+                  <span className="bus-filter-label"><Filter size={15} /> Filtrar</span>
+                  <label className="bus-filter-search">
+                    <Search size={17} aria-hidden="true" />
+                    <input type="search" aria-label="Buscar bus por placa o modelo" placeholder="Buscar placa o modelo..." maxLength={100} value={search} onChange={(event) => { setSearch(event.target.value); P(1) }} />
+                  </label>
+                  <div className="bus-filter-group" role="group" aria-label="Filtrar por estado">
+                    <span>Estado</span>
+                    {[
+                      { label: 'Todos', value: '' },
+                      { label: 'Disponible', value: 'DISPONIBLE' },
+                      { label: 'Inactivo', value: 'EN_MANTENIMIENTO' },
+                    ].map((option) => (
+                      <button type="button" key={option.label} className={statusFilter === option.value ? 'is-active' : ''} aria-pressed={statusFilter === option.value} onClick={() => { setStatusFilter(option.value); P(1) }}>{option.label}</button>
+                    ))}
+                  </div>
+                  <div className="bus-filter-group bus-filter-capacity" role="group" aria-label="Filtrar por capacidad">
+                    <span>Sillas</span>
+                    {[
+                      { label: 'Todas', value: '' },
+                      { label: '16–24', value: '16-24' },
+                      { label: '32+', value: '32+' },
+                    ].map((option) => (
+                      <button type="button" key={option.label} className={capacityFilter === option.value ? 'is-active' : ''} aria-pressed={capacityFilter === option.value} onClick={() => { setCapacityFilter(option.value); P(1) }}>{option.label}</button>
+                    ))}
+                  </div>
+                  <button type="button" className="bus-filter-clear" disabled={busy || (!search && !statusFilter && !capacityFilter)} onClick={() => { setSearch(''); setStatusFilter(''); setCapacityFilter(''); P(1); V((value) => value + 1) }}>Limpiar</button>
+                  <button type="button" className="gestion-filter-refresh" onClick={() => V((value) => value + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar buses" title="Actualizar buses">
                     <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
                   </button>
-                </div>
-
-                <div className="gestion-filters-fields">
-                  <label>
-                    Buscar
-
-                    <span className="gestion-filter-search">
-                      <Search size={18} aria-hidden="true" />
-
-                      <input
-                        type="search"
-                        maxLength={100}
-                        placeholder={
-                          tab === 'Rutas'
-                            ? 'Buscar origen o destino...'
-                            : tab === 'Buses'
-                              ? 'Buscar placa o modelo...'
-                              : tab === 'Conductores'
-                                ? 'Buscar nombre o documento...'
-                                : 'Buscar viaje...'
-                        }
-                        value={search}
-                        onChange={(e) => {
-                          setSearch(e.target.value)
-                          P(1)
-                        }}
-                      />
-                    </span>
-                  </label>
-
-                  <label>
-                    Estado
-
-                    <select
-                      value={statusFilter}
-                      onChange={(e) => {
-                        setStatusFilter(e.target.value)
-                        P(1)
-                      }}
-                    >
-                      <option value="">
-                        Todos los estados
-                      </option>
-
-                      {statusOptions.map((status) => (
-                        <option key={status} value={status}>
-                          {status.replace(/_/g, ' ')}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {tab === 'Buses' && (
-                    <label>
-                      Capacidad
-                      <select value={capacityFilter} onChange={(e) => { setCapacityFilter(e.target.value); P(1) }}>
-                        <option value="">Todas</option>
-                        {busCapacityOptions.map((value) => <option key={value} value={String(value)}>{value} sillas</option>)}
-                      </select>
-                    </label>
-                  )}
-
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={!search && !statusFilter && !capacityFilter}
-                    onClick={() => {
-                      setSearch('')
-                      setStatusFilter('')
-                      setCapacityFilter('')
-                      P(1)
-                    }}
-                  >
-                    <X size={16} aria-hidden="true" />
-                    Limpiar filtros
-                  </button>
-                </div>
-              </section>
+                </section>
+              ) : (
+                <section className="card gestion-filters" aria-label="Filtros de registros">
+                  <div className="gestion-filters-heading">
+                    <h3><SlidersHorizontal size={18} aria-hidden="true" /> Buscar y filtrar registros</h3>
+                    <small aria-live="polite">{rows.length + ' de ' + totalRecords + ' registros'}</small>
+                    <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar registros" title="Actualizar registros">
+                      <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="gestion-filters-fields">
+                    <label>Buscar<span className="gestion-filter-search"><Search size={18} aria-hidden="true" /><input type="search" maxLength={100} placeholder={tab === 'Conductores' ? 'Buscar nombre o documento...' : 'Buscar viaje...'} value={search} onChange={(event) => { setSearch(event.target.value); P(1) }} /></span></label>
+                    <label>Estado<select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); P(1) }}><option value="">Todos los estados</option>{statusOptions.map((status) => <option key={status} value={status}>{status.replace(/_/g, ' ')}</option>)}</select></label>
+                    <button type="button" className="secondary" disabled={!search && !statusFilter} onClick={() => { setSearch(''); setStatusFilter(''); P(1) }}><X size={16} aria-hidden="true" /> Limpiar filtros</button>
+                  </div>
+                </section>
+              )
             )}
 
             {/* Tabla de registros */}
@@ -1824,7 +1787,15 @@ export function Gestion({
                       <div className="bus-fleet-actions">
                         <button type="button" className="bus-seats-button" disabled={busy} onClick={() => { setSelectedSeatId(null); E(''); S(Number(item.id_bus)) }}><Armchair size={15} /> Sillas</button>
                         <div>
-                          <button type="button" className="gestion-rutas-icon-btn" aria-label={'Ver bus ' + item.placa} title="Ver detalles" disabled={busy} onClick={() => setBusDetail(item)}><Eye size={16} /></button>
+                          <button type="button" className="gestion-rutas-icon-btn" aria-label={'Ver bus ' + item.placa} title="Ver detalles" disabled={busy} onClick={() => {
+                            setBusDetail(item)
+                            setBusDetailSeats([])
+                            setBusDetailSeatsLoading(true)
+                            void apiRequest<Row[]>('/programacion/buses/' + item.id_bus + '/sillas', token)
+                              .then(setBusDetailSeats)
+                              .catch(() => setBusDetailSeats([]))
+                              .finally(() => setBusDetailSeatsLoading(false))
+                          }}><Eye size={16} /></button>
                           <button type="button" className="gestion-edit" disabled={busy} onClick={() => openEdit(item)}><Pencil size={15} /> Editar</button>
                         </div>
                       </div>
@@ -2109,14 +2080,40 @@ export function Gestion({
         {/* Ventana emergente de edición */}
 
         {busDetail && tab === 'Buses' && (
-          <Modal title={'Bus ' + String(busDetail.placa)} busy={false} close={() => setBusDetail(null)}>
+          <Modal
+            title={String(busDetail.placa)}
+            label="OPERACIÓN · BUSES · DETALLE DE FLOTA"
+            subtitle="Información general y distribución de sillas del vehículo."
+            variant="bus-detail-modal"
+            busy={false}
+            close={() => setBusDetail(null)}
+            headerIcon={<Bus size={22} />}
+            titleExtra={<span className={'bus-detail-status ' + (busDetail.estado === 'DISPONIBLE' ? 'is-available' : 'is-inactive')}>{busDetail.estado === 'DISPONIBLE' ? 'DISPONIBLE' : 'INACTIVO'}</span>}
+          >
             <div className="bus-detail-grid">
-              <div><span>Placa</span><strong>{busDetail.placa}</strong></div>
-              <div><span>Modelo</span><strong>{busDetail.modelo}</strong></div>
-              <div><span>Capacidad</span><strong>{busDetail.capacidad} sillas</strong></div>
-              <div><span>Estado</span><strong>{String(busDetail.estado).replace(/_/g, ' ')}</strong></div>
+              <div className="bus-detail-info-card"><span className="bus-detail-info-icon"><Bus size={18} /></span><span>Placa</span><strong>{busDetail.placa}</strong></div>
+              <div className="bus-detail-info-card"><span className="bus-detail-info-icon"><Truck size={18} /></span><span>Modelo</span><strong>{busDetail.modelo}</strong></div>
+              <div className="bus-detail-info-card"><span className="bus-detail-info-icon"><Armchair size={18} /></span><span>Capacidad total</span><strong>{busDetail.capacidad} sillas</strong></div>
+              <div className="bus-detail-info-card"><span className="bus-detail-info-icon"><CheckCircle size={18} /></span><span>Estado operativo</span><strong>{busDetail.estado === 'DISPONIBLE' ? 'Disponible' : 'Inactivo'}</strong></div>
             </div>
-            <div className="gestion-modal-actions"><button type="button" className="gestion-secondary" onClick={() => setBusDetail(null)}>Cerrar</button></div>
+            <section className="bus-detail-seats-summary">
+              <div className="bus-detail-seats-heading">
+                <div><span className="bus-detail-section-kicker">DISTRIBUCIÓN DE SILLAS</span><h3>Configuración del vehículo</h3></div>
+                <button type="button" className="bus-detail-configure" onClick={() => { const busId = Number(busDetail.id_bus); setBusDetail(null); setSelectedSeatId(null); E(''); S(busId) }}><Armchair size={16} /> Configurar sillas</button>
+              </div>
+              {busDetailSeatsLoading ? <p className="bus-detail-seats-loading">Cargando distribución de sillas…</p> : (
+                <div className="bus-detail-seat-bars">
+                  <div className="bus-detail-seat-stat"><div><span>Premium</span><strong>{busDetailSeats.filter((seat) => seat.categoria === 'PREFERENCIAL').length}</strong></div><div className="bus-detail-seat-track"><i className="is-premium" style={{ width: (busDetailSeats.length ? busDetailSeats.filter((seat) => seat.categoria === 'PREFERENCIAL').length / busDetailSeats.length * 100 : 0) + '%' }} /></div></div>
+                  <div className="bus-detail-seat-stat"><div><span>Estándar</span><strong>{busDetailSeats.filter((seat) => seat.categoria === 'ESTANDAR').length}</strong></div><div className="bus-detail-seat-track"><i className="is-standard" style={{ width: (busDetailSeats.length ? busDetailSeats.filter((seat) => seat.categoria === 'ESTANDAR').length / busDetailSeats.length * 100 : 0) + '%' }} /></div></div>
+                  {busDetailSeats.some((seat) => seat.categoria === 'VIP') && <div className="bus-detail-seat-stat"><div><span>VIP</span><strong>{busDetailSeats.filter((seat) => seat.categoria === 'VIP').length}</strong></div><div className="bus-detail-seat-track"><i className="is-vip" style={{ width: (busDetailSeats.filter((seat) => seat.categoria === 'VIP').length / busDetailSeats.length * 100) + '%' }} /></div></div>}
+                  {!busDetailSeats.length && <p className="bus-detail-seats-loading">No hay distribución de sillas disponible para este bus.</p>}
+                </div>
+              )}
+            </section>
+            <div className="bus-detail-footer">
+              <button type="button" className="gestion-secondary" onClick={() => setBusDetail(null)}>Cerrar</button>
+              <button type="button" className="gestion-primary" onClick={() => { const current = busDetail; setBusDetail(null); openEdit(current) }}><Pencil size={15} /> Editar bus</button>
+            </div>
           </Modal>
         )}
 
