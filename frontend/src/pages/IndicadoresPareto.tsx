@@ -86,32 +86,35 @@ export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
             </svg>
           )}
 
-          <details className="a1-pareto-details">
-            <summary>Ver detalle por ruta</summary>
-            <div className="a1-table-actions">
-              <button
-                type="button"
-                className="gestion-secondary"
-                onClick={() => downloadCsv(
-                  'ViajaYa-demanda-por-ruta',
-                  ['Origen', 'Destino', 'Tiquetes', 'Acumulado (%)'],
-                  routes.map(route => [route.origen, route.destino, route.vendidos, route.acumulado ?? '']),
-                )}
-              >
-                Descargar CSV
-              </button>
-            </div>
-            <table>
-              <thead><tr><th scope="col">Ruta</th><th scope="col">Tiquetes</th><th scope="col">Acumulado</th></tr></thead>
-              <tbody>{routes.map((route, index) => (
-                <tr key={index}>
-                  <td>{route.origen} — {route.destino}</td>
-                  <td>{route.vendidos}</td>
-                  <td>{typeof route.acumulado === 'number' && Number.isFinite(route.acumulado) && route.acumulado >= 0 && route.acumulado <= 100 ? route.acumulado.toFixed(1) + ' %' : '—'}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </details>
+          <div className="dashboard-pareto-footer">
+            <details className="a1-pareto-details dashboard-trip-details">
+              <summary>Ver detalle por ruta <span aria-hidden="true">→</span></summary>
+              <div className="a1-table-actions">
+                <button
+                  type="button"
+                  className="gestion-secondary"
+                  onClick={() => downloadCsv(
+                    'ViajaYa-demanda-por-ruta',
+                    ['Origen', 'Destino', 'Tiquetes', 'Acumulado (%)'],
+                    routes.map(route => [route.origen, route.destino, route.vendidos, route.acumulado ?? '']),
+                  )}
+                >
+                  Descargar CSV
+                </button>
+              </div>
+              <table>
+                <thead><tr><th scope="col">Ruta</th><th scope="col">Tiquetes</th><th scope="col">Acumulado</th></tr></thead>
+                <tbody>{routes.map((route, index) => (
+                  <tr key={index}>
+                    <td>{route.origen} — {route.destino}</td>
+                    <td>{route.vendidos}</td>
+                    <td>{typeof route.acumulado === 'number' && Number.isFinite(route.acumulado) && route.acumulado >= 0 && route.acumulado <= 100 ? route.acumulado.toFixed(1) + ' %' : '—'}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </details>
+            <small>{routes.length} {routes.length === 1 ? 'ruta con ventas' : 'rutas con ventas'}</small>
+          </div>
         </>
       )}
     </section>

@@ -4334,3 +4334,298 @@ button[aria-pressed="true"]::after {
   color: #6a8094;
   font-size: 12px;
 }
+
+/* =========================================
+   SIDEBAR ESTATICO Y ALINEACION DASHBOARD
+   ========================================= */
+
+@media (min-width: 761px) {
+  #contenido.admin-shell:has(.gestion-shell) {
+    height: calc(100dvh - 68px);
+    overflow: hidden;
+  }
+
+  .admin-shell > main.wrap.section.gestion-shell {
+    height: calc(100dvh - 68px);
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+    gap: 0;
+  }
+
+  .gestion-rail-slot {
+    position: relative;
+    top: 0;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .gestion-shell .gestion-rail {
+    min-height: 100%;
+    border-radius: 0;
+  }
+
+  .gestion-shell .gestion-workspace {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 20px 24px 28px 22px;
+    box-sizing: border-box;
+  }
+}
+
+/* Toolbar de 2 filas alineada */
+.dashboard-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.dashboard-toolbar .gestion-refresh {
+  margin-left: 0;
+  border: 1px solid #dce8f1;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #132e43;
+}
+
+.dashboard-toolbar .dashboard-filter-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #5b7286;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-toolbar .dashboard-filter-reset:hover:not(:disabled) {
+  color: #132e43;
+  background: rgba(226, 239, 249, 0.55);
+}
+
+.dashboard-toolbar .gestion-period-switch > button[aria-pressed="true"] {
+  background: #ffffff;
+  color: #e4002b;
+  border: 1px solid rgba(228, 0, 43, 0.28);
+  box-shadow: 0 2px 8px rgba(228, 0, 43, 0.08);
+}
+
+.dashboard-toolbar .dashboard-inline-filters {
+  gap: 10px;
+}
+
+.dashboard-toolbar .dashboard-inline-filters > label {
+  flex: 1 1 0;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.dashboard-toolbar .dashboard-inline-filters > label select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: #132e43;
+}
+
+/* Misma proporcion 7/5 y altura igualada en ambos bloques analiticos */
+.dashboard-middle-grid,
+.dashboard-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: stretch;
+  gap: 14px;
+}
+
+.dashboard-middle-grid > .card,
+.dashboard-bottom-grid > .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 18px 20px;
+}
+
+.dashboard-pareto-footer,
+.dashboard-occupancy-footer,
+.dashboard-alerts-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  margin-top: 14px;
+  border-top: 1px solid rgba(220, 232, 241, 0.78);
+}
+
+.dashboard-pareto-footer small,
+.dashboard-occupancy-footer small,
+.dashboard-alerts-footer small {
+  color: #6a8094;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dashboard-alerts-footer a,
+.dashboard-pareto-footer .dashboard-trip-details > summary,
+.dashboard-occupancy-footer .dashboard-trip-details > summary {
+  color: #132e43;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dashboard-alerts-footer a:hover {
+  text-decoration: underline;
+}
+
+.dashboard-middle-grid .a1-pareto-details {
+  margin-top: 0;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-middle-grid,
+  .dashboard-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =========================================
+   BARRA COMPACTA DE PERIODO Y EMBUDO
+   ========================================= */
+
+.gestion-shell .gestion-workspace .dashboard-toolbar--compact {
+  padding: 10px 14px;
+  gap: 0;
+}
+
+.dashboard-period-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: rgba(188, 212, 229, 0.85);
+}
+
+.dashboard-icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #dce8f1;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #294b67;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(19, 46, 67, 0.05);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms ease;
+}
+
+.dashboard-icon-btn:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #a9cbe2;
+  color: #132e43;
+}
+
+.dashboard-icon-btn.is-open {
+  background: #f0f7fc;
+  border-color: #82b5d6;
+  color: #132e43;
+}
+
+.dashboard-icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.dashboard-filter-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e4002b;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.dashboard-funnel-collapse.is-open {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.dashboard-funnel-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.dashboard-funnel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dashboard-funnel-grid label {
+  display: grid;
+  gap: 5px;
+  color: #5b7185;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dashboard-funnel-grid select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #d9e6f0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #132e43;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dashboard-funnel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.admin-shell .dashboard-funnel-apply {
+  padding: 8px 14px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: #132e43;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-funnel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-funnel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

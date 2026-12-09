@@ -23,6 +23,7 @@ import {
   PanelLeftOpen,
   CalendarDays,
   RefreshCw,
+  Filter,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -321,24 +322,9 @@ export function AdminDashboard({
   error,
   refresh,
 }: DashboardProps) {
+  const [canal, setCanal] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const today = day()
-
-  /* CALCULAR FECHA DE HACE 12 MESES */
-
-  const yearAgo = new Date(
-    today + 'T00:00:00Z',
-  )
-
-  const month = yearAgo.getUTCMonth()
-
-  yearAgo.setUTCFullYear(
-    yearAgo.getUTCFullYear() - 1,
-  )
-
-  // Ajustar el 29 de febrero en años no bisiestos.
-  if (yearAgo.getUTCMonth() !== month) {
-    yearAgo.setUTCDate(0)
-  }
 
   /* PERIODOS DISPONIBLES */
 
@@ -356,17 +342,21 @@ export function AdminDashboard({
         Date.now() - 29 * 86400000,
       ),
     },
-    {
-      label: '12 meses',
-      start: yearAgo
-        .toISOString()
-        .slice(0, 10),
-    },
   ]
+
+  const activeFiltersCount = [
+    indicatorFilters.id_ruta,
+    indicatorFilters.id_bus,
+    indicatorFilters.id_conductor,
+    indicatorFilters.estado_viaje,
+    indicatorFilters.estado_compra,
+    canal,
+    indicatorFilters.agrupacion !== 'dia' ? indicatorFilters.agrupacion : '',
+  ].filter(Boolean).length
 
   return (
     <>
-      <section className="card gestion-period gestion-period-modern dashboard-toolbar">
+      <section className="card gestion-period gestion-period-modern dashboard-toolbar dashboard-toolbar--compact">
         <div className="dashboard-toolbar-row">
           <strong className="dashboard-toolbar-label">PERÍODO</strong>
           <div className="gestion-period-switch" role="group" aria-label="Período del dashboard">
@@ -381,6 +371,7 @@ export function AdminDashboard({
                 </button>
               )
             })}
+            <span className="dashboard-period-sep" aria-hidden="true" />
             <details className="gestion-custom-period dashboard-custom-period">
               <summary><CalendarDays size={14} /> Personalizar</summary>
               <div className="gestion-custom-fields">
@@ -389,13 +380,45 @@ export function AdminDashboard({
               </div>
             </details>
           </div>
-          <button type="button" className="secondary gestion-refresh" disabled={busy} onClick={refresh}>
-            <RefreshCw size={15} className={busy ? 'gestion-spinning' : ''} />
-            Actualizar
-          </button>
+          <div className="dashboard-toolbar-actions">
+            <button
+              type="button"
+              className={filtersOpen ? 'dashboard-icon-btn is-open' : 'dashboard-icon-btn'}
+              aria-label="Mostrar u ocultar filtros"
+              title="Filtros"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <Filter size={16} aria-hidden="true" />
+              {activeFiltersCount > 0 && (
+                <span className="dashboard-filter-dot" aria-label={`${activeFiltersCount} filtros activos`} />
+              )}
+            </button>
+            <button
+              type="button"
+              className="dashboard-icon-btn"
+              aria-label="Actualizar"
+              title="Actualizar"
+              disabled={busy}
+              onClick={refresh}
+            >
+              <RefreshCw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-        <div className="dashboard-toolbar-divider" />
-        <IndicadoresFiltros token={token} applied={indicatorFilters} onApply={setIndicatorFilters} busy={busy} compactDashboard />
+
+        <div className={filtersOpen ? 'dashboard-funnel-collapse is-open' : 'dashboard-funnel-collapse gestion-sr-only'}>
+          <div className="dashboard-toolbar-divider" />
+          <IndicadoresFiltros
+            token={token}
+            applied={indicatorFilters}
+            onApply={setIndicatorFilters}
+            busy={busy}
+            compactDashboard
+            canal={canal}
+            onCanalChange={setCanal}
+          />
+        </div>
       </section>
 
       {metrics && !busy && !error && <DashboardContent metrics={metrics} />}
@@ -444,9 +467,9 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
       const p2 = points[i + 1]
       const p3 = points[Math.min(points.length - 1, i + 2)]
       const cp1x = p1.x + (p2.x - p0.x) / 6
-      const cp1y = p1.y + (p2.y - p0.y) / 6
+      const cp1y = Math.min(150, Math.max(38, p1.y + (p2.y - p0.y) / 6))
       const cp2x = p2.x - (p3.x - p1.x) / 6
-      const cp2y = p2.y - (p3.y - p1.y) / 6
+      const cp2y = Math.min(150, Math.max(38, p2.y - (p3.y - p1.y) / 6))
       d += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`
     }
     return d
@@ -572,6 +595,22 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
                 <article className="dashboard-alert-row info"><i /><p><strong>Próximas 24 h:</strong> {count(metrics.viajes_proximos)} salidas programadas.</p></article>
               </>
             )}
+          </div>
+          <div className="dashboard-alerts-footer">
+            <a
+              href="#admin-alertas"
+              onClick={(e) => {
+                e.preventDefault()
+                const extra = document.querySelector('.dashboard-extra-details') as HTMLDetailsElement | null
+                if (extra) {
+                  extra.open = true
+                  extra.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              }}
+            >
+              Revisar alertas <span aria-hidden="true">→</span>
+            </a>
+            <small>Actualizado ahora</small>
           </div>
         </section>
       </div>
