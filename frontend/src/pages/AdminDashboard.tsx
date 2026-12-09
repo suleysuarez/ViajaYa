@@ -268,7 +268,7 @@ function MetricCard({
         <strong>{display}</strong>
         <small className="dashboard-kpi-footnote">
           {item.key === 'ingresos_netos'
-            ? `Ventas brutas: ${money(num(metrics.ventas_brutas))} · ${money(num(metrics.reembolsos))} reemb.`
+            ? <><span>Ventas brutas</span>{`: ${money(num(metrics.ventas_brutas))} · ${money(num(metrics.reembolsos))} reemb.`}</>
             : item.key === 'tiquetes_vendidos'
               ? `Ticket ${money(num(metrics.ticket_promedio))} · ${num(metrics.conversion_compras).toLocaleString('es-CO', { maximumFractionDigits: 1 })} % conv.`
               : item.key === 'ocupacion_media'
