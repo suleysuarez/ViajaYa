@@ -322,7 +322,6 @@ export function AdminDashboard({
   error,
   refresh,
 }: DashboardProps) {
-  const [canal, setCanal] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const today = day()
 
@@ -350,7 +349,6 @@ export function AdminDashboard({
     indicatorFilters.id_conductor,
     indicatorFilters.estado_viaje,
     indicatorFilters.estado_compra,
-    canal,
     indicatorFilters.agrupacion !== 'dia' ? indicatorFilters.agrupacion : '',
   ].filter(Boolean).length
 
@@ -415,8 +413,6 @@ export function AdminDashboard({
             onApply={(value) => { setIndicatorFilters(value); setFiltersOpen(false) }}
             busy={busy}
             compactDashboard
-            canal={canal}
-            onCanalChange={setCanal}
           />
         </div>
       </section>
