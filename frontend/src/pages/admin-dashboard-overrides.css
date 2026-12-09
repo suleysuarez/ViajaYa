@@ -246,3 +246,133 @@
     margin-left: auto;
   }
 }
+
+
+/* Encabezado administrativo fijo: conserva la composición de la referencia. */
+.site-header.site-header--admin {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1000 !important;
+  width: 100%;
+  min-height: 70px;
+  background: #fff !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: 1px solid #d9e5ec !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  isolation: isolate;
+}
+.site-header.site-header--admin::before,
+.site-header.site-header--admin::after,
+.site-header.site-header--admin .site-header-glow {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+  transform: none !important;
+}
+.site-header.site-header--admin,
+.site-header.site-header--admin * {
+  animation: none !important;
+}
+.site-header.site-header--admin .site-nav.site-nav--admin {
+  display: flex !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 70px !important;
+  height: 70px;
+  padding: 0 24px !important;
+  margin: 0 !important;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  transform: none !important;
+  transition: none !important;
+}
+.site-header.site-header--admin .site-brand-cluster {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+}
+.site-header.site-header--admin .site-brand {
+  padding: 0;
+}
+.site-header.site-header--admin .site-nav .logo {
+  display: block;
+  width: 140px;
+  max-width: 140px;
+  max-height: 48px;
+  height: auto;
+}
+.site-header.site-header--admin .site-navigation {
+  display: flex !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: static !important;
+  transform: none !important;
+  transition: none !important;
+}
+.site-header.site-header--admin .site-navigation-links {
+  flex: 0 0 auto;
+  margin: 0 auto;
+  padding: 4px 14px;
+  border: 1px solid #d7e7f1;
+  border-radius: 999px;
+  background: #f5f9fc;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.site-header.site-header--admin .site-nav-link-active {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #d5e6f1;
+  border-radius: 999px;
+  background: #f5f9fc;
+  color: #294b67;
+}
+.site-header.site-header--admin .site-nav-indicator {
+  width: 8px;
+  height: 8px;
+  flex-basis: 8px;
+}
+.site-header.site-header--admin .site-navigation-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+  gap: 10px;
+}
+.site-header.site-header--admin .site-account-controls,
+.site-header.site-header--admin .site-navigation-actions > * {
+  transform: none !important;
+  transition: none !important;
+}
+.site-header.site-header--admin .site-menu-toggle {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .site-header.site-header--admin .site-nav.site-nav--admin {
+    height: 66px;
+    min-height: 66px !important;
+    padding: 0 14px !important;
+  }
+  .site-header.site-header--admin .site-nav .logo {
+    width: 125px;
+    max-width: 125px;
+  }
+  .site-header.site-header--admin .site-navigation {
+    display: flex !important;
+    position: static !important;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .site-header.site-header--admin .site-navigation-links {
+    display: none;
+  }
+}
