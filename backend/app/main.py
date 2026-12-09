@@ -101,9 +101,14 @@ class ViajaYaApp(FastAPI):
 
     def build_middleware_stack(self) -> ASGIApp:
         application = super().build_middleware_stack()
+
+        # CORS procesa OPTIONS antes de que la solicitud llegue a rutas,
+        # dependencias o autenticación.
         application = CORSMiddleware(
             app=application,
             allow_origins=settings.allowed_origins,
+            # La API usa Authorization: Bearer (Clerk), no cookies cross-site.
+            # No se anuncian credenciales en las respuestas CORS.
             allow_credentials=False,
             allow_methods=[
                 "GET",
@@ -115,12 +120,17 @@ class ViajaYaApp(FastAPI):
                 "HEAD",
             ],
             allow_headers=[
+                "Accept",
                 "Authorization",
                 "Content-Type",
+                "Origin",
+                "X-Requested-With",
             ],
             expose_headers=["Retry-After"],
         )
 
+        # Envuelve CORS para que también las respuestas OPTIONS rechazadas
+        # conserven las cabeceras de seguridad en producción.
         if settings.is_production:
             application = BaseHTTPMiddleware(
                 app=application,
