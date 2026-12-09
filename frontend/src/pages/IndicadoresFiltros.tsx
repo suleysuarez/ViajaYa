@@ -86,71 +86,54 @@ export function IndicadoresFiltros({
   if (compactDashboard) {
     return (
       <section className="a1-filters dashboard-advanced-filters dashboard-funnel-panel" aria-label="Filtros del dashboard">
-        <div className="dashboard-funnel-grid">
-          <label>
-            <span>Ruta</span>
+        <div className="dashboard-funnel-heading">
+          <div><span className="dashboard-funnel-status-dot" /> <strong>FILTROS</strong></div>
+          <span className="dashboard-funnel-active">{[filters.id_ruta, filters.estado_compra, canal].filter(Boolean).length} activo{[filters.id_ruta, filters.estado_compra, canal].filter(Boolean).length === 1 ? '' : 's'}</span>
+        </div>
+        <label className="dashboard-funnel-route">
+          <span>RUTA</span>
+          <span className="dashboard-funnel-route-control">
             <select aria-label="Ruta" value={filters.id_ruta} disabled={busy} onChange={event => update('id_ruta', event.target.value)}>
               <option value="">Todas las rutas</option>
               {routes.map(route => <option key={route.id_ruta} value={route.id_ruta}>{route.origen} — {route.destino}</option>)}
             </select>
-          </label>
-          <label>
-            <span>Bus</span>
-            <select aria-label="Bus" value={filters.id_bus} disabled={busy} onChange={event => update('id_bus', event.target.value)}>
-              <option value="">Todos los buses</option>
-              {buses.map(bus => <option key={bus.id_bus} value={bus.id_bus}>{bus.placa}</option>)}
-            </select>
-          </label>
-          <label>
-            <span>Conductor</span>
-            <select aria-label="Conductor" value={filters.id_conductor} disabled={busy} onChange={event => update('id_conductor', event.target.value)}>
-              <option value="">Todos los conductores</option>
-              {drivers.map(driver => <option key={driver.id_conductor} value={driver.id_conductor}>{driver.nombre}</option>)}
-            </select>
-          </label>
-          <label>
-            <span>Estado del viaje</span>
-            <select aria-label="Estado del viaje" value={filters.estado_viaje} disabled={busy} onChange={event => update('estado_viaje', event.target.value)}>
-              <option value="">Todos los estados</option>
-              <option value="PROGRAMADO">Programado</option>
-              <option value="EN_CURSO">En curso</option>
-              <option value="FINALIZADO">Finalizado</option>
-              <option value="CANCELADO">Cancelado</option>
-            </select>
-          </label>
-          <label>
-            <span>Estado de compra</span>
-            <select aria-label="Estado de compra" value={filters.estado_compra} disabled={busy} onChange={event => update('estado_compra', event.target.value)}>
-              <option value="">Todos los estados</option>
-              <option value="PAGADA">Pagada</option>
-              <option value="PENDIENTE">Pendiente</option>
-              <option value="CANCELADA">Cancelada</option>
-            </select>
-          </label>
-          <label>
-            <span>Canal</span>
-            <select aria-label="Canal" value={canal} disabled={busy} onChange={event => onCanalChange?.(event.target.value)}>
-              <option value="">Todos los canales</option>
-              <option value="WEB">Web</option>
-              <option value="TAQUILLA">Taquilla</option>
-            </select>
-          </label>
-          <label>
-            <span>Agrupar por</span>
-            <select aria-label="Agrupar por" value={filters.agrupacion} disabled={busy} onChange={event => update('agrupacion', event.target.value as IndicatorGrouping)}>
-              <option value="dia">Día</option>
-              <option value="semana">Semana</option>
-              <option value="mes">Mes</option>
-            </select>
-          </label>
+          </span>
+        </label>
+        <div className="dashboard-funnel-field">
+          <span>ESTADO</span>
+          <div className="dashboard-funnel-segmented" role="group" aria-label="Estado de compra">
+            {[
+              { label: 'Todos', value: '' },
+              { label: 'Confirmado', value: 'PAGADA' },
+              { label: 'Cancelado', value: 'CANCELADA' },
+            ].map(option => (
+              <button key={option.value || 'all'} type="button" aria-pressed={filters.estado_compra === option.value} disabled={busy} onClick={() => update('estado_compra', option.value)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
-
+        <div className="dashboard-funnel-field">
+          <span>CANAL DE VENTA</span>
+          <div className="dashboard-funnel-segmented dashboard-funnel-channel" role="group" aria-label="Canal de venta">
+            {[
+              { label: 'Todos', value: '' },
+              { label: 'Web', value: 'WEB' },
+              { label: 'Taquilla', value: 'TAQUILLA' },
+              { label: 'IA', value: 'IA' },
+            ].map(option => (
+              <button key={option.value || 'all'} type="button" aria-pressed={canal === option.value} disabled={busy} onClick={() => onCanalChange?.(option.value)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="dashboard-funnel-actions">
           <button type="button" className="dashboard-filter-reset" onClick={reset} disabled={busy}>
-            <RotateCcw size={13} aria-hidden="true" /> Restablecer
+            <RotateCcw size={14} aria-hidden="true" /> Limpiar
           </button>
           <button type="button" className="gestion-primary dashboard-funnel-apply" onClick={() => onApply?.(filters)} disabled={busy}>
-            Aplicar filtros
+            Aplicar
           </button>
         </div>
       </section>
