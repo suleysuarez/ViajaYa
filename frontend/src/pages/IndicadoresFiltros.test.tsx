@@ -63,6 +63,9 @@ describe('A1 - Filtros del dashboard', () => {
   it('aplica ruta, bus y conductor', () => {
     const onApply = vi.fn()
     render(<IndicadoresFiltros token={token} onApply={onApply} />)
+    await screen.findByRole('option', { name: /Pamplona/ })
+    await screen.findByRole('option', { name: 'ABC123' })
+    await screen.findByRole('option', { name: 'Conductor de prueba' })
     fireEvent.change(screen.getByLabelText('Ruta'), { target: { value: '1' } })
     fireEvent.change(screen.getByLabelText('Bus'), { target: { value: '1' } })
     fireEvent.change(screen.getByLabelText('Conductor'), { target: { value: '1' } })
