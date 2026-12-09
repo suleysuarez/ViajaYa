@@ -1776,7 +1776,7 @@ export function Gestion({
                     <button type="button" key={option.label} className={statusFilter === option.value ? 'is-active' : ''} aria-pressed={statusFilter === option.value} onClick={() => { setStatusFilter(option.value); P(1) }}>{option.label}</button>
                   ))}
                 </div>
-                <button type="button" className="driver-filter-clear" disabled={busy || (!search && !statusFilter)} onClick={() => { setSearch(''); setStatusFilter(''); P(1); V((value) => value + 1) }}>Limpiar</button>
+                <button type="button" className="driver-filter-clear" disabled={busy || (!search && !statusFilter)} onClick={() => { setSearch(''); setStatusFilter(''); P(1); V((value) => value + 1) }}><RotateCcw size={14} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" /><span>Limpiar</span></button>
               </section>
             )}
 
@@ -1808,10 +1808,7 @@ export function Gestion({
                       <button type="button" key={option.label} className={capacityFilter === option.value ? 'is-active' : ''} aria-pressed={capacityFilter === option.value} onClick={() => { setCapacityFilter(option.value); P(1) }}>{option.label}</button>
                     ))}
                   </div>
-                  <button type="button" className="bus-filter-clear" disabled={busy || (!search && !statusFilter && !capacityFilter)} onClick={() => { setSearch(''); setStatusFilter(''); setCapacityFilter(''); P(1); V((value) => value + 1) }}>Limpiar</button>
-                  <button type="button" className="gestion-filter-refresh" onClick={() => V((value) => value + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar buses" title="Actualizar buses">
-                    <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
-                  </button>
+                  <button type="button" className="bus-filter-clear" disabled={busy || (!search && !statusFilter && !capacityFilter)} onClick={() => { setSearch(''); setStatusFilter(''); setCapacityFilter(''); P(1); V((value) => value + 1) }}><RotateCcw size={14} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" /><span>Limpiar</span></button>
                 </section>
               ) : (
                 <section className="card gestion-filters" aria-label="Filtros de registros">
