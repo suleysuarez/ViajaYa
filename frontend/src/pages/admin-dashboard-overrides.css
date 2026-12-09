@@ -543,3 +543,26 @@
     display: none !important;
   }
 }
+
+
+/* Ajuste solicitado: sidebar expandido ligeramente más ancho. */
+@media (min-width: 761px) {
+  .admin-shell > main.wrap.section.gestion-shell:has(.gestion-rail.is-pinned) {
+    grid-template-columns: 276px minmax(0, 1fr) !important;
+  }
+  .admin-shell .gestion-rail-slot.is-expanded {
+    width: 276px !important;
+  }
+  .admin-shell .gestion-rail.is-pinned {
+    width: 276px !important;
+  }
+  #root:has(.gestion-rail.is-pinned),
+  #root:has(.gestion-rail :focus-visible) {
+    --admin-rail-width: 276px !important;
+  }
+  @media (hover: hover) {
+    #root:has(.gestion-rail:hover) {
+      --admin-rail-width: 276px !important;
+    }
+  }
+}
