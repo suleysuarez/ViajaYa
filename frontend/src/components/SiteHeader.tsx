@@ -3,7 +3,7 @@
  * Autor: [pendiente]
  * Descripci?n: Encabezado global compartido por las vistas p?blicas y de autenticaci?n.
  */
-import { Menu, X, ArrowUpRight, UserRound, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Menu, X, ArrowUpRight, UserRound } from 'lucide-react'
 import { AdminNotifications } from './AdminNotifications'
 import type { Token } from '../services/api'
 import type { Member } from '../types/travel'
@@ -49,22 +49,6 @@ export function SiteHeader({
             <img className="logo" src={logo} alt="ViajaYa" width={400} height={133} />
           </a>
 
-          {isAdmin && onToggleSidebar && (
-            <button
-              type="button"
-              className="site-sidebar-toggle"
-              aria-label={sidebarExpanded ? 'Contraer menú lateral' : 'Expandir menú lateral'}
-              title={sidebarExpanded ? 'Contraer menú lateral' : 'Expandir menú lateral'}
-              aria-expanded={sidebarExpanded}
-              onClick={onToggleSidebar}
-            >
-              {sidebarExpanded ? (
-                <PanelLeftClose size={18} aria-hidden="true" />
-              ) : (
-                <PanelLeftOpen size={18} aria-hidden="true" />
-              )}
-            </button>
-          )}
         </div>
 
         <button
