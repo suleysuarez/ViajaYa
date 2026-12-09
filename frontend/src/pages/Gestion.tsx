@@ -30,6 +30,7 @@ import {
   SlidersHorizontal,
   Eye,
   Filter,
+  RotateCcw,
   type LucideProps,
 } from 'lucide-react'
 
@@ -285,6 +286,7 @@ export function Gestion({
   const [rev, V] = useState(0)
 
   const [edit, setEdit] = useState<Row | null>(null)
+  const [routeFormOpen, setRouteFormOpen] = useState(false)
 
   const [retirement, setRetirement] = useState<{
     path: string
@@ -1194,20 +1196,17 @@ export function Gestion({
               Hoy · {new Date(day() + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
             </span>
           )}
-          {tab === 'Rutas' && activeCorridor && (
-            <div className="gestion-corridor-pill" aria-label={`Corredor activo: ${activeCorridor}`}>
-              <div>
-                <small>CORREDOR ACTIVO</small>
-                <strong>{activeCorridor}</strong>
-              </div>
-              <svg viewBox="0 0 88 26" width="88" height="26" aria-hidden="true">
-                <path d="M 8 18 Q 44 2 80 18" fill="none" stroke="#c8dbe9" strokeWidth="2" strokeDasharray="3 3" />
-                <path d="M 8 18 Q 26 8 44 10" fill="none" stroke="#132e43" strokeWidth="2.4" strokeLinecap="round" />
-                <circle cx="8" cy="18" r="3.5" fill="#132e43" />
-                <circle cx="44" cy="10" r="4" fill="#ffffff" stroke="#132e43" strokeWidth="2" />
-                <circle cx="80" cy="18" r="3.5" fill="#e4002b" />
-              </svg>
-            </div>
+          {tab === 'Rutas' && (
+            <button
+              type="button"
+              className="gestion-rutas-create-btn"
+              onClick={() => setRouteFormOpen((open) => !open)}
+              aria-expanded={routeFormOpen}
+              aria-controls="gestion-rutas-create-form"
+            >
+              <Plus size={18} aria-hidden="true" />
+              {routeFormOpen ? 'Cerrar formulario' : 'Crear nuevo registro'}
+            </button>
           )}
         </div>
         {/* Mensajes del sistema */}
@@ -1248,8 +1247,9 @@ export function Gestion({
 
             {/* Crear registros */}
 
-            {def && (
+            {def && (tab !== 'Rutas' || routeFormOpen) && (
               <form
+                id={tab === 'Rutas' ? 'gestion-rutas-create-form' : undefined}
                 key={tab + rev}
                 className={tab === 'Rutas' ? 'card stack gestion-card gestion-rutas-form-card' : 'card stack gestion-card'}
                 noValidate
@@ -1259,7 +1259,9 @@ export function Gestion({
                 <div className="gestion-card-header">
                   <h2>{tab === 'Rutas' ? 'Agregar ruta' : 'Agregar registro'}</h2>
                   {tab === 'Rutas' && (
-                    <span className="gestion-card-subtitle">Completa los datos para habilitar un nuevo trayecto</span>
+                    <button type="button" className="gestion-rutas-form-close" onClick={() => setRouteFormOpen(false)} aria-label="Cerrar formulario">
+                      <X size={18} />
+                    </button>
                   )}
                 </div>
 
@@ -1385,7 +1387,7 @@ export function Gestion({
                 aria-label="Filtros de registros"
               >
                 <span className="gestion-rutas-filter-label">
-                  <Filter size={13} aria-hidden="true" />
+                  <Filter size={15} aria-hidden="true" />
                   FILTRAR
                 </span>
 
@@ -1404,41 +1406,39 @@ export function Gestion({
                   />
                 </span>
 
-                <label className="gestion-rutas-status-select">
-                  <span>Estado:</span>
-                  <select
-                    aria-label="Estado"
-                    value={statusFilter}
-                    onChange={(e) => {
-                      setStatusFilter(e.target.value)
-                      P(1)
-                    }}
-                  >
-                    <option value="">Todos los estados</option>
-                    {statusOptions.map((status) => (
-                      <option key={status} value={status}>
-                        {status.replace(/_/g, ' ')}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <div className="gestion-rutas-status-tabs" role="group" aria-label="Filtrar por estado">
+                  {[
+                    { label: 'Todos', value: '' },
+                    { label: 'Activo', value: 'ACTIVA' },
+                    { label: 'Desactivado', value: 'INACTIVA' },
+                  ].map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      className={statusFilter === option.value ? 'is-active' : ''}
+                      aria-pressed={statusFilter === option.value}
+                      onClick={() => { setStatusFilter(option.value); P(1) }}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
 
                 <button
                   type="button"
                   className="gestion-rutas-clear"
                   disabled={!search && !statusFilter}
+                  aria-label="Restablecer filtros"
+                  title="Restablecer filtros"
                   onClick={() => {
                     setSearch('')
                     setStatusFilter('')
                     P(1)
+                    V((n) => n + 1)
                   }}
                 >
-                  Limpiar filtros
+                  <RotateCcw size={17} aria-hidden="true" />
                 </button>
-
-                <small className="gestion-rutas-count-pill" role="status" aria-live="polite">
-                  {busy ? 'Actualizando…' : `${rows.length} de ${totalRecords} registros`}
-                </small>
               </section>
             )}
 
@@ -1539,7 +1539,6 @@ export function Gestion({
                   <div className="gestion-rutas-table-head">
                     <div className="gestion-rutas-table-title">
                       <h2>Listado de rutas</h2>
-                      <span className="gestion-rutas-total-badge">{totalRecords}</span>
                     </div>
                     <span className="gestion-rutas-page-meta">
                       Página {currentPage} de {Math.max(1, totalPages)}
