@@ -1039,6 +1039,7 @@ export function Gestion({ token }: { token: Token }) {
 
         <div className="gestion-heading">
           <div className="gestion-heading-copy">
+            {tab === 'Dashboard' && <span className="gestion-sr-only">Centro de operaciones</span>}
             <Title
               title={tab === 'Dashboard' ? 'Dashboard' : tab}
               label={tab === 'Dashboard' ? '' : 'Administración · ViajaYa'}
