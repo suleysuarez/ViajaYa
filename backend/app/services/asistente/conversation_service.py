@@ -29,16 +29,19 @@ class ConversationService:
     def crear(self, titulo: str | None = None) -> dict:
         """Crea una conversacion para el usuario autenticado.
 
-        Serializa la operacion por usuario y devuelve HTTP 409 si se alcanza el limite
-        configurado de conversaciones.
+        El limite es solo por consultas (verificado en limites_service), nunca
+        por cantidad de conversaciones guardadas. Como proteccion tecnica opcional,
+        si se supera ASISTENTE_MAX_CONVERSACIONES_POR_USUARIO se borra automaticamente
+        la conversacion mas antigua sin bloquear la creacion.
         """
         id_usuario = self._exigir_registrado()
-        uso_repo.bloquear_clave(self.db, f"conv:{id_usuario}")
-        if conversacion_repo.contar(self.db, id_usuario) >= settings.asistente_max_conversaciones:
-            raise HTTPException(
-                409,
-                "Alcanzaste el límite de conversaciones. Elimina una para crear otra.",
-            )
+        tope = settings.asistente_max_conversaciones_por_usuario
+        if conversacion_repo.contar(self.db, id_usuario) >= tope:
+            filas = conversacion_repo.listar(self.db, id_usuario, limite=1, offset=0)
+            if filas:
+                conversacion_repo.eliminar(
+                    self.db, filas[0]["id_conversacion"], id_usuario
+                )
         return conversacion_repo.crear(self.db, id_usuario, (titulo or "")[:60] or None)
 
     def listar(self, limite: int = 20, offset: int = 0) -> list[dict]:
@@ -57,11 +60,17 @@ class ConversationService:
             raise HTTPException(404, "Conversación no encontrada.")
         return resultado
 
-    def mensajes(self, id_conversacion: int) -> list[dict]:
-        """Verifica la propiedad de la conversacion y recupera hasta 200 mensajes."""
+    def mensajes(
+        self, id_conversacion: int, limite: int = 50, antes_de: int | None = None
+    ) -> list[dict]:
+        """Verifica la propiedad de la conversacion y recupera mensajes paginados.
+
+        ``antes_de`` permite cargar mensajes anteriores al identificador dado
+        (scroll infinito hacia arriba).
+        """
         self.obtener(id_conversacion)
         return mensaje_repo.listar(
-            self.db, id_conversacion, self._exigir_registrado(), 200
+            self.db, id_conversacion, self._exigir_registrado(), limite, antes_de
         )
 
     def eliminar(self, id_conversacion: int) -> None:

@@ -83,7 +83,7 @@ class ConversacionFalsa:
             raise HTTPException(404, "Registro no encontrado.")
         return {"id_conversacion": 5}
 
-    def mensajes(self, id_conversacion: int):
+    def mensajes(self, id_conversacion: int, limite: int = 50, antes_de: int | None = None):
         self.obtener(id_conversacion)
         return [
             {
@@ -411,36 +411,12 @@ def test_consultas_sin_claves_responde_con_reglas(cliente, monkeypatch) -> None:
     assert respuesta.json()["origen"] == "reglas"
 
 
-def test_consultas_reglas_precio_bucaramanga_con_sesion(cliente, monkeypatch) -> None:
-    from app.services.asistente import rules_service
-
-    monkeypatch.setattr(
-        router_mod,
-        "GeminiService",
-        lambda *_args, **_kwargs: pytest.fail("La consulta directa de precio debe usar reglas."),
-    )
+def test_consultas_modelo_precio_bucaramanga_con_sesion(cliente, monkeypatch) -> None:
+    """Con sesión y cupo, la consulta de precio va al modelo (Gemini), no a reglas forzadas."""
     monkeypatch.setattr(
         limites_service,
         "verificar_presupuesto_tokens",
-        lambda *_args: pytest.fail(
-            "Una consulta por reglas no debe consumir presupuesto de modelo."
-        ),
-    )
-    monkeypatch.setattr(
-        rules_service,
-        "execute",
-        lambda _nombre, _args, _db, _id: {
-            "ok": True,
-            "datos": {
-                "origen": None,
-                "destino": "Bucaramanga",
-                "viajes": [
-                    {"id_viaje": 1, "origen": "Pamplona", "destino": "Bucaramanga",
-                     "precio": 38000, "sillas_disponibles": 4},
-                ],
-                "cantidad": 1,
-            },
-        },
+        lambda *_args: "modelo",
     )
 
     respuesta = cliente.post(
@@ -449,12 +425,11 @@ def test_consultas_reglas_precio_bucaramanga_con_sesion(cliente, monkeypatch) ->
 
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
-    assert cuerpo["origen"] == "reglas"
-    assert cuerpo["modo"] == cuerpo["cupo"]["modo"] == "basico"
-    assert "Pamplona → Bucaramanga desde $38.000" in cuerpo["respuesta"]
-    assert cuerpo["viajes_relacionados"][0]["id_viaje"] == 1
+    assert cuerpo["origen"] == "modelo"
+    assert cuerpo["modo"] == "modelo"
+    assert cuerpo["respuesta"] == "Tienes un viaje."
+    assert cuerpo["viajes_relacionados"] == []
     assert cuerpo["sugerencias_seguimiento"]
-    assert cuerpo["cupo"]["hora"]["restantes"] == 9
 
 
 def test_consultas_reglas_precio_bucaramanga_sin_sesion(cliente, monkeypatch) -> None:

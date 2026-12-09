@@ -1646,7 +1646,7 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-conversation-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 16px; color:var(--vy-navy); background:#fff; border-bottom:1px solid var(--vy-line); font-size:11px; font-weight:650; }
 .vy-assistant .vy-assistant-conversation-strip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .vy-assistant .vy-assistant-conversation-strip button { min-height:0; padding:0; color:var(--vy-navy); background:none; border:0; font-size:11px; font-weight:700; text-decoration:underline; }
-.vy-assistant .vy-assistant-compact-body { flex:1 1 auto; min-height:0; overflow:auto; padding:12px; background:var(--vy-platinum); }
+.vy-assistant .vy-assistant-compact-body { position:relative; flex:1 1 auto; min-height:0; overflow-y:auto; padding:12px; background:var(--vy-platinum); }
 .vy-assistant .vy-assistant-compact-empty { display:grid; grid-template-columns:28px minmax(0,1fr); gap:8px; align-items:start; }
 .vy-assistant .vy-assistant-compact-empty > p { padding:10px 12px; color:var(--vy-navy); background:#fff; border:1px solid var(--vy-line); border-radius:12px; font-size:12px; line-height:1.5; }
 .vy-assistant .vy-assistant-compact-suggestions { grid-column:2; display:flex; flex-wrap:wrap; gap:6px; }
@@ -1679,7 +1679,8 @@ input[type="reset"]:disabled {
 .vy-assistant .assistant--expanded { z-index:100; }
 
 /* Vista amplia: el encabezado global queda fuera del área del asistente. */
-.vy-assistant.assistant--expanded { position:fixed; inset:76px 0 0; display:block; z-index:100; }
+.vy-assistant.assistant--expanded { position:fixed; inset:76px 0 0; display:block; z-index:100; pointer-events: none; }
+.vy-assistant.assistant--expanded .vy-assistant-fullscreen { pointer-events: auto; }
 .vy-assistant .vy-assistant-fullscreen { display:grid; grid-template-columns:300px minmax(0,1fr); width:100%; height:100%; overflow:hidden; background:var(--vy-platinum); border-top:1px solid var(--vy-line); }
 .vy-assistant .vy-assistant-sidebar { display:flex; flex-direction:column; min-width:0; padding:18px 16px 14px; background:#fff; border-right:1px solid var(--vy-line); }
 .vy-assistant .vy-assistant-new { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; width:100%; padding:9px 12px; color:var(--vy-navy); background:#fff; border:1px solid #bfd5e3; border-radius:11px; font:650 12px var(--vy-font); }
@@ -1696,12 +1697,12 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-history-empty,.vy-assistant .vy-assistant-visitor-note { margin:8px 4px; color:var(--vy-slate); font-size:11px; line-height:1.55; }
 .vy-assistant .vy-assistant-sidebar-footer { margin-top:auto; padding-top:14px; color:var(--vy-slate); border-top:1px solid #e5ebef; font-size:10px; line-height:1.5; }
 .vy-assistant .vy-assistant-sidebar-footer a { color:var(--vy-navy); font-weight:700; text-decoration:underline; }
-.vy-assistant .vy-assistant-workspace { display:flex; min-width:0; flex-direction:column; }
+.vy-assistant .vy-assistant-workspace { display:flex; min-width:0; flex-direction:column; height:100%; min-height:0; }
 .vy-assistant .vy-assistant-full-header { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; gap:20px; min-height:68px; padding:10px max(24px,calc((100% - 900px)/2)); background:#fff; border-bottom:1px solid var(--vy-line); }
 .vy-assistant .vy-assistant-full-header > div { display:flex; align-items:center; gap:28px; min-width:0; }
 .vy-assistant .vy-assistant-full-header h1 { overflow:hidden; color:var(--vy-navy); font:750 15px 'Plus Jakarta Sans',sans-serif; letter-spacing:-.02em; text-overflow:ellipsis; white-space:nowrap; }
 .vy-assistant .vy-assistant-full-header > button { flex:0 0 auto; }
-.vy-assistant .vy-assistant-conversation { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; align-items:center; overflow:hidden; padding:20px 24px 12px; background:var(--vy-platinum); }
+.vy-assistant .vy-assistant-conversation { position:relative; display:flex; flex:1 1 auto; min-height:0; flex-direction:column; align-items:flex-start; overflow-y:auto; padding:20px 24px 0; background:var(--vy-platinum); }
 .vy-assistant .vy-assistant-basic { display:flex; align-items:flex-start; gap:10px; width:min(760px,100%); margin:0 auto 18px; padding:13px 16px; color:var(--vy-navy); background:#e4f0f7; border:1px solid #b9d4e5; border-radius:13px; font-size:12px; line-height:1.5; }
 .vy-assistant .vy-assistant-basic svg { flex:0 0 auto; margin-top:1px; }
 .vy-assistant .vy-assistant-empty { display:flex; flex:1 1 auto; flex-direction:column; align-items:center; justify-content:center; width:min(760px,100%); padding:24px 0; text-align:center; }
@@ -1711,17 +1712,62 @@ input[type="reset"]:disabled {
 .vy-assistant .vy-assistant-suggestions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:min(530px,100%); }
 .vy-assistant .vy-assistant-suggestions button { display:flex; align-items:center; justify-content:flex-start; gap:10px; min-height:58px; padding:10px 13px; color:var(--vy-navy); background:#fff; border:1px solid #d0e0e9; border-radius:13px; font:650 11px var(--vy-font); text-align:left; }
 .vy-assistant .vy-assistant-suggestions button > span { display:grid; flex:0 0 32px; place-items:center; width:32px; height:32px; color:var(--vy-navy); background:#edf4f8; border-radius:9px; }
-.vy-assistant .vy-assistant-messages { display:flex; flex:1 1 auto; flex-direction:column; gap:16px; width:min(760px,100%); overflow:auto; padding:0 0 18px; }
+.vy-assistant .vy-assistant-messages { display:flex; flex-direction:column; gap:16px; width:min(760px,100%); padding:0 0 18px; }
 .vy-assistant .vy-assistant-message.is-user { align-self:flex-end; max-width:85%; }
 .vy-assistant .vy-assistant-message.is-assistant { align-self:stretch; }
 .vy-assistant .vy-assistant-message.is-assistant .vy-assistant-message-body { max-width:calc(100% - 36px); padding:15px 16px; font-size:13px; }
 .vy-assistant .vy-assistant-message.is-user .vy-assistant-message-body { padding:12px 16px; font-size:12px; }
-.vy-assistant .vy-assistant-composer-wrap { flex:0 0 auto; width:min(760px,100%); padding-top:10px; background:var(--vy-platinum); }
+.vy-assistant .vy-assistant-composer-wrap { flex:0 0 auto; width:min(760px,100%); margin:0 auto; padding:12px 0 26px; border-top:1px solid var(--vy-line); background:var(--vy-platinum); }
 .vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer { min-height:50px; padding:6px 8px 6px 14px; border-radius:14px; }
 .vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer input { font-size:12px; }
 .vy-assistant .vy-assistant-composer-wrap .vy-assistant-composer button { width:36px; height:36px; }
-.vy-assistant .vy-assistant-composer-wrap > p { margin:6px 0 0; color:var(--vy-slate); font-size:9px; text-align:center; }
-.vy-assistant .vy-assistant-fullscreen .vy-assistant-error { width:min(760px,100%); }
+.vy-assistant .vy-assistant-composer-wrap > p { margin:8px 0 0; color:var(--vy-slate); font-size:9px; text-align:center; }
+
+/* Botón "Ir al final" que aparece cuando el usuario se alejó del último mensaje. */
+.vy-assistant .vy-assistant-scroll-bottom {
+  position:absolute;
+  bottom:10px;
+  right:12px;
+  z-index:1;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 10px;
+  border:1px solid var(--vy-line);
+  border-radius:999px;
+  background:#fff;
+  color:var(--vy-navy);
+  font:700 11px var(--vy-font);
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(15,42,71,.12);
+}
+.vy-assistant .vy-assistant-scroll-bottom:hover { border-color:var(--vy-blue); }
+.vy-assistant .vy-assistant-scroll-bottom svg { flex-shrink:0; }
+
+/* Aviso del sistema único (límite, red, servicio): distinto a los mensajes del chat. */
+.vy-assistant .vy-assistant-system-alert {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  width:min(760px,100%);
+  margin:0 0 16px auto;
+  padding:10px 14px;
+  border:1px solid;
+  border-radius:10px;
+  font-size:12px;
+  line-height:1.5;
+}
+.vy-assistant .vy-assistant-system-alert button {
+  margin-left:auto;
+  flex:0 0 auto;
+  padding:4px 8px;
+  font-size:11px;
+  font-weight:700;
+  border:1px solid;
+  border-radius:8px;
+  background:#fff;
+  cursor:pointer;
+}
 
 @media (max-width: 760px) {
   .vy-assistant.assistant--expanded { inset:64px 0 0; }

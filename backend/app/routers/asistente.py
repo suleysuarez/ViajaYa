@@ -347,15 +347,26 @@ async def consultar_asistente(
         )
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
+    motivo_modo_basico: str | None = None
+    if modo == "basico":
+        if _sin_proveedores():
+            motivo_modo_basico = "sin_clave"
+
     tokens_entrada = tokens_salida = 0
-    if getattr(RulesService, "debe_usar_reglas", lambda _mensaje: False)(data.mensaje):
-        modo = "basico"
-    elif modo == "modelo":
+    if modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
+        modo_previo = modo
         modo = limites_service.verificar_presupuesto_tokens(
             db, solicitante, estimacion
         )
-
+        if modo == "basico" and modo_previo == "modelo":
+            motivo_modo_basico = "presupuesto_total"
+    if motivo_modo_basico:
+        logger.info(
+            "Modo basico activado: motivo=%s solicitante=%s",
+            motivo_modo_basico,
+            solicitante.tipo,
+        )
     origen = "reglas" if modo == "basico" else "modelo"
     herramientas: list[dict] = []
     texto: list[str] = []
@@ -483,6 +494,7 @@ async def consultar_asistente(
         "respuesta": respuesta,
         "origen": origen,
         "modo": modo,
+        "motivo_modo_basico": motivo_modo_basico,
         "modelo": None if origen == "reglas" else modelo_usado,
         "viajes_relacionados": viajes_relacionados,
         "sugerencias_seguimiento": (
@@ -517,11 +529,23 @@ async def chat(
         )
     id_conversacion, historial = _historial_modelo(data, id_usuario, conversacion)
 
-    if getattr(RulesService, "debe_usar_reglas", lambda _mensaje: False)(data.mensaje):
-        modo = "basico"
-    elif modo == "modelo":
+    motivo_modo_basico: str | None = None
+    if modo == "basico":
+        if _sin_proveedores():
+            motivo_modo_basico = "sin_clave"
+    if modo == "modelo":
         estimacion = _estimar_entrada(historial, id_usuario is not None)
+        modo_previo = modo
         modo = limites_service.verificar_presupuesto_tokens(db, solicitante, estimacion)
+        if modo == "basico" and modo_previo == "modelo":
+            # El presupuesto de tokens o el global puso el modo en basico.
+            motivo_modo_basico = "presupuesto_total"
+    if motivo_modo_basico:
+        logger.info(
+            "Modo basico activado: motivo=%s solicitante=%s",
+            motivo_modo_basico,
+            solicitante.tipo,
+        )
     cupo["modo"] = modo
 
     modo_basico = modo == "basico"
@@ -550,6 +574,7 @@ async def chat(
         modelo_usado: str | None = None
         origen_efectivo = origen
         modo_basico_efectivo = modo_basico
+        motivo_modo_basico_efectivo = motivo_modo_basico
         primer_modelo = True
         respuesta_entregada = False
         viajes_relacionados: list[dict] = []
@@ -559,6 +584,7 @@ async def chat(
                 "conversacion_id": id_conversacion,
                 "origen": origen,
                 "modo_basico": modo_basico,
+                "motivo_modo_basico": motivo_modo_basico_efectivo,
                 "aviso_privacidad": AVISO_PRIVACIDAD,
             },
         )
@@ -572,6 +598,8 @@ async def chat(
                         origen_efectivo = "reglas"
                         modo_basico_efectivo = True
                         modelo_usado = None
+                        if motivo_modo_basico_efectivo is None:
+                            motivo_modo_basico_efectivo = "error_modelo"
                     else:
                         modelo_usado = parte["modelo"]
                         id_base = id_registro if primer_modelo else None
@@ -658,6 +686,7 @@ async def chat(
                             "proveedor": proveedor_usado,
                             "modelo": modelo_usado,
                             "modo_basico": modo_basico_efectivo,
+                            "motivo_modo_basico": motivo_modo_basico_efectivo,
                             "tokens_entrada": tokens_entrada,
                             "tokens_salida": tokens_salida,
                             "viajes_relacionados": viajes_relacionados,
@@ -737,11 +766,13 @@ def crear_conversacion(
 @router.get("/conversaciones/{id_conversacion}", response_model=list[MensajeOut])
 def obtener_conversacion(
     id_conversacion: int,
+    limite: int = Query(default=50, ge=1, le=200),
+    antes_de: int | None = Query(default=None, ge=1),
     user: dict = Depends(usuario),
     db: Connection = Depends(conexion),
 ) -> list[dict]:
-    """Recupera los mensajes de una conversacion propia."""
-    return servicio(db, user).mensajes(id_conversacion)
+    """Recupera los mensajes de una conversacion propia, con paginacion por cursor."""
+    return servicio(db, user).mensajes(id_conversacion, limite, antes_de)
 
 
 @router.delete("/conversaciones/{id_conversacion}", status_code=204)

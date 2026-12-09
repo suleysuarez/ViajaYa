@@ -62,9 +62,9 @@ def lote_llamada(nombre: str, args: dict) -> SimpleNamespace:
     return SimpleNamespace(candidates=[SimpleNamespace(content=contenido)])
 
 
-def recolectar(servicio: GeminiService) -> list[dict]:
+def recolectar(servicio: GeminiService, id_usuario: int | None = 1) -> list[dict]:
     async def correr() -> list[dict]:
-        return [evento async for evento in servicio.stream([], None, 1)]
+        return [evento async for evento in servicio.stream([], None, id_usuario)]
 
     return asyncio.run(correr())
 
@@ -159,7 +159,7 @@ def test_configuracion_gemini_excluye_herramientas_personales() -> None:
         for herramienta in config.tools
         for declaracion in herramienta.function_declarations
     }
-    assert nombres == {"search_routes", "get_cancellation_policy", "get_payment_methods"}
+    assert nombres == {"search_routes", "get_cancellation_policy", "get_payment_methods", "buscar_viajes"}
     assert config.max_output_tokens == 600
 
 
@@ -216,7 +216,7 @@ def test_herramienta_personal_no_se_ejecuta_ni_se_envia_a_gemini(monkeypatch) ->
         ),
     )
 
-    eventos = recolectar(servicio)
+    eventos = recolectar(servicio, id_usuario=None)
     herramienta = next(evento for evento in eventos if evento["tipo"] == "herramienta")
 
     assert herramienta["nombre"] == "get_my_trips"

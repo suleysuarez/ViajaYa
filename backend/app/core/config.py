@@ -77,6 +77,17 @@ class Settings(BaseSettings):
     asistente_sal_huella: str = ""
     asistente_confiar_proxy: bool = False
 
+    # Tope tecnico (soft limit) de conversaciones por usuario: nunca bloquea,
+    # al superarlo se borra automaticamente la mas antigua.
+    asistente_max_conversaciones_por_usuario: int = Field(default=200, ge=1)
+    # Ventana de busqueda de viajes por defecto (dias) y ampliacion si no hay resultados.
+    asistente_dias_busqueda: int = Field(default=30, ge=1)
+    asistente_dias_busqueda_ampliada: int = Field(default=90, ge=1)
+    # Tiempo minimo entre tramos para conexiones (minutos).
+    asistente_tiempo_minimo_conexion_minutos: int = Field(default=30, ge=0)
+    # Maximo de pasajeros por compra y por consulta de precio.
+    asistente_max_pasajeros: int = Field(default=5, ge=1)
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @field_validator("pasarela_modo")
