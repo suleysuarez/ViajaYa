@@ -37,7 +37,6 @@ const clerkAppearance = {
   layout: {
     unsafe_disableDevelopmentModeWarnings: shouldDisableClerkDevWarnings(),
   },
-  theme: 'simple',
   variables: {
     colorPrimary: '#e4002b',
     colorPrimaryForeground: '#ffffff',
@@ -54,44 +53,6 @@ const clerkAppearance = {
     colorAlphaShade: '#0f2a47',
   },
   elements: {
-    userProfileRoot: {
-      backgroundColor: '#ffffff',
-      color: '#0f2a47',
-      colorScheme: 'light',
-    },
-    userProfileNavbar: {
-      backgroundColor: '#f1f3f4',
-      color: '#475569',
-      borderRight: '1px solid #d9e2e8',
-    },
-    userProfilePage: {
-      backgroundColor: '#ffffff',
-      color: '#0f2a47',
-    },
-    navbarButton: {
-      color: '#475569',
-      backgroundColor: 'transparent',
-      borderRadius: '12px',
-    },
-    headerTitle: {
-      color: '#0f2a47',
-    },
-    headerSubtitle: {
-      color: '#475569',
-    },
-    profileSectionTitle: {
-      color: '#0f2a47',
-    },
-    profileSectionPrimaryButton: {
-      color: '#ffffff',
-      backgroundColor: '#e4002b',
-      borderColor: '#e4002b',
-    },
-    formButtonPrimary: {
-      color: '#ffffff',
-      backgroundColor: '#e4002b',
-      borderColor: '#e4002b',
-    },
     rootBox: {
       width: '100%',
       maxWidth: '100%',
