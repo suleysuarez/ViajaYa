@@ -31,7 +31,9 @@ Las pruebas de contrato sustituyen la conexión por un doble. La verificación d
 
 ## Inicio con ventas, administración y asistente
 
-Configura una instancia de Clerk de desarrollo con correo y contraseña. La sesión debe incluir el claim firmado `email` con el correo principal verificado, y opcionalmente `given_name` y `family_name`. En el backend configura CLERK_ISSUER, CLERK_JWKS_URL y los orígenes de CLERK_AUTHORIZED_PARTIES. En el frontend configura VITE_CLERK_PUBLISHABLE_KEY. Los permisos se leen de usuario.rol. En una instalación real, restringe el acceso directo a la API si delegas la identificación de visitantes a un proxy.
+Configura una instancia de Clerk de desarrollo con correo y contraseña. La sesión debe incluir el claim firmado `email` con el correo principal verificado, y opcionalmente `given_name` y `family_name`. En el backend configura `CLERK_ISSUER`, `CLERK_JWKS_URL` y `CLERK_AUTHORIZED_PARTIES`. En el frontend configura `VITE_CLERK_PUBLISHABLE_KEY`. Los permisos se leen de `usuario.rol`. En una instalación real, restringe el acceso directo a la API si delegas la identificación de visitantes a un proxy.
+
+Para el despliegue actual, `CLERK_AUTHORIZED_PARTIES` debe incluir el origen exacto de producción `https://viaja-ya-ten.vercel.app` y, si se usa desarrollo local, `http://localhost:5173`. Los valores no llevan barra final. Esta lista valida el claim `azp` del JWT y es independiente de `CORS_ORIGINS`: configurar CORS no autoriza automáticamente el origen para Clerk. Si Render tiene definida esta variable, su valor reemplaza el predeterminado del código y debe actualizarse allí también.
 
 Desde la raíz, después de revisar y aplicar la migración al entorno de desarrollo:
 
@@ -74,8 +76,9 @@ Normal ofrece la silla estándar. Premium representa una silla más amplia y rec
 1. En https://dashboard.clerk.com crea la aplicación ViajaYa. Habilita correo y contraseña con verificación del correo.
 2. En Development → API keys copia la Publishable key a VITE_CLERK_PUBLISHABLE_KEY. En el backend configura CLERK_ISSUER con la URL de la Frontend API y CLERK_JWKS_URL con esa misma URL seguida de /.well-known/jwks.json.
 3. En Sessions → Customize session token añade el claim firmado `"email": "{{user.primary_email_address}}"`. Usa el correo principal verificado.
-4. Configura CLERK_AUTHORIZED_PARTIES y CORS_ORIGINS con el origen exacto del frontend. Configura la URL del backend. Reinicia o reconstruye el frontend tras cambiar las variables.
+4. Configura CLERK_AUTHORIZED_PARTIES como una lista JSON que incluya el origen exacto de Vercel (`https://viaja-ya-ten.vercel.app`) y el origen local (`http://localhost:5173`). Configura CORS_ORIGINS con los orígenes frontend que correspondan. Reinicia o reconstruye el backend después de cambiar variables y reconstruye el frontend después de cambiar variables VITE_.
 5. Prueba registro, ingreso y recuperación con una cuenta de desarrollo. Confirma que /acceso/me retorna el perfil antes de conceder el rol de administración.
+
 ## Validación reforzada de autenticación JWT — B3
 
 Consulta la [documentación técnica de B3](../../docs/b3-jwt-validation.md)

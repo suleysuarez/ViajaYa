@@ -15,6 +15,11 @@ ORIGENES_CORS_PREDETERMINADOS = (
     "http://localhost:5173",
 )
 
+PARTES_AUTORIZADAS_CLERK_PREDETERMINADAS = [
+    "https://viaja-ya-ten.vercel.app",
+    "http://localhost:5173",
+]
+
 
 class Settings(BaseSettings):
     """Configuracion de la aplicacion obtenida de variables de entorno.
@@ -28,7 +33,9 @@ class Settings(BaseSettings):
 
     clerk_issuer: str = ""
     clerk_jwks_url: str = ""
-    clerk_authorized_parties: list[str] = []
+    clerk_authorized_parties: list[str] = Field(
+        default_factory=lambda: PARTES_AUTORIZADAS_CLERK_PREDETERMINADAS.copy()
+    )
     clerk_audience: str = ""
     clerk_require_email_verified: bool = False
     clerk_secret_key: str = ""
