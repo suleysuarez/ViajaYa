@@ -6,6 +6,7 @@ import { IndicadoresViajes } from './IndicadoresViajes'
 import type { AdminIndicators } from '../utils/adminIndicators'
 import { IndicadoresPareto } from './IndicadoresPareto'
 import { useState } from 'react'
+import { KpiSkeletonGrid } from '../components/AdminModuleLoading'
 import { IndicadoresFiltros, type IndicatorFilters } from './IndicadoresFiltros'
 import { type Token } from '../services/api'
 import { IndicadoresAlertas } from './IndicadoresAlertas'
@@ -393,6 +394,7 @@ export function AdminDashboard({
               aria-label="Actualizar"
               title="Actualizar"
               disabled={busy}
+              aria-busy={busy}
               onClick={refresh}
             >
               <RefreshCw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
@@ -412,7 +414,8 @@ export function AdminDashboard({
         </div>
       </section>
 
-      {metrics && !busy && !error && <DashboardContent metrics={metrics} />}
+      {busy && !metrics && <KpiSkeletonGrid />}
+      {metrics && !error && <div aria-busy={busy}><DashboardContent metrics={metrics} /></div>}
     </>
   )
 }
