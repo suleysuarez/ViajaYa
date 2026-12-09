@@ -545,8 +545,13 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
               {[0,1,2,3].map(tick => {
                 const y = 38 + tick * 37
                 const value = maxTrend * (3 - tick) / 3
-                const label = value === 0 ? '$0' : '
-              })}
+                const label = value === 0 ? '$0' : '$' + Math.round(value / 1000).toLocaleString('es-CO') + 'k'
+                return (
+                  <g key={tick}>
+                    <line x1="50" x2="550" y1={y} y2={y} stroke="#dce7ef" strokeDasharray="3 4" />
+                    <text x="42" y={y + 4} textAnchor="end" fontSize="10" fill="#718398">{label}</text>
+                  </g>
+                )
               <path d={area} fill="url(#dashboardTrendFill)" />
               <polyline points={line} fill="none" stroke="#183c5d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               {points.map((point,index) => <g key={index}>
