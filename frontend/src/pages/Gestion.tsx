@@ -1930,7 +1930,7 @@ export function Gestion({
 
             {/* Paginación */}
 
-            {tab !== 'Rutas' && (visibleRows.length > 0 || currentPage > 1) && (
+            {tab !== 'Rutas' && (visibleRows.length > 0 || currentPage > 1 || (tab === 'Buses' && totalRecords > 0)) && (
               <nav
                 className="clientes-pagination"
                 aria-label="Paginacion de registros"
