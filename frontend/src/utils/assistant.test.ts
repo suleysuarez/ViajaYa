@@ -26,8 +26,8 @@ describe('cupo del asistente', () => {
   })
 
   it('muestra las consultas restantes', () => {
-    expect(quotaText(cupo(3, 12))).toBe('Te quedan 3 consultas esta hora y 12 hoy.')
-    expect(quotaText(cupo(1, 5))).toBe('Te quedan 1 consulta esta hora y 5 hoy.')
+    expect(quotaText(cupo(3, 12))).toBe('Puedes hacer 3 consultas más durante esta hora y 12 consultas más en total hoy.')
+    expect(quotaText(cupo(1, 5))).toBe('Puedes hacer 1 consulta más durante esta hora y 5 consultas más en total hoy.')
   })
 
   it('explica el límite alcanzado con el tiempo del backend', () => {
