@@ -10,8 +10,21 @@ type RouteSale = {
 export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
   const routes = [...data]
     .sort((a, b) => Number(b.vendidos) - Number(a.vendidos))
-    .slice(0, 6)
+    .slice(0, 10)
   const max = Math.max(1, ...routes.map(route => Number(route.vendidos)))
+  const cumulativeIsValid = routes.length > 0 && routes.every((route, index) => (
+    typeof route.acumulado === 'number' &&
+    Number.isFinite(route.acumulado) &&
+    route.acumulado >= 0 &&
+    route.acumulado <= 100 &&
+    (index === 0 || route.acumulado >= (routes[index - 1].acumulado ?? 0))
+  ))
+  const cumulativePoints = cumulativeIsValid
+    ? routes.map((route, index) => {
+        const x = routes.length === 1 ? 50 : 5 + index * 90 / (routes.length - 1)
+        return `${x},${100 - (route.acumulado ?? 0)}`
+      }).join(' ')
+    : ''
 
   return (
     <section className="card gestion-chart a1-pareto">
@@ -31,17 +44,30 @@ export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
               <div className="dashboard-route-row" key={`${route.origen}-${route.destino}`}>
                 <div className="dashboard-route-copy">
                   <strong>{route.origen} — {route.destino}</strong>
-                  <span>{Number(route.vendidos).toLocaleString('es-CO')} tiquetes{typeof route.acumulado === 'number' ? ` · ${route.acumulado.toFixed(0)} % acum.` : ''}</span>
+                  <span>{Number(route.vendidos).toLocaleString('es-CO')} tiquetes</span>
                 </div>
                 <div className="dashboard-route-track">
-                  <div
-                    className={index === 3 ? 'is-accent' : ''}
-                    style={{ width: `${Math.max(3, Number(route.vendidos) / max * 100)}%` }}
-                  />
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                    <rect
+                      x="0"
+                      y="0"
+                      width={Math.max(3, Number(route.vendidos) / max * 100)}
+                      height="8"
+                      rx="4"
+                      className={index === 3 ? 'is-accent' : ''}
+                    />
+                  </svg>
                 </div>
               </div>
             ))}
           </div>
+
+          {cumulativeIsValid && (
+            <svg className="dashboard-cumulative-line" viewBox="0 0 100 100" role="img" aria-label="Porcentaje acumulado de ventas por ruta">
+              <polyline points={cumulativePoints} fill="none" stroke="#e83c5c" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            </svg>
+          )}
+
           <details className="a1-pareto-details">
             <summary>Ver detalle por ruta</summary>
             <div className="a1-table-actions">
@@ -63,7 +89,7 @@ export function IndicadoresPareto({ data }: { data: RouteSale[] }) {
                 <tr key={index}>
                   <td>{route.origen} — {route.destino}</td>
                   <td>{route.vendidos}</td>
-                  <td>{typeof route.acumulado === 'number' ? route.acumulado.toFixed(1) + ' %' : '—'}</td>
+                  <td>{typeof route.acumulado === 'number' && Number.isFinite(route.acumulado) && route.acumulado >= 0 && route.acumulado <= 100 ? route.acumulado.toFixed(1) + ' %' : '—'}</td>
                 </tr>
               ))}</tbody>
             </table>
