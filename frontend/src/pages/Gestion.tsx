@@ -203,6 +203,7 @@ function Modal({
   label = 'ViajaYa · Administración',
   subtitle,
   variant,
+  headerExtra,
 }: {
   title: string
   busy: boolean
@@ -211,6 +212,7 @@ function Modal({
   label?: string
   subtitle?: string
   variant?: string
+  headerExtra?: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -248,6 +250,8 @@ function Modal({
           </h2>
           {subtitle && <p className="gestion-modal-subtitle">{subtitle}</p>}
         </div>
+
+        {headerExtra && <div className="gestion-modal-header-extra">{headerExtra}</div>}
 
         <button
           type="button"
@@ -356,6 +360,11 @@ export function Gestion({
 
   const [bus, S] = useState<number | null>(null)
   const [seats, H] = useState<Row[]>([])
+  const [selectedSeatId, setSelectedSeatId] = useState<number | null>(null)
+  const [seatCategory, setSeatCategory] = useState('ESTANDAR')
+  const [seatSurcharge, setSeatSurcharge] = useState('0')
+  const [applySeatRow, setApplySeatRow] = useState(false)
+  const [seatSaving, setSeatSaving] = useState(false)
 
   const [from, F] = useState(day())
   const [until, U] = useState(day())
@@ -530,6 +539,11 @@ export function Gestion({
           }
           C(options)
           H(s)
+          if (bus && s.length && !s.some((seat) => Number(seat.id_silla) === selectedSeatId)) {
+            setSelectedSeatId(Number(s[0].id_silla))
+            setSeatCategory(String(s[0].categoria ?? 'ESTANDAR'))
+            setSeatSurcharge(String(s[0].recargo ?? 0))
+          }
           setHasNextRemote(nextAvailable)
         }
       }
@@ -645,6 +659,7 @@ export function Gestion({
     setEdit(null)
 
     S(null)
+    setSelectedSeatId(null)
     R([])
     setTotalRecords(0)
     setRemoteStates([])
@@ -1403,78 +1418,1754 @@ export function Gestion({
               </Modal>
             )}
 
-            {/* Configuración de sillas */}
-
+            {/* Configuración visual de sillas */}
             {bus !== null && tab === 'Buses' && (
-              <div className="card stack gestion-card">
-                <h3>Sillas del bus {bus}</h3>
+              <Modal
+                title="Configuración de sillas"
+                label={`OPERACIÓN · BUSES · BUS #${bus}`}
+                subtitle={`${seats.length} sillas · Selecciona una silla para editar su categoría`}
+                variant="bus-seats-modal"
+                busy={seatSaving}
+                close={() => { if (!seatSaving) { S(null); setSelectedSeatId(null) } }}
+                headerExtra={
+                  <div className="bus-seat-legend">
+                    <span><i className="is-premium" /> Premium</span>
+                    <span><i className="is-standard" /> Estándar</span>
+                    <span><i className="is-selected" /> Seleccionada</span>
+                  </div>
+                }
+              >
+                {error && <Notice>{error}</Notice>}
+                {(() => {
+                  const selectedSeat = seats.find((seat) => Number(seat.id_silla) === selectedSeatId) ?? seats[0]
+                  const selectedNumber = Number(selectedSeat?.numero_silla ?? 0)
+                  const selectedRow = selectedNumber ? Math.ceil(selectedNumber / 4) : 1
+                  const rowSeats = seats.filter((seat) => Math.ceil(Number(seat.numero_silla) / 4) === selectedRow)
+                  const formattedSurcharge = Number(seatSurcharge || 0).toLocaleString('es-CO')
+                  const updateSelection = (seat: Row) => {
+                    setSelectedSeatId(Number(seat.id_silla))
+                    setSeatCategory(String(seat.categoria ?? 'ESTANDAR'))
+                    setSeatSurcharge(String(seat.recargo ?? 0))
+                    setApplySeatRow(false)
+                  }
+                  const saveSeatConfiguration = async () => {
+                    if (!selectedSeat || seatSaving) return
+                    const surcharge = Number(seatSurcharge)
+                    if (!Number.isFinite(surcharge) || surcharge < 0 || surcharge > 99999999.99) {
+                      E('El recargo debe ser un valor válido entre $0 y $99.999.999,99.')
+                      return
+                    }
+                    if (seatCategory === 'ESTANDAR' && surcharge !== 0) {
+                      E('Las sillas estándar utilizan la tarifa base y no tienen recargo.')
+                      return
+                    }
+                    if (seatCategory !== 'ESTANDAR' && surcharge <= 0) {
+                      E('Las categorías Premium y VIP requieren un recargo mayor que cero.')
+                      return
+                    }
+                    const targets = applySeatRow ? rowSeats : [selectedSeat]
+                    setSeatSaving(true)
+                    E('')
+                    try {
+                      await Promise.all(targets.map((seat) =>
+                        apiRequest(
+                          '/programacion/buses/' + bus + '/sillas/' + seat.id_silla,
+                          token,
+                          'PUT',
+                          { categoria: seatCategory, recargo: surcharge },
+                        ),
+                      ))
+                      H((previous) => previous.map((seat) =>
+                        targets.some((target) => target.id_silla === seat.id_silla)
+                          ? { ...seat, categoria: seatCategory, recargo: surcharge }
+                          : seat,
+                      ))
+                      setSuccess(targets.length > 1 ? 'Configuración aplicada a toda la fila.' : 'Configuración de silla guardada.')
+                      V((value) => value + 1)
+                    } catch (saveError) {
+                      E(saveError instanceof Error ? saveError.message : 'No se pudo guardar la configuración.')
+                    } finally {
+                      setSeatSaving(false)
+                    }
+                  }
+                  return (
+                    <div className="bus-seat-config">
+                      <section className="bus-seat-map" aria-label="Mapa de sillas del bus">
+                        <div className="bus-seat-front">
+                          <span className="bus-seat-driver"><Users size={17} /> Conductor</span>
+                          <strong>FRENTE DEL BUS</strong>
+                          <span className="bus-seat-door">Puerta</span>
+                        </div>
+                        <div className="bus-seat-rows">
+                          {Array.from({ length: Math.ceil(seats.length / 4) }, (_, rowIndex) => {
+                            const row = seats.filter((seat) => Math.ceil(Number(seat.numero_silla) / 4) === rowIndex + 1)
+                            return (
+                              <div className="bus-seat-row" key={rowIndex}>
+                                <div className="bus-seat-pair">
+                                  {row.slice(0, 2).map((seat) => (
+                                    <button
+                                      type="button"
+                                      key={seat.id_silla}
+                                      className={'bus-seat ' + (Number(seat.id_silla) === selectedSeatId ? 'is-selected' : seat.categoria === 'ESTANDAR' ? 'is-standard' : 'is-premium')}
+                                      onClick={() => updateSelection(seat)}
+                                      aria-pressed={Number(seat.id_silla) === selectedSeatId}
+                                    >
+                                      <strong>{String(seat.numero_silla).padStart(2, '0')}</strong>
+                                      <small>{seat.categoria === 'ESTANDAR' ? 'Base' : '+
+
+            {/* Programación de viajes */}
+
+            {tab === 'Programación' && (
+              <form
+                key={'viaje-' + rev}
+                className="card stack gestion-card"
+                noValidate
+                onChange={() => setCreateErrors({})}
+                onSubmit={(e) => saveTrip(e)}
+              >
+                <h2>Programar viaje</h2>
+
+                {tripFields()}
+
+                <button
+                  type="submit"
+                  className="gestion-primary"
+                  disabled={busy}
+                >
+                  <Plus size={18} />
+                  Programar viaje
+                </button>
+              </form>
+            )}
+
+            {/* Buscadores y filtros */}
+
+            {canFilter && tab === 'Rutas' && (
+              <section
+                className="card gestion-filters gestion-rutas-filters"
+                aria-label="Filtros de registros"
+              >
+                <span className="gestion-rutas-filter-label">
+                  <Filter size={15} aria-hidden="true" />
+                  FILTRAR
+                </span>
+
+                <span className="gestion-filter-search">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Buscar origen o destino"
+                    maxLength={100}
+                    placeholder="Buscar origen o destino..."
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      P(1)
+                    }}
+                  />
+                </span>
+
+                <div className="gestion-rutas-status-tabs" role="group" aria-label="Filtrar por estado">
+                  {[
+                    { label: 'Todos', value: '' },
+                    { label: 'Activo', value: 'ACTIVA' },
+                    { label: 'Desactivado', value: 'INACTIVA' },
+                  ].map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      className={statusFilter === option.value ? 'is-active' : ''}
+                      aria-pressed={statusFilter === option.value}
+                      onClick={() => { setStatusFilter(option.value); P(1) }}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar rutas" title="Actualizar rutas">
+                  <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                </button>
 
                 <button
                   type="button"
-                  className="gestion-secondary"
-                  onClick={() => S(null)}
+                  className="gestion-rutas-clear"
+                  disabled={busy || (!search && !statusFilter)}
+                  aria-busy={busy}
+                  aria-label="Restablecer filtros"
+                  title="Restablecer filtros"
+                  onClick={() => {
+                    setSearch('')
+                    setStatusFilter('')
+                    P(1)
+                    V((n) => n + 1)
+                  }}
                 >
-                  Cerrar configuración
+                  <RotateCcw size={17} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
                 </button>
+              </section>
+            )}
 
-                {seats.map((s) => (
-                  <form
-                    className="fields"
-                    key={s.id_silla}
-                    onSubmit={(e) => {
-                      e.preventDefault()
+            {canFilter && tab !== 'Rutas' && (
+              <section
+                className="card gestion-filters"
+                aria-label="Filtros de registros"
+              >
+                <div className="gestion-filters-heading">
+                  <h3>
+                    <SlidersHorizontal
+                      size={18}
+                      aria-hidden="true"
+                    />
 
-                      void save(
-                        '/programacion/buses/' +
-                          bus +
-                          '/sillas/' +
-                          s.id_silla,
-                        'PUT',
-                        Object.fromEntries(
-                          new FormData(e.currentTarget),
-                        ),
-                      )
-                    }}
-                  >
-                    <span>Silla {s.numero_silla}</span>
+                    Buscar y filtrar registros
+                  </h3>
 
-                    <label>
-                      Categoría
+                  <small aria-live="polite">
+                    {`${rows.length} de ${totalRecords} registros`}
+                  </small>
+                  <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar registros" title="Actualizar registros">
+                    <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                  </button>
+                </div>
 
-                      <select
-                        name="categoria"
-                        defaultValue={s.categoria}
-                      >
-                        <option value="ESTANDAR">
-                          Normal
-                        </option>
+                <div className="gestion-filters-fields">
+                  <label>
+                    Buscar
 
-                        <option value="PREFERENCIAL">
-                          Premium
-                        </option>
-                      </select>
-                    </label>
-
-                    <label>
-                      Recargo
+                    <span className="gestion-filter-search">
+                      <Search size={18} aria-hidden="true" />
 
                       <input
-                        name="recargo"
-                        required
-                        min="0"
-                        max="99999999.99"
-                        step="0.01"
-                        type="number"
-                        defaultValue={s.recargo}
+                        type="search"
+                        maxLength={100}
+                        placeholder={
+                          tab === 'Rutas'
+                            ? 'Buscar origen o destino...'
+                            : tab === 'Buses'
+                              ? 'Buscar placa o modelo...'
+                              : tab === 'Conductores'
+                                ? 'Buscar nombre o documento...'
+                                : 'Buscar viaje...'
+                        }
+                        value={search}
+                        onChange={(e) => {
+                          setSearch(e.target.value)
+                          P(1)
+                        }}
                       />
-                    </label>
+                    </span>
+                  </label>
 
-                    <button disabled={busy}>
-                      Guardar silla
-                    </button>
-                  </form>
-                ))}
+                  <label>
+                    Estado
+
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => {
+                        setStatusFilter(e.target.value)
+                        P(1)
+                      }}
+                    >
+                      <option value="">
+                        Todos los estados
+                      </option>
+
+                      {statusOptions.map((status) => (
+                        <option key={status} value={status}>
+                          {status.replace(/_/g, ' ')}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  {tab === 'Buses' && (
+                    <label>
+                      Capacidad
+                      <select value={capacityFilter} onChange={(e) => { setCapacityFilter(e.target.value); P(1) }}>
+                        <option value="">Todas</option>
+                        {busCapacityOptions.map((value) => <option key={value} value={String(value)}>{value} sillas</option>)}
+                      </select>
+                    </label>
+                  )}
+
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={!search && !statusFilter && !capacityFilter}
+                    onClick={() => {
+                      setSearch('')
+                      setStatusFilter('')
+                      setCapacityFilter('')
+                      P(1)
+                    }}
+                  >
+                    <X size={16} aria-hidden="true" />
+                    Limpiar filtros
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Tabla de registros */}
+
+            {busy && filteredRows.length === 0 ? (
+              tab === 'Buses' ? <BusCardSkeleton /> : <TableSkeleton columns={tab === 'Rutas' ? 8 : tab === 'Conductores' ? 6 : 7} />
+            ) : filteredRows.length > 0 ? (
+              tab === 'Buses' ? (
+                <section className="bus-card-grid" aria-label="Flota de buses">
+                  {visibleRows.map((item, index) => (
+                    <article className="bus-fleet-card" key={item.id_bus}>
+                      <div className="bus-fleet-card-top">
+                        <div className="bus-fleet-identity"><strong>{item.placa}</strong><span>#{offset + index + 1}</span></div>
+                        <span className={'bus-fleet-status ' + (item.estado === 'DISPONIBLE' ? 'is-available' : item.estado === 'EN_SERVICIO' ? 'is-service' : 'is-disabled')}>
+                          {item.estado === 'DISPONIBLE' ? 'DISPONIBLE' : item.estado === 'EN_SERVICIO' ? 'EN SERVICIO' : 'EN MANTENIMIENTO'}
+                        </span>
+                      </div>
+                      <div className="bus-fleet-data"><span>Modelo</span><strong>{item.modelo}</strong></div>
+                      <div className="bus-fleet-data"><span>Capacidad</span><strong>{item.capacidad} sillas</strong></div>
+                      <div className="bus-fleet-actions">
+                        <button type="button" className="bus-seats-button" disabled={busy} onClick={() => { setSelectedSeatId(null); E(''); S(Number(item.id_bus)) }}><Armchair size={15} /> Sillas</button>
+                        <div>
+                          <button type="button" className="gestion-rutas-icon-btn" aria-label={'Ver bus ' + item.placa} title="Ver detalles" disabled={busy} onClick={() => setBusDetail(item)}><Eye size={16} /></button>
+                          <button type="button" className="gestion-edit" disabled={busy} onClick={() => openEdit(item)}><Pencil size={15} /> Editar</button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              ) : (
+              <div className={tab === 'Rutas' ? 'card gestion-rutas-table-card' : ''}>
+                {tab === 'Rutas' && (
+                  <div className="gestion-rutas-table-head">
+                    <div className="gestion-rutas-table-title">
+                      <h2>Listado de rutas</h2>
+                    </div>
+                    <span className="gestion-rutas-page-meta">
+                      Página {currentPage} de {Math.max(1, totalPages)}
+                    </span>
+                  </div>
+                )}
+
+                <div className={tab === 'Rutas' ? 'table-scroll gestion-table gestion-table--rutas' : 'table-scroll gestion-table'}>
+                  <table>
+                    <caption className={tab === 'Rutas' ? 'gestion-sr-only' : undefined}>
+                      {tab} · {filteredRows.length} registros
+                    </caption>
+
+                    <thead>
+                      <tr>
+                        {visibleColumns.map((k) => (
+                          <th key={k}>
+                            {tab === 'Rutas' && k === 'id_ruta'
+                              ? 'ID'
+                              : tab === 'Rutas' && k === 'distancia_km'
+                                ? 'Distancia'
+                                : tab === 'Rutas' && k === 'duracion_estimada_min'
+                                  ? 'Duración'
+                                  : etiqueta(k)}
+                          </th>
+                        ))}
+
+                        {(def || sched) && (
+                          <th>Acciones</th>
+                        )}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {visibleRows.map((r, i) => (
+                        <tr
+                          key={def ? r[def[1]] : r.id_viaje ?? i}
+                        >
+                          {visibleColumns.map((k) => (
+                            <td key={k}>
+                              {renderCell(k, r[k], r)}
+                            </td>
+                          ))}
+
+                          {def && (
+                            <td>
+                              <div className={tab === 'Rutas' ? 'gestion-actions gestion-actions--rutas' : 'gestion-actions'}>
+                                {tab === 'Rutas' ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      className="gestion-rutas-icon-btn"
+                                      aria-label="Ver historial de la ruta"
+                                      title="Ver historial"
+                                      onClick={() => setHistoryRoute(r)}
+                                    >
+                                      <Eye size={15} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="gestion-edit gestion-rutas-edit-btn"
+                                      disabled={busy}
+                                      onClick={() => openEdit(r)}
+                                    >
+                                      <Pencil size={14} aria-hidden="true" />
+                                      Editar
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="gestion-edit"
+                                      disabled={busy}
+                                      onClick={() => openEdit(r)}
+                                    >
+                                      <Pencil size={15} />
+                                      Editar
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      className={
+                                        ((tab === 'Conductores' && r.estado === 'INACTIVO') ||
+                                        (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
+                                          ? 'gestion-activar'
+                                          : 'gestion-desactivar'
+                                      }
+                                      onClick={() => toggleStatus(r)}
+                                    >
+                                      <Power size={15} />
+
+                                      {((tab === 'Conductores' && r.estado === 'INACTIVO') ||
+                                        (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
+                                        ? 'Activar'
+                                        : 'Desactivar'}
+                                    </button>
+
+                                    {tab === 'Buses' && (
+                                      <button
+                                        type="button"
+                                        className="gestion-edit"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          S(Number(r.id_bus))
+                                        }
+                                      >
+                                        <Armchair size={15} />
+                                        Sillas
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          )}
+
+                        {sched && (
+                          <td>
+                            <div className="gestion-actions">
+
+                              {tab === 'Despachos' ? (
+                                (r.estado === 'PROGRAMADO' ||
+                                  r.estado === 'EN_CURSO') && (
+                                  <button
+                                    className="gestion-edit"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void save(
+                                        '/programacion/viajes/' +
+                                          r.id_viaje +
+                                          '/despacho?estado=' +
+                                          (r.estado ===
+                                          'PROGRAMADO'
+                                            ? 'EN_CURSO'
+                                            : 'FINALIZADO'),
+                                        'PATCH',
+                                      )
+                                    }
+                                  >
+                                    {r.estado === 'PROGRAMADO'
+                                      ? 'Registrar salida'
+                                      : 'Finalizar'}
+                                  </button>
+                                )
+                              ) : (
+                                r.estado === 'PROGRAMADO' && (
+                                  <>
+                                    <button
+                                      className="gestion-edit"
+                                      disabled={busy}
+                                      onClick={() => openEdit(r)}
+                                    >
+                                      <Pencil size={15} />
+                                      Reasignar
+                                    </button>
+
+                                    <button
+                                      className="gestion-desactivar"
+                                      disabled={busy}
+                                      onClick={() => {
+                                        if (
+                                          window.confirm(
+                                            '¿Cancelar este viaje?',
+                                          )
+                                        ) {
+                                          void save(
+                                            '/programacion/viajes/' +
+                                              r.id_viaje +
+                                              '/cancelar',
+                                            'PATCH',
+                                          )
+                                        }
+                                      }}
+                                    >
+                                      Cancelar viaje
+                                    </button>
+                                    {error && failedTripId === String(r.id_viaje) && (
+                                      <Notice>{error}</Notice>
+                                    )}
+                                  </>
+                                )
+                              )}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
+
+              {tab === 'Rutas' && (visibleRows.length > 0 || currentPage > 1) && (
+                <div className="gestion-rutas-table-footer">
+                  <span className="gestion-rutas-showing" aria-live="polite">
+                    Mostrando {offset + 1}–{offset + visibleRows.length} de {totalRecords} rutas
+                  </span>
+                  <Pagination
+                    page={currentPage}
+                    pages={Math.max(1, totalPages)}
+                    onChange={(next) => P(next)}
+                    label="Paginación de rutas"
+                  />
+                </div>
+              )}
+              </div>
+              )
+            ) : (
+              !busy && (
+                <Empty
+                  title={
+                    canFilter && (search || statusFilter)
+                      ? 'Sin resultados'
+                      : 'Sin registros'
+                  }
+                >
+                  {canFilter && (search || statusFilter)
+                    ? 'No se encontraron registros con estos filtros.'
+                    : 'Los movimientos aparecerán aquí.'}
+                </Empty>
+              )
+            )}
+
+            {/* Paginación */}
+
+            {tab !== 'Rutas' && (visibleRows.length > 0 || currentPage > 1 || (tab === 'Buses' && totalRecords > 0)) && (
+              <nav
+                className="clientes-pagination"
+                aria-label="Paginacion de registros"
+              >
+                {tab !== 'Buses' && (
+                  <button
+                    type="button"
+                    className="gestion-secondary"
+                    disabled={currentPage <= 1 || busy}
+                    onClick={() => P(currentPage - 1)}
+                  >
+                    Anterior
+                  </button>
+                )}
+
+                <span aria-live="polite">
+                  {visibleRows.length > 0
+                    ? `Mostrando ${offset + 1}-${offset + visibleRows.length}`
+                    : 'Sin registros'}
+                  {canFilter && ` de ${totalRecords}`}
+                  {' | Página '}{currentPage}
+                  {canFilter && ` de ${totalPages}`}
+                </span>
+
+                {tab === 'Buses' ? (
+                  <Pagination page={currentPage} pages={Math.max(1, totalPages)} onChange={P} label="Paginación de buses" />
+                ) : (
+                  <button
+                    type="button"
+                    className="gestion-secondary"
+                    disabled={!hasNext || busy}
+                    onClick={() => P(currentPage + 1)}
+                  >
+                    Siguiente
+                  </button>
+                )}
+              </nav>
+            )}
+          </>
+        )}
+
+        {/* Ventana emergente de edición */}
+
+        {busDetail && tab === 'Buses' && (
+          <Modal title={'Bus ' + String(busDetail.placa)} busy={false} close={() => setBusDetail(null)}>
+            <div className="bus-detail-grid">
+              <div><span>Placa</span><strong>{busDetail.placa}</strong></div>
+              <div><span>Modelo</span><strong>{busDetail.modelo}</strong></div>
+              <div><span>Capacidad</span><strong>{busDetail.capacidad} sillas</strong></div>
+              <div><span>Estado</span><strong>{String(busDetail.estado).replace(/_/g, ' ')}</strong></div>
+            </div>
+            <div className="gestion-modal-actions"><button type="button" className="gestion-secondary" onClick={() => setBusDetail(null)}>Cerrar</button></div>
+          </Modal>
+        )}
+
+        {historyRoute && (
+          <Modal
+            title={`Historial de ruta · #${historyRoute.id_ruta}`}
+            busy={false}
+            close={() => setHistoryRoute(null)}
+          >
+            <div className="stack gestion-route-history">
+              <div className="gestion-route-history-summary">
+                <div>
+                  <small>Trayecto</small>
+                  <strong>{historyRoute.origen} — {historyRoute.destino}</strong>
+                </div>
+                <div>
+                  <small>Distancia / Duración</small>
+                  <strong>{historyRoute.distancia_km} km · {historyRoute.duracion_estimada_min} min</strong>
+                </div>
+                <div>
+                  <small>Precio base</small>
+                  <strong>{money(Number(historyRoute.precio_base))}</strong>
+                </div>
+                <div>
+                  <small>Estado actual</small>
+                  <strong>{historyRoute.estado === 'ACTIVA' ? 'ACTIVO' : 'DESACTIVADO'}</strong>
+                </div>
+              </div>
+
+              <div className="gestion-route-history-impact">
+                <strong>Actividad operativa</strong>
+                {historyLoading ? (
+                  <p>Consultando viajes y tiquetes asociados…</p>
+                ) : historyImpact ? (
+                  <p>
+                    {historyImpact.viajes} viajes programados · {historyImpact.tiquetes} tiquetes asociados
+                  </p>
+                ) : (
+                  <p>Sin datos operativos adicionales disponibles.</p>
+                )}
+              </div>
+
+              <div className="gestion-route-history-timeline">
+                <strong>Registro de creación y modificaciones</strong>
+                <ul>
+                  {(routeHistoryLog[String(historyRoute.id_ruta)] ?? []).map((entry, idx) => (
+                    <li key={idx}>
+                      <span>{entry.action}</span>
+                      <small>{entry.detail} · {entry.at}</small>
+                    </li>
+                  ))}
+                  {historyRoute.actualizado_en && (
+                    <li>
+                      <span>Última modificación registrada</span>
+                      <small>{String(historyRoute.actualizado_en)}</small>
+                    </li>
+                  )}
+                  <li>
+                    <span>Creación en catálogo</span>
+                    <small>
+                      {historyRoute.creado_en
+                        ? String(historyRoute.creado_en)
+                        : `Ruta #${historyRoute.id_ruta} registrada en el catálogo de ViajaYa`}
+                    </small>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </Modal>
+        )}
+
+        {retirement && (
+          <Modal
+            title={retirementConflict
+              ? 'Operaci\u00f3n bloqueada'
+              : 'Confirmar desactivaci\u00f3n'}
+            busy={busy}
+            close={() => {
+              if (!lock.current) setRetirement(null)
+            }}
+          >
+            <div className="stack">
+              <h3>{retirement.name}</h3>
+
+              {impactLoading && (
+                <p role="status">Consultando viajes y tiquetes asociados...</p>
+              )}
+
+              {impactError && (
+                <p role="alert">{impactError}</p>
+              )}
+
+              {retirementImpact && (
+                <div className="stack" aria-live="polite">
+                  <p>Viajes afectados: <strong>{retirementImpact.viajes}</strong></p>
+                  <p>Tiquetes asociados: <strong>{retirementImpact.tiquetes}</strong></p>
+                </div>
+              )}
+
+
+              {retirementConflict ? (
+                <div role="alert">
+                  <Notice>{retirementError}</Notice>
+                  <p>
+                    Revisa los viajes asociados y resuelve
+                    las restricciones indicadas por el servidor
+                    antes de intentar retirar este registro.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <Notice>
+                    Desactivar este {retirement.resource} puede
+                    afectar viajes programados y tiquetes vendidos.
+                  </Notice>
+
+                  <p>
+                    El servidor debe validar las restricciones
+                    antes de completar la operaci&oacute;n.
+                  </p>
+
+                  {retirementError && (
+                    <div role="alert">
+                      <Notice>{retirementError}</Notice>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div className="gestion-modal-actions">
+                <button
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={busy}
+                  onClick={() => setRetirement(null)}
+                >
+                  {retirementConflict ? 'Cerrar' : 'Cancelar'}
+                </button>
+
+                {retirementConflict ? (
+                  <button
+                    type="button"
+                    className="gestion-primary"
+                    disabled={busy}
+                    onClick={() => {
+                      setRetirement(null)
+                      changeTab('Programaci\u00f3n')
+                    }}
+                  >
+                    Ver programaci&oacute;n
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="gestion-desactivar"
+                    disabled={busy || impactLoading || !retirementImpact || retirementImpact.bloqueado}
+                    onClick={() => void confirmRetirement()}
+                  >
+                    {busy ? 'Procesando...' : 'Confirmar desactivaci\u00f3n'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </Modal>
+        )}
+
+        {edit && def && (
+          <Modal
+            title={
+              tab === 'Rutas'
+                ? 'Editar ruta'
+                : tab === 'Buses'
+                  ? 'Editar bus'
+                  : 'Editar conductor'
+            }
+            busy={busy}
+            close={closeEdit}
+          >
+            <form
+              className="stack"
+              noValidate
+                onChange={() => setEditErrors({})}
+                onSubmit={(e) => saveCatalog(e, edit)}
+            >
+              {error && <Notice>{error}</Notice>}
+
+              {catalogFields(edit)}
+
+              {(tab === 'Rutas' || tab === 'Buses') && (
+                <SubidaImagen
+                  tipo={tab === 'Rutas' ? 'destino' : 'bus'}
+                  id={Number(edit[def[1]])}
+                  token={token}
+                  imagenPublicId={
+                    typeof edit.imagen_public_id === 'string'
+                      ? edit.imagen_public_id
+                      : null
+                  }
+                  imagenUrl={
+                    typeof edit.imagen_url === 'string'
+                      ? edit.imagen_url
+                      : null
+                  }
+                  alt={
+                    tab === 'Rutas'
+                      ? `Imagen de destino ${String(edit.destino)}`
+                      : `Imagen del bus ${String(edit.placa)}`
+                  }
+                  onSaved={(imagen) => {
+                    setEdit((current) => current ? {
+                      ...current,
+                      imagen_public_id: imagen.imagen_public_id ?? '',
+                      imagen_url: imagen.imagen_url ?? '',
+                    } : current)
+                    V((n) => n + 1)
+                  }}
+                />
+              )}
+
+              <div className="gestion-modal-actions">
+                <button
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={busy}
+                  onClick={closeEdit}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  className="gestion-primary"
+                  disabled={busy}
+                >
+                  <Save size={17} />
+
+                  {busy
+                    ? 'Guardando…'
+                    : 'Guardar cambios'}
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
+
+        {/* Ventana emergente de reasignación */}
+
+        {edit && tab === 'Programación' && (
+          <Modal
+            title="Reasignar viaje"
+            busy={busy}
+            close={closeEdit}
+          >
+            <form
+              className="stack"
+              noValidate
+                onChange={() => setEditErrors({})}
+                onSubmit={(e) => saveTrip(e, edit)}
+            >
+              {error && <Notice>{error}</Notice>}
+
+              {tripFields(edit)}
+
+              <div className="gestion-modal-actions">
+                <button
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={busy}
+                  onClick={closeEdit}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  className="gestion-primary"
+                  disabled={busy}
+                >
+                  <Save size={17} />
+                  Guardar cambios
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
+
+      </div>
+    </main>
+  )
+} + Number(seat.recargo || 0).toLocaleString('es-CO')}</small>
+                                    </button>
+                                  ))}
+                                </div>
+                                <span className="bus-seat-row-label">F{rowIndex + 1}</span>
+                                <div className="bus-seat-pair">
+                                  {row.slice(2, 4).map((seat) => (
+                                    <button
+                                      type="button"
+                                      key={seat.id_silla}
+                                      className={'bus-seat ' + (Number(seat.id_silla) === selectedSeatId ? 'is-selected' : seat.categoria === 'ESTANDAR' ? 'is-standard' : 'is-premium')}
+                                      onClick={() => updateSelection(seat)}
+                                      aria-pressed={Number(seat.id_silla) === selectedSeatId}
+                                    >
+                                      <strong>{String(seat.numero_silla).padStart(2, '0')}</strong>
+                                      <small>{seat.categoria === 'ESTANDAR' ? 'Base' : '+
+
+            {/* Programación de viajes */}
+
+            {tab === 'Programación' && (
+              <form
+                key={'viaje-' + rev}
+                className="card stack gestion-card"
+                noValidate
+                onChange={() => setCreateErrors({})}
+                onSubmit={(e) => saveTrip(e)}
+              >
+                <h2>Programar viaje</h2>
+
+                {tripFields()}
+
+                <button
+                  type="submit"
+                  className="gestion-primary"
+                  disabled={busy}
+                >
+                  <Plus size={18} />
+                  Programar viaje
+                </button>
+              </form>
+            )}
+
+            {/* Buscadores y filtros */}
+
+            {canFilter && tab === 'Rutas' && (
+              <section
+                className="card gestion-filters gestion-rutas-filters"
+                aria-label="Filtros de registros"
+              >
+                <span className="gestion-rutas-filter-label">
+                  <Filter size={15} aria-hidden="true" />
+                  FILTRAR
+                </span>
+
+                <span className="gestion-filter-search">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Buscar origen o destino"
+                    maxLength={100}
+                    placeholder="Buscar origen o destino..."
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      P(1)
+                    }}
+                  />
+                </span>
+
+                <div className="gestion-rutas-status-tabs" role="group" aria-label="Filtrar por estado">
+                  {[
+                    { label: 'Todos', value: '' },
+                    { label: 'Activo', value: 'ACTIVA' },
+                    { label: 'Desactivado', value: 'INACTIVA' },
+                  ].map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      className={statusFilter === option.value ? 'is-active' : ''}
+                      aria-pressed={statusFilter === option.value}
+                      onClick={() => { setStatusFilter(option.value); P(1) }}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar rutas" title="Actualizar rutas">
+                  <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  className="gestion-rutas-clear"
+                  disabled={busy || (!search && !statusFilter)}
+                  aria-busy={busy}
+                  aria-label="Restablecer filtros"
+                  title="Restablecer filtros"
+                  onClick={() => {
+                    setSearch('')
+                    setStatusFilter('')
+                    P(1)
+                    V((n) => n + 1)
+                  }}
+                >
+                  <RotateCcw size={17} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                </button>
+              </section>
+            )}
+
+            {canFilter && tab !== 'Rutas' && (
+              <section
+                className="card gestion-filters"
+                aria-label="Filtros de registros"
+              >
+                <div className="gestion-filters-heading">
+                  <h3>
+                    <SlidersHorizontal
+                      size={18}
+                      aria-hidden="true"
+                    />
+
+                    Buscar y filtrar registros
+                  </h3>
+
+                  <small aria-live="polite">
+                    {`${rows.length} de ${totalRecords} registros`}
+                  </small>
+                  <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar registros" title="Actualizar registros">
+                    <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="gestion-filters-fields">
+                  <label>
+                    Buscar
+
+                    <span className="gestion-filter-search">
+                      <Search size={18} aria-hidden="true" />
+
+                      <input
+                        type="search"
+                        maxLength={100}
+                        placeholder={
+                          tab === 'Rutas'
+                            ? 'Buscar origen o destino...'
+                            : tab === 'Buses'
+                              ? 'Buscar placa o modelo...'
+                              : tab === 'Conductores'
+                                ? 'Buscar nombre o documento...'
+                                : 'Buscar viaje...'
+                        }
+                        value={search}
+                        onChange={(e) => {
+                          setSearch(e.target.value)
+                          P(1)
+                        }}
+                      />
+                    </span>
+                  </label>
+
+                  <label>
+                    Estado
+
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => {
+                        setStatusFilter(e.target.value)
+                        P(1)
+                      }}
+                    >
+                      <option value="">
+                        Todos los estados
+                      </option>
+
+                      {statusOptions.map((status) => (
+                        <option key={status} value={status}>
+                          {status.replace(/_/g, ' ')}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  {tab === 'Buses' && (
+                    <label>
+                      Capacidad
+                      <select value={capacityFilter} onChange={(e) => { setCapacityFilter(e.target.value); P(1) }}>
+                        <option value="">Todas</option>
+                        {busCapacityOptions.map((value) => <option key={value} value={String(value)}>{value} sillas</option>)}
+                      </select>
+                    </label>
+                  )}
+
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={!search && !statusFilter && !capacityFilter}
+                    onClick={() => {
+                      setSearch('')
+                      setStatusFilter('')
+                      setCapacityFilter('')
+                      P(1)
+                    }}
+                  >
+                    <X size={16} aria-hidden="true" />
+                    Limpiar filtros
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Tabla de registros */}
+
+            {busy && filteredRows.length === 0 ? (
+              tab === 'Buses' ? <BusCardSkeleton /> : <TableSkeleton columns={tab === 'Rutas' ? 8 : tab === 'Conductores' ? 6 : 7} />
+            ) : filteredRows.length > 0 ? (
+              tab === 'Buses' ? (
+                <section className="bus-card-grid" aria-label="Flota de buses">
+                  {visibleRows.map((item, index) => (
+                    <article className="bus-fleet-card" key={item.id_bus}>
+                      <div className="bus-fleet-card-top">
+                        <div className="bus-fleet-identity"><strong>{item.placa}</strong><span>#{offset + index + 1}</span></div>
+                        <span className={'bus-fleet-status ' + (item.estado === 'DISPONIBLE' ? 'is-available' : item.estado === 'EN_SERVICIO' ? 'is-service' : 'is-disabled')}>
+                          {item.estado === 'DISPONIBLE' ? 'DISPONIBLE' : item.estado === 'EN_SERVICIO' ? 'EN SERVICIO' : 'EN MANTENIMIENTO'}
+                        </span>
+                      </div>
+                      <div className="bus-fleet-data"><span>Modelo</span><strong>{item.modelo}</strong></div>
+                      <div className="bus-fleet-data"><span>Capacidad</span><strong>{item.capacidad} sillas</strong></div>
+                      <div className="bus-fleet-actions">
+                        <button type="button" className="bus-seats-button" disabled={busy} onClick={() => S(Number(item.id_bus))}><Armchair size={15} /> Sillas</button>
+                        <div>
+                          <button type="button" className="gestion-rutas-icon-btn" aria-label={'Ver bus ' + item.placa} title="Ver detalles" disabled={busy} onClick={() => setBusDetail(item)}><Eye size={16} /></button>
+                          <button type="button" className="gestion-edit" disabled={busy} onClick={() => openEdit(item)}><Pencil size={15} /> Editar</button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              ) : (
+              <div className={tab === 'Rutas' ? 'card gestion-rutas-table-card' : ''}>
+                {tab === 'Rutas' && (
+                  <div className="gestion-rutas-table-head">
+                    <div className="gestion-rutas-table-title">
+                      <h2>Listado de rutas</h2>
+                    </div>
+                    <span className="gestion-rutas-page-meta">
+                      Página {currentPage} de {Math.max(1, totalPages)}
+                    </span>
+                  </div>
+                )}
+
+                <div className={tab === 'Rutas' ? 'table-scroll gestion-table gestion-table--rutas' : 'table-scroll gestion-table'}>
+                  <table>
+                    <caption className={tab === 'Rutas' ? 'gestion-sr-only' : undefined}>
+                      {tab} · {filteredRows.length} registros
+                    </caption>
+
+                    <thead>
+                      <tr>
+                        {visibleColumns.map((k) => (
+                          <th key={k}>
+                            {tab === 'Rutas' && k === 'id_ruta'
+                              ? 'ID'
+                              : tab === 'Rutas' && k === 'distancia_km'
+                                ? 'Distancia'
+                                : tab === 'Rutas' && k === 'duracion_estimada_min'
+                                  ? 'Duración'
+                                  : etiqueta(k)}
+                          </th>
+                        ))}
+
+                        {(def || sched) && (
+                          <th>Acciones</th>
+                        )}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {visibleRows.map((r, i) => (
+                        <tr
+                          key={def ? r[def[1]] : r.id_viaje ?? i}
+                        >
+                          {visibleColumns.map((k) => (
+                            <td key={k}>
+                              {renderCell(k, r[k], r)}
+                            </td>
+                          ))}
+
+                          {def && (
+                            <td>
+                              <div className={tab === 'Rutas' ? 'gestion-actions gestion-actions--rutas' : 'gestion-actions'}>
+                                {tab === 'Rutas' ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      className="gestion-rutas-icon-btn"
+                                      aria-label="Ver historial de la ruta"
+                                      title="Ver historial"
+                                      onClick={() => setHistoryRoute(r)}
+                                    >
+                                      <Eye size={15} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="gestion-edit gestion-rutas-edit-btn"
+                                      disabled={busy}
+                                      onClick={() => openEdit(r)}
+                                    >
+                                      <Pencil size={14} aria-hidden="true" />
+                                      Editar
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="gestion-edit"
+                                      disabled={busy}
+                                      onClick={() => openEdit(r)}
+                                    >
+                                      <Pencil size={15} />
+                                      Editar
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      className={
+                                        ((tab === 'Conductores' && r.estado === 'INACTIVO') ||
+                                        (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
+                                          ? 'gestion-activar'
+                                          : 'gestion-desactivar'
+                                      }
+                                      onClick={() => toggleStatus(r)}
+                                    >
+                                      <Power size={15} />
+
+                                      {((tab === 'Conductores' && r.estado === 'INACTIVO') ||
+                                        (tab === 'Buses' && r.estado === 'EN_MANTENIMIENTO'))
+                                        ? 'Activar'
+                                        : 'Desactivar'}
+                                    </button>
+
+                                    {tab === 'Buses' && (
+                                      <button
+                                        type="button"
+                                        className="gestion-edit"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          S(Number(r.id_bus))
+                                        }
+                                      >
+                                        <Armchair size={15} />
+                                        Sillas
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          )}
+
+                        {sched && (
+                          <td>
+                            <div className="gestion-actions">
+
+                              {tab === 'Despachos' ? (
+                                (r.estado === 'PROGRAMADO' ||
+                                  r.estado === 'EN_CURSO') && (
+                                  <button
+                                    className="gestion-edit"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void save(
+                                        '/programacion/viajes/' +
+                                          r.id_viaje +
+                                          '/despacho?estado=' +
+                                          (r.estado ===
+                                          'PROGRAMADO'
+                                            ? 'EN_CURSO'
+                                            : 'FINALIZADO'),
+                                        'PATCH',
+                                      )
+                                    }
+                                  >
+                                    {r.estado === 'PROGRAMADO'
+                                      ? 'Registrar salida'
+                                      : 'Finalizar'}
+                                  </button>
+                                )
+                              ) : (
+                                r.estado === 'PROGRAMADO' && (
+                                  <>
+                                    <button
+                                      className="gestion-edit"
+                                      disabled={busy}
+                                      onClick={() => openEdit(r)}
+                                    >
+                                      <Pencil size={15} />
+                                      Reasignar
+                                    </button>
+
+                                    <button
+                                      className="gestion-desactivar"
+                                      disabled={busy}
+                                      onClick={() => {
+                                        if (
+                                          window.confirm(
+                                            '¿Cancelar este viaje?',
+                                          )
+                                        ) {
+                                          void save(
+                                            '/programacion/viajes/' +
+                                              r.id_viaje +
+                                              '/cancelar',
+                                            'PATCH',
+                                          )
+                                        }
+                                      }}
+                                    >
+                                      Cancelar viaje
+                                    </button>
+                                    {error && failedTripId === String(r.id_viaje) && (
+                                      <Notice>{error}</Notice>
+                                    )}
+                                  </>
+                                )
+                              )}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {tab === 'Rutas' && (visibleRows.length > 0 || currentPage > 1) && (
+                <div className="gestion-rutas-table-footer">
+                  <span className="gestion-rutas-showing" aria-live="polite">
+                    Mostrando {offset + 1}–{offset + visibleRows.length} de {totalRecords} rutas
+                  </span>
+                  <Pagination
+                    page={currentPage}
+                    pages={Math.max(1, totalPages)}
+                    onChange={(next) => P(next)}
+                    label="Paginación de rutas"
+                  />
+                </div>
+              )}
+              </div>
+              )
+            ) : (
+              !busy && (
+                <Empty
+                  title={
+                    canFilter && (search || statusFilter)
+                      ? 'Sin resultados'
+                      : 'Sin registros'
+                  }
+                >
+                  {canFilter && (search || statusFilter)
+                    ? 'No se encontraron registros con estos filtros.'
+                    : 'Los movimientos aparecerán aquí.'}
+                </Empty>
+              )
+            )}
+
+            {/* Paginación */}
+
+            {tab !== 'Rutas' && (visibleRows.length > 0 || currentPage > 1 || (tab === 'Buses' && totalRecords > 0)) && (
+              <nav
+                className="clientes-pagination"
+                aria-label="Paginacion de registros"
+              >
+                {tab !== 'Buses' && (
+                  <button
+                    type="button"
+                    className="gestion-secondary"
+                    disabled={currentPage <= 1 || busy}
+                    onClick={() => P(currentPage - 1)}
+                  >
+                    Anterior
+                  </button>
+                )}
+
+                <span aria-live="polite">
+                  {visibleRows.length > 0
+                    ? `Mostrando ${offset + 1}-${offset + visibleRows.length}`
+                    : 'Sin registros'}
+                  {canFilter && ` de ${totalRecords}`}
+                  {' | Página '}{currentPage}
+                  {canFilter && ` de ${totalPages}`}
+                </span>
+
+                {tab === 'Buses' ? (
+                  <Pagination page={currentPage} pages={Math.max(1, totalPages)} onChange={P} label="Paginación de buses" />
+                ) : (
+                  <button
+                    type="button"
+                    className="gestion-secondary"
+                    disabled={!hasNext || busy}
+                    onClick={() => P(currentPage + 1)}
+                  >
+                    Siguiente
+                  </button>
+                )}
+              </nav>
+            )}
+          </>
+        )}
+
+        {/* Ventana emergente de edición */}
+
+        {busDetail && tab === 'Buses' && (
+          <Modal title={'Bus ' + String(busDetail.placa)} busy={false} close={() => setBusDetail(null)}>
+            <div className="bus-detail-grid">
+              <div><span>Placa</span><strong>{busDetail.placa}</strong></div>
+              <div><span>Modelo</span><strong>{busDetail.modelo}</strong></div>
+              <div><span>Capacidad</span><strong>{busDetail.capacidad} sillas</strong></div>
+              <div><span>Estado</span><strong>{String(busDetail.estado).replace(/_/g, ' ')}</strong></div>
+            </div>
+            <div className="gestion-modal-actions"><button type="button" className="gestion-secondary" onClick={() => setBusDetail(null)}>Cerrar</button></div>
+          </Modal>
+        )}
+
+        {historyRoute && (
+          <Modal
+            title={`Historial de ruta · #${historyRoute.id_ruta}`}
+            busy={false}
+            close={() => setHistoryRoute(null)}
+          >
+            <div className="stack gestion-route-history">
+              <div className="gestion-route-history-summary">
+                <div>
+                  <small>Trayecto</small>
+                  <strong>{historyRoute.origen} — {historyRoute.destino}</strong>
+                </div>
+                <div>
+                  <small>Distancia / Duración</small>
+                  <strong>{historyRoute.distancia_km} km · {historyRoute.duracion_estimada_min} min</strong>
+                </div>
+                <div>
+                  <small>Precio base</small>
+                  <strong>{money(Number(historyRoute.precio_base))}</strong>
+                </div>
+                <div>
+                  <small>Estado actual</small>
+                  <strong>{historyRoute.estado === 'ACTIVA' ? 'ACTIVO' : 'DESACTIVADO'}</strong>
+                </div>
+              </div>
+
+              <div className="gestion-route-history-impact">
+                <strong>Actividad operativa</strong>
+                {historyLoading ? (
+                  <p>Consultando viajes y tiquetes asociados…</p>
+                ) : historyImpact ? (
+                  <p>
+                    {historyImpact.viajes} viajes programados · {historyImpact.tiquetes} tiquetes asociados
+                  </p>
+                ) : (
+                  <p>Sin datos operativos adicionales disponibles.</p>
+                )}
+              </div>
+
+              <div className="gestion-route-history-timeline">
+                <strong>Registro de creación y modificaciones</strong>
+                <ul>
+                  {(routeHistoryLog[String(historyRoute.id_ruta)] ?? []).map((entry, idx) => (
+                    <li key={idx}>
+                      <span>{entry.action}</span>
+                      <small>{entry.detail} · {entry.at}</small>
+                    </li>
+                  ))}
+                  {historyRoute.actualizado_en && (
+                    <li>
+                      <span>Última modificación registrada</span>
+                      <small>{String(historyRoute.actualizado_en)}</small>
+                    </li>
+                  )}
+                  <li>
+                    <span>Creación en catálogo</span>
+                    <small>
+                      {historyRoute.creado_en
+                        ? String(historyRoute.creado_en)
+                        : `Ruta #${historyRoute.id_ruta} registrada en el catálogo de ViajaYa`}
+                    </small>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </Modal>
+        )}
+
+        {retirement && (
+          <Modal
+            title={retirementConflict
+              ? 'Operaci\u00f3n bloqueada'
+              : 'Confirmar desactivaci\u00f3n'}
+            busy={busy}
+            close={() => {
+              if (!lock.current) setRetirement(null)
+            }}
+          >
+            <div className="stack">
+              <h3>{retirement.name}</h3>
+
+              {impactLoading && (
+                <p role="status">Consultando viajes y tiquetes asociados...</p>
+              )}
+
+              {impactError && (
+                <p role="alert">{impactError}</p>
+              )}
+
+              {retirementImpact && (
+                <div className="stack" aria-live="polite">
+                  <p>Viajes afectados: <strong>{retirementImpact.viajes}</strong></p>
+                  <p>Tiquetes asociados: <strong>{retirementImpact.tiquetes}</strong></p>
+                </div>
+              )}
+
+
+              {retirementConflict ? (
+                <div role="alert">
+                  <Notice>{retirementError}</Notice>
+                  <p>
+                    Revisa los viajes asociados y resuelve
+                    las restricciones indicadas por el servidor
+                    antes de intentar retirar este registro.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <Notice>
+                    Desactivar este {retirement.resource} puede
+                    afectar viajes programados y tiquetes vendidos.
+                  </Notice>
+
+                  <p>
+                    El servidor debe validar las restricciones
+                    antes de completar la operaci&oacute;n.
+                  </p>
+
+                  {retirementError && (
+                    <div role="alert">
+                      <Notice>{retirementError}</Notice>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div className="gestion-modal-actions">
+                <button
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={busy}
+                  onClick={() => setRetirement(null)}
+                >
+                  {retirementConflict ? 'Cerrar' : 'Cancelar'}
+                </button>
+
+                {retirementConflict ? (
+                  <button
+                    type="button"
+                    className="gestion-primary"
+                    disabled={busy}
+                    onClick={() => {
+                      setRetirement(null)
+                      changeTab('Programaci\u00f3n')
+                    }}
+                  >
+                    Ver programaci&oacute;n
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="gestion-desactivar"
+                    disabled={busy || impactLoading || !retirementImpact || retirementImpact.bloqueado}
+                    onClick={() => void confirmRetirement()}
+                  >
+                    {busy ? 'Procesando...' : 'Confirmar desactivaci\u00f3n'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </Modal>
+        )}
+
+        {edit && def && (
+          <Modal
+            title={
+              tab === 'Rutas'
+                ? 'Editar ruta'
+                : tab === 'Buses'
+                  ? 'Editar bus'
+                  : 'Editar conductor'
+            }
+            busy={busy}
+            close={closeEdit}
+          >
+            <form
+              className="stack"
+              noValidate
+                onChange={() => setEditErrors({})}
+                onSubmit={(e) => saveCatalog(e, edit)}
+            >
+              {error && <Notice>{error}</Notice>}
+
+              {catalogFields(edit)}
+
+              {(tab === 'Rutas' || tab === 'Buses') && (
+                <SubidaImagen
+                  tipo={tab === 'Rutas' ? 'destino' : 'bus'}
+                  id={Number(edit[def[1]])}
+                  token={token}
+                  imagenPublicId={
+                    typeof edit.imagen_public_id === 'string'
+                      ? edit.imagen_public_id
+                      : null
+                  }
+                  imagenUrl={
+                    typeof edit.imagen_url === 'string'
+                      ? edit.imagen_url
+                      : null
+                  }
+                  alt={
+                    tab === 'Rutas'
+                      ? `Imagen de destino ${String(edit.destino)}`
+                      : `Imagen del bus ${String(edit.placa)}`
+                  }
+                  onSaved={(imagen) => {
+                    setEdit((current) => current ? {
+                      ...current,
+                      imagen_public_id: imagen.imagen_public_id ?? '',
+                      imagen_url: imagen.imagen_url ?? '',
+                    } : current)
+                    V((n) => n + 1)
+                  }}
+                />
+              )}
+
+              <div className="gestion-modal-actions">
+                <button
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={busy}
+                  onClick={closeEdit}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  className="gestion-primary"
+                  disabled={busy}
+                >
+                  <Save size={17} />
+
+                  {busy
+                    ? 'Guardando…'
+                    : 'Guardar cambios'}
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
+
+        {/* Ventana emergente de reasignación */}
+
+        {edit && tab === 'Programación' && (
+          <Modal
+            title="Reasignar viaje"
+            busy={busy}
+            close={closeEdit}
+          >
+            <form
+              className="stack"
+              noValidate
+                onChange={() => setEditErrors({})}
+                onSubmit={(e) => saveTrip(e, edit)}
+            >
+              {error && <Notice>{error}</Notice>}
+
+              {tripFields(edit)}
+
+              <div className="gestion-modal-actions">
+                <button
+                  type="button"
+                  className="gestion-secondary"
+                  disabled={busy}
+                  onClick={closeEdit}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  className="gestion-primary"
+                  disabled={busy}
+                >
+                  <Save size={17} />
+                  Guardar cambios
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
+
+      </div>
+    </main>
+  )
+} + Number(seat.recargo || 0).toLocaleString('es-CO')}</small>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </section>
+                      <aside className="bus-seat-editor">
+                        <span className="bus-seat-editor-kicker">EDICIÓN RÁPIDA</span>
+                        <h3>Silla {String(selectedNumber).padStart(2, '0')}</h3>
+                        <p>Fila {selectedRow} · {selectedNumber ? selectedNumber % 4 === 1 ? 'Ventana izq.' : selectedNumber % 4 === 2 ? 'Pasillo izq.' : selectedNumber % 4 === 3 ? 'Pasillo der.' : 'Ventana der.' : 'Selecciona una silla'}</p>
+                        <label className="bus-seat-field-label">Categoría</label>
+                        <div className="bus-seat-category-control">
+                          {[
+                            { value: 'ESTANDAR', label: 'Estándar' },
+                            { value: 'PREFERENCIAL', label: 'Premium' },
+                            { value: 'VIP', label: 'VIP' },
+                          ].map((option) => (
+                            <button type="button" key={option.value} className={seatCategory === option.value ? 'is-active' : ''} onClick={() => { setSeatCategory(option.value); if (option.value === 'ESTANDAR') setSeatSurcharge('0'); else if (Number(seatSurcharge) <= 0) setSeatSurcharge('6000') }}>
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                        <label className="bus-seat-field-label" htmlFor="bus-seat-surcharge">Recargo adicional</label>
+                        <div className="bus-seat-money-input">
+                          <span>$</span>
+                          <input id="bus-seat-surcharge" type="number" min="0" max="99999999.99" step="1" value={seatSurcharge} onChange={(event) => setSeatSurcharge(event.target.value)} />
+                          <span>COP</span>
+                        </div>
+                        <span className="bus-seat-field-label">Aplicar cambios a</span>
+                        <div className="bus-seat-apply-control">
+                          <button type="button" className={!applySeatRow ? 'is-active' : ''} onClick={() => setApplySeatRow(false)}>Solo esta silla</button>
+                          <button type="button" className={applySeatRow ? 'is-active' : ''} onClick={() => setApplySeatRow(true)}>Toda la fila</button>
+                        </div>
+                        <button type="button" className="bus-seat-save" disabled={seatSaving || !selectedSeat} onClick={() => void saveSeatConfiguration()}>
+                          {seatSaving ? 'Guardando configuración…' : 'Guardar configuración'}
+                        </button>
+                      </aside>
+                    </div>
+                  )
+                })()}
+              </Modal>
             )}
 
             {/* Programación de viajes */}
