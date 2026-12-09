@@ -1214,6 +1214,11 @@ export function Gestion({
               Hoy · {new Date(day() + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
             </span>
           )}
+          {!['Dashboard', 'Rutas', 'Clientes', 'Reportes'].includes(tab) && (
+            <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label={`Actualizar ${tab}`} title={`Actualizar ${tab}`}>
+              <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+            </button>
+          )}
           {tab === 'Rutas' && (
             <button
               type="button"
@@ -1475,6 +1480,10 @@ export function Gestion({
                     </button>
                   ))}
                 </div>
+
+                <button type="button" className="gestion-filter-refresh" onClick={() => V((n) => n + 1)} disabled={busy} aria-busy={busy} aria-label="Actualizar rutas" title="Actualizar rutas">
+                  <RotateCcw size={16} className={busy ? 'gestion-spinning' : ''} aria-hidden="true" />
+                </button>
 
                 <button
                   type="button"
