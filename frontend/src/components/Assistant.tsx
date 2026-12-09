@@ -246,7 +246,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       {!disponible && <p className="vy-assistant-inline-note">Inicia sesión para consultar el asistente.</p>}
       {mensajes.length === 0 ? (
         <div className="vy-assistant-empty">
-          <span className="vy-assistant-empty-icon"><BusFront size={25} /></span>
+          <div className="vy-assistant-welcome-badge"><span className="vy-assistant-empty-icon"><BusFront size={20} /></span><span>Asistente ViajaYa · Tu compañero de viaje</span></div>
           <h2>¿A dónde quieres viajar?</h2>
           <p>Pregúntame por rutas, horarios, precios o sillas disponibles.</p>
           <div className="vy-assistant-suggestions">
@@ -374,8 +374,17 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           </aside>
           <div className="vy-assistant-workspace">
             <header className="vy-assistant-full-header">
-              <div><h1>{titulo}</h1>{quota}</div>
-              <button type="button" aria-label="Minimizar asistente" onClick={() => setExpanded(false)}><ChevronDown size={19} /></button>
+              <div className="vy-assistant-full-brand">
+                <span className="vy-assistant-brand"><BusFront size={19} /></span>
+                <div className="vy-assistant-full-heading">
+                  <h1>Tu asistente de viajes <span className="vy-assistant-online-dot" aria-label="En línea" /></h1>
+                  <p>Rutas, horarios, sillas y estimaciones ViajaYa</p>
+                </div>
+              </div>
+              <div className="vy-assistant-full-actions">
+                {quota}
+                <button type="button" onClick={() => setExpanded(false)}><ChevronDown size={17} /><span>Minimizar</span></button>
+              </div>
             </header>
             <main className="vy-assistant-conversation">{conversation}</main>
           </div>
