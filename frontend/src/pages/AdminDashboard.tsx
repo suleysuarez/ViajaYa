@@ -87,8 +87,6 @@ export function AdminNavigation({ tabs, tab, changeTab, expanded, onToggle }: Na
         className={pinned ? 'gestion-rail is-pinned' : 'gestion-rail'}
         aria-label="Módulos administrativos"
       >
-        {!onToggle && (
-          <>
             <div className="gestion-rail-header">
               <span className="gestion-rail-brand-spacer" aria-hidden="true" />
               <button
@@ -107,8 +105,7 @@ export function AdminNavigation({ tabs, tab, changeTab, expanded, onToggle }: Na
               </button>
             </div>
             <div className="gestion-rail-divider" />
-          </>
-        )}
+
 
         {pinned && (
           <div className="gestion-rail-section-label">
