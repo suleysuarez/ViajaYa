@@ -4887,3 +4887,15 @@ button[aria-pressed="true"]::after {
   .gestion-rutas-filter-label { order:1; }
   .gestion-rutas-table-footer { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Las etiquetas de estado de rutas muestran solo el texto, sin indicadores circulares. */
+.gestion-table--rutas .gestion-status i,
+.gestion-table--rutas .gestion-status::before,
+.gestion-table--rutas .gestion-status::after {
+  display: none !important;
+  content: none !important;
+}
+.gestion-table--rutas .gestion-status {
+  gap: 0 !important;
+}
