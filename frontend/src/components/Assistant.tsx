@@ -1,8 +1,20 @@
 // Modificado por: Suley.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Bot, Clock3, Maximize2, MessageCircle, Plus, RotateCcw,
-  Send, Square, Trash2, BusFront, Info, Minimize2, Sparkles,
+  ArrowDown,
+  Bot,
+  Clock3,
+  Maximize2,
+  MessageCircle,
+  Minimize2,
+  Plus,
+  RotateCcw,
+  Send,
+  Square,
+  Trash2,
+  BusFront,
+  Info,
+  Sparkles,
 } from 'lucide-react'
 import {
   asistenteApi,
@@ -36,6 +48,10 @@ const AVISO_LENTO_MS = 8_000
 const TEXTO_TIEMPO_AGOTADO =
   'El asistente tardó demasiado en responder. Revisa tu conexión e intenta de nuevo.'
 const TEXTO_CANCELADO = 'Consulta cancelada.'
+/** Clave para conservar el estado del panel entre navegaciones y recargas. */
+const STORAGE_KEY = 'viajaya-assistant-state'
+/** Umbral (px) desde el borde para considerar que el usuario está al final. */
+const CERCA_DEL_FINAL_PX = 60
 
 const precioViaje = (valor: number | string | undefined) => {
   const numero = Number(valor)
@@ -125,10 +141,16 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   const [conversaciones, setConversaciones] = useState<Conversacion[]>([])
   const [conversacionId, setConversacionId] = useState<number | null>(null)
   const [cupo, setCupo] = useState<Cupo | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  /** Aviso del sistema único (límite, red, servicio). No se guarda en el historial. */
+  const [systemAlert, setSystemAlert] = useState<{ type: 'quota' | 'error' | 'network'; message: string } | null>(
+    null,
+  )
   const [ultima, setUltima] = useState<string | null>(null)
   const [lento, setLento] = useState(false)
   const [modoBasico, setModoBasico] = useState(false)
+  const [restaurado, setRestaurado] = useState(false)
+  const [showScrollBottom, setShowScrollBottom] = useState(false)
+  const [atBottom, setAtBottom] = useState(true)
   const field = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -143,6 +165,48 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   const conversacionActiva = conversaciones.find((item) => item.id_conversacion === conversacionId)
   const titulo = conversacionActiva?.titulo || (mensajes[0]?.contenido.slice(0, 52) || 'Tu asistente de viajes')
 
+  /* ============================================================
+     Persistencia del panel en localStorage (abierto/compacto/maximizado
+     y conversación activa) para que no se pierda al navegar.
+     ============================================================ */
+  useEffect(() => {
+    // Durante las pruebas automáticas el estado se maneja desde cero en cada render.
+    if (import.meta.env.VITEST) return
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw)
+      if (typeof parsed.open === 'boolean') setOpen(parsed.open)
+      if (typeof parsed.expanded === 'boolean') setExpanded(parsed.expanded)
+      if (typeof parsed.conversacionId === 'number') {
+        setConversacionId(parsed.conversacionId)
+        setRestaurado(true)
+      }
+    } catch {
+      // Ignora localStorage inaccesible o corrupto.
+    }
+  }, [])
+
+  useEffect(() => {
+    if (import.meta.env.VITEST) return
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, expanded, conversacionId }))
+    } catch {
+      // Ignora si no se puede escribir.
+    }
+  }, [open, expanded, conversacionId])
+
+  /* Al navegar por el sitio (hash) el panel vuelve a compacto, sin cerrar la conversación. */
+  useEffect(() => {
+    const onNavigate = () => setExpanded((prev) => (prev ? false : prev))
+    window.addEventListener('hashchange', onNavigate)
+    window.addEventListener('popstate', onNavigate)
+    return () => {
+      window.removeEventListener('hashchange', onNavigate)
+      window.removeEventListener('popstate', onNavigate)
+    }
+  }, [])
+
   const recargar = useCallback(async () => {
     try {
       const [historial, cupoActual] = await Promise.all([
@@ -152,7 +216,10 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       setConversaciones(historial)
       setCupo(cupoActual)
     } catch (cause) {
-      setError((cause as Error).message || 'No fue posible cargar el asistente. Inténtalo de nuevo.')
+      setSystemAlert({
+        type: 'error',
+        message: (cause as Error).message || 'No fue posible cargar el asistente. Inténtalo de nuevo.',
+      })
     }
   }, [token, puedeHistorial])
 
@@ -177,9 +244,7 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
   useEffect(() => {
     if (open) field.current?.focus()
   }, [open, expanded])
-  useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [mensajes])
+
   useEffect(() => {
     if (!open || !cupo || cupo.dia.restantes <= 0 || cupo.hora.restantes > 0) return
     const espera = Math.max(1, cupo.hora.reinicia_en_segundos)
@@ -193,11 +258,115 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
     abort.current?.abort()
   }, [])
 
+  /* Carga los mensajes de una conversación (historial completo, sin límite de 10). */
+  const cargarMensajes = useCallback(async (id: number) => {
+    try {
+      const items = await asistenteApi.mensajes(id, token as Token)
+      setMensajes(
+        items.map((item) => ({
+          id: String(item.id_mensaje),
+          rol: item.rol,
+          contenido: item.contenido,
+          estado: 'listo',
+        })),
+      )
+      setSystemAlert(null)
+      setAtBottom(true)
+    } catch (cause) {
+      setSystemAlert({
+        type: 'error',
+        message: (cause as Error).message || 'No se pudieron cargar los mensajes.',
+      })
+    }
+  }, [token])
+
+  const seleccionar = useCallback(
+    async (id: number) => {
+      if (!token || !puedeHistorial || id === conversacionId || busy) return
+      setConversacionId(id)
+      await cargarMensajes(id)
+    },
+    [token, puedeHistorial, conversacionId, busy, cargarMensajes],
+  )
+
+  // Al restaurar una conversación activa desde localStorage, se posiciona en su último mensaje.
+  useEffect(() => {
+    if (!restaurado || !conversacionId || !token || !puedeHistorial) return
+    void cargarMensajes(conversacionId)
+  }, [restaurado, conversacionId, token, puedeHistorial, cargarMensajes])
+
+  const nueva = () => {
+    if (busy) abort.current?.abort()
+    if (temporizador.current) window.clearTimeout(temporizador.current)
+    if (avisoLento.current) window.clearTimeout(avisoLento.current)
+    temporizador.current = null
+    avisoLento.current = null
+    abort.current = null
+    solicitud.current += 1
+    enviando.current = false
+    setConversacionId(null)
+    setMensajes([])
+    setSystemAlert(null)
+    setInput('')
+    setLento(false)
+    setModoBasico(false)
+    setBusy(false)
+  }
+
+  const borrar = async (id: number) => {
+    if (!token || !puedeHistorial || busy) return
+    try {
+      await asistenteApi.eliminarConversacion(id, token)
+      if (id === conversacionId) nueva()
+      await recargar()
+    } catch (cause) {
+      setSystemAlert({ type: 'error', message: (cause as Error).message })
+    }
+  }
+
+  const cerrar = () => {
+    setExpanded(false)
+    setOpen(false)
+    toggle.current?.focus()
+  }
+
+  /* ============================================================
+     Desplazamiento: solo se baja al final si el usuario ya estaba
+     cerca del final; de lo contrario se muestra "Ir al final".
+     ============================================================ */
+  const handleScroll = useCallback(() => {
+    const el = log.current
+    if (!el) return
+    const cerca = el.scrollTop + el.clientHeight >= el.scrollHeight - CERCA_DEL_FINAL_PX
+    setAtBottom(cerca)
+    setShowScrollBottom(!cerca)
+  }, [])
+
+  const scrollToBottom = useCallback(() => {
+    const el = log.current
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+    setShowScrollBottom(false)
+    setAtBottom(true)
+  }, [])
+
+  useEffect(() => {
+    const el = log.current
+    el?.addEventListener('scroll', handleScroll, { passive: true })
+    return () => el?.removeEventListener('scroll', handleScroll)
+  }, [log.current, handleScroll])
+
+  useEffect(() => {
+    if (mensajes.length === 0) return
+    if (atBottom) scrollToBottom()
+    else setShowScrollBottom(true)
+  }, [mensajes, atBottom, scrollToBottom])
+
   const enviar = useCallback(async (texto: string) => {
     const pregunta = texto.trim()
-    // ``enviando`` evita dos envíos seguidos antes de que React actualice ``busy``.
     if (!disponible || !pregunta || busy || agotado || enviando.current) return
     enviando.current = true
+    setSystemAlert(null)
     const miSolicitud = ++solicitud.current
     abort.current?.abort()
     const control = new AbortController()
@@ -206,8 +375,6 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
     let tiempoAgotado = false
     setUltima(pregunta)
     setInput('')
-    setError(null)
-    setLento(false)
     setModoBasico(false)
     setBusy(true)
 
@@ -226,10 +393,14 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
     ])
 
     const marcarError = (mensaje: string) => {
-      setError(mensaje)
-      setMensajes((items) => items.map((item) => item.id === assistantId
-        ? { ...item, contenido: item.contenido || mensaje, estado: 'error' }
-        : item))
+      setSystemAlert({ type: 'error', message: mensaje })
+      setMensajes((items) =>
+        items.map((item) =>
+          item.id === assistantId
+            ? { ...item, contenido: item.contenido || mensaje, estado: 'error' }
+            : item,
+        ),
+      )
     }
 
     const manejar = (evento: EventoAsistente) => {
@@ -269,7 +440,6 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
       if (tiempoAgotado) {
         marcarError(TEXTO_TIEMPO_AGOTADO)
       } else if (control.signal.aborted) {
-        // Detención manual: siempre se retira el indicador de «pensando».
         setMensajes((items) => items.map((item) => item.id === assistantId && item.estado === 'pensando'
           ? { ...item, contenido: item.contenido || TEXTO_CANCELADO, estado: 'listo' }
           : item))
@@ -296,54 +466,35 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
     }
   }, [token, disponible, puedeHistorial, conversacionId, recargar, cargarCupo, busy, agotado])
 
-  const seleccionar = async (id: number) => {
-    if (!token || !puedeHistorial || id === conversacionId || busy) return
-    try {
-      const items = await asistenteApi.mensajes(id, token)
-      setConversacionId(id)
-      setMensajes(items.map((item) => ({
-        id: String(item.id_mensaje), rol: item.rol, contenido: item.contenido, estado: 'listo',
-      })))
-      setError(null)
-    } catch (cause) {
-      setError((cause as Error).message)
-    }
-  }
-
-  const nueva = () => {
-    if (busy) abort.current?.abort()
-    if (temporizador.current) window.clearTimeout(temporizador.current)
-    if (avisoLento.current) window.clearTimeout(avisoLento.current)
-    temporizador.current = null
-    avisoLento.current = null
-    abort.current = null
-    solicitud.current += 1
-    enviando.current = false
-    setConversacionId(null)
-    setMensajes([])
-    setError(null)
-    setInput('')
-    setLento(false)
-    setModoBasico(false)
-    setBusy(false)
-  }
-
-  const borrar = async (id: number) => {
-    if (!token || !puedeHistorial || busy) return
-    try {
-      await asistenteApi.eliminarConversacion(id, token)
-      if (id === conversacionId) nueva()
-      await recargar()
-    } catch (cause) {
-      setError((cause as Error).message)
-    }
-  }
-
-  const cerrar = () => {
-    setExpanded(false)
-    setOpen(false)
-    toggle.current?.focus()
-  }
+  const renderMensaje = (item: Item) => (
+    <article
+      key={item.id}
+      className={
+        'vy-assistant-message ' +
+        (item.rol === 'USUARIO' ? 'is-user' : 'is-assistant') +
+        (item.estado === 'error' ? ' is-error' : '')
+      }
+    >
+      {item.rol === 'ASISTENTE' && (
+        <span className="vy-assistant-message-icon" aria-hidden="true">
+          <Sparkles size={16} />
+        </span>
+      )}
+      <div className="vy-assistant-message-body">
+        <p>{item.contenido || (item.estado === 'pensando' ? 'Estoy consultando los viajes…' : '')}</p>
+        {item.estado === 'pensando' && !item.contenido && (
+          <span className="vy-assistant-loading-dots" aria-label="Consultando">
+            <i /><i /><i />
+          </span>
+        )}
+        {item.estado === 'pensando' && item.contenido && <span className="vy-assistant-streaming">Generando respuesta…</span>}
+        {item.estado === 'pensando' && lento && (
+          <span className="vy-assistant-streaming" role="status">Esto está tardando más de lo normal…</span>
+        )}
+        {detallesRespuesta(item, enviar, busy, agotado)}
+      </div>
+    </article>
+  )
 
   const composer = (
     <form className="vy-assistant-composer" onSubmit={(event) => {
@@ -383,19 +534,54 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
         aria-valuemax={cupo.hora.limite}
         aria-valuenow={Math.max(0, cupo.hora.limite - cupo.hora.restantes)}
       >
-        <span style={{ width: (cupo.hora.limite ? ((cupo.hora.limite - cupo.hora.restantes) / cupo.hora.limite) * 100 : 0) + '%' }} />
+        <span
+          style={{
+            width: (cupo.hora.limite ? ((cupo.hora.limite - cupo.hora.restantes) / cupo.hora.limite) * 100 : 0) + '%',
+          }}
+        />
       </div>
     </div>
   )
 
+  const alertaSistema = systemAlert ? (
+    <div
+      className="vy-assistant-system-alert"
+      role="alert"
+      style={{
+        backgroundColor: systemAlert.type === 'quota' ? '#eef5fc' : '#fdf3f3',
+        borderColor: systemAlert.type === 'quota' ? '#c9dcf0' : '#f5b7b7',
+        color: systemAlert.type === 'quota' ? '#0f2a47' : '#9f1239',
+      }}
+    >
+      <span>{systemAlert.message}</span>
+      {systemAlert.type === 'error' && ultima && (
+        <button
+          type="button"
+          aria-label="Reintentar consulta"
+          onClick={() => {
+            setSystemAlert(null)
+            void enviar(ultima ?? '')
+          }}
+          disabled={busy || agotado}
+        >
+          <RotateCcw size={14} /> Reintentar
+        </button>
+      )}
+    </div>
+  ) : null
+
+  const basicAviso =
+    (cupo?.modo === 'basico' || modoBasico) && (
+      <div className="vy-assistant-basic" role="note">
+        <Info size={18} />
+        <span>Estás usando el modo básico: respondo con información de rutas y precios, sin estimaciones. Vuelve más tarde para la versión completa.</span>
+      </div>
+    )
+
   const conversation = (
     <>
-      {(cupo?.modo === 'basico' || modoBasico) && (
-        <div className="vy-assistant-basic" role="note">
-          <Info size={18} />
-          <span>Estás usando el modo básico: respondo con información de rutas y precios, sin estimaciones. Vuelve más tarde para la versión completa.</span>
-        </div>
-      )}
+      {alertaSistema}
+      {basicAviso}
       {!disponible && <p className="vy-assistant-inline-note">Inicia sesión para consultar el asistente.</p>}
       {mensajes.length === 0 ? (
         <div className="vy-assistant-empty">
@@ -415,123 +601,144 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           </div>
         </div>
       ) : (
-        <div className="vy-assistant-messages" ref={log} role="log" aria-busy={busy}>
-          {mensajes.map((item) => (
-            <article key={item.id} className={'vy-assistant-message ' + (item.rol === 'USUARIO' ? 'is-user' : 'is-assistant') + (item.estado === 'error' ? ' is-error' : '')}>
-              {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon" aria-hidden="true"><Sparkles size={16} /></span>}
-              <div className="vy-assistant-message-body">
-                <p>{item.contenido || (item.estado === 'pensando' ? 'Estoy consultando los viajes…' : '')}</p>
-                {item.estado === 'pensando' && !item.contenido && <span className="vy-assistant-loading-dots" aria-label="Consultando"><i /><i /><i /></span>}
-                {item.estado === 'pensando' && item.contenido && <span className="vy-assistant-streaming">Generando respuesta…</span>}
-                {item.estado === 'pensando' && lento && (
-                  <span className="vy-assistant-streaming" role="status">Esto está tardando más de lo normal…</span>
-                )}
-                {detallesRespuesta(item, enviar, busy, agotado)}
-              </div>
-            </article>
-          ))}
-        </div>
+        <div className="vy-assistant-messages">{mensajes.map(renderMensaje)}</div>
       )}
-      {error && (
-        <div className="vy-assistant-error" role="alert">
-          <span>{error}</span>
-          {ultima && <button type="button" onClick={() => void enviar(ultima)} disabled={busy || agotado}><RotateCcw size={14} /> Reintentar</button>}
-        </div>
+      {showScrollBottom && (
+        <button
+          className="vy-assistant-scroll-bottom"
+          type="button"
+          onClick={scrollToBottom}
+          aria-label="Ir al final de la conversación"
+        >
+          Ir al final <ArrowDown size={14} />
+        </button>
       )}
-      <div className="vy-assistant-composer-wrap">
-        {composer}
-        <p>El asistente solo responde sobre viajes y no puede comprar ni cancelar. No compartas datos personales.</p>
-      </div>
     </>
   )
 
   return (
     <aside className={'assistant vy-assistant' + (expanded ? ' assistant--expanded' : '')}>
       {open && !expanded && (
-        <section className="chat card vy-assistant-compact" aria-label="Asistente de viajes" onKeyDown={(event) => {
-          if (event.key === 'Escape') cerrar()
-        }}>
+        <section
+          className="chat card vy-assistant-compact"
+          aria-label="Asistente de viajes"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') cerrar()
+          }}
+        >
+          {/* Zona 1: encabezado fijo */}
           <header className="vy-assistant-compact-header">
             <div className="vy-assistant-heading">
               <span className="vy-assistant-brand"><Sparkles size={19} /></span>
-              <div><h3>Asistente de viajes</h3><p>{puedeHistorial ? 'Historial guardado' : 'Modo visitante · sin historial'}</p></div>
+              <div>
+                <h3>Asistente de viajes</h3>
+                <p>{puedeHistorial ? 'Historial guardado' : 'Modo visitante · sin historial'}</p>
+              </div>
             </div>
             <div className="vy-assistant-window-actions">
-              <button type="button" aria-label="Expandir asistente" onClick={() => setExpanded(true)}><Maximize2 size={16} /></button>
-              <button type="button" aria-label="Minimizar asistente" onClick={cerrar}><Minimize2 size={17} /></button>
+              {puedeHistorial && (
+                <button type="button" onClick={() => setExpanded(true)}>
+                  Historial
+                </button>
+              )}
+              <button type="button" aria-label="Expandir asistente" onClick={() => setExpanded(true)}>
+                <Maximize2 size={16} />
+              </button>
+              <button type="button" aria-label="Minimizar asistente" onClick={cerrar}>
+                <Minimize2 size={17} />
+              </button>
             </div>
           </header>
           {quota}
-          {(cupo?.modo === 'basico' || modoBasico) && (
-            <div className="vy-assistant-basic" role="note">
-              <Info size={18} />
-              <span>Estás usando el modo básico: respondo con información de rutas y precios, sin estimaciones. Vuelve más tarde para la versión completa.</span>
-            </div>
+          {basicAviso}
+          {!registered && (
+            <a className="vy-assistant-visitor-cta" href="#registro">
+              Crea tu cuenta para tener más consultas y guardar tu historial.
+            </a>
           )}
-          {!registered && <a className="vy-assistant-visitor-cta" href="#registro">Crea tu cuenta para tener más consultas y guardar tu historial.</a>}
           {puedeHistorial && (
             <div className="vy-assistant-conversation-strip">
               <span>{titulo}</span>
-              <button type="button" onClick={() => setExpanded(true)}>Historial</button>
+              <button type="button" onClick={() => setExpanded(true)}>
+                Historial
+              </button>
             </div>
           )}
-          <div className="vy-assistant-compact-body">
+          {/* Zona 2: mensajes (único área que se desplaza) */}
+          <div className="vy-assistant-compact-body" ref={log} role="log" aria-live="polite" aria-busy={busy}>
+            {alertaSistema}
             {mensajes.length === 0 ? (
               <div className="vy-assistant-compact-empty">
                 <TarjetaPersonalidad compact />
                 <p>Consulta rutas, horarios, precios y disponibilidad de sillas.</p>
                 <div className="vy-assistant-compact-suggestions">
-                  {SUGERENCIAS.slice(0, 2).map((suggestion) => <button key={suggestion} type="button" onClick={() => void enviar(suggestion)}>{suggestion}</button>)}
+                  {SUGERENCIAS.slice(0, 2).map((suggestion) => (
+                    <button key={suggestion} type="button" onClick={() => void enviar(suggestion)}>
+                      {suggestion}
+                    </button>
+                  ))}
                 </div>
               </div>
             ) : (
-              <div className="vy-assistant-messages" ref={log} role="log" aria-busy={busy}>
-                {mensajes.slice(-4).map((item) => (
-                  <article key={item.id} className={'vy-assistant-message ' + (item.rol === 'USUARIO' ? 'is-user' : 'is-assistant')}>
-                    {item.rol === 'ASISTENTE' && <span className="vy-assistant-message-icon" aria-hidden="true"><Sparkles size={16} /></span>}
-                    <div className="vy-assistant-message-body">
-                      <p>{item.contenido || 'Estoy consultando los viajes…'}</p>
-                      {item.estado === 'pensando' && !item.contenido && <span className="vy-assistant-loading-dots" aria-label="Consultando"><i /><i /><i /></span>}
-                      {item.estado === 'pensando' && lento && (
-                        <span className="vy-assistant-streaming" role="status">Esto está tardando más de lo normal…</span>
-                      )}
-                      {detallesRespuesta(item, enviar, busy, agotado)}
-                    </div>
-                  </article>
-                ))}
-              </div>
+              <div className="vy-assistant-messages">{mensajes.map(renderMensaje)}</div>
+            )}
+            {showScrollBottom && (
+              <button
+                className="vy-assistant-scroll-bottom"
+                type="button"
+                onClick={scrollToBottom}
+                aria-label="Ir al final de la conversación"
+              >
+                Ir al final <ArrowDown size={14} />
+              </button>
             )}
           </div>
-          {error && (
-            <div className="vy-assistant-error" role="alert">
-              <span>{error}</span>
-              {ultima && <button type="button" onClick={() => void enviar(ultima)} disabled={busy || agotado}><RotateCcw size={14} /> Reintentar</button>}
-            </div>
-          )}
-          <div className="vy-assistant-compact-composer">{composer}<p>{registered ? 'Consultas sobre viajes · Tu historial se conserva 30 días' : 'Consultas sobre viajes · Sin historial en modo visitante'}</p></div>
+          {/* Zona 3: caja para escribir fija abajo */}
+          <div className="vy-assistant-compact-composer">
+            {composer}
+            <p>{registered ? 'Consultas sobre viajes · Tu historial se conserva 30 días' : 'Consultas sobre viajes · Sin historial en modo visitante'}</p>
+          </div>
         </section>
       )}
       {expanded && (
-        <section className="vy-assistant-fullscreen" aria-label="Asistente de viajes" onKeyDown={(event) => {
-          if (event.key === 'Escape') setExpanded(false)
-        }}>
+        <section
+          className="vy-assistant-fullscreen"
+          aria-label="Asistente de viajes"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setExpanded(false)
+          }}
+        >
           <aside className="vy-assistant-sidebar">
             {puedeHistorial ? (
               <>
-                <button type="button" className="vy-assistant-new" onClick={nueva}><Plus size={17} /> Nueva conversación</button>
+                <button type="button" className="vy-assistant-new" onClick={nueva}>
+                  <Plus size={17} /> Nueva conversación
+                </button>
                 <h2>Historial reciente</h2>
-              <div className="vy-assistant-history">
-                {conversaciones.map((item) => (
-                  <div key={item.id_conversacion} className={'vy-assistant-history-item' + (item.id_conversacion === conversacionId ? ' is-active' : '')}>
-                    <button type="button" onClick={() => void seleccionar(item.id_conversacion)}>
-                      <strong>{item.titulo || 'Conversación sin título'}</strong>
-                      <span>{fechaCorta(item.actualizado_en)}</span>
-                    </button>
-                    <button type="button" aria-label={'Eliminar ' + (item.titulo || 'conversación')} onClick={() => void borrar(item.id_conversacion)} disabled={busy}><Trash2 size={14} /></button>
-                  </div>
-                ))}
-                {conversaciones.length === 0 && <p className="vy-assistant-history-empty">Tus conversaciones recientes aparecerán aquí.</p>}
-              </div>
+                <div className="vy-assistant-history">
+                  {conversaciones.map((item) => (
+                    <div
+                      key={item.id_conversacion}
+                      className={
+                        'vy-assistant-history-item' + (item.id_conversacion === conversacionId ? ' is-active' : '')
+                      }
+                    >
+                      <button type="button" onClick={() => void seleccionar(item.id_conversacion)}>
+                        <strong>{item.titulo || 'Conversación sin título'}</strong>
+                        <span>{fechaCorta(item.actualizado_en)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={'Eliminar ' + (item.titulo || 'conversación')}
+                        onClick={() => void borrar(item.id_conversacion)}
+                        disabled={busy}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                  {conversaciones.length === 0 && <p className="vy-assistant-history-empty">Tus conversaciones recientes aparecerán aquí.</p>}
+                </div>
                 <div className="vy-assistant-sidebar-footer">Las conversaciones se conservan 30 días.</div>
               </>
             ) : registered ? (
@@ -552,7 +759,9 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
           <div className="vy-assistant-workspace">
             <header className="vy-assistant-full-header">
               <div className="vy-assistant-full-brand">
-                <span className="vy-assistant-full-brand-icon" aria-hidden="true"><Bot size={20} /></span>
+                <span className="vy-assistant-full-brand-icon" aria-hidden="true">
+                  <Bot size={20} />
+                </span>
                 <div className="vy-assistant-full-brand-copy">
                   <div className="vy-assistant-full-title-row">
                     <h1>Tu asistente de viajes</h1>
@@ -576,13 +785,29 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
                 <span>Minimizar</span>
               </button>
             </header>
-            <main className="vy-assistant-conversation">{conversation}</main>
+            <main className="vy-assistant-conversation" ref={log} role="log" aria-live="polite" aria-busy={busy}>
+              {conversation}
+            </main>
+            <div className="vy-assistant-composer-wrap">
+              {composer}
+              <p>El asistente solo responde sobre viajes y no puede comprar ni cancelar. No compartas datos personales.</p>
+            </div>
           </div>
         </section>
       )}
-      <button type="button" className="chat-toggle vy-assistant-ai-button" ref={toggle} aria-expanded={open} aria-label="Asistente" onClick={() => {
-        if (expanded) { setExpanded(false); setOpen(true) } else setOpen((value) => !value)
-      }}>
+      <button
+        type="button"
+        className="chat-toggle vy-assistant-ai-button"
+        ref={toggle}
+        aria-expanded={open}
+        aria-label="Asistente"
+        onClick={() => {
+          if (expanded) {
+            setExpanded(false)
+            setOpen(true)
+          } else setOpen((value) => !value)
+        }}
+      >
         <Sparkles size={19} aria-hidden="true" /> <span>Asistente</span>
       </button>
     </aside>

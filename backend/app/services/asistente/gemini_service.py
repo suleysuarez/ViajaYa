@@ -336,7 +336,7 @@ class GeminiService:
                 respuestas: list[types.Part] = []
                 for llamada in llamadas:
                     nombre = llamada.name or ""
-                    if nombre not in PUBLIC_TOOL_NAMES:
+                    if id_usuario is None and nombre not in PUBLIC_TOOL_NAMES:
                         resultado = {"ok": False, "error": "Herramienta no disponible."}
                     else:
                         try:

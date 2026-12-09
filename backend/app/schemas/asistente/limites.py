@@ -56,6 +56,7 @@ class ConsultaOut(BaseModel):
     respuesta: str
     origen: Literal["modelo", "reglas", "cache"]
     modo: Literal["modelo", "basico"]
+    motivo_modo_basico: str | None = None
     modelo: str | None = None
     viajes_relacionados: list[dict[str, Any]] = Field(default_factory=list)
     sugerencias_seguimiento: list[str] = Field(default_factory=list)

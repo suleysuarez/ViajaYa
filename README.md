@@ -20,7 +20,16 @@ Plataforma web de transporte intermunicipal que permite consultar rutas y horari
 
 - Consulta de rutas, horarios y disponibilidad.
 - Exploración de destinos.
-- Consulta de información mediante el asistente.
+### Asistente conversacional (Visitantes y Clientes)
+
+- Consulta de rutas, horarios, precios y sillas disponibles mediante IA (Gemini) cuando hay cupo y presupuesto.
+- Modo básico (reglas) como último recurso cuando la IA no está disponible, con motivo explicable (`motivo_modo_basico`).
+- Búsqueda de viajes por origen, destino y ventana de fechas ("cualquier fecha" busca las próximas salidas en 30 días, ampliable a 90).
+- Cálculo de precios con desglose de recargos de sillas preferenciales (máximo 5 pasajeros).
+- Búsqueda de conexiones de hasta 2 tramos cuando no hay ruta directa.
+- Consulta de compras y tiquetes por referencia (CMP-/TIQ-) solo para usuarios registrados.
+- Historial de conversaciones sin límite de cantidad (el único límite es por consultas por hora y por día).
+- Panel de chat con encabezado y caja de escribir fijos, desplazamiento solo en la zona de mensajes, y navegación desde el encabezado del sitio incluso con el panel maximizado.
 
 ### Clientes registrados
 
@@ -97,7 +106,13 @@ Desde backend:
     python -m pip install -r requirements-dev.txt
     python -m pip check
 
-Configurar las variables de entorno necesarias antes de iniciar el servidor.
+Configurar las variables de entorno necesarias antes de iniciar el servidor. Consulta `backend/.env.example` para el listado completo, incluyendo las nuevas variables del asistente:
+
+- `ASISTENTE_MAX_CONVERSACIONES_POR_USUARIO=200` (tope técnico soft-limit, nunca bloquea)
+- `ASISTENTE_DIAS_BUSQUEDA=30` (ventana de búsqueda de viajes por defecto)
+- `ASISTENTE_DIAS_BUSQUEDA_AMPLIADA=90` (ampliación si no hay resultados)
+- `ASISTENTE_TIEMPO_MINIMO_CONEXION_MINUTOS=30` (tiempo mínimo entre tramos de conexión)
+- `ASISTENTE_MAX_PASAJEROS=5` (máximo de pasajeros por consulta de precio)
 
     python -m uvicorn app.main:app --reload --port 8000
 
