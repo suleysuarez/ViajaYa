@@ -18,8 +18,6 @@ type Props = {
   setMenu: (next: boolean | ((current: boolean) => boolean)) => void
   controls: React.ReactNode
   token?: Token
-  sidebarExpanded?: boolean
-  onToggleSidebar?: () => void
 }
 
 export function SiteHeader({
@@ -30,8 +28,6 @@ export function SiteHeader({
   setMenu,
   controls,
   token,
-  sidebarExpanded = true,
-  onToggleSidebar,
 }: Props) {
   const close = () => setMenu(false)
   return (
