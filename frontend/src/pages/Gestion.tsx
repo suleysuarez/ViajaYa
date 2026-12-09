@@ -1056,7 +1056,7 @@ export function Gestion({ token }: { token: Token }) {
           {tab === 'Dashboard' && (
             <span className="gestion-today-pill">
               <i aria-hidden="true" />
-              Hoy · {day().split('-').reverse().join(' ')}
+              Hoy · {new Date(day() + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
             </span>
           )}
         </div>
