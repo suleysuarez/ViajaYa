@@ -260,7 +260,7 @@ describe('A5 - Desactivacion administrativa', () => {
         }
       }
 
-      return {}
+      return []
     })
 
     render(<Gestion token={token} />)
