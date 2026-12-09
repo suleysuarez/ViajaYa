@@ -545,7 +545,111 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
               {[0,1,2,3].map(tick => {
                 const y = 38 + tick * 37
                 const value = maxTrend * (3 - tick) / 3
-                return <g key={tick}><line x1="50" x2="550" y1={y} y2={y} stroke="#dce7ef" strokeDasharray="3 4" /><text x="42" y={y + 4} textAnchor="end" fontSize="10" fill="#718398">{value === 0 ? '$0' : '</g>
+                const label = value === 0 ? '$0' : '
+              })}
+              <path d={area} fill="url(#dashboardTrendFill)" />
+              <polyline points={line} fill="none" stroke="#183c5d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {points.map((point,index) => <g key={index}>
+                <circle cx={point.x} cy={point.y} r="4" fill="#fff" stroke="#183c5d" strokeWidth="2"><title>{point.label}: {money(point.value)}</title></circle>
+                {(index === 0 || index === points.length - 1 || index % Math.max(1, Math.ceil(points.length / 6)) === 0) && <text x={point.x} y="178" textAnchor="middle" fontSize="10" fill="#718398">{point.label}</text>}
+              </g>)}
+            </svg>
+          ) : <div className="gestion-chart-empty">No hay datos de tendencia para este período.</div>}
+        </section>
+
+        <section className="card dashboard-alerts-card">
+          <div className="dashboard-panel-heading"><h2>Alertas operativas</h2><strong>{alerts.filter(alert => alert.estado !== 'ok').length} activas</strong></div>
+          <div className="dashboard-alert-list">
+            {alerts.length ? alerts.slice(0, 4).map(alert => (
+              <article className={`dashboard-alert-row ${alert.estado}`} key={alert.id}><i aria-hidden="true" /><p><strong>{alert.titulo}</strong> {alert.mensaje}</p></article>
+            )) : (
+              <>
+                <article className="dashboard-alert-row danger"><i /><p><strong>Cancelación:</strong> {count(metrics.cancelaciones)} tiquetes cancelados ({num(metrics.porcentaje_cancelaciones).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %).</p></article>
+                <article className="dashboard-alert-row warning"><i /><p><strong>Baja ocupación:</strong> {count(metrics.baja_ocupacion)} viajes por debajo del umbral.</p></article>
+                <article className="dashboard-alert-row info"><i /><p><strong>Próximas 24 h:</strong> {count(metrics.viajes_proximos)} salidas programadas.</p></article>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
+
+      <details className="dashboard-extra-details">
+        <summary>Ver análisis detallado y calidad de datos</summary>
+        <IndicadoresAlertas metrics={metrics.calidad_datos} />
+        <IndicadoresGraficas metrics={{
+          tendencia: metrics.desglose_temporal.map(item => ({ periodo: item.periodo, ingresos: Number(item.ingresos_netos), ventas: Number(item.ventas_brutas), reembolsos: Number(item.reembolsos) })),
+          demandaHoraria: metrics.demanda_horaria,
+          reembolsos: metrics.distribucion_reembolsos,
+          pagos: metrics.embudo_pagos,
+        }} />
+        <IndicadoresEstadisticas metrics={metrics} />
+        <IndicadoresSeries metrics={metrics} />
+        <IndicadoresDistribuciones metrics={metrics} />
+        <IndicadoresHistogramas metrics={metrics} />
+        <IndicadoresTablas metrics={metrics} />
+      </details>
+
+      <p className="gestion-dashboard-note">Las ventas se filtran por fecha de transacción y la ocupación por fecha de salida. Los asientos sin tiquete activo pueden incluir reservas pendientes.</p>
+    </div>
+  )
+}
+
+ + (value / 1000).toLocaleString('es-CO', { maximumFractionDigits: 0 }) + 'k'}</text></g>
+              })}
+              <path d={area} fill="url(#dashboardTrendFill)" />
+              <polyline points={line} fill="none" stroke="#183c5d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {points.map((point,index) => <g key={index}>
+                <circle cx={point.x} cy={point.y} r="4" fill="#fff" stroke="#183c5d" strokeWidth="2"><title>{point.label}: {money(point.value)}</title></circle>
+                {(index === 0 || index === points.length - 1 || index % Math.max(1, Math.ceil(points.length / 6)) === 0) && <text x={point.x} y="178" textAnchor="middle" fontSize="10" fill="#718398">{point.label}</text>}
+              </g>)}
+            </svg>
+          ) : <div className="gestion-chart-empty">No hay datos de tendencia para este período.</div>}
+        </section>
+
+        <section className="card dashboard-alerts-card">
+          <div className="dashboard-panel-heading"><h2>Alertas operativas</h2><strong>{alerts.filter(alert => alert.estado !== 'ok').length} activas</strong></div>
+          <div className="dashboard-alert-list">
+            {alerts.length ? alerts.slice(0, 4).map(alert => (
+              <article className={`dashboard-alert-row ${alert.estado}`} key={alert.id}><i aria-hidden="true" /><p><strong>{alert.titulo}</strong> {alert.mensaje}</p></article>
+            )) : (
+              <>
+                <article className="dashboard-alert-row danger"><i /><p><strong>Cancelación:</strong> {count(metrics.cancelaciones)} tiquetes cancelados ({num(metrics.porcentaje_cancelaciones).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %).</p></article>
+                <article className="dashboard-alert-row warning"><i /><p><strong>Baja ocupación:</strong> {count(metrics.baja_ocupacion)} viajes por debajo del umbral.</p></article>
+                <article className="dashboard-alert-row info"><i /><p><strong>Próximas 24 h:</strong> {count(metrics.viajes_proximos)} salidas programadas.</p></article>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
+
+      <details className="dashboard-extra-details">
+        <summary>Ver análisis detallado y calidad de datos</summary>
+        <IndicadoresAlertas metrics={metrics.calidad_datos} />
+        <IndicadoresGraficas metrics={{
+          tendencia: metrics.desglose_temporal.map(item => ({ periodo: item.periodo, ingresos: Number(item.ingresos_netos), ventas: Number(item.ventas_brutas), reembolsos: Number(item.reembolsos) })),
+          demandaHoraria: metrics.demanda_horaria,
+          reembolsos: metrics.distribucion_reembolsos,
+          pagos: metrics.embudo_pagos,
+        }} />
+        <IndicadoresEstadisticas metrics={metrics} />
+        <IndicadoresSeries metrics={metrics} />
+        <IndicadoresDistribuciones metrics={metrics} />
+        <IndicadoresHistogramas metrics={metrics} />
+        <IndicadoresTablas metrics={metrics} />
+      </details>
+
+      <p className="gestion-dashboard-note">Las ventas se filtran por fecha de transacción y la ocupación por fecha de salida. Los asientos sin tiquete activo pueden incluir reservas pendientes.</p>
+    </div>
+  )
+}
+
+ + Math.round(value / 1000).toLocaleString('es-CO') + 'k'
+                return (
+                  <g key={tick}>
+                    <line x1="50" x2="550" y1={y} y2={y} stroke="#dce7ef" strokeDasharray="3 4" />
+                    <text x="42" y={y + 4} textAnchor="end" fontSize="10" fill="#718398">{label}</text>
+                  </g>
+                )
               })}
               <path d={area} fill="url(#dashboardTrendFill)" />
               <polyline points={line} fill="none" stroke="#183c5d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
