@@ -637,11 +637,6 @@ export function Assistant({ registered, token }: { token?: Token; registered: bo
               </div>
             </div>
             <div className="vy-assistant-window-actions">
-              {puedeHistorial && (
-                <button type="button" onClick={() => setExpanded(true)}>
-                  Historial
-                </button>
-              )}
               <button type="button" aria-label="Expandir asistente" onClick={() => setExpanded(true)}>
                 <Maximize2 size={16} />
               </button>
