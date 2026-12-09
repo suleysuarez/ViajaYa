@@ -1,3 +1,4 @@
+import './admin-dashboard-overrides.css'
 import { IndicadoresSeries } from './IndicadoresSeries'
 import { IndicadoresDistribuciones } from './IndicadoresDistribuciones'
 import { IndicadoresHistogramas } from './IndicadoresHistogramas'
