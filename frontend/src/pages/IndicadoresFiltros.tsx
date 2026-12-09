@@ -70,7 +70,7 @@ export function IndicadoresFiltros({
       if (active) setLoading(false)
     })
     return () => { active = false }
-  }, [open, loaded, loading, token])
+  }, [open, loaded, token])
 
   function update<K extends keyof IndicatorFilters>(key: K, value: IndicatorFilters[K]) {
     setFilters(current => ({ ...current, [key]: value }))
