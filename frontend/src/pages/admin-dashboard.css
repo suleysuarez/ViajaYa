@@ -3441,3 +3441,67 @@ button[aria-pressed="true"]::after {
 .dashboard-advanced-actions button { display:inline-flex; align-items:center; gap:6px; }
 @media(max-width:760px) { .dashboard-advanced-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:480px) { .dashboard-advanced-grid { grid-template-columns:minmax(0,1fr); } }
+
+
+/* Dashboard administration - ViajaYa Glass refinement */
+.admin-shell > main.wrap.section.gestion-shell { --rail:80px; grid-template-columns:80px minmax(0,1fr); gap:14px; }
+.admin-shell > main.wrap.section.gestion-shell:has(.gestion-rail.is-pinned) { grid-template-columns:244px minmax(0,1fr); }
+.gestion-rail-slot,.gestion-shell .gestion-rail { width:80px; }
+.gestion-rail-slot.is-expanded,.gestion-shell .gestion-rail.is-pinned { width:244px; }
+.gestion-rail-header { min-height:42px; padding-bottom:8px; }
+.gestion-rail-brand-spacer { display:block; flex:1; }
+.gestion-shell .gestion-rail:not(.is-pinned) .gestion-rail-header { justify-content:center; }
+.gestion-shell .gestion-rail:not(.is-pinned) .gestion-rail-item { width:46px; height:44px; min-height:44px; flex-basis:44px; align-self:center; justify-content:center; padding:0; border-radius:12px; background:#ffffff55; }
+.gestion-shell .gestion-rail:not(.is-pinned) .gestion-rail-item.is-active { background:linear-gradient(135deg,#e40036,#c9002d); }
+.gestion-shell .gestion-rail.is-pinned .gestion-rail-header { justify-content:flex-end; }
+.gestion-shell .gestion-rail.is-pinned .gestion-rail-brand-spacer { display:none; }
+
+/* Periodo en una sola fila y filtros siempre visibles debajo */
+.gestion-shell .gestion-workspace .dashboard-toolbar { display:grid; grid-template-columns:minmax(0,1fr); gap:9px; padding:10px 13px; margin-bottom:13px; background:rgba(255,255,255,.74); backdrop-filter:blur(20px) saturate(145%); }
+.dashboard-toolbar-row { display:flex; align-items:center; flex-wrap:nowrap; gap:12px; min-width:0; }
+.dashboard-toolbar-label { flex:0 0 auto; color:#60778b; font-size:10px; letter-spacing:.5px; }
+.dashboard-toolbar .gestion-period-switch { display:flex; flex:0 1 auto; flex-direction:row; align-items:center; flex-wrap:nowrap; width:max-content; max-width:100%; gap:3px; padding:4px; border:1px solid #e0ebf3; border-radius:13px; background:#f7fbfe; }
+.dashboard-toolbar .gestion-period-switch>button { flex:0 0 auto; min-height:29px; padding:5px 10px; border:0; border-radius:8px; color:#60778b; background:transparent; font-size:10px; font-weight:750; white-space:nowrap; }
+.dashboard-toolbar .gestion-period-switch>button[aria-pressed=true] { color:#fff; background:#173b5c; }
+.dashboard-toolbar .dashboard-custom-period { flex:0 0 auto; }
+.dashboard-toolbar .dashboard-custom-period>summary { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+.dashboard-toolbar .gestion-refresh { flex:0 0 auto; margin-left:auto; }
+.dashboard-toolbar-divider { display:block; }
+.dashboard-toolbar .dashboard-inline-filters { display:flex!important; align-items:center; flex-wrap:nowrap; gap:8px; width:100%; min-width:0; }
+.dashboard-inline-filters .dashboard-filter-label { flex:0 0 auto; }
+.dashboard-inline-filters>label { display:flex; flex:0 1 auto; align-items:center; gap:5px; min-width:0; padding:0 8px; border:1px solid #dce8f1; border-radius:9px; background:#fff; }
+.dashboard-inline-filters>label>span { white-space:nowrap; }
+.dashboard-inline-filters>label select { min-width:90px; max-width:180px; min-height:32px; padding:4px 16px 4px 0; border:0; background:transparent; color:#294b67; font-size:10px; }
+.dashboard-inline-filters .dashboard-filter-unavailable { opacity:.65; }
+.dashboard-inline-filters .dashboard-filter-reset { flex:0 0 auto; margin-left:auto; white-space:nowrap; }
+.dashboard-filter-apply { display:none!important; }
+
+/* Estados neutros */
+.dashboard-kpi-grid .gestion-kpi.tone-red .gestion-kpi-copy strong { color:#173b5c; }
+.dashboard-kpi-grid .gestion-kpi.tone-red .gestion-kpi-icon { color:#47677f; background:#e8f1f7; }
+
+/* Selector de demanda */
+.dashboard-route-switch { display:inline-flex; gap:2px; margin-top:8px; padding:3px; border:1px solid #e0eaf2; border-radius:9px; background:#f1f7fb; }
+.dashboard-route-switch button { min-height:25px; padding:4px 8px; border:0; border-radius:7px; color:#657b8e; background:transparent; font-size:9px; font-weight:750; }
+.dashboard-route-switch button[aria-pressed=true] { color:#21435f; background:#fff; box-shadow:0 1px 4px #173b5c18; }
+.dashboard-route-track { background:#eaf2f7; }
+.dashboard-middle-grid>.dashboard-occupancy-card .gestion-chart-heading:after { display:none!important; content:none!important; }
+
+/* Gráfica amplia y exportación fuera del overview */
+.dashboard-trend-card { min-width:0; }
+.dashboard-trend-svg { display:block; width:100%; height:190px; max-height:none; }
+.dashboard-export-details { display:none!important; }
+
+@media(max-width:900px) {
+ .dashboard-toolbar-row { flex-wrap:wrap; }
+ .dashboard-toolbar .dashboard-inline-filters { flex-wrap:wrap; }
+ .dashboard-inline-filters .dashboard-filter-reset { margin-left:auto; }
+}
+@media(max-width:760px) {
+ .admin-shell>main.wrap.section.gestion-shell,.admin-shell>main.wrap.section.gestion-shell:has(.gestion-rail.is-pinned) { grid-template-columns:80px minmax(0,1fr); gap:10px; padding:12px; }
+ .gestion-rail-slot.is-expanded { width:80px; }
+ .gestion-shell .gestion-rail.is-pinned { position:absolute; width:min(244px,calc(100vw - 110px)); }
+ .dashboard-toolbar .gestion-period-switch { order:initial; width:auto; }
+ .dashboard-inline-filters>label { flex:1 1 140px; }
+ .dashboard-inline-filters>label select { max-width:none; flex:1; }
+}
