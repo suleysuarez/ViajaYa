@@ -1431,6 +1431,7 @@ export function Gestion({
                   <div className="bus-seat-legend">
                     <span><i className="is-premium" /> Premium</span>
                     <span><i className="is-standard" /> Estándar</span>
+                    <span><i className="is-vip" /> VIP</span>
                     <span><i className="is-selected" /> Seleccionada</span>
                   </div>
                 }
@@ -1505,7 +1506,7 @@ export function Gestion({
                                     <button
                                       type="button"
                                       key={seat.id_silla}
-                                      className={'bus-seat ' + (Number(seat.id_silla) === selectedSeatId ? 'is-selected' : seat.categoria === 'ESTANDAR' ? 'is-standard' : 'is-premium')}
+                                      className={'bus-seat ' + (Number(seat.id_silla) === selectedSeatId ? 'is-selected' : seat.categoria === 'ESTANDAR' ? 'is-standard' : seat.categoria === 'VIP' ? 'is-vip' : 'is-premium')}
                                       onClick={() => updateSelection(seat)}
                                       aria-pressed={Number(seat.id_silla) === selectedSeatId}
                                     >
