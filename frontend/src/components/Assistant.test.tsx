@@ -90,7 +90,7 @@ describe('Assistant · rediseño y límites', () => {
 
     expect(screen.getByText('Historial reciente')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /cuenta|registr/i })).not.toBeInTheDocument()
-    expect(screen.getByText('Te quedan 2 consultas esta hora y 25 hoy.')).toBeInTheDocument()
+    expect(screen.getByText('Puedes hacer 2 consultas más durante esta hora y 25 consultas más en total hoy.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nueva conversación' })).toBeInTheDocument()
     expect(screen.getByText('Las conversaciones se conservan 30 días.')).toBeInTheDocument()
   })
