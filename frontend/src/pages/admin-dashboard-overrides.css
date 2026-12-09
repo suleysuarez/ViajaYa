@@ -433,3 +433,113 @@
     max-height: calc(100dvh - 24px);
   }
 }
+
+
+/* Refinamiento final del sidebar y del encabezado administrativo. */
+@media (min-width: 761px) {
+  .admin-shell > main.wrap.section.gestion-shell {
+    padding: 0 !important;
+    gap: 0 !important;
+    min-height: calc(100dvh - 70px);
+    height: calc(100dvh - 70px);
+  }
+
+  .admin-shell .gestion-rail-slot {
+    top: 0;
+    height: 100%;
+    min-height: 100%;
+    align-self: stretch;
+  }
+
+  .admin-shell .gestion-rail-slot .gestion-rail {
+    height: 100%;
+    min-height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+    border-top: 0;
+    border-left: 0;
+    border-bottom: 0;
+  }
+}
+
+/* El título de gestión comparte la misma alineación que los módulos. */
+.admin-shell .gestion-rail.is-pinned .gestion-rail-section-label {
+  margin: 8px 5px 12px !important;
+  padding-left: 0 !important;
+  gap: 0 !important;
+}
+.admin-shell .gestion-rail.is-pinned .gestion-rail-section-label span {
+  display: none !important;
+}
+
+/* Más aire entre grupos, sin aumentar la separación de sus opciones. */
+.admin-shell .gestion-rail.is-pinned .gestion-rail-group {
+  gap: 7px;
+  margin-top: 8px;
+}
+.admin-shell .gestion-rail.is-pinned .gestion-rail-group-title {
+  margin: 10px 5px 7px;
+}
+.admin-shell .gestion-rail.is-pinned > .gestion-rail-item {
+  margin-bottom: 2px;
+}
+
+/* Control circular centrado en el borde del sidebar. */
+.admin-shell .gestion-rail-slot > .gestion-rail-toggle {
+  right: -24px !important;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  border-radius: 50% !important;
+  color: #35536c !important;
+  border: 1px solid #d9e8f2 !important;
+  box-shadow: 0 3px 10px rgba(32,78,110,.16) !important;
+}
+
+/* Administración queda centrado respecto a toda la ventana, en una sola cápsula. */
+.site-header.site-header--admin .site-nav.site-nav--admin {
+  position: relative !important;
+}
+.site-header.site-header--admin .site-navigation {
+  position: static !important;
+  flex: 1 1 auto !important;
+}
+.site-header.site-header--admin .site-navigation-links {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.site-header.site-header--admin .site-navigation-links .site-nav-link-active {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 38px !important;
+  padding: 8px 14px !important;
+  border: 1px solid #d5e6f1 !important;
+  border-radius: 999px !important;
+  background: #f5f9fc !important;
+  color: #294b67 !important;
+  white-space: nowrap !important;
+}
+.site-header.site-header--admin .site-nav-indicator {
+  display: inline-block !important;
+  flex: 0 0 8px !important;
+  width: 8px !important;
+  height: 8px !important;
+  margin-right: 8px !important;
+  border-radius: 50% !important;
+  background: #e4002b !important;
+}
+@media (max-width: 760px) {
+  .site-header.site-header--admin .site-navigation-links {
+    display: none !important;
+  }
+}
