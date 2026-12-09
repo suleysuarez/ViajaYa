@@ -552,7 +552,7 @@ function DashboardContent({ metrics }: { metrics: DashboardMetrics }) {
         <section className="card dashboard-trend-card">
           <div className="dashboard-panel-heading">
             <div><h2>Tendencia de ingresos y tiquetes</h2><p>Evolución diaria del período seleccionado</p></div>
-            <span className="dashboard-legend"><i /> Ingresos netos</span>
+            <span className="dashboard-legend"><i /> Ingresos</span>
           </div>
           {points.length ? (
             <svg className="dashboard-trend-svg" viewBox="0 0 580 190" role="img" aria-label="Tendencia de ingresos netos">
