@@ -82,6 +82,7 @@ export function IndicadoresFiltros({
 
   function reset() {
     setFilters(emptyFilters)
+    onApply?.(emptyFilters)
   }
 
   return (
