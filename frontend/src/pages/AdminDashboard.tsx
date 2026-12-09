@@ -24,7 +24,8 @@ import {
   ChartColumn,
   Percent,
   Wallet,
-  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   CalendarDays,
   RefreshCw,
   type LucideIcon,
@@ -43,103 +44,99 @@ type NavigationProps = {
     name: string
     icon: LucideIcon
   }[]
-
   tab: string
-
   changeTab: (name: string) => void
 }
 
-export function AdminNavigation({
-  tabs,
-  tab,
-  changeTab,
-}: NavigationProps) {
+const operationItems = ['Rutas', 'Buses', 'Conductores', 'Programación', 'Despachos']
+const salesItems = ['Clientes', 'Compras', 'Pagos', 'Tiquetes', 'Cancelaciones', 'Reportes']
 
+export function AdminNavigation({ tabs, tab, changeTab }: NavigationProps) {
   const [pinned, setPinned] = useState(false)
+  const tabGroups = [
+    { title: 'Operación', names: operationItems },
+    { title: 'Ventas y clientes', names: salesItems },
+  ]
+
+  const renderItem = (item: NavigationProps['tabs'][number]) => {
+    const Icon = item.icon
+    const active = item.name === tab
+
+    return (
+      <button
+        type="button"
+        key={item.name}
+        className={active ? 'gestion-rail-item is-active' : 'gestion-rail-item'}
+        aria-label={item.name}
+        title={pinned ? undefined : item.name}
+        aria-current={active ? 'page' : undefined}
+        aria-pressed={active}
+        onClick={() => changeTab(item.name)}
+      >
+        <Icon size={20} aria-hidden="true" />
+        <span>{item.name}</span>
+      </button>
+    )
+  }
 
   return (
-    <aside className="gestion-rail-slot">
-
+    <aside className={pinned ? 'gestion-rail-slot is-expanded' : 'gestion-rail-slot'}>
       <nav
-        className={
-          'gestion-rail' +
-          (pinned ? ' is-pinned' : '')
-        }
-
+        className={pinned ? 'gestion-rail is-pinned' : 'gestion-rail'}
         aria-label="Módulos administrativos"
       >
-
-        {/* EXPANDIR O CONTRAER MENU */}
-
-        <button
-          type="button"
-          className="gestion-rail-pin"
-
-          aria-label={
-            pinned
-              ? 'Contraer menú'
-              : 'Mantener menú desplegado'
-          }
-
-          title={
-            pinned
-              ? 'Contraer menú'
-              : 'Expandir menú'
-          }
-
-          aria-pressed={pinned}
-
-          onClick={() =>
-            setPinned((old) => !old)
-          }
-        >
-
-          <PanelLeft
-            size={21}
-            aria-hidden="true"
-          />
-
-          <span>Menú de gestión</span>
-
-        </button>
+        <div className="gestion-rail-header">
+          {pinned ? (
+            <img
+              className="gestion-rail-logo"
+              src="/src/assets/images/viajaya-logo-400.webp"
+              alt="ViajaYa"
+            />
+          ) : (
+            <img
+              className="gestion-rail-logo is-compact"
+              src="/src/assets/images/viajaya-logo-400.webp"
+              alt="ViajaYa"
+            />
+          )}
+          <button
+            type="button"
+            className="gestion-rail-toggle"
+            aria-label={pinned ? 'Contraer menú' : 'Expandir menú'}
+            title={pinned ? 'Contraer menú' : 'Expandir menú'}
+            aria-expanded={pinned}
+            onClick={() => setPinned((old) => !old)}
+          >
+            {pinned ? (
+              <PanelLeftClose size={19} aria-hidden="true" />
+            ) : (
+              <PanelLeftOpen size={19} aria-hidden="true" />
+            )}
+          </button>
+        </div>
 
         <div className="gestion-rail-divider" />
 
-        {/* MODULOS ADMINISTRATIVOS */}
+        {pinned && (
+          <div className="gestion-rail-section-label">
+            <span aria-hidden="true" />
+            Menú de gestión
+          </div>
+        )}
 
-        {tabs.map(({ name, icon: Icon }) => (
+        {tabs.filter((item) => item.name === 'Indicadores').map(renderItem)}
 
-          <button
-            type="button"
-            key={name}
-
-            aria-label={name}
-            title={name}
-
-            aria-current={
-              name === tab
-                ? 'page'
-                : undefined
-            }
-
-            aria-pressed={name === tab}
-
-            onClick={() => changeTab(name)}
-          >
-
-            <Icon
-              size={21}
-              aria-hidden="true"
-            />
-
-            <span>{name}</span>
-
-          </button>
-
+        {tabGroups.map((group, index) => (
+          <div className="gestion-rail-group" key={group.title}>
+            {pinned ? (
+              <h2 className="gestion-rail-group-title">{group.title}</h2>
+            ) : (
+              <div className="gestion-rail-group-divider" aria-hidden="true" />
+            )}
+            {tabs.filter((item) => group.names.includes(item.name)).map(renderItem)}
+          </div>
         ))}
-
       </nav>
-
     </aside>
   )
 }
