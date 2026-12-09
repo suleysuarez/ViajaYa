@@ -297,6 +297,7 @@ export function Gestion({
   const [rows, R] = useState<Row[]>([])
   const [loadedTab, setLoadedTab] = useState('')
   const [busStats, setBusStats] = useState({ total: 0, available: 0, capacity: 0 })
+  const [busCapacityOptions, setBusCapacityOptions] = useState<number[]>([])
   const [capacityFilter, setCapacityFilter] = useState('')
   const [busFormOpen, setBusFormOpen] = useState(false)
   const [busDetail, setBusDetail] = useState<Row | null>(null)
@@ -1908,6 +1909,7 @@ export function Gestion({
                               .finally(() => setBusDetailSeatsLoading(false))
                           }}><Eye size={16} /></button>
                           <button type="button" className="gestion-edit" disabled={busy} onClick={() => openEdit(item)}><Pencil size={15} /> Editar</button>
+                          <button type="button" className={item.estado === 'EN_MANTENIMIENTO' ? 'gestion-activar' : 'gestion-desactivar'} disabled={busy} onClick={() => toggleStatus(item)}><Power size={15} />{item.estado === 'EN_MANTENIMIENTO' ? 'Activar' : 'Desactivar'}</button>
                         </div>
                       </div>
                     </article>
