@@ -1,7 +1,15 @@
-﻿import { describe, expect, it } from 'vitest'
+﻿import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { validateAdminForm } from './adminValidation'
 
 describe('Validaciones administrativas M2/M3', () => {
+  // Reloj fijo: las fechas de salida de estas pruebas deben seguir siendo futuras.
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-01T12:00:00-05:00'))
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('acepta una ruta valida', () => {
     expect(validateAdminForm({
       origen: 'Pamplona',
