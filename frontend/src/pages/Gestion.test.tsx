@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { Gestion } from './Gestion'
+import { day } from '../utils/format'
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
@@ -497,12 +498,8 @@ describe('Navegacion del modulo de reportes', () => {
 
 describe('Tablero de despachos', () => {
   it('resume el dia seleccionado y permite registrar la salida de un viaje', async () => {
-    const now = new Date()
-    const today = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, '0'),
-      String(now.getDate()).padStart(2, '0'),
-    ].join('-')
+    // Misma fecha que usa la pantalla (hora de Colombia), no la de la máquina.
+    const today = day()
     const trips = [
       {
         id_viaje: 31,
